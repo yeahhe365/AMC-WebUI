@@ -72,7 +72,7 @@ export const sortModels = (models: ModelOption[]): ModelOption[] => {
 
   const getCategoryWeight = (modelId: string) => {
     const capabilities = getModelCapabilities(modelId);
-    if (capabilities.isTtsModel) return 3;
+    if (capabilities.isTtsModel || capabilities.isMusicGenerationModel) return 3;
     if (isImageGenerationModel(modelId)) return 4;
     if (capabilities.isNativeAudioModel || capabilities.isTranscribeModel) return 2;
     return 1;

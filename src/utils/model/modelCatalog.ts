@@ -4,7 +4,7 @@ import { sortModels } from './modelSorting';
 import { THIRD_PARTY_PROVIDER_LABELS, THIRD_PARTY_TEMPLATE_LABELS } from '@/utils/third-party/thirdPartyApiProviders';
 
 type ModelCatalogGroup = 'pinned' | 'standard';
-type ModelCatalogCategory = 'text' | 'live' | 'tts' | 'image' | 'robotics' | 'other';
+type ModelCatalogCategory = 'text' | 'live' | 'tts' | 'music' | 'image' | 'robotics' | 'other';
 type ModelBadgeKey = 'pinned' | 'live' | 'tts' | 'image' | 'robotics' | 'gemma' | 'flash' | 'pro';
 type ModelCatalogProviderKey = ApiMode;
 
@@ -41,6 +41,10 @@ const getCategory = (model: ModelOption): ModelCatalogCategory => {
 
   if (capabilities.isTtsModel) {
     return 'tts';
+  }
+
+  if (capabilities.isMusicGenerationModel) {
+    return 'music';
   }
 
   if (capabilities.isImageGenerationModel) {
@@ -168,7 +172,7 @@ export const buildModelCatalogSections = (entries: ModelCatalogEntry[]): ModelCa
 
   const pinned = entries.filter((entry) => entry.group === 'pinned');
   const standard = entries.filter((entry) => entry.group === 'standard');
-  const categories: ModelCatalogCategory[] = ['text', 'live', 'tts', 'image', 'robotics', 'other'];
+  const categories: ModelCatalogCategory[] = ['text', 'live', 'tts', 'music', 'image', 'robotics', 'other'];
   const sections: ModelCatalogSection[] = [];
 
   if (pinned.length > 0) {

@@ -101,6 +101,7 @@ const CHAT_TOOL_REGISTRY: ChatToolDefinition[] = [
     isAvailable: ({ capabilities }) =>
       !capabilities.isNativeAudioModel &&
       !capabilities.isTtsModel &&
+      !capabilities.isMusicGenerationModel &&
       !capabilities.isImageGenerationModel &&
       !capabilities.isTranscribeModel,
   },

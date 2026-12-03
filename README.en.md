@@ -503,8 +503,11 @@ OpenAI Compatible mode uses a separate model list that you can manage manually o
 | Gemma 4          | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                         |
 | Image generation | `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                        |
 | Video generation | `gemini-omni-1.2-flash` (text or image to video, conversational editing; paid) |
+| Music generation | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                     |
 | TTS              | `gemini-3.8-flash-tts` (default, 30 voices), `gemini-3.8-flash-lite-tts`       |
 | Transcription    | `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                          |
+
+Select a Lyria model to generate music from text or reference images, then play or download the track in chat. Direct Google connections use the Gemini Interactions API. AIStudio2API uses the Gemini-compatible `generateContent` endpoint. Availability depends on the upstream account.
 
 > Google has deprecated `gemini-4-argon`. Starting December 15, 2026, API requests using that ID route to `gemini-4-carbon`.
 

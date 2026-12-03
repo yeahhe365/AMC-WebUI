@@ -138,6 +138,21 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['tts'],
   },
   {
+    id: 'lyria-3.5',
+    name: 'Lyria 3.5',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'lyria-3-clip-preview',
+    name: 'Lyria 3 Clip',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'lyria-3-pro-preview',
+    name: 'Lyria 3 Pro',
+    groups: ['defaultPinned'],
+  },
+  {
     id: 'gemini-nano-banana-2.1',
     name: 'Nano Banana 2.1',
     groups: ['image'],

@@ -26,6 +26,7 @@ interface ValidateMessageBeforeSendOptions {
   isServerCodeExecutionEnabled: boolean;
   isGemini3Image: boolean;
   isTranscribeModel?: boolean;
+  isMusicModel?: boolean;
   activeModelId: string;
   t: MessageSenderTranslator;
 }
@@ -42,6 +43,7 @@ export const validateMessageBeforeSend = ({
   isServerCodeExecutionEnabled,
   isGemini3Image,
   isTranscribeModel,
+  isMusicModel,
   activeModelId,
   t,
 }: ValidateMessageBeforeSendOptions): MessageSendValidationResult => {
@@ -132,6 +134,10 @@ export const validateMessageBeforeSend = ({
     if (imageReferenceCount > 6) {
       return { ok: false, fileError: t('omniImageLimit') };
     }
+  }
+
+  if (isMusicModel && files.some((file) => !isImageMimeType(file.type))) {
+    return { ok: false, fileError: t('messageSenderMusicSupportsImagesOnly') };
   }
 
   if (isHostedGemma4TextImageModel(activeModelId)) {

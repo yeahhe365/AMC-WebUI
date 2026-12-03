@@ -7,6 +7,11 @@ export const isGemini4Model = (modelId: string): boolean => !!modelId && modelId
 export const isOmniVideoModel = (modelId: string): boolean =>
   normalizeModelId(modelId).toLowerCase() === 'gemini-omni-1.2-flash';
 
+const MUSIC_MODEL_IDS = new Set(['lyria-3.5', 'lyria-3-clip-preview', 'lyria-3-pro-preview']);
+
+export const isMusicGenerationModel = (modelId: string): boolean =>
+  MUSIC_MODEL_IDS.has(normalizeModelId(modelId).toLowerCase());
+
 export const isGemini3Model = (modelId: string): boolean => {
   if (!modelId) return false;
   const lowerId = modelId.toLowerCase();
@@ -317,6 +322,7 @@ export interface ModelCapabilities {
   supportsMinimalThinkingLevel: boolean;
   isGemini3ImageModel: boolean;
   isImageGenerationModel: boolean;
+  isMusicGenerationModel: boolean;
   isTtsModel: boolean;
   isTranscribeModel: boolean;
   isNativeAudioModel: boolean;
@@ -343,9 +349,15 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
   const gemini38LiveExtendedThinkingModel = isGemini38LiveExtendedThinkingModel(modelId);
   const roboticsModel = isGeminiRoboticsModel(modelId);
   const imageGenerationModel = isImageGenerationModel(modelId);
+  const musicGenerationModel = isMusicGenerationModel(modelId);
   const omniVideoModel = isOmniVideoModel(modelId);
   const canUseTextChatTools =
-    !nativeAudioModel && !imageGenerationModel && !ttsModel && !transcribeModel && !omniVideoModel;
+    !nativeAudioModel &&
+    !imageGenerationModel &&
+    !ttsModel &&
+    !transcribeModel &&
+    !omniVideoModel &&
+    !musicGenerationModel;
   const gemmaModel = isGemmaModel(modelId);
   // Gemma models on the Gemini API support no tools at all (no grounding, no
   // code execution) — tool toggles for them would only produce API 400s.
@@ -373,7 +385,7 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
     canUseTokenCount: !nativeAudioModel && !omniVideoModel,
     canUseYouTubeUrl: canUseTextChatTools,
     canGenerateSuggestions: canUseTextChatTools,
-    canUseVoiceInput: !nativeAudioModel && !imageGenerationModel && !ttsModel,
+    canUseVoiceInput: !nativeAudioModel && !imageGenerationModel && !ttsModel && !musicGenerationModel,
     canUseLiveControls: nativeAudioModel,
     requiresTextPrompt: ttsModel || imageGenerationModel || omniVideoModel,
   };
@@ -454,6 +466,7 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
         !isGemini4Model(modelId)),
     isGemini3ImageModel: gemini3ImageModel,
     isImageGenerationModel: imageGenerationModel,
+    isMusicGenerationModel: musicGenerationModel,
     isTtsModel: ttsModel,
     isTranscribeModel: transcribeModel,
     isNativeAudioModel: nativeAudioModel,

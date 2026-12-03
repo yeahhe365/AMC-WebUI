@@ -22,6 +22,7 @@ export const SelectionAskModelSection: React.FC<{
       const caps = getCachedModelCapabilities(model.id);
       return (
         !caps.isImageGenerationModel &&
+        !caps.isMusicGenerationModel &&
         !caps.isTtsModel &&
         !caps.isTranscribeModel &&
         !caps.isLiveTranscribe &&

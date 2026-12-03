@@ -93,11 +93,12 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
     const activeSession = state.savedSessions.find((session) => session.id === state.activeSessionId);
     return activeSession?.settings?.modelId;
   });
+  const capabilities = activeModelId ? getModelCapabilities(activeModelId) : undefined;
   const isSpecialMediaModel =
-    activeModelId &&
-    (getModelCapabilities(activeModelId).isTtsModel ||
-      getModelCapabilities(activeModelId).isImageGenerationModel ||
-      getModelCapabilities(activeModelId).isTranscribeModel);
+    capabilities?.isTtsModel ||
+    capabilities?.isImageGenerationModel ||
+    capabilities?.isTranscribeModel ||
+    capabilities?.isMusicGenerationModel;
   const hasTextContent = Boolean(message.content && message.content.trim());
   const showContinueGenerationAction =
     message.role === 'model' && !message.isLoading && !isSpecialMediaModel && hasTextContent && !message.audioSrc;

@@ -1,7 +1,8 @@
 import React, { useMemo } from 'react';
 import { type UploadedFile } from '@/types';
 import { FileDisplay } from '@/components/message/FileDisplay';
-import { isImageMimeType } from '@/utils/file/fileTypeClassification';
+import { AudioPlayer } from '@/components/shared/AudioPlayer';
+import { isAudioMimeType, isImageMimeType } from '@/utils/file/fileTypeClassification';
 import { useI18n } from '@/contexts/I18nContext';
 
 interface MessageFilesProps {
@@ -26,14 +27,11 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
   const { t } = useI18n();
   const hasToolResult = /\btool-result\b/.test(content || '');
 
-  const { imageFiles, documentFiles, generatedVideos } = useMemo(() => {
-    if (!files || files.length === 0) {
-      return { imageFiles: [], documentFiles: [], generatedVideos: [] };
-    }
-
+  const { imageFiles, documentFiles, generatedVideos, generatedMusic } = useMemo(() => {
     const imageAttachments: UploadedFile[] = [];
     const documentAttachments: UploadedFile[] = [];
     const videos: UploadedFile[] = [];
+    const music: Array<{ id: string; name: string; src: string }> = [];
     files.forEach((file) => {
       // Tool result blocks already render generated outputs inline.
       // Hide any generated attachments from the top strip to avoid duplicate previews.
@@ -45,11 +43,20 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
         videos.push(file);
         return;
       }
+      if (file.name.startsWith('generated-music-') && isAudioMimeType(file.type) && file.dataUrl) {
+        music.push({ id: file.id, name: file.name, src: file.dataUrl });
+        return;
+      }
       const isImageFile = isImageMimeType(file.type);
       if (isImageFile) imageAttachments.push(file);
       else documentAttachments.push(file);
     });
-    return { imageFiles: imageAttachments, documentFiles: documentAttachments, generatedVideos: videos };
+    return {
+      imageFiles: imageAttachments,
+      documentFiles: documentAttachments,
+      generatedVideos: videos,
+      generatedMusic: music,
+    };
   }, [files, hasToolResult]);
 
   if (!files || files.length === 0) return null;
@@ -62,7 +69,14 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
 
   const showDocScroll = documentFiles.length > 4;
 
-  if (imageFiles.length === 0 && documentFiles.length === 0 && generatedVideos.length === 0) return null;
+  if (
+    imageFiles.length === 0 &&
+    documentFiles.length === 0 &&
+    generatedVideos.length === 0 &&
+    generatedMusic.length === 0
+  ) {
+    return null;
+  }
 
   return (
     <div className={`flex flex-col gap-2 ${marginClass}`}>
@@ -73,6 +87,9 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
             {t('filePreviewDownloadFile')}
           </a>
         </div>
+      ))}
+      {generatedMusic.map((file) => (
+        <AudioPlayer key={file.id} src={file.src} fileName={file.name} className="w-full max-w-xl" />
       ))}
       {imageFiles.length > 0 &&
         (isQuadImageView ? (

@@ -368,6 +368,7 @@ export const ChatInputArea: React.FC = () => {
                 onCompositionEnd={handleCompositionEnd}
                 placeholder={getChatInputPlaceholder({
                   isTranscribeModel: capabilities.isTranscribeModel,
+                  isMusicGenerationModel: capabilities.isMusicGenerationModel,
                   taskSuggestionMode: chatInput.taskSuggestionMode,
                   activeMediaNavKind,
                   isLiveArtifactsPromptActive: chatInput.isLiveArtifactsPromptActive,

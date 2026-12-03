@@ -24,6 +24,7 @@ import {
   formatFileReferenceErrorMessage,
 } from './fileApiReference';
 import { sendImageEditMessage } from './imageEditStrategy';
+import { sendMusicMessage } from './musicStrategy';
 import { prepareFilesForOpenAICompatibleMode, prepareHistoryForOpenAICompatibleMode } from './openaiCompatibleFiles';
 import { validateMessageBeforeSend } from './sendMessageValidation';
 import { createSenderStoreActions } from './senderStoreActions';
@@ -139,6 +140,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
       const isTtsModel = capabilities.isTtsModel;
       const isTranscribeModel = capabilities.isTranscribeModel;
       const isGemini3Image = capabilities.isGemini3ImageModel;
+      const isMusicModel = apiRoute.apiMode === 'gemini-native' && capabilities.isMusicGenerationModel;
       const permissions = capabilities.permissions ?? {
         canAcceptAttachments: !isTtsModel && !capabilities.isNativeAudioModel,
         requiresTextPrompt: isTtsModel || isGemini3Image,
@@ -162,6 +164,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         isServerCodeExecutionEnabled,
         isGemini3Image,
         isTranscribeModel,
+        isMusicModel,
         activeModelId,
         t,
       });
@@ -212,13 +215,12 @@ export const useMessageSender = (props: MessageSenderProps) => {
         return;
       }
       const { keyToUse, shouldLockKey, generationId, abortController: newAbortController } = request;
-      if (apiRoute.apiMode === 'gemini-native' && isOmniVideoModel(activeModelId)) {
+      if (isMusicModel || (apiRoute.apiMode === 'gemini-native' && isOmniVideoModel(activeModelId))) {
         if (appSettings.isAutoScrollOnSendEnabled) userScrolledUpRef.current = false;
         if (overrideOptions?.files === undefined) setSelectedFiles([]);
-        await sendOmniVideoMessage({
+        const mediaParams = {
           keyToUse,
           activeSessionId,
-          messages: historyMessagesForTurn,
           generationId,
           abortController: newAbortController,
           appSettings,
@@ -232,7 +234,12 @@ export const useMessageSender = (props: MessageSenderProps) => {
           setActiveMessages: senderStoreActions.setActiveMessages,
           runMessageLifecycle,
           t,
-        });
+        };
+        if (isMusicModel) {
+          await sendMusicMessage({ ...mediaParams, modelId: activeModelId, shouldLockKey });
+        } else {
+          await sendOmniVideoMessage({ ...mediaParams, messages: historyMessagesForTurn });
+        }
         if (editingMessageId) setEditingMessageId(null);
         return;
       }

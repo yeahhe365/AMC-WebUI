@@ -47,6 +47,7 @@ export const LanguageVoiceSection: React.FC<LanguageVoiceSectionProps> = (props)
           !caps.isTranscribeModel &&
           !caps.isLiveTranscribe &&
           !caps.isLiveTranslate &&
+          !caps.isMusicGenerationModel &&
           !caps.isImageGenerationModel
         );
       }),

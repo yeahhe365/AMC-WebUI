@@ -5,7 +5,7 @@ import { getDefaultModelOptions } from './defaultModelOptions';
 describe('getDefaultModelOptions', () => {
   it('omits the models removed from the default picker', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
-    expect(ids).toHaveLength(15);
+    expect(ids).toHaveLength(18);
     for (const id of [
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
@@ -17,6 +17,14 @@ describe('getDefaultModelOptions', () => {
     ]) {
       expect(ids).not.toContain(id);
     }
+  });
+
+  it('includes all three AI Studio Lyria models', () => {
+    const ids = getDefaultModelOptions()
+      .map((model) => model.id)
+      .filter((id) => id.startsWith('lyria-'))
+      .sort();
+    expect(ids).toEqual(['lyria-3-clip-preview', 'lyria-3-pro-preview', 'lyria-3.5']);
   });
 
   it('includes Gemini Robotics-ER 2 in pinned defaults', () => {

@@ -517,8 +517,11 @@ OpenAI 兼容模式使用独立模型列表，可在设置中手动维护或从�
 | **Gemma 4**         | gemma-4-31b-it, gemma-4-26b-a4b-it                                    |
 | **图片生成**        | gemini-nano-banana-2.1, gemini-3.1-flash-lite-image                   |
 | **视频生成与编辑**  | gemini-omni-1.2-flash（文字或参考图片生成视频，支持连续编辑；需付费） |
+| **音乐生成**        | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`            |
 | **TTS**             | gemini-3.8-flash-tts (默认，30 种语音), gemini-3.8-flash-lite-tts     |
 | **转写 / 实时转写** | gemini-3.5-transcribe, gemini-3.5-transcribe-live                     |
+
+选择 Lyria 后，可以用文字或参考图片生成音乐，并在聊天里试听和下载。直连 Google 时使用 Gemini Interactions API，经 AIStudio2API 时使用 Gemini 兼容的 `generateContent` 接口。模型可用性取决于上游账号。
 
 > Google 已弃用 `gemini-4-argon`，2026 年 12 月 15 日起旧 ID 的 API 请求将自动路由至 `gemini-4-carbon`。
 

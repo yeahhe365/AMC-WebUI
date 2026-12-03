@@ -4,6 +4,7 @@ import { type translations } from '@/i18n/translations';
 
 interface GetChatInputPlaceholderOptions {
   isTranscribeModel?: boolean;
+  isMusicGenerationModel?: boolean;
   taskSuggestionMode?: TaskSuggestionMode | null;
   activeMediaNavKind?: MediaNavKind | null;
   isLiveArtifactsPromptActive?: boolean;
@@ -44,6 +45,7 @@ const MEDIA_NAV_LIVE_ARTIFACTS_PLACEHOLDER_KEY_MAP: Record<MediaNavKind, keyof t
 
 export const getChatInputPlaceholder = ({
   isTranscribeModel,
+  isMusicGenerationModel,
   taskSuggestionMode,
   activeMediaNavKind,
   isLiveArtifactsPromptActive,
@@ -51,6 +53,9 @@ export const getChatInputPlaceholder = ({
 }: GetChatInputPlaceholderOptions): string => {
   if (isTranscribeModel) {
     return t('chatInputPlaceholderTranscribe');
+  }
+  if (isMusicGenerationModel) {
+    return t('chatInputPlaceholderMusic');
   }
 
   if (activeMediaNavKind) {
