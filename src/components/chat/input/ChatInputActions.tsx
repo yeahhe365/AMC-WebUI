@@ -16,7 +16,7 @@ import { useComposerAuxiliaryActions } from './actions/useComposerAuxiliaryActio
 import { useAuxiliaryActionCollapse } from './actions/useAuxiliaryActionCollapse';
 import { COMPOSER_CLUSTER_GAP_CLASS, COMPOSER_CLUSTER_SEPARATION_CLASS } from '@/constants/designTokens';
 import { useChatInputActionsContext, useChatInputComposerStatusContext } from './ChatInputContext';
-import { isGemmaModel, isOmniVideoModel } from '@/utils/model/modelCapabilities';
+import { isGemini4LiveModel, isGemmaModel, isOmniVideoModel } from '@/utils/model/modelCapabilities';
 import { GEMINI_PROVIDER_ID } from '@/types';
 
 const ChatInputActionsComponent: React.FC = () => {
@@ -212,7 +212,9 @@ const ChatInputActionsComponent: React.FC = () => {
 
         {isGeminiNative && isNativeAudioModel && <LiveControls />}
 
-        {(!isGeminiNative || !isNativeAudioModel) && <ThinkingSpeedControl />}
+        {(!isGeminiNative || !isNativeAudioModel || (!isLiveConnected && isGemini4LiveModel(currentModelId))) && (
+          <ThinkingSpeedControl />
+        )}
 
         <div className="ml-0.5 flex items-center">
           <SendControls />

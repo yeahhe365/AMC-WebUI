@@ -1,13 +1,12 @@
 import { type MutableRefObject, useCallback, useRef, useEffect } from 'react';
 import type { Part } from '@google/genai';
 import {
+  type AttachmentConfiguration,
   type SavedChatSession,
   type ChatMessage,
   type UploadedFile,
-  type VideoMetadata,
   type AppSettings,
   type ChatSettings as IndividualChatSettings,
-  type MediaResolution,
 } from '@/types';
 import { logService } from '@/services/logService';
 import { createNewSession, createMessage } from '@/utils/chat/session';
@@ -141,11 +140,7 @@ export const useMessageUpdates = ({
   );
 
   const handleUpdateMessageFile = useCallback(
-    (
-      messageId: string,
-      fileId: string,
-      updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution },
-    ) => {
+    (messageId: string, fileId: string, updates: AttachmentConfiguration) => {
       if (!activeSessionId) return;
       if (updateMessageInActiveSession) {
         updateMessageInActiveSession(messageId, (message) =>

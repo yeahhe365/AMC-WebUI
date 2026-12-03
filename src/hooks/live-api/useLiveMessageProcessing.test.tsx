@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { Outcome } from '@google/genai';
+import { InteractionStatus, Outcome } from '@google/genai';
 
 const { mockHandleToolCall, mockCancelToolCalls, mockCreateWavBlobFromPCMChunks } = vi.hoisted(() => ({
   mockHandleToolCall: vi.fn(),
@@ -73,6 +73,36 @@ describe('useLiveMessageProcessing', () => {
     });
     expect(onTranscript).toHaveBeenCalledWith('', 'model', true, 'content', 'blob:audio');
 
+    unmount();
+  });
+
+  it('waits for Gemini 4 Live to reach IDLE before closing the transcript', async () => {
+    const onTranscript = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useLiveMessageProcessing({
+        modelId: 'gemini-4-live',
+        playAudioChunk: vi.fn(),
+        stopAudioPlayback: vi.fn(),
+        onTranscript,
+        sessionRef: { current: null },
+        setSessionHandle: vi.fn(),
+        sessionHandleRef: { current: null },
+      }),
+    );
+
+    await result.current.handleMessage(
+      createLiveServerMessage({
+        serverContent: { turnComplete: true, interactionStatus: InteractionStatus.IN_PROGRESS },
+      }),
+    );
+    expect(onTranscript).not.toHaveBeenCalled();
+
+    await result.current.handleMessage(
+      createLiveServerMessage({
+        serverContent: { turnComplete: true, interactionStatus: InteractionStatus.IDLE },
+      }),
+    );
+    expect(onTranscript).toHaveBeenCalledWith('', 'model', true, 'content');
     unmount();
   });
 

@@ -5,10 +5,9 @@ import { getDefaultThinkingLevelForModel, normalizeThinkingLevelForModel } from 
 import { estimateMessageCostUsd } from '@/utils/pricing/usagePricing';
 
 describe('Gemini 4 Neon support', () => {
-  it('offers Neon and the official legacy migration target', () => {
+  it('offers Neon in the default picker', () => {
     const models = getDefaultModelOptions();
     expect(models.find((model) => model.id === 'gemini-4-neon')).toMatchObject({ isPinned: true });
-    expect(models.some((model) => model.id === 'gemini-3.8-flash')).toBe(true);
   });
 
   it('exposes its synchronous limits and full thinking levels', () => {

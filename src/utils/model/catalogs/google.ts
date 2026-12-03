@@ -101,6 +101,22 @@ export const GOOGLE_MODELS: Record<string, CatalogModelSpec> = {
     capabilities: { vision: true, thinking: true, tools: true },
     ownedBy: 'google',
   },
+  'gemini-4-live': {
+    id: 'gemini-4-live',
+    name: 'Gemini 4 Live',
+    contextWindow: 131_072,
+    maxOutputTokens: 65_536,
+    capabilities: { vision: true, audio: true, thinking: true, tools: true },
+    ownedBy: 'google',
+  },
+  'gemini-4-live-translate': {
+    id: 'gemini-4-live-translate',
+    name: 'Gemini 4 Live Translate',
+    contextWindow: 16_384,
+    maxOutputTokens: 32_768,
+    capabilities: { vision: false, audio: true, thinking: false, tools: false },
+    ownedBy: 'google',
+  },
   'gemini-3.8-live': {
     id: 'gemini-3.8-live',
     name: 'Gemini 3.8 Live',

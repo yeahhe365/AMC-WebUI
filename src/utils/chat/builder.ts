@@ -5,6 +5,8 @@ import { isGemini3ImageModel, isGemini3Model } from '@/utils/model/modelCapabili
 import { blobToBase64, fileToString } from '@/utils/file/fileEncoding';
 import { buildAttachmentTextCacheKey, withAttachmentTextCache } from '@/utils/file/attachmentTextCache';
 import { getFileKindFlags, isImageMimeType, isTextFile } from '@/utils/file/fileTypeClassification';
+import { getGeminiDocumentKind } from '@/utils/file/geminiDocumentTypes';
+import { EXTENSION_TO_MIME } from '@/constants/fileTypeSupport';
 import { normalizeYoutubeUrl } from '@/utils/file/youtubeUrl';
 
 import { usesRemoteFileReference } from './fileTransferStrategy';
@@ -59,9 +61,15 @@ const buildFilePart = async (
   }
 
   const fileKindFlags = getFileKindFlags(file);
-  const { isImage, isVideo, isYoutube, isPdf } = fileKindFlags;
+  const { isImage, isVideo, isYoutube, isPdf, isAudio } = fileKindFlags;
   const isTextLike = isTextFile(file);
   const supportsPartMediaResolution = !!context.modelId && isGemini3Model(context.modelId);
+
+  const documentKind = supportsPartMediaResolution ? getGeminiDocumentKind(file) : undefined;
+  const nativeDocument = !!documentKind && !isPdf;
+  const nativeMime = nativeDocument
+    ? (EXTENSION_TO_MIME[file.name.match(/\.[^.]+$/)?.[0].toLowerCase() ?? ''] ?? file.type)
+    : file.type;
 
   if (usesRemoteFileReference(file) && file.fileUri) {
     // Remote file references are already available to Gemini by URI.
@@ -70,14 +78,22 @@ const buildFilePart = async (
       const canonicalUri = normalizeYoutubeUrl(file.fileUri) ?? file.fileUri;
       part = { fileData: { fileUri: canonicalUri } };
     } else {
-      part = { fileData: { mimeType: file.type, fileUri: file.fileUri } };
+      part = { fileData: { mimeType: nativeMime, fileUri: file.fileUri } };
     }
   } else {
     // Local files are sent as text or inline data.
     const fileSource = file.rawFile;
     const urlSource = file.dataUrl;
 
-    if (isTextLike) {
+    if (nativeDocument && fileSource instanceof Blob) {
+      part = { inlineData: { mimeType: nativeMime, data: await blobToBase64(fileSource) } };
+    } else if (nativeDocument && urlSource) {
+      const response = await fetch(urlSource);
+      if (!response.ok) throw new Error(`Could not read attachment: ${file.name}`);
+      const blob = await response.blob();
+      enrichedFile.rawFile = blob;
+      part = { inlineData: { mimeType: nativeMime, data: await blobToBase64(blob) } };
+    } else if (isTextLike) {
       if (context.preferCodeExecutionFileInputs) {
         let base64DataForApi: string | undefined;
 
@@ -226,6 +242,21 @@ const buildFilePart = async (
     };
   }
 
+  if (part && (part.fileData || part.inlineData) && supportsPartMediaResolution) {
+    if (file.documentSlice && documentKind === 'pages') {
+      const { startPage, endPage } = file.documentSlice;
+      part.documentMetadata = { startPage, endPage };
+    }
+    if (file.documentSlice && documentKind === 'spreadsheet') {
+      const { sheetIndex, visibleCells } = file.documentSlice;
+      part.spreadsheetMetadata = { sheetIndex, visibleCells };
+    }
+    if (isAudio && file.videoMetadata) {
+      const { startOffset, endOffset } = file.videoMetadata;
+      if (startOffset || endOffset) part.audioMetadata = { startOffset, endOffset };
+    }
+  }
+
   // File-level media resolution overrides the global setting.
   const effectiveResolution = file.mediaResolution || context.mediaResolution;
 
@@ -235,7 +266,7 @@ const buildFilePart = async (
     effectiveResolution &&
     effectiveResolution !== MediaResolution.MEDIA_RESOLUTION_UNSPECIFIED
   ) {
-    const isResolutionEligibleMedia = isImage || isVideo || isYoutube || isPdf;
+    const isResolutionEligibleMedia = isImage || isVideo || isYoutube || isPdf || !!documentKind;
     const shouldAttachMediaResolution = isResolutionEligibleMedia && Boolean(part.fileData || part.inlineData);
     if (shouldAttachMediaResolution) {
       part.mediaResolution = {
@@ -341,6 +372,18 @@ export const createChatHistoryForApi = async (
                 }
 
                 if (partCopy.inlineData) {
+                  if (
+                    message.role === 'user' &&
+                    partCopy.inlineData.data &&
+                    modelId &&
+                    isGemini3Model(modelId) &&
+                    (partCopy.documentMetadata ||
+                      partCopy.spreadsheetMetadata ||
+                      partCopy.audioMetadata ||
+                      getGeminiDocumentKind({ name: '', type: partCopy.inlineData.mimeType ?? '' }))
+                  ) {
+                    return partCopy;
+                  }
                   const mimeType = partCopy.inlineData.mimeType || 'unknown';
                   const isGeminiImageHistoryPart = isImageMimeType(mimeType) && isGeminiImageHistoryTarget(modelId);
                   const canRehydrateGeneratedMedia =

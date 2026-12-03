@@ -73,6 +73,12 @@ const isNativeAudioModel = (modelId: string): boolean => {
   );
 };
 
+export const isGemini4LiveModel = (modelId: string): boolean =>
+  normalizeModelId(modelId).toLowerCase() === 'gemini-4-live';
+
+export const isGemini4LiveTranslateModel = (modelId: string): boolean =>
+  normalizeModelId(modelId).toLowerCase() === 'gemini-4-live-translate';
+
 export const isGemini38LiveModel = (modelId: string): boolean => modelId.toLowerCase().includes('gemini-3.8-live');
 const isGemini38LiveExtendedThinkingModel = (modelId: string): boolean =>
   modelId.toLowerCase().includes('live-extended-thinking');
@@ -252,6 +258,7 @@ const supportsThinkingLevel = (modelId: string): boolean => {
   }
   return (
     !isTtsModel(modelId) &&
+    !isLiveTranslateModel(modelId) &&
     !isTranscribeModel(modelId) &&
     !isImageGenerationModel(modelId) &&
     (isGemini3Model(modelId) || isGeminiRoboticsModel(modelId))
@@ -440,10 +447,11 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
     isGemini31FlashImageModel: isGemini31FlashImageModel(modelId),
     isGeminiRoboticsModel: roboticsModel,
     supportsMinimalThinkingLevel:
-      !isGemini3ProTextModel(modelId) &&
-      !isGemini37Or38FlashModel(modelId) &&
-      !gemini38LiveExtendedThinkingModel &&
-      !isGemini4Model(modelId),
+      isGemini4LiveModel(modelId) ||
+      (!isGemini3ProTextModel(modelId) &&
+        !isGemini37Or38FlashModel(modelId) &&
+        !gemini38LiveExtendedThinkingModel &&
+        !isGemini4Model(modelId)),
     isGemini3ImageModel: gemini3ImageModel,
     isImageGenerationModel: imageGenerationModel,
     isTtsModel: ttsModel,
@@ -503,6 +511,8 @@ export const getDefaultThinkingLevelForModel = (modelId: string, fallback?: Thin
     return 'MEDIUM';
   }
 
+  if (isGemini4LiveModel(modelId)) return 'MINIMAL';
+
   if (lowerId.includes('gemini-4-hydrogen') || lowerId.includes('gemini-4-neon')) return 'HIGH';
 
   if (isGemini4Model(modelId)) {
@@ -536,6 +546,12 @@ export const normalizeThinkingLevelForModel = (
 ): ThinkingLevel => {
   const resolvedLevel =
     thinkingLevel ?? fallback ?? (isGemini4Model(modelId) ? getDefaultThinkingLevelForModel(modelId) : 'HIGH');
+
+  if (isGemini4LiveModel(modelId)) {
+    if (resolvedLevel === 'NONE') return 'MINIMAL';
+    if (resolvedLevel === 'XHIGH' || resolvedLevel === 'MAX') return 'HIGH';
+    return resolvedLevel;
+  }
 
   // Both families reject MINIMAL with an API error per their model cards.
   if (

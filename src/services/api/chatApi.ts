@@ -1,5 +1,5 @@
-import type { GenerateContentResponse, Part, UsageMetadata } from '@google/genai';
-import { type ChatHistoryItem, type StreamMessageSender, type NonStreamMessageSender } from '@/types';
+import type { GenerateContentConfig, GenerateContentResponse, Part, UsageMetadata } from '@google/genai';
+import { type ChatHistoryItem, type ContentPart, type StreamMessageSender, type NonStreamMessageSender } from '@/types';
 import { appendTurnToHistory } from '@/utils/chat/builder';
 import { logService } from '@/services/logService';
 import { executeConfiguredApiRequest } from './apiExecutor';
@@ -15,6 +15,27 @@ const withAbortSignal = <T extends object>(
   ...(config || ({} as T)),
   abortSignal,
 });
+
+// The SDK's Part converter predates these v1beta fields. Add them using
+// request-level extraBody so the standard stream and tool handlers still run.
+const withAttachmentMetadata = (
+  config: GenerateContentConfig | undefined,
+  contents: Array<{ role?: string; parts?: ContentPart[] }>,
+): GenerateContentConfig | undefined => {
+  if (
+    !contents.some(({ parts }) =>
+      parts?.some((part) => part.documentMetadata || part.spreadsheetMetadata || part.audioMetadata),
+    )
+  )
+    return config;
+  return {
+    ...config,
+    httpOptions: {
+      ...config?.httpOptions,
+      extraBody: { ...config?.httpOptions?.extraBody, contents },
+    },
+  };
+};
 
 const getHttpOptionsForModel = (modelId: string, contents: Array<{ parts?: Part[] }>) => {
   const httpOptions = getHttpOptionsForContents(contents);
@@ -106,7 +127,10 @@ export const generateContentTurnApi = async (
       ai.models.generateContent({
         model: modelId,
         contents,
-        config: withAbortSignal(config as Parameters<typeof ai.models.generateContent>[0]['config'], abortSignal),
+        config: withAbortSignal(
+          withAttachmentMetadata(config as Parameters<typeof ai.models.generateContent>[0]['config'], contents),
+          abortSignal,
+        ),
       }),
   });
 
@@ -228,7 +252,10 @@ export const sendStatelessMessageStreamApi: StreamMessageSender = async (
             model: modelId,
             contents,
             config: withAbortSignal(
-              config as Parameters<typeof ai.models.generateContentStream>[0]['config'],
+              withAttachmentMetadata(
+                config as Parameters<typeof ai.models.generateContentStream>[0]['config'],
+                contents,
+              ),
               watchdogController.signal,
             ),
           });
@@ -354,7 +381,10 @@ export const sendStatelessMessageNonStreamApi: NonStreamMessageSender = async (
         const response = await ai.models.generateContent({
           model: modelId,
           contents,
-          config: withAbortSignal(config as Parameters<typeof ai.models.generateContent>[0]['config'], abortSignal),
+          config: withAbortSignal(
+            withAttachmentMetadata(config as Parameters<typeof ai.models.generateContent>[0]['config'], contents),
+            abortSignal,
+          ),
         });
 
         if (abortSignal.aborted) {

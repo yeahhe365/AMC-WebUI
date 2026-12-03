@@ -286,6 +286,8 @@ const appSettingsShape = {
   showThoughts: booleanWithDefault(DEFAULT_APP_SETTINGS.showThoughts),
   systemInstruction: stringWithDefault(DEFAULT_APP_SETTINGS.systemInstruction),
   ttsVoice: stringWithDefault(DEFAULT_APP_SETTINGS.ttsVoice),
+  livePresetVoice: z.string().optional(),
+  liveProactiveVideo: z.boolean().optional(),
   thinkingBudget: numberWithDefault(DEFAULT_APP_SETTINGS.thinkingBudget),
   thinkingLevel: optionalWithDefault(z.enum(THINKING_LEVELS), DEFAULT_APP_SETTINGS.thinkingLevel),
   lockedApiKey: nullableStringWithDefault(DEFAULT_APP_SETTINGS.lockedApiKey ?? null),

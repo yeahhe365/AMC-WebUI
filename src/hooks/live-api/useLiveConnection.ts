@@ -6,14 +6,15 @@ import { logService } from '@/services/logService';
 import type { AppSettings, LiveTranscriptHandler } from '@/types';
 import type { LiveErrorState } from '@/utils/live-api/liveErrorState';
 import { useStateWithRef } from '@/hooks/core/useStateWithRef';
-import { isGemini38LiveModel, isLiveTranslateModel } from '@/utils/model/modelCapabilities';
+import type { LiveConfig } from './useLiveConfig';
+import { isGemini38LiveModel, isGemini4LiveModel, isLiveTranslateModel } from '@/utils/model/modelCapabilities';
 
 const MAX_RECONNECT_RETRIES = 5;
 const RECONNECT_BASE_DELAY_MS = 1000;
 
 type LiveRealtimeInput = Parameters<LiveSession['sendRealtimeInput']>[0];
 
-const toGemini38LiveRealtimeInput = (part: Part): LiveRealtimeInput | null => {
+const toLiveRealtimeInput = (part: Part): LiveRealtimeInput | null => {
   if (typeof part.text === 'string' && Object.keys(part).every((key) => key === 'text')) {
     return { text: part.text };
   }
@@ -182,6 +183,15 @@ export const useLiveConnection = ({
     [sessionHandleRef, sessionRef, setIsReconnecting, setTranslationError],
   );
 
+  const handleMessageRef = useRef(handleMessage);
+  useEffect(() => {
+    handleMessageRef.current = handleMessage;
+  }, [handleMessage]);
+
+  const lastContextRef = useRef<{ session: Promise<LiveSession>; instruction: string; tools: string } | null>(null);
+  const preamble = (liveConfig ?? {}) as Partial<Pick<LiveConfig, 'systemInstruction' | 'tools'>>;
+  const instructionJson = JSON.stringify(preamble.systemInstruction ?? { parts: [{ text: '' }] });
+  const toolsJson = JSON.stringify(preamble.tools ?? []);
   const connect = useCallback(async (): Promise<boolean> => {
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
@@ -264,7 +274,7 @@ export const useLiveConnection = ({
               retryCountRef.current = 0;
               resolveSetupComplete();
             }
-            handleMessage(message);
+            handleMessageRef.current(message);
           },
           onclose: (event) => {
             logService.info('Live API Closed', event);
@@ -322,6 +332,7 @@ export const useLiveConnection = ({
       });
 
       sessionRef.current = sessionPromise;
+      lastContextRef.current = { session: sessionPromise, instruction: instructionJson, tools: toolsJson };
       const session = await sessionPromise;
       if (shouldAbortConnect()) {
         if (sessionRef.current === sessionPromise) {
@@ -387,6 +398,8 @@ export const useLiveConnection = ({
     }
   }, [
     appSettings,
+    instructionJson,
+    toolsJson,
     modelId,
     onClose,
     onTranscript,
@@ -397,7 +410,6 @@ export const useLiveConnection = ({
     liveConfig,
     liveApiKeyForConnection,
     tools,
-    handleMessage,
     sessionRef,
     sessionHandleRef,
     setIsConnected,
@@ -433,13 +445,13 @@ export const useLiveConnection = ({
       try {
         const session = await sessionRef.current;
         if (!isConnectedRef.current) return false;
-        if (isGemini38LiveModel(modelId)) {
+        if (isGemini38LiveModel(modelId) || isGemini4LiveModel(modelId)) {
           const realtimeInputs: LiveRealtimeInput[] = [];
 
           for (const part of parts) {
-            const realtimeInput = toGemini38LiveRealtimeInput(part);
+            const realtimeInput = toLiveRealtimeInput(part);
             if (!realtimeInput) {
-              logService.warn('Gemini 3.8 Live content cannot be represented as realtime input.', {
+              logService.warn('Gemini Live content cannot be represented as realtime input.', {
                 partCount: parts.length,
               });
               return false;
@@ -448,7 +460,7 @@ export const useLiveConnection = ({
           }
 
           realtimeInputs.forEach((realtimeInput) => session.sendRealtimeInput(realtimeInput));
-          logService.info('Sent realtime content to Gemini 3.8 Live', { partCount: parts.length });
+          logService.info('Sent realtime content to Gemini Live', { partCount: parts.length });
           return true;
         }
 
@@ -514,6 +526,28 @@ export const useLiveConnection = ({
   useEffect(() => {
     disconnectRef.current = disconnect;
   }, [disconnect]);
+
+  useEffect(() => {
+    const session = sessionRef.current;
+    if (!isGemini4LiveModel(modelId) || !isConnected || !session) return;
+    const previous = lastContextRef.current;
+    const next = { session, instruction: instructionJson, tools: toolsJson };
+    lastContextRef.current = next;
+    if (!previous || previous.session !== session) return;
+
+    const contextUpdate = {
+      ...(previous.instruction !== instructionJson ? { systemInstruction: JSON.parse(instructionJson) } : {}),
+      ...(previous.tools !== toolsJson ? { tools: { tools: JSON.parse(toolsJson) } } : {}),
+    };
+    if (!Object.keys(contextUpdate).length) return;
+    void session
+      .then((connectedSession) => {
+        if (sessionRef.current !== session || !isConnectedRef.current) return;
+        // The installed SDK exposes the socket but predates sendContextUpdate.
+        connectedSession.conn.send(JSON.stringify({ contextUpdate }));
+      })
+      .catch((error) => logService.error('Failed to update Gemini Live session context', error));
+  }, [modelId, isConnected, isConnectedRef, sessionRef, instructionJson, toolsJson]);
 
   const disconnectOnUnmount = useCallback(() => {
     isUserDisconnectRef.current = true;

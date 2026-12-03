@@ -3,11 +3,14 @@ import { PhoneOff, AudioWaveform, Mic, MicOff, MonitorUp, Video, VideoOff } from
 import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { useChatInputActionsContext } from '@/components/chat/input/ChatInputContext';
 import { useI18n } from '@/contexts/I18nContext';
+import { LiveOptions } from './LiveOptions';
+import { isGemini4LiveModel, isGemini4LiveTranslateModel } from '@/utils/model/modelCapabilities';
 import { useIsMobile } from '@/hooks/ui/useDevice';
 
 export const LiveControls: React.FC = () => {
   const {
     isLiveConnected,
+    currentModelId,
     isLiveMuted,
     isLiveTranslate,
     isLiveTranscribe,
@@ -39,6 +42,9 @@ export const LiveControls: React.FC = () => {
 
   return (
     <>
+      {(isGemini4LiveModel(currentModelId) || (!isLiveConnected && isGemini4LiveTranslateModel(currentModelId))) && (
+        <LiveOptions translation={isLiveTranslate} connected={isLiveConnected} />
+      )}
       {supportsLiveVideo && onStartLiveCamera && (
         <button
           type="button"

@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
-import { type UploadedFile, type ChatMessage, type VideoMetadata, type MediaResolution } from '@/types';
+import { type AttachmentConfiguration, type UploadedFile, type ChatMessage } from '@/types';
 import { useFileModalState } from '@/hooks/ui/useFileModalState';
 import { extractMessageImages } from '@/utils/file/messageImages';
 import {
@@ -10,11 +10,7 @@ import {
 
 interface UseMessageListUiProps {
   messages: ChatMessage[];
-  onUpdateMessageFile: (
-    messageId: string,
-    fileId: string,
-    updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution },
-  ) => void;
+  onUpdateMessageFile: (messageId: string, fileId: string, updates: AttachmentConfiguration) => void;
 }
 
 export const useMessageListUi = ({ messages, onUpdateMessageFile }: UseMessageListUiProps) => {
@@ -84,7 +80,7 @@ export const useMessageListUi = ({ messages, onUpdateMessageFile }: UseMessageLi
   );
 
   const handleSaveFileConfig = useCallback(
-    (fileId: string, updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution }) => {
+    (fileId: string, updates: AttachmentConfiguration) => {
       if (configuringFile) {
         onUpdateMessageFile(configuringFile.messageId, fileId, updates);
       }

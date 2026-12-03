@@ -65,6 +65,8 @@ export const sanitizeDraftFileForStorage = (file: UploadedFile): UploadedFile =>
     sanitized.videoMetadata = file.videoMetadata;
   }
 
+  if (file.documentSlice) sanitized.documentSlice = file.documentSlice;
+
   if (file.mediaResolution) {
     sanitized.mediaResolution = file.mediaResolution;
   }

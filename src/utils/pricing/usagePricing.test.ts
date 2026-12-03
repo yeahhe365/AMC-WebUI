@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { calculateApiUsageRecordPriceUsd, estimateMessageCostUsd, formatCostUsd } from './usagePricing';
 import type { ApiUsageRecord } from '@/services/db/dbService';
 
@@ -383,27 +383,31 @@ describe('estimateMessageCostUsd and formatCostUsd', () => {
     expect(cost).toBeCloseTo(0.002625, 5);
   });
 
-  it('prices the still-served Gemini 2.5 family on its own cards', () => {
-    // These are deprecated but billed until 2026-12-01. Before they had entries
-    // the substring fallback matched newer models: 2.5 Flash was priced as 3.8
-    // Flash (5x high) and 2.5 Flash-Lite as 3.5 Flash-Lite (6x high).
-    // 2.5 Flash: 1M * 0.30 + 1M * 2.50 = 0.3 + 2.5 = 2.8
-    expect(
-      estimateMessageCostUsd('gemini-2.5-flash', { promptTokens: 1_000_000, completionTokens: 1_000_000 }),
-    ).toBeCloseTo(2.8, 6);
-    // 2.5 Flash-Lite: 1M * 0.10 + 1M * 0.40 = 0.1 + 0.4 = 0.5
-    expect(
-      estimateMessageCostUsd('gemini-2.5-flash-lite', { promptTokens: 1_000_000, completionTokens: 1_000_000 }),
-    ).toBeCloseTo(0.5, 6);
-    // 2.5 Pro keeps its 200k prompt tier: 0.1 * 1.25 + 0.1 * 10 = 1.125 below
-    // the threshold, and 1M crosses it -> 1.0 * 2.5 + 1.0 * 15 = 17.5.
-    expect(estimateMessageCostUsd('gemini-2.5-pro', { promptTokens: 100_000, completionTokens: 100_000 })).toBeCloseTo(
-      1.125,
-      6,
-    );
-    expect(
-      estimateMessageCostUsd('gemini-2.5-pro', { promptTokens: 1_000_000, completionTokens: 1_000_000 }),
-    ).toBeCloseTo(17.5, 6);
+  it('prices Gemini 2.5 against its own cards before automatic routing', () => {
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(Date.UTC(2026, 10, 30));
+    try {
+      // These are deprecated but billed until 2026-12-01. Before they had entries
+      // the substring fallback matched newer models: 2.5 Flash was priced as 3.8
+      // Flash (5x high) and 2.5 Flash-Lite as 3.5 Flash-Lite (6x high).
+      // 2.5 Flash: 1M * 0.30 + 1M * 2.50 = 0.3 + 2.5 = 2.8
+      expect(
+        estimateMessageCostUsd('gemini-2.5-flash', { promptTokens: 1_000_000, completionTokens: 1_000_000 }),
+      ).toBeCloseTo(2.8, 6);
+      // 2.5 Flash-Lite: 1M * 0.10 + 1M * 0.40 = 0.1 + 0.4 = 0.5
+      expect(
+        estimateMessageCostUsd('gemini-2.5-flash-lite', { promptTokens: 1_000_000, completionTokens: 1_000_000 }),
+      ).toBeCloseTo(0.5, 6);
+      // 2.5 Pro keeps its 200k prompt tier: 0.1 * 1.25 + 0.1 * 10 = 1.125 below
+      // the threshold, and 1M crosses it -> 1.0 * 2.5 + 1.0 * 15 = 17.5.
+      expect(
+        estimateMessageCostUsd('gemini-2.5-pro', { promptTokens: 100_000, completionTokens: 100_000 }),
+      ).toBeCloseTo(1.125, 6);
+      expect(
+        estimateMessageCostUsd('gemini-2.5-pro', { promptTokens: 1_000_000, completionTokens: 1_000_000 }),
+      ).toBeCloseTo(17.5, 6);
+    } finally {
+      clock.mockRestore();
+    }
   });
 
   it('formats small costs below floor as <$0.0001', () => {

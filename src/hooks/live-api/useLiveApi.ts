@@ -65,6 +65,7 @@ export const useLiveApi = ({
   }, [appSettings, chatSettings]);
 
   const { handleMessage, clearBufferedAudio } = useLiveMessageProcessing({
+    modelId,
     playAudioChunk,
     stopAudioPlayback,
     onTranscript,

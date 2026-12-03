@@ -4,15 +4,14 @@ import type { File as GeminiFile, Part } from '@google/genai';
 import type { AppViewModel } from '@/hooks/app/useApp';
 import type { QuickTtsResult } from '@/hooks/chat/message/useTextToSpeechHandler';
 import type {
+  AttachmentConfiguration,
   ChatSettingsUpdater,
   LiveClientFunctions,
-  MediaResolution,
   ModelOption,
   SideViewContent,
   ChatProviderId,
   TaskSuggestionMode,
   UploadedFile,
-  VideoMetadata,
 } from '@/types';
 
 export interface ChatHeaderRuntimeValue {
@@ -46,11 +45,7 @@ export interface ChatMessageListRuntimeValue {
   onEditMessage: (messageId: string, mode?: 'update' | 'resend') => void;
   onDeleteMessage: (messageId: string) => void;
   onRetryMessage: (messageId: string) => void;
-  onUpdateMessageFile: (
-    messageId: string,
-    fileId: string,
-    updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution },
-  ) => void;
+  onUpdateMessageFile: (messageId: string, fileId: string, updates: AttachmentConfiguration) => void;
   onFollowUpSuggestionClick: (suggestion: string) => void;
   onFollowUpSuggestionFill: (suggestion: string) => void;
   onContinueGeneration: (messageId: string) => void;

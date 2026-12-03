@@ -1,11 +1,13 @@
 import { useCallback, useRef, type MutableRefObject } from 'react';
 import type { LiveServerMessage, Session as LiveSession } from '@google/genai';
+import { isGemini4LiveModel } from '@/utils/model/modelCapabilities';
 import { useLiveTools } from './useLiveTools';
 import type { LiveClientFunctions, LiveTranscriptHandler, ThoughtSupportingPart, UploadedFile } from '@/types';
 import { createWavBlobFromPCMChunks } from '@/features/audio/audioProcessing';
 import { getContentDeltaFromPart } from '@/features/chat-streaming/messageStreamParts';
 
 interface UseLiveMessageProcessingProps {
+  modelId?: string;
   playAudioChunk: (data: string) => Promise<void>;
   stopAudioPlayback: () => void;
   onTranscript?: LiveTranscriptHandler;
@@ -18,6 +20,7 @@ interface UseLiveMessageProcessingProps {
 }
 
 export const useLiveMessageProcessing = ({
+  modelId,
   playAudioChunk,
   stopAudioPlayback,
   onTranscript,
@@ -109,7 +112,12 @@ export const useLiveMessageProcessing = ({
         }
       }
 
-      if (message.serverContent?.turnComplete) {
+      const interactionStatus = message.serverContent?.interactionStatus;
+      const turnFinished =
+        modelId && isGemini4LiveModel(modelId) && interactionStatus
+          ? interactionStatus === 'IDLE'
+          : message.serverContent?.turnComplete;
+      if (turnFinished) {
         finalizeAudio();
         if (onTranscript) {
           onTranscript('', 'user', true, 'content');
@@ -132,6 +140,7 @@ export const useLiveMessageProcessing = ({
       }
     },
     [
+      modelId,
       playAudioChunk,
       stopAudioPlayback,
       onTranscript,

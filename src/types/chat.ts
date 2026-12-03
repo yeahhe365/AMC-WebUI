@@ -9,6 +9,13 @@ export interface VideoMetadata {
 
 export type FileTransferStrategy = 'inline' | 'files-api' | 'remote-file-id' | 'auto';
 
+export interface DocumentSlice {
+  startPage?: number;
+  endPage?: number;
+  sheetIndex?: number;
+  visibleCells?: string;
+}
+
 export interface UploadedFile {
   id: string;
   name: string;
@@ -46,6 +53,7 @@ export interface UploadedFile {
   abortController?: AbortController;
   uploadSpeed?: string;
   videoMetadata?: VideoMetadata;
+  documentSlice?: DocumentSlice;
   mediaResolution?: MediaResolution;
 }
 
@@ -101,7 +109,7 @@ export interface ChatMessage {
   stoppedByUser?: boolean;
   thoughtSignatures?: string[];
   excludeFromContext?: boolean;
-  apiParts?: Part[]; // Preserves raw API parts for either user or model turns.
+  apiParts?: ContentPart[]; // Preserves raw API parts for either user or model turns.
   /** Interactions API state for continuing an Omni video editing conversation. */
   omniInteraction?: { id: string; keyFingerprint: string; apiBase: string };
   isInternalToolMessage?: boolean; // Hidden client-side tool plumbing turn used to rebuild API context.
@@ -110,7 +118,13 @@ export interface ChatMessage {
   currentVariantIndex?: number;
 }
 
-export type ContentPart = Part;
+export type AttachmentConfiguration = Pick<UploadedFile, 'videoMetadata' | 'mediaResolution' | 'documentSlice'>;
+
+export type ContentPart = Part & {
+  documentMetadata?: Pick<DocumentSlice, 'startPage' | 'endPage'>;
+  spreadsheetMetadata?: Pick<DocumentSlice, 'sheetIndex' | 'visibleCells'>;
+  audioMetadata?: Pick<VideoMetadata, 'startOffset' | 'endOffset'>;
+};
 
 export interface ChatGroup {
   id: string;

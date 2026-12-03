@@ -30,6 +30,38 @@ const baseChatSettings = createChatSettings({
 });
 
 describe('useLiveConfig', () => {
+  it('enables proactive video and uses a selected voice for Gemini 4 Live', () => {
+    const { result, unmount } = renderHook(() =>
+      useLiveConfig({
+        chatSettings: {
+          ...baseChatSettings,
+          modelId: 'gemini-4-live',
+          livePresetVoice: 'Kore',
+          liveProactiveVideo: true,
+        },
+        sessionHandle: null,
+      }),
+    );
+    expect(result.current.liveConfig).toMatchObject({
+      proactivity: { proactiveAudio: true, proactiveVideo: true },
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+    });
+    unmount();
+  });
+
+  it('uses a fixed preset for Gemini 4 Live Translate', () => {
+    const { result, unmount } = renderHook(() =>
+      useLiveConfig({
+        chatSettings: { ...baseChatSettings, modelId: 'gemini-4-live-translate', livePresetVoice: 'Kore' },
+        sessionHandle: null,
+      }),
+    );
+    expect(result.current.liveConfig).toMatchObject({
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Kore' } } },
+    });
+    unmount();
+  });
+
   it('enables session resumption from the first connection', () => {
     const { result, unmount } = renderHook(() =>
       useLiveConfig({
@@ -92,6 +124,28 @@ describe('useLiveConfig', () => {
     ]);
     unmount();
   });
+
+  it.each([
+    ['MINIMAL', undefined, undefined],
+    ['HIGH', { thinkingLevel: 'HIGH', includeThoughts: true }, 'NON_BLOCKING'],
+  ] as const)(
+    'configures Gemini 4 Live in %s mode without a thinking budget',
+    (thinkingLevel, thinkingConfig, behavior) => {
+      const { result, unmount } = renderHook(() =>
+        useLiveConfig({
+          chatSettings: { ...baseChatSettings, modelId: 'gemini-4-live', thinkingLevel, thinkingBudget: 2048 },
+          sessionHandle: null,
+          clientFunctions: {
+            lookup: { declaration: { name: 'lookup' }, handler: async () => ({ response: 'ok' }) },
+          },
+        }),
+      );
+
+      expect((result.current.liveConfig as LiveConfig).thinkingConfig).toEqual(thinkingConfig);
+      expect(result.current.tools[0]?.functionDeclarations?.[0]?.behavior).toBe(behavior);
+      unmount();
+    },
+  );
 
   it('configures thinkingBudget for Gemini 2.5 native audio live models', () => {
     const { result, unmount } = renderHook(() =>
@@ -195,35 +249,41 @@ describe('useLiveConfig', () => {
     unmount();
   });
 
-  it('emits a translation-config for live-translate models', () => {
-    const { result, unmount } = renderHook(() =>
-      useLiveConfig({
-        chatSettings: createChatSettings({
-          ...baseChatSettings,
-          modelId: 'gemini-3.5-live-translate-preview',
+  it.each(['gemini-3.5-live-translate-preview', 'gemini-4-live-translate'])(
+    'emits a translation config for %s',
+    (modelId) => {
+      const { result, unmount } = renderHook(() =>
+        useLiveConfig({
+          chatSettings: createChatSettings({
+            ...baseChatSettings,
+            modelId,
+          }),
+          sessionHandle: null,
         }),
-        sessionHandle: null,
-      }),
-    );
+      );
 
-    expect(result.current.liveConfig.responseModalities).toEqual(['AUDIO']);
-    // 未传 liveTranslateConfig 时走默认 targetLanguageCode 'en'，echo 关闭
-    expect(
-      (result.current.liveConfig as { translationConfig: { targetLanguageCode: string; echoTargetLanguage: boolean } })
-        .translationConfig,
-    ).toEqual({
-      targetLanguageCode: 'en',
-      echoTargetLanguage: false,
-    });
-    expect(result.current.liveConfig).not.toHaveProperty('speechConfig');
-    expect(result.current.liveConfig).not.toHaveProperty('tools');
-    expect(result.current.liveConfig).not.toHaveProperty('contextWindowCompression');
-    expect(result.current.liveConfig).not.toHaveProperty('thinkingConfig');
-    expect(result.current.liveConfig).not.toHaveProperty('systemInstruction');
-    // tools 数组应为空（builder 不产生 tools）
-    expect(result.current.tools).toEqual([]);
-    unmount();
-  });
+      expect(result.current.liveConfig.responseModalities).toEqual(['AUDIO']);
+      // 未传 liveTranslateConfig 时走默认 targetLanguageCode 'en'，echo 关闭
+      expect(
+        (
+          result.current.liveConfig as {
+            translationConfig: { targetLanguageCode: string; echoTargetLanguage: boolean };
+          }
+        ).translationConfig,
+      ).toEqual({
+        targetLanguageCode: 'en',
+        echoTargetLanguage: false,
+      });
+      expect(result.current.liveConfig).not.toHaveProperty('speechConfig');
+      expect(result.current.liveConfig).not.toHaveProperty('tools');
+      expect(result.current.liveConfig).not.toHaveProperty('contextWindowCompression');
+      expect(result.current.liveConfig).not.toHaveProperty('thinkingConfig');
+      expect(result.current.liveConfig).not.toHaveProperty('systemInstruction');
+      // tools 数组应为空（builder 不产生 tools）
+      expect(result.current.tools).toEqual([]);
+      unmount();
+    },
+  );
 
   it('uses the provided target language code and echo flag for live-translate models', () => {
     const { result, unmount } = renderHook(() =>

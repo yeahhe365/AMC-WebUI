@@ -5,6 +5,11 @@ import { LOCAL_PYTHON_SYSTEM_PROMPT } from '@/features/prompts/localPython';
 import { stripLegacyFeatureMarkers } from '@/features/prompts/promptCompositor';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { buildLiveTranslateConfig } from './useLiveTranslateConfig';
+import {
+  isGemini4LiveModel,
+  isGemini4LiveTranslateModel,
+  normalizeThinkingLevelForModel,
+} from '@/utils/model/modelCapabilities';
 
 interface UseLiveConfigProps {
   chatSettings: ChatSettings;
@@ -29,6 +34,7 @@ export interface LiveConfig {
   };
   systemInstruction?: { parts: Array<{ text: string }> };
   tools?: Tool[];
+  proactivity?: { proactiveAudio: boolean; proactiveVideo: boolean };
   inputAudioTranscription: Record<string, never>;
   outputAudioTranscription: Record<string, never>;
   contextWindowCompression: {
@@ -68,7 +74,11 @@ export const useLiveConfig = ({
         echoTargetLanguage: false,
       };
       return {
-        liveConfig: buildLiveTranslateConfig({ targetLanguageCode, echoTargetLanguage }),
+        liveConfig: buildLiveTranslateConfig({
+          targetLanguageCode,
+          echoTargetLanguage,
+          presetVoice: isGemini4LiveTranslateModel(chatSettings.modelId) ? chatSettings.livePresetVoice : undefined,
+        }),
         tools: [] as Tool[],
       };
     }
@@ -86,6 +96,13 @@ export const useLiveConfig = ({
     }
 
     const isGemini38Live = capabilities.isGemini38LiveModel;
+    const isGemini4Live = isGemini4LiveModel(chatSettings.modelId);
+    const gemini4LiveThinkingLevel = isGemini4Live
+      ? normalizeThinkingLevelForModel(chatSettings.modelId, chatSettings.thinkingLevel)
+      : undefined;
+    const usesBackgroundThinking =
+      capabilities.isGemini38LiveExtendedThinkingModel ||
+      (gemini4LiveThinkingLevel !== undefined && gemini4LiveThinkingLevel !== 'MINIMAL');
 
     // Construct Tools Configuration
     const tools: Tool[] = [];
@@ -96,9 +113,7 @@ export const useLiveConfig = ({
     }
 
     const functionDeclarations = Object.values(clientFunctions ?? {}).map(({ declaration }) =>
-      capabilities.isGemini38LiveExtendedThinkingModel
-        ? ({ ...declaration, behavior: 'NON_BLOCKING' } as typeof declaration)
-        : declaration,
+      usesBackgroundThinking ? ({ ...declaration, behavior: 'NON_BLOCKING' } as typeof declaration) : declaration,
     );
     if (functionDeclarations.length > 0) {
       tools.push({ functionDeclarations });
@@ -115,7 +130,11 @@ export const useLiveConfig = ({
     const liveConfig: LiveConfig = {
       responseModalities: ['AUDIO'],
       speechConfig: {
-        voiceConfig: { prebuiltVoiceConfig: { voiceName: chatSettings.ttsVoice || 'Zephyr' } },
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName: (isGemini4Live && chatSettings.livePresetVoice?.trim()) || chatSettings.ttsVoice || 'Zephyr',
+          },
+        },
       },
       systemInstruction: effectiveSystemInstruction ? { parts: [{ text: effectiveSystemInstruction }] } : undefined,
       tools: tools.length > 0 ? tools : undefined,
@@ -128,13 +147,20 @@ export const useLiveConfig = ({
       // can start issuing handle updates immediately.
       sessionResumption: sessionHandle ? { handle: sessionHandle } : {},
       mediaResolution: chatSettings.mediaResolution,
+      ...(isGemini4Live && chatSettings.liveProactiveVideo
+        ? { proactivity: { proactiveAudio: true, proactiveVideo: true } }
+        : {}),
     };
 
     // Configure Thinking for Native Audio models if enabled in settings.
     // Gemini 3.8 Live Extended Thinking requires background reasoning via thinkingConfig.
     // Gemini 3.8 Live uses native interleaved reasoning; thinking_level / thinkingConfig must be omitted.
     // Gemini 2.5 native audio/live models still use thinkingBudget.
-    if (capabilities.isGemini38LiveExtendedThinkingModel) {
+    if (isGemini4Live) {
+      if (usesBackgroundThinking) {
+        liveConfig.thinkingConfig = { thinkingLevel: gemini4LiveThinkingLevel, includeThoughts: true };
+      }
+    } else if (capabilities.isGemini38LiveExtendedThinkingModel) {
       const rawLevel = chatSettings.thinkingLevel?.toUpperCase();
       const thinkingLevel = (rawLevel === 'MEDIUM' || rawLevel === 'HIGH' ? rawLevel : 'LOW') as
         'LOW' | 'MEDIUM' | 'HIGH';

@@ -53,48 +53,51 @@ const MODEL_REGISTRY: RegisteredModel[] = [
   {
     id: 'gemini-4-argon',
     name: 'Gemini 4 Argon',
-    groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
-    groupLabels: {
-      liveArtifacts: 'Gemini 4 Argon',
-      connectionTest: 'Gemini 4 Argon',
-    },
+    groups: [],
   },
   {
     id: 'gemini-3.8-flash',
     name: 'Gemini 3.8 Flash',
-    groups: ['defaultPinned', 'connectionTest'],
+    groups: ['connectionTest'],
   },
   {
-    // Previous-generation Flash, but Google still labels it Stable and it stays
-    // callable; modelConfiguration already lists it for thinking + raw mode, only
-    // the picker was missing it. Not pinned: it sorts below the 3.8 generation.
     id: 'gemini-3.6-flash',
     name: 'Gemini 3.6 Flash',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'gemini-3.5-flash-lite',
     name: 'Gemini 3.5 Flash-Lite',
-    groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
+    groups: ['liveArtifacts', 'connectionTest'],
     groupLabels: {
       liveArtifacts: 'Gemini 3.5 Flash-Lite',
       connectionTest: 'Gemini 3.5 Flash-Lite',
     },
   },
   {
+    id: 'gemini-4-live',
+    name: 'Gemini 4 Live',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'gemini-4-live-translate',
+    name: 'Gemini 4 Live Translate',
+    groups: ['defaultPinned'],
+  },
+  {
     id: 'gemini-3.8-live',
     name: 'Gemini 3.8 Live',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'gemini-3.8-live-extended-thinking',
     name: 'Gemini 3.8 Live Extended Thinking',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'gemini-3.5-live-translate-preview',
     name: 'Gemini 3.5 Live Translate',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'gemini-3.1-pro-preview',
@@ -142,7 +145,7 @@ const MODEL_REGISTRY: RegisteredModel[] = [
   {
     id: 'gemini-3-pro-image',
     name: 'Nano Banana Pro',
-    groups: ['image'],
+    groups: [],
   },
   {
     id: 'gemini-3.1-flash-lite-image',

@@ -8,6 +8,7 @@ import type {
   SetStateAction,
 } from 'react';
 import type {
+  AttachmentConfiguration,
   AppSettings,
   AttachmentAction,
   ChatSettings,
@@ -17,11 +18,9 @@ import type {
   InputCommand,
   LiveClientFunctions,
   LiveTranscriptHandler,
-  MediaResolution,
   ModelOption,
   TaskSuggestionMode,
   UploadedFile,
-  VideoMetadata,
   LibraryItem,
   SetSelectedFiles,
 } from '@/types';
@@ -255,13 +254,7 @@ export interface ChatInputHandlers {
   removeSelectedFile: (fileIdToRemove: string) => void;
   handleAddFileByIdSubmit: () => Promise<void>;
   handleToggleToolAndFocus: (toggleFunc: () => void) => void;
-  handleSaveFileConfig: (
-    fileId: string,
-    updates: {
-      videoMetadata?: VideoMetadata;
-      mediaResolution?: MediaResolution;
-    },
-  ) => void;
+  handleSaveFileConfig: (fileId: string, updates: AttachmentConfiguration) => void;
   queueCurrentSubmission: () => void;
   cancelPendingUploadSend: () => void;
   restoreQueuedSubmission: (id: string) => void;

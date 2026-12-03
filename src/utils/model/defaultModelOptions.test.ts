@@ -3,12 +3,20 @@ import { DEFAULT_MODEL_ID } from '@/constants/modelConfiguration';
 import { getDefaultModelOptions } from './defaultModelOptions';
 
 describe('getDefaultModelOptions', () => {
-  it('includes the current Gemini 3.8 Live models in pinned defaults and omits 3.1 Flash Live', () => {
-    const models = getDefaultModelOptions();
-
-    expect(models.some((model) => model.id === 'gemini-3.8-live')).toBe(true);
-    expect(models.some((model) => model.id === 'gemini-3.8-live-extended-thinking')).toBe(true);
-    expect(models.some((model) => model.id === 'gemini-3.1-flash-live-preview')).toBe(false);
+  it('omits the models removed from the default picker', () => {
+    const ids = getDefaultModelOptions().map((model) => model.id);
+    expect(ids).toHaveLength(15);
+    for (const id of [
+      'gemini-3.5-live-translate-preview',
+      'gemini-3.5-flash-lite',
+      'gemini-3.6-flash',
+      'gemini-3.8-flash',
+      'gemini-3.8-live',
+      'gemini-3.8-live-extended-thinking',
+      'gemini-3-pro-image',
+    ]) {
+      expect(ids).not.toContain(id);
+    }
   });
 
   it('includes Gemini Robotics-ER 2 in pinned defaults', () => {
@@ -43,7 +51,7 @@ describe('getDefaultModelOptions', () => {
 
     // gemini-3.1-flash-image has been deprecated in favour of gemini-nano-banana-2.1,
     // so the picker must lead with 2.1 and stop advertising the old id.
-    expect(imageIds).toEqual(['gemini-nano-banana-2.1', 'gemini-3-pro-image', 'gemini-3.1-flash-lite-image']);
+    expect(imageIds).toEqual(['gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image']);
   });
 
   it('uses Google’s “Nano Banana 2 Lite” name for the lite image model', () => {
@@ -87,25 +95,6 @@ describe('getDefaultModelOptions', () => {
     // AI Studio and routes every API call to 3.6 Flash, so listing it would lie.
     expect(models.some((model) => model.id === 'gemini-3.1-flash-lite')).toBe(false);
     expect(models.some((model) => model.id === 'gemini-3.5-flash')).toBe(false);
-    expect(models.some((model) => model.id === 'gemini-3.5-flash-lite')).toBe(true);
-  });
-
-  it('keeps Gemini 3.6 Flash selectable — Stable and served, with no shutdown date', () => {
-    const models = getDefaultModelOptions();
-
-    // Released 2026-07-21; Google lists it as Stable with "No shutdown date announced",
-    // and 3.5 Flash auto-routes *to* it, so it must stay selectable as an unpinned model.
-    const flash36 = models.find((model) => model.id === 'gemini-3.6-flash');
-    expect(flash36).toBeDefined();
-    expect(flash36?.isPinned).toBe(false);
-  });
-
-  it('offers the 3.8 Flash migration target while leaving 3.7 Flash out', () => {
-    const models = getDefaultModelOptions();
-
-    expect(models.some((model) => model.id === 'gemini-3.8-flash')).toBe(true);
-    expect(models.some((model) => model.id === 'gemini-3.7-flash')).toBe(false);
-    expect(models.some((model) => model.id === 'gemini-3.5-transcribe')).toBe(true);
   });
 
   it('keeps the default model id inside the default list', () => {
@@ -129,12 +118,12 @@ describe('getDefaultModelOptions', () => {
     const argon = models.find((model) => model.id === 'gemini-4-argon');
 
     expect(carbon).toBeDefined();
-    expect(argon).toBeDefined();
+    expect(argon).toBeUndefined();
+    expect(models.some((model) => model.id === 'gemini-4-live')).toBe(true);
+    expect(models.some((model) => model.id === 'gemini-4-live-translate')).toBe(true);
     expect(carbon?.isPinned).toBe(true);
-    expect(argon?.isPinned).toBe(true);
     expect(models[0]).toMatchObject({ id: 'gemini-4-hydrogen', isPinned: true });
     expect(models[1]?.id).toBe('gemini-4-carbon');
     expect(models[2]?.id).toBe('gemini-4-neon');
-    expect(models[3]?.id).toBe('gemini-4-argon');
   });
 });

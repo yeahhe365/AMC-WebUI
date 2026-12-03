@@ -40,6 +40,45 @@ describe('buildContentParts', () => {
     vi.clearAllMocks();
   });
 
+  it('keeps native Office and audio slices in Gemini content parts', async () => {
+    const docx = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const files = [
+      makeFile({
+        name: 'report.docx',
+        type: docx,
+        rawFile: new Blob(['docx']),
+        documentSlice: { startPage: 2, endPage: 4 },
+        textContent: 'cached text',
+      }),
+      makeFile({
+        name: 'sales.xlsx',
+        type: xlsx,
+        rawFile: new Blob(['xlsx']),
+        documentSlice: { sheetIndex: 2, visibleCells: 'A1:B5' },
+      }),
+      makeFile({
+        name: 'recording.mp3',
+        type: 'audio/mpeg',
+        rawFile: new Blob(['audio']),
+        videoMetadata: { startOffset: '10s', endOffset: '20s' },
+      }),
+    ];
+    const { contentParts } = await buildContentParts('Summarize', files, 'gemini-3.8-flash');
+    expect(contentParts).toEqual([
+      { inlineData: { mimeType: docx, data: 'base64data' }, documentMetadata: { startPage: 2, endPage: 4 } },
+      {
+        inlineData: { mimeType: xlsx, data: 'base64data' },
+        spreadsheetMetadata: { sheetIndex: 2, visibleCells: 'A1:B5' },
+      },
+      {
+        inlineData: { mimeType: 'audio/mpeg', data: 'base64data' },
+        audioMetadata: { startOffset: '10s', endOffset: '20s' },
+      },
+      { text: 'Summarize' },
+    ]);
+  });
+
   it('returns text-only content parts when no files', async () => {
     const { contentParts } = await buildContentParts('Hello');
     expect(contentParts).toEqual([{ text: 'Hello' }]);

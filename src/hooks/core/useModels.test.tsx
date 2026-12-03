@@ -100,11 +100,11 @@ describe('useModels', () => {
     unmount();
   });
 
-  it('offers 3.8 Flash for migration and retains manually added 3.7 Flash', () => {
+  it('omits older Flash defaults and retains manually added models', () => {
     const { result, unmount } = renderHook(() => useModels());
 
     expect(result.current.apiModels.some((m) => m.id === 'gemini-3.7-flash')).toBe(false);
-    expect(result.current.apiModels.some((m) => m.id === 'gemini-3.8-flash')).toBe(true);
+    expect(result.current.apiModels.some((m) => m.id === 'gemini-3.8-flash')).toBe(false);
 
     act(() => {
       result.current.setApiModels([
@@ -114,7 +114,7 @@ describe('useModels', () => {
     });
 
     expect(result.current.apiModels.some((m) => m.id === 'gemini-3.7-flash')).toBe(true);
-    expect(result.current.apiModels.some((m) => m.id === 'gemini-3.8-flash')).toBe(true);
+    expect(result.current.apiModels.some((m) => m.id === 'gemini-3.8-flash')).toBe(false);
     unmount();
   });
 
@@ -133,7 +133,7 @@ describe('useModels', () => {
 
     const argon = result.current.apiModels.find((m) => m.id === 'gemini-4-argon');
     const carbon = result.current.apiModels.find((m) => m.id === 'gemini-4-carbon');
-    expect(argon?.isPinned).toBe(true);
+    expect(argon?.isPinned).toBe(false);
     expect(carbon?.isPinned).toBe(true);
     expect(result.current.apiModels[0]).toMatchObject({ id: 'gemini-4-hydrogen', isPinned: true });
     unmount();

@@ -1,5 +1,5 @@
 import React, { Suspense } from 'react';
-import { type UploadedFile, type VideoMetadata, type MediaResolution } from '@/types';
+import { type AttachmentConfiguration, type UploadedFile } from '@/types';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import type { LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
 import type { HtmlPreviewRequest } from '@/utils/html-preview/previewPrivilege';
@@ -34,10 +34,7 @@ interface MessageListModalsProps {
   handleLiveArtifactFollowUp: (payload: LiveArtifactFollowupPayload) => void;
   configuringFile: MessageListConfiguringFile | null;
   setConfiguringFile: (file: MessageListConfiguringFile | null) => void;
-  handleSaveFileConfig: (
-    fileId: string,
-    updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution },
-  ) => void;
+  handleSaveFileConfig: (fileId: string, updates: AttachmentConfiguration) => void;
   isGemini3: boolean;
   onImageClick?: (file: UploadedFile) => void;
 }

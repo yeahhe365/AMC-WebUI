@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { Modal } from '@/components/shared/Modal';
-import { MediaResolution, type UploadedFile, type VideoMetadata } from '@/types';
+import { type AttachmentConfiguration, MediaResolution, type UploadedFile, type VideoMetadata } from '@/types';
 import { FileConfigHeader } from './file-config/FileConfigHeader';
 import { ResolutionConfig } from './file-config/ResolutionConfig';
 import { VideoConfig } from './file-config/VideoConfig';
 import { FileConfigFooter } from './file-config/FileConfigFooter';
+import { getGeminiDocumentKind } from '@/utils/file/geminiDocumentTypes';
 import { getFileKindFlags } from '@/utils/file/fileTypeClassification';
 import { interpolate } from '@/i18n/interpolate';
 import { useI18n } from '@/contexts/I18nContext';
@@ -13,7 +14,7 @@ interface FileConfigModalProps {
   isOpen: boolean;
   onClose: () => void;
   file: UploadedFile | null;
-  onSave: (fileId: string, updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution }) => void;
+  onSave: (fileId: string, updates: AttachmentConfiguration) => void;
   isGemini3: boolean;
   /** Global input detail level; labels the "follow global" option in the per-file select. */
   globalMediaResolution?: MediaResolution;
@@ -23,12 +24,20 @@ interface FileConfigurationDraft {
   startOffset: string;
   endOffset: string;
   fps: string;
+  startPage: string;
+  endPage: string;
+  sheetIndex: string;
+  visibleCells: string;
   mediaResolution: MediaResolution | '';
 }
 
 const buildDraft = (file: UploadedFile): FileConfigurationDraft => ({
   startOffset: file.videoMetadata?.startOffset || '',
   endOffset: file.videoMetadata?.endOffset || '',
+  startPage: String(file.documentSlice?.startPage ?? ''),
+  endPage: String(file.documentSlice?.endPage ?? ''),
+  sheetIndex: String(file.documentSlice?.sheetIndex ?? ''),
+  visibleCells: file.documentSlice?.visibleCells ?? '',
   fps: file.videoMetadata?.fps ? String(file.videoMetadata.fps) : '',
   mediaResolution: file.mediaResolution || '',
 });
@@ -127,22 +136,39 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
   globalMediaResolution,
 }) => {
   const [draft, setDraft] = useState<FileConfigurationDraft>(() => buildDraft(file));
-  const { isVideo, isYoutube, isImage, isPdf } = getFileKindFlags(file);
+  const { isVideo, isYoutube, isImage, isPdf, isAudio } = getFileKindFlags(file);
   const supportsVideoConfiguration = isVideo || isYoutube;
+  const supportsTimeRange = supportsVideoConfiguration || (isGemini3 && isAudio);
+  const documentKind = isGemini3 ? getGeminiDocumentKind(file) : undefined;
+  const sliceFields =
+    documentKind === 'pages' ? (['startPage', 'endPage'] as const) : (['sheetIndex', 'visibleCells'] as const);
+  const validIndex = (value: string) =>
+    !value.trim() || (/^[1-9]\d*$/.test(value.trim()) && Number(value) <= 2147483647);
+  const hasInvalidSlice =
+    documentKind === 'pages'
+      ? !validIndex(draft.startPage) ||
+        !validIndex(draft.endPage) ||
+        Boolean(draft.startPage && draft.endPage && Number(draft.endPage) < Number(draft.startPage))
+      : documentKind === 'spreadsheet' &&
+        (!validIndex(draft.sheetIndex) ||
+          Boolean(
+            draft.visibleCells.trim() &&
+            !/^\$?[a-z]+\$?[1-9]\d*(?::\$?[a-z]+\$?[1-9]\d*)?$/i.test(draft.visibleCells.trim()),
+          ));
   const { t } = useI18n();
 
   // Derived (not mirrored) validation so every keystroke re-evaluates without
   // extra state or effects.
   const startOffsetError =
-    supportsVideoConfiguration && draft.startOffset.trim() && !normalizeDurationOffset(draft.startOffset)
+    supportsTimeRange && draft.startOffset.trim() && !normalizeDurationOffset(draft.startOffset)
       ? t('fileSettingsErrorOffset')
       : undefined;
   const endOffsetFormatError =
-    supportsVideoConfiguration && draft.endOffset.trim() && !normalizeDurationOffset(draft.endOffset)
+    supportsTimeRange && draft.endOffset.trim() && !normalizeDurationOffset(draft.endOffset)
       ? t('fileSettingsErrorOffset')
       : undefined;
-  const startSeconds = supportsVideoConfiguration ? parseDurationSeconds(draft.startOffset) : null;
-  const endSeconds = supportsVideoConfiguration ? parseDurationSeconds(draft.endOffset) : null;
+  const startSeconds = supportsTimeRange ? parseDurationSeconds(draft.startOffset) : null;
+  const endSeconds = supportsTimeRange ? parseDurationSeconds(draft.endOffset) : null;
   const endOffsetError =
     endOffsetFormatError ??
     (startSeconds !== null && endSeconds !== null && endSeconds <= startSeconds
@@ -152,7 +178,7 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
     supportsVideoConfiguration && draft.fps.trim() && normalizeVideoFps(draft.fps) === undefined
       ? t('fileSettingsErrorFps')
       : undefined;
-  const hasErrors = Boolean(startOffsetError || endOffsetError || fpsError);
+  const hasErrors = Boolean(startOffsetError || endOffsetError || fpsError || hasInvalidSlice);
 
   // Echo the canonical "Ns" form back into the field on blur so the user sees
   // what will actually be sent (e.g. "01:15" → "75s").
@@ -173,9 +199,9 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
   const handleSave = () => {
     if (hasErrors) return;
 
-    const updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution } = {};
+    const updates: AttachmentConfiguration = {};
 
-    if (supportsVideoConfiguration) {
+    if (supportsTimeRange) {
       const metadata: VideoMetadata = {};
       const normalizedStartOffset = normalizeDurationOffset(draft.startOffset);
       const normalizedEndOffset = normalizeDurationOffset(draft.endOffset);
@@ -188,7 +214,7 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
         metadata.endOffset = normalizedEndOffset;
       }
 
-      const normalizedFps = normalizeVideoFps(draft.fps);
+      const normalizedFps = supportsVideoConfiguration ? normalizeVideoFps(draft.fps) : undefined;
       if (normalizedFps) {
         metadata.fps = normalizedFps;
       }
@@ -198,6 +224,13 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
       } else if (file.videoMetadata) {
         updates.videoMetadata = undefined;
       }
+    }
+
+    if (documentKind) {
+      const entries = sliceFields
+        .filter((field) => draft[field].trim())
+        .map((field) => [field, field === 'visibleCells' ? draft[field].trim().toUpperCase() : Number(draft[field])]);
+      updates.documentSlice = entries.length ? Object.fromEntries(entries) : undefined;
     }
 
     if (isGemini3 && draft.mediaResolution) {
@@ -210,7 +243,7 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
     onClose();
   };
 
-  const showResolutionSettings = isGemini3 && (isImage || supportsVideoConfiguration || isPdf);
+  const showResolutionSettings = isGemini3 && (isImage || supportsVideoConfiguration || isPdf || !!documentKind);
 
   const estimateKind: 'image' | 'video' | 'pdf' | undefined = isImage
     ? 'image'
@@ -261,6 +294,55 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
             tokenEstimate={tokenEstimate}
             kind={estimateKind}
           />
+        )}
+
+        {documentKind && (
+          <div className="grid grid-cols-2 gap-3">
+            {sliceFields.map((field) => (
+              <label key={field} className="space-y-1 text-sm">
+                <span>{t(`fileSlice_${field}`)}</span>
+                <input
+                  className="w-full rounded border border-[var(--theme-border-primary)] bg-transparent p-2"
+                  inputMode={field === 'visibleCells' ? 'text' : 'numeric'}
+                  placeholder={field === 'visibleCells' ? 'A1:D10' : undefined}
+                  value={draft[field]}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft((previous) => ({ ...previous, [field]: value }));
+                  }}
+                />
+              </label>
+            ))}
+            {hasInvalidSlice && (
+              <p role="alert" className="col-span-2 text-sm text-red-500">
+                {t('fileSliceInvalid')}
+              </p>
+            )}
+          </div>
+        )}
+        {supportsTimeRange && !supportsVideoConfiguration && (
+          <div className="grid grid-cols-2 gap-3">
+            {(['startOffset', 'endOffset'] as const).map((field) => (
+              <label key={field} className="space-y-1 text-sm">
+                <span>{t(`fileSlice_${field}`)}</span>
+                <input
+                  className="w-full rounded border border-[var(--theme-border-primary)] bg-transparent p-2"
+                  placeholder="00:30"
+                  value={draft[field]}
+                  onBlur={(event) => handleOffsetBlur(field, event.target.value)}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setDraft((previous) => ({ ...previous, [field]: value }));
+                  }}
+                />
+              </label>
+            ))}
+            {(startOffsetError || endOffsetError) && (
+              <p role="alert" className="col-span-2 text-sm text-red-500">
+                {startOffsetError || endOffsetError}
+              </p>
+            )}
+          </div>
         )}
 
         {supportsVideoConfiguration && (

@@ -245,6 +245,8 @@ export interface ChatSettings {
   visionPromptMode?: VisionPromptMode;
   taskSuggestionMode?: TaskSuggestionMode | null;
   ttsVoice: string;
+  livePresetVoice?: string;
+  liveProactiveVideo?: boolean;
   thinkingBudget: number;
   thinkingLevel?: ThinkingLevel;
   lockedApiKey?: string | null;

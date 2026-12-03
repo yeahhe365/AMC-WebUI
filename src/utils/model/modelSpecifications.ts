@@ -1,6 +1,7 @@
 import type { ModelOption, ThinkingLevel } from '@/types';
 import {
   isGemini3Model,
+  isGemini4LiveModel,
   isGemmaModel,
   isReasoningModel,
   isGrokReasoningModel,
@@ -430,6 +431,10 @@ const resolveThinkingLevelSpec = (modelId: string): ThinkingLevelSpec | undefine
 
   if (lower.includes('gemini-4-hydrogen') || lower.includes('gemini-4-neon')) {
     return { type: 'range', min: 'LOW', max: 'XHIGH', defaultLevel: 'HIGH' };
+  }
+
+  if (isGemini4LiveModel(modelId)) {
+    return { type: 'range', min: 'MINIMAL', max: 'HIGH', defaultLevel: 'MINIMAL' };
   }
 
   // Gemini 4 Argon defaults to MEDIUM; Gemini 3.1 Pro defaults to HIGH.

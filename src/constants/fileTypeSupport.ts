@@ -69,11 +69,14 @@ export const SUPPORTED_SPREADSHEET_MIME_TYPES = [
 export const SUPPORTED_DOC_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   'application/msword',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+  'application/vnd.oasis.opendocument.text',
 ];
 
 export const SUPPORTED_PRESENTATION_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.presentationml.presentation',
   'application/vnd.ms-powerpoint',
+  'application/vnd.oasis.opendocument.presentation',
 ];
 
 export const SUPPORTED_ARCHIVE_MIME_TYPES = [
@@ -198,6 +201,10 @@ export const EXTENSION_TO_MIME: Record<string, string> = {
   '.svg': 'image/svg+xml',
   '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
   '.doc': 'application/msword',
+  '.dotx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.template',
+  '.odt': 'application/vnd.oasis.opendocument.text',
+  '.ods': 'application/vnd.oasis.opendocument.spreadsheet',
+  '.odp': 'application/vnd.oasis.opendocument.presentation',
   // Spreadsheets
   '.xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   '.xls': 'application/vnd.ms-excel',

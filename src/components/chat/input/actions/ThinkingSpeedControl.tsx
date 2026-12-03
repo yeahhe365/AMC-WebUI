@@ -4,7 +4,12 @@ import { useI18n } from '@/contexts/I18nContext';
 import { useChatInputContext } from '@/components/chat/input/ChatInputContext';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/shared/Popover';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
-import { getDefaultThinkingLevelForModel, isGemini4Model, isReasoningModel } from '@/utils/model/modelCapabilities';
+import {
+  getDefaultThinkingLevelForModel,
+  isGemini4LiveModel,
+  isGemini4Model,
+  isReasoningModel,
+} from '@/utils/model/modelCapabilities';
 import type { ThinkingLevel } from '@/types';
 
 const LEVEL_LABEL_KEYS: Record<ThinkingLevel, string> = {
@@ -115,6 +120,8 @@ export const ThinkingSpeedControl: React.FC = () => {
   let supportedLevels: ThinkingLevel[];
   if (isImageThinkingLevelOnly) {
     supportedLevels = ['MINIMAL', 'HIGH'];
+  } else if (isGemini4LiveModel(modelId)) {
+    supportedLevels = ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH'];
   } else if (modelId.toLowerCase().includes('gemini-4-hydrogen') || modelId.toLowerCase().includes('gemini-4-neon')) {
     supportedLevels = ['LOW', 'MEDIUM', 'HIGH', 'XHIGH'];
   } else if (isReasoning) {

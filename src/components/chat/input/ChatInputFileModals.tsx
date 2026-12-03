@@ -1,10 +1,9 @@
 import React, { Suspense } from 'react';
 import {
+  type AttachmentConfiguration,
   type UploadedFile,
   type AppSettings,
   type ModelOption,
-  type VideoMetadata,
-  type MediaResolution,
   type LibraryItem,
   type ChatSettings,
 } from '@/types';
@@ -61,10 +60,7 @@ interface ChatInputFileModalsProps {
   isPreviewEditable?: boolean;
   onSaveTextFile?: (fileId: string, content: string, newName: string) => void;
   onConvertToContext?: (contextFile: File) => void | Promise<void>;
-  onSaveFileConfig: (
-    fileId: string,
-    updates: { videoMetadata?: VideoMetadata; mediaResolution?: MediaResolution },
-  ) => void;
+  onSaveFileConfig: (fileId: string, updates: AttachmentConfiguration) => void;
   previewNavigation: {
     handlePrevImage: () => void;
     handleNextImage: () => void;

@@ -1,5 +1,5 @@
 import { useCallback, type Dispatch, type MutableRefObject, type RefObject, type SetStateAction } from 'react';
-import { type UploadedFile, type VideoMetadata, type MediaResolution, type SetSelectedFiles } from '@/types';
+import { type AttachmentConfiguration, type UploadedFile, type SetSelectedFiles } from '@/types';
 import { cleanupFilePreviewUrl } from '@/utils/file/filePreviewUrls';
 import { useFilePreProcessingEffects } from './useFilePreProcessingEffects';
 import { useChatInputFileUi } from './useChatInputFileUi';
@@ -107,13 +107,7 @@ export const useChatInputFile = ({
   }, [fileIdInput, isAddingById, isLoading, justInitiatedFileOpRef, onAddFileById, setAddingById, setFileIdInput]);
 
   const handleSaveFileConfig = useCallback(
-    (
-      fileId: string,
-      updates: {
-        videoMetadata?: VideoMetadata;
-        mediaResolution?: MediaResolution;
-      },
-    ) => {
+    (fileId: string, updates: AttachmentConfiguration) => {
       setSelectedFiles((prev) => prev.map((file) => (file.id === fileId ? { ...file, ...updates } : file)));
     },
     [setSelectedFiles],

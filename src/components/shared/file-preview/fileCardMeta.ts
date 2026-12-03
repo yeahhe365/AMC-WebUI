@@ -1,6 +1,7 @@
 import type { ElementType } from 'react';
 import { Edit3, Scissors, Settings2, SlidersHorizontal } from 'lucide-react';
 import type { UploadedFile } from '@/types';
+import { getGeminiDocumentKind } from '@/utils/file/geminiDocumentTypes';
 import { resolveFileCategory } from '@/utils/file/fileTypeClassification';
 
 interface FileCardMetaOptions {
@@ -37,7 +38,10 @@ export const getFileCardMeta = (
   const isPdf = category === 'pdf';
   const isText = category === 'text' || category === 'code';
 
-  const supportsConfiguration = isVideo || (isGemini3 && (isImage || isPdf)) || (includeTextEditing && isText);
+  const supportsConfiguration =
+    isVideo ||
+    (isGemini3 && (isImage || category === 'audio' || !!getGeminiDocumentKind(file))) ||
+    (includeTextEditing && isText);
 
   const isConfigurable =
     canConfigure && !file.error && (!requireActiveForConfigure || isActive) && supportsConfiguration;
