@@ -1,7 +1,7 @@
 import React from 'react';
 import type { ChatGroup, SavedChatSession } from '@/types';
 import type { SessionItemPassedProps } from './sidebarTypes';
-import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
+import { HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
 import {
   closestCenter,
   DndContext,
@@ -116,7 +116,7 @@ export const SidebarGroupSortDnd: React.FC<SidebarGroupSortDndProps> = ({
             onToggleGroupExpansion={onToggleGroupExpansion}
             onNewChatInGroup={(groupId) => {
               onNewChatInGroup(groupId);
-              if (window.innerWidth < DESKTOP_BREAKPOINT_PX) onAutoClose();
+              if (window.innerWidth < HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) onAutoClose();
             }}
             handleGroupStartEdit={handleGroupStartEdit}
             handleDrop={handleDrop}

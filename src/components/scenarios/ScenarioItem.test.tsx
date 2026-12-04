@@ -40,6 +40,24 @@ describe('ScenarioItem', () => {
     expect(onLoad).toHaveBeenCalledWith(scenario);
   });
 
+  it('gives built-in descriptions their own space without repeating preset metadata', () => {
+    const { getByText, queryByText } = renderWithProviders(
+      <ScenarioItem
+        scenario={{ ...scenario, messages: [], systemInstruction: 'A built-in prompt' }}
+        isSystem
+        isBuiltin
+        onLoad={vi.fn()}
+        onDuplicate={vi.fn()}
+        onExport={vi.fn()}
+      />,
+      { language: 'zh' },
+    );
+
+    expect(getByText('A short summary')).toBeVisible();
+    expect(queryByText('0 条消息')).toBeNull();
+    expect(queryByText('系统提示')).toBeNull();
+  });
+
   it('does not decorate the row with emoji or a category color bar', () => {
     const { container } = renderWithProviders(
       <ScenarioItem scenario={scenario} isSystem={false} onLoad={vi.fn()} onDuplicate={vi.fn()} onExport={vi.fn()} />,

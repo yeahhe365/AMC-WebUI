@@ -239,6 +239,7 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
                   key={scenario.id}
                   scenario={scenario}
                   isSystem={isSystem}
+                  isBuiltin={isBuiltinScope}
                   onLoad={onLoad}
                   onEdit={isSystem ? undefined : onEdit}
                   onDelete={isSystem ? undefined : onDelete}

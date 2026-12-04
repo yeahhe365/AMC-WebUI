@@ -506,12 +506,29 @@ code.hljs {
   box-shadow: 0 1px 0 var(--theme-border-secondary); /* collapse drops th borders, shadow fills in */
 }
 
-/* Touch devices have no hover, so the table actions would otherwise be unreachable.
-   Keep the bar visible and interactive wherever hover is not supported. */
-@media (hover: none) {
-  .markdown-body [data-table-actions-scope='true'] > div:last-child {
+/* Keep table controls in their own row and reachable without hover. */
+@media (hover: none), (width < 640px) {
+  [data-table-actions='true'] {
     opacity: 1;
     pointer-events: auto;
+  }
+
+  [data-table-actions='true'] button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (width < 640px) {
+  .markdown-body table:not(.rich-html-table) {
+    width: max-content;
+  }
+
+  .markdown-body table:not(.rich-html-table) :is(thead th, tbody td) {
+    max-width: 12rem;
+    padding-inline: 0.75rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 }
 

@@ -19,8 +19,8 @@ interface MainContentProps {
 const HistorySidebarFallback: React.FC<{ isOpen: boolean; themeId?: string }> = ({ isOpen }) => (
   <aside
     aria-hidden="true"
-    className={`h-full flex-shrink-0 bg-[var(--theme-bg-secondary)] absolute md:relative top-0 left-0 z-50 overflow-hidden border-r border-[var(--theme-border-primary)] ${
-      isOpen ? 'w-64 md:w-[16.2rem] translate-x-0' : 'w-64 md:w-[52.2px] -translate-x-full md:translate-x-0'
+    className={`h-full flex-shrink-0 bg-[var(--theme-bg-secondary)] absolute lg:relative top-0 left-0 z-50 overflow-hidden border-r border-[var(--theme-border-primary)] ${
+      isOpen ? 'w-64 lg:w-[16.2rem] translate-x-0' : 'w-64 lg:w-[52.2px] -translate-x-full lg:translate-x-0'
     }`}
   />
 );
@@ -49,7 +49,7 @@ export const MainContent: React.FC<MainContentProps> = ({ app }) => {
             closeHistorySidebar();
           }
         }}
-        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity duration-300 md:hidden ${
+        className={`fixed inset-0 z-40 bg-black/60 backdrop-blur-xs transition-opacity duration-300 lg:hidden ${
           overlayVisible ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
         }`}
         aria-hidden="true"

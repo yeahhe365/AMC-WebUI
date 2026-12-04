@@ -8,11 +8,12 @@ describe('markdown table styling', () => {
     expect(css).toContain('.markdown-body table:not(.rich-html-table)');
     expect(css).toContain('table-layout: auto;');
     expect(css).toContain('min-width: 100%;');
-    // No forced even-width grid and no eager word-breaking: the Linear style
-    // relies on content-sized columns, with header nowrap driving overflow.
+    // Content-sized columns keep narrow tables readable and allow wide ones to scroll.
     expect(css).not.toContain('table-layout: fixed;');
     expect(css).toContain('overflow-wrap: break-word;');
-    expect(css).not.toContain('width: max-content;');
+    expect(css).toMatch(
+      /@media \(width < 640px\)\s*\{\s*\.markdown-body table:not\(\.rich-html-table\)\s*\{\s*width: max-content;/,
+    );
     expect(css).not.toContain('.markdown-body tbody td:first-child');
   });
 

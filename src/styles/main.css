@@ -502,12 +502,11 @@ video::cue {
 }
 
 .chat-width-handle[data-side='left'] {
-  right: calc(50% + var(--chat-content-width, 710px) / 2 - 54px);
+  right: calc(50% + var(--chat-content-width) / 2);
 }
 
 .chat-width-handle[data-side='right'] {
-  right: calc(50% - var(--chat-content-width, 710px) / 2);
-  width: 36px;
+  left: calc(50% + var(--chat-content-width) / 2);
 }
 
 /* Vertical indicator riding pointer Y (DeepSeek Harness 104px fluid pill geometry) */
@@ -547,7 +546,7 @@ video::cue {
 }
 
 .chat-width-handle[data-side='right']::after {
-  right: 16px;
+  left: 11px;
 }
 
 .chat-width-handle:hover::after {

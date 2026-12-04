@@ -105,7 +105,7 @@ describe('TableBlock', () => {
     });
 
     const tableContainer = renderer.container.querySelector('[data-table-actions-scope="true"]');
-    const actionBar = renderer.container.querySelector('.absolute.top-2.right-2');
+    const actionBar = tableContainer?.querySelector('[data-table-actions="true"]');
 
     expect(tableContainer).not.toBeNull();
     expect(tableContainer?.className.toString()).toContain('group/table');
@@ -117,6 +117,7 @@ describe('TableBlock', () => {
     expect(actionBar?.className).not.toContain('group-hover:opacity-100');
     expect(actionBar?.className).toContain('focus-within:opacity-100');
     expect(actionBar?.className).not.toContain('sm:opacity-0');
+    expect(actionBar?.classList.contains('absolute')).toBe(false);
   });
 
   it('exports genuine .xlsx workbook when clicking export to Excel', async () => {

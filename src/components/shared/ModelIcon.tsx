@@ -1,4 +1,4 @@
-import { Box, Sparkles } from 'lucide-react';
+import { AudioLines, Box, Sparkles } from 'lucide-react';
 
 import geminiIconUrl from '@/assets/model-icons/gemini.svg';
 import gemmaIconUrl from '@/assets/model-icons/gemma.svg';
@@ -142,6 +142,19 @@ const resolveBrandIcon = (model: ModelOption): ModelBrandIconKey | null => {
 export const getModelIcon = (model: ModelOption | undefined) => {
   if (!model) {
     return <Box size={MODEL_ICON_SIZE} className="text-[var(--theme-text-tertiary)]" strokeWidth={1.5} />;
+  }
+
+  if (getCachedModelCapabilities(model.id).isMusicGenerationModel) {
+    return (
+      <span
+        className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-md bg-violet-500/12 text-violet-700 dark:text-violet-300"
+        data-model-brand-icon="lyria"
+        role="img"
+        aria-label="Lyria"
+      >
+        <AudioLines size={15} strokeWidth={1.75} aria-hidden="true" />
+      </span>
+    );
   }
 
   const brand = resolveBrandIcon(model);

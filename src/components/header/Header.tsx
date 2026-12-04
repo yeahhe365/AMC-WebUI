@@ -18,6 +18,7 @@ interface HeaderProps {
   currentModelName: string;
   availableModels: ModelOption[];
   selectedModelId: string;
+  selectedProviderId?: ChatProviderId;
   onSelectModel: (modelId: string, providerId?: ChatProviderId) => void;
   isSwitchingModel: boolean;
   isHistorySidebarOpen: boolean;
@@ -41,6 +42,7 @@ export const Header: React.FC<HeaderProps> = ({
   currentModelName,
   availableModels,
   selectedModelId,
+  selectedProviderId,
   onSelectModel,
   isSwitchingModel,
   isHistorySidebarOpen,
@@ -83,7 +85,7 @@ export const Header: React.FC<HeaderProps> = ({
       <div className="flex flex-1 items-center gap-1 sm:gap-2 min-w-0">
         <button
           onClick={onToggleHistorySidebar}
-          className={`${headerButtonBase} ${headerButtonInactive} md:hidden`}
+          className={`${headerButtonBase} ${headerButtonInactive} lg:hidden`}
           aria-label={isHistorySidebarOpen ? t('historySidebarClose') : t('historySidebarOpen')}
           title={isHistorySidebarOpen ? t('historySidebarCloseShort') : t('historySidebarOpenShort')}
         >
@@ -94,6 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
           currentModelName={currentModelName}
           availableModels={availableModels}
           selectedModelId={selectedModelId}
+          selectedProviderId={selectedProviderId}
           onSelectModel={onSelectModel}
           isSwitchingModel={isSwitchingModel}
           isLoading={isLoading}
@@ -146,7 +149,7 @@ export const Header: React.FC<HeaderProps> = ({
               onNewChat();
             }
           }}
-          className={`${headerButtonBase} ${headerButtonInactive} md:hidden no-underline`}
+          className={`${headerButtonBase} ${headerButtonInactive} lg:hidden no-underline`}
           aria-label={t('headerNewChatAria')}
           title={t('newChat') + (newChatShortcut ? ` (${newChatShortcut})` : '')}
         >

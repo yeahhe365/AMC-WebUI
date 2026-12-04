@@ -20,6 +20,7 @@ import { useUIStore } from '@/stores/uiStore';
 import { useChatState } from '@/hooks/chat/useChatState';
 import { useChatInputRuntime, useChatMessageListRuntime } from '@/components/layout/chat-runtime/ChatRuntimeContext';
 import { useI18n } from '@/contexts/I18nContext';
+import { CHAT_CONTENT_WIDTH_CLASS } from '@/constants/layout';
 import { formatLiveArtifactFollowupPrompt, type LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
 
 const MessageListComponent: React.FC = () => {
@@ -146,8 +147,7 @@ const MessageListComponent: React.FC = () => {
         // collapsed-through margins otherwise create gaps Virtuoso never
         // measures, shifting every scroll target (incl. the true bottom) short.
         <div
-          className="flow-root pl-2 pr-2 sm:pl-2.5 sm:pr-3 mx-auto w-full"
-          style={{ maxWidth: 'var(--chat-content-width, 80rem)' }}
+          className={`flow-root pl-2 pr-2 sm:pl-2.5 sm:pr-3 mx-auto w-full ${CHAT_CONTENT_WIDTH_CLASS}`}
           data-chat-turn={turn}
           data-message-index={index}
         >

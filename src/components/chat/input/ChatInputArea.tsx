@@ -13,7 +13,7 @@ import { getChatInputAreaLayout } from './chatInputAreaLayout';
 import { closeMediaNavPanel, useMediaNavStore, type MediaNavKind } from '@/stores/mediaNavStore';
 import { useChatStore } from '@/stores/chatStore';
 import { useSettingsStore } from '@/stores/settingsStore';
-import { CHAT_INPUT_MAX_WIDTH_CLASS, FOCUS_BLOCKING_SELECTOR } from '@/constants/layout';
+import { FOCUS_BLOCKING_SELECTOR } from '@/constants/layout';
 import { applyMediaNavKindToSettings } from '@/utils/media-nav/mediaNavSettings';
 import { collapseSidebarIfNarrowScreen } from '@/utils/media-nav/mediaNavResponsive';
 import { focusChatInput } from '@/utils/chat-input/focus';
@@ -45,7 +45,6 @@ export const ChatInputArea: React.FC = () => {
   } = useChatInputContext();
 
   const isFullscreen = inputState.isFullscreen;
-  const isPipActive = chatInput.isPipActive;
   const providerId = chatInput.currentChatSettings?.providerId;
   const isGeminiNative = providerId === undefined || providerId === GEMINI_PROVIDER_ID;
   const specializedMode = isGeminiNative
@@ -146,10 +145,7 @@ export const ChatInputArea: React.FC = () => {
     inputContainerClass,
     queuedSubmissionContainerClass,
     actionsContainerClass,
-  } = getChatInputAreaLayout({
-    isPipActive,
-    isAnimatingSend,
-  });
+  } = getChatInputAreaLayout({ isAnimatingSend });
 
   const fontSize = chatInput.appSettings?.baseFontSize ?? 14;
   const minHeightProp = isMobile ? 28 : undefined;
@@ -249,7 +245,7 @@ export const ChatInputArea: React.FC = () => {
           className="fixed h-px w-px opacity-0 pointer-events-none"
         />
       )}
-      <div className={`mx-auto w-full ${CHAT_INPUT_MAX_WIDTH_CLASS} px-2 sm:px-3`}>
+      <div className="w-full px-2 sm:px-3">
         {showSuggestions && (
           <ChatSuggestions
             show={showSuggestions}

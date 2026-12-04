@@ -2,7 +2,7 @@ import React, { type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Search, X, Library, Sparkles } from 'lucide-react';
 import { IconNewChat, IconNewGroup } from '@/components/icons';
-import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
+import { HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
 import { buildNewTabHref } from '@/utils/chat/lastActiveSession';
 import { SIDEBAR_ACTION_LINK_CLASS, SIDEBAR_ACTION_ROW_CLASS } from './sidebarStyles';
 import { useUIStore } from '@/stores/uiStore';
@@ -118,7 +118,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
       event.preventDefault();
       setActiveView('chat');
       onNewChat();
-      if (window.innerWidth < DESKTOP_BREAKPOINT_PX) {
+      if (window.innerWidth < HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) {
         onCloseSidebar?.();
       }
     }
@@ -128,7 +128,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
     if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
       event.preventDefault();
       setActiveView('library');
-      if (window.innerWidth < DESKTOP_BREAKPOINT_PX) {
+      if (window.innerWidth < HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) {
         onCloseSidebar?.();
       }
     }

@@ -24,6 +24,7 @@ export interface ChatHeaderRuntimeValue {
   currentModelName: string;
   availableModels: ModelOption[];
   selectedModelId: string;
+  selectedProviderId?: ChatProviderId;
   isGeminiRoute: boolean;
   isLiveArtifactsPromptActive: boolean;
   isLiveArtifactsPromptBusy: boolean;

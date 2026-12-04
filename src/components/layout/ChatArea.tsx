@@ -13,6 +13,11 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useChatState } from '@/hooks/chat/useChatState';
 import { useChatHeaderRuntime } from './chat-runtime/ChatRuntimeContext';
+import {
+  CHAT_CONTENT_DEFAULT_WIDTH_PX,
+  CHAT_CONTENT_WIDTH_CLASS,
+  CHAT_INPUT_MAX_WIDTH_CLASS,
+} from '@/constants/layout';
 
 export const ChatArea: React.FC = () => {
   const appSettings = useSettingsStore((state) => state.appSettings);
@@ -31,6 +36,7 @@ export const ChatArea: React.FC = () => {
     currentModelName,
     availableModels,
     selectedModelId,
+    selectedProviderId,
     isGeminiRoute,
     isLiveArtifactsPromptActive,
     isLiveArtifactsPromptBusy,
@@ -54,6 +60,7 @@ export const ChatArea: React.FC = () => {
     <div
       ref={chatAreaRef}
       className="flex flex-col flex-grow min-w-0 h-full overflow-hidden relative chat-bg-enhancement"
+      style={{ '--chat-content-width': `${CHAT_CONTENT_DEFAULT_WIDTH_PX}px` } as React.CSSProperties}
       onDragEnter={handleAppDragEnter}
       onDragOver={handleAppDragOver}
       onDragLeave={handleAppDragLeave}
@@ -70,6 +77,7 @@ export const ChatArea: React.FC = () => {
         currentModelName={currentModelName}
         availableModels={availableModels}
         selectedModelId={selectedModelId}
+        selectedProviderId={selectedProviderId}
         onSelectModel={onSelectModel}
         isSwitchingModel={isSwitchingModel}
         isHistorySidebarOpen={isHistorySidebarOpen}
@@ -99,8 +107,13 @@ export const ChatArea: React.FC = () => {
 
       <div ref={chatInputContainerRef} className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none">
         <div
-          className={`pointer-events-auto ${isPipActive ? '' : 'mx-auto w-full max-w-[var(--chat-content-width,44.35rem)]'}`}
-          style={isPipActive ? undefined : { maxWidth: 'var(--chat-content-width, 44.35rem)' }}
+          className={`pointer-events-auto mx-auto w-full ${
+            isPipActive
+              ? ''
+              : hasActiveMessages
+                ? `${CHAT_CONTENT_WIDTH_CLASS} lg:pl-[54px]`
+                : CHAT_INPUT_MAX_WIDTH_CLASS
+          }`}
         >
           <ChatInput />
         </div>

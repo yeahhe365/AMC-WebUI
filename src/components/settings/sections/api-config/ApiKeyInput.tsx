@@ -27,7 +27,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
   const { t } = useI18n();
   const [isFocused, setIsFocused] = useState(false);
 
-  const defaultPlaceholder = serverManagedApi ? t('apiConfigServerManagedPlaceholder') : t('apiConfigKeyPlaceholder');
+  const helpId = `${inputId}-help`;
 
   // Visual blur effect for API key when not focused
   const apiKeyBlurClass =
@@ -59,8 +59,9 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
             onFocus?.();
           }}
           onBlur={() => setIsFocused(false)}
+          aria-describedby={helpId}
           className={`${inputBaseClasses} ${SETTINGS_INPUT_CLASS} resize-y min-h-[38px] ${apiKeyBlurClass}`}
-          placeholder={placeholder || defaultPlaceholder}
+          placeholder={placeholder || t('apiConfigKeyPlaceholder')}
           spellCheck={false}
         />
         {!isFocused && apiKey && (
@@ -69,9 +70,12 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
           </div>
         )}
       </div>
-      <p className="text-xs text-[var(--theme-text-secondary)] flex gap-1.5">
-        <Info size={14} className="flex-shrink-0 mt-0.5" strokeWidth={1.5} />
-        <span>{helpText || t('settingsApiKeyHelpText')}</span>
+      <p id={helpId} className="flex gap-1.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+        <Info size={14} className="flex-shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
+        <span className="min-w-0">
+          {serverManagedApi && <span className="block">{t('apiConfigServerManagedKeyHelp')}</span>}
+          {helpText || t('settingsApiKeyHelpText')}
+        </span>
       </p>
     </div>
   );

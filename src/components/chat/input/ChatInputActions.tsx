@@ -164,7 +164,7 @@ const ChatInputActionsComponent: React.FC = () => {
           type="button"
           onClick={onNewChat}
           disabled={disabled}
-          className={`${CHAT_INPUT_BUTTON_CLASS} max-md:hidden bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]`}
+          className={`${CHAT_INPUT_BUTTON_CLASS} max-lg:hidden bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]`}
           aria-label={t('newChat')}
           title={t('newChat')}
           data-testid="chat-input-new-chat-button"

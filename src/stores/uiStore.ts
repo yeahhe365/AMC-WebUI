@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
+import { HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
 import { readPersistentStorageItem } from './persistentStorage';
 import { createSyncedPersist } from './syncedPersist';
 import { resolveUpdaterOrValue, type UpdaterOrValue } from './stateUpdaters';
@@ -29,7 +29,8 @@ const DEFAULT_HISTORY_SIDEBAR_PREFERENCES: HistorySidebarPreferences = {
   mobileOpen: false,
 };
 
-const isDesktopViewport = () => (typeof window !== 'undefined' ? window.innerWidth >= DESKTOP_BREAKPOINT_PX : true);
+const isDesktopViewport = () =>
+  typeof window === 'undefined' || window.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX;
 
 const readHistorySidebarPreferences = (): HistorySidebarPreferences => {
   const raw = readPersistentStorageItem(LEGACY_HISTORY_SIDEBAR_STORAGE_KEY);

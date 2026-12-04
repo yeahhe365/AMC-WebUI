@@ -23,6 +23,7 @@ export interface UseListboxNavigationOptions {
 export interface UseListboxNavigationResult {
   isOpen: boolean;
   activeIndex: number;
+  setActiveIndex: (index: number) => void;
   isOpenRef: RefObject<boolean>;
   activeIndexRef: RefObject<number>;
   /** Set the initial highlight, then open (mirrors the duplicated state machines). */
@@ -121,6 +122,7 @@ export const useListboxNavigation = (options: UseListboxNavigationOptions): UseL
   return {
     isOpen,
     activeIndex,
+    setActiveIndex: setActiveOptionIndex,
     isOpenRef,
     activeIndexRef,
     open,

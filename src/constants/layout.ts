@@ -1,5 +1,7 @@
 export const MOBILE_BREAKPOINT_PX = 640;
 export const DESKTOP_BREAKPOINT_PX = 768;
+/** Matches the lg breakpoint used to dock the history sidebar. */
+export const HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX = 1024;
 export const NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX = 1536;
 export const CHAT_INPUT_TEXTAREA_SELECTOR = 'textarea[data-chat-input-textarea="true"]';
 /** Sidebar root, used to keep programmatic focus (e.g. after loading a session) out of an in-progress rename. */
@@ -9,8 +11,11 @@ export const FOCUS_BLOCKING_SELECTOR =
   'button, a, input, textarea, select, label, summary, audio, video, [role="button"], [role="menuitem"], [contenteditable="true"]';
 export const FOCUS_HISTORY_SEARCH_EVENT = 'amc:focus-history-search';
 
-/** Max content width for the chat input area and its empty-state suggestions. */
+/** Max composer width on the welcome screen. */
 export const CHAT_INPUT_MAX_WIDTH_CLASS = 'max-w-[44rem]';
+
+export const CHAT_CONTENT_DEFAULT_WIDTH_PX = 752;
+export const CHAT_CONTENT_WIDTH_CLASS = 'max-w-(--chat-content-width)';
 
 /** Left inset on user bubbles only, so the bubble tail stays off the history sidebar. */
 export const CHAT_USER_MESSAGE_INSET_CLASS = 'ml-12 sm:ml-16 md:ml-20';

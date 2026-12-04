@@ -1,16 +1,14 @@
-import { CHAT_INPUT_MAX_WIDTH_CLASS } from '@/constants/layout';
 import { COMPOSER_SHELL_RADIUS_CLASS } from '@/constants/designTokens';
 
 interface ChatInputAreaLayoutParams {
-  isPipActive?: boolean;
   isAnimatingSend: boolean;
 }
 
-export const getChatInputAreaLayout = ({ isPipActive, isAnimatingSend }: ChatInputAreaLayoutParams) => {
+export const getChatInputAreaLayout = ({ isAnimatingSend }: ChatInputAreaLayoutParams) => {
   // Keep composer shell solid and visible without unwanted wrapper-level dimming/opacity drops.
   const wrapperClass = 'bg-transparent';
 
-  const innerContainerClass = `mx-auto w-full ${!isPipActive ? CHAT_INPUT_MAX_WIDTH_CLASS : ''} px-2 sm:px-3 pt-0 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]`;
+  const innerContainerClass = 'w-full px-2 sm:px-3 pt-0 pb-[calc(env(safe-area-inset-bottom,0px)+1rem)]';
 
   const formClass = `relative ${isAnimatingSend ? 'form-send-animate' : ''}`;
 

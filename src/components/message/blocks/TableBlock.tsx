@@ -160,13 +160,13 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
 
   const isRichHtmlTable = hasRawHtmlInlineStyle(node) || hasInlineStyle(children);
   const tableClassName = [className, isRichHtmlTable ? 'rich-html-table' : 'text-left'].filter(Boolean).join(' ');
-  const inlineContainerClassName = 'relative group/table my-4 w-full max-w-full overflow-visible';
+  const inlineContainerClassName = 'group/table my-4 w-full max-w-full';
   // Linear style: frameless — the wrapper only provides horizontal scrolling.
   const inlineScrollClassName =
     'overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-[var(--theme-scrollbar-thumb)] scrollbar-track-transparent w-full';
   const fullscreenContainerClassName = isRichHtmlTable
-    ? 'w-full max-w-6xl mx-auto markdown-body p-0 my-0 overflow-x-auto max-h-full'
-    : 'w-full max-w-6xl mx-auto bg-[var(--theme-bg-primary)] rounded-lg shadow-xl border border-[var(--theme-border-secondary)] markdown-body p-0 my-0 overflow-auto max-h-full';
+    ? 'min-h-0 w-full max-w-6xl mx-auto markdown-body p-0 my-0 overflow-auto'
+    : 'min-h-0 w-full max-w-6xl mx-auto bg-[var(--theme-bg-primary)] rounded-lg shadow-xl border border-[var(--theme-border-secondary)] markdown-body p-0 my-0 overflow-auto';
 
   // When fullscreen, we use a portal and a specific layout.
   if (isFullscreen) {
@@ -179,7 +179,7 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
         aria-label={t('tableFullscreenAria')}
         className={`fixed inset-0 ${Z_INDEX_TABLE_FULLSCREEN} bg-[var(--theme-bg-secondary)] text-[var(--theme-text-primary)] p-4 sm:p-10 overflow-auto overscroll-contain flex flex-col items-center animate-in fade-in duration-200`}
       >
-        <div className="fixed top-4 right-4 flex gap-2 z-50">
+        <div className="mb-2 flex w-full max-w-6xl shrink-0 justify-end gap-2">
           <button
             onClick={handleCopyMarkdown}
             className={`p-1.5 rounded-lg bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] shadow-sm border border-[var(--theme-border-secondary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
@@ -246,13 +246,10 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
       data-rich-html-table-container={isRichHtmlTable || undefined}
       data-table-actions-scope="true"
     >
-      <div className={inlineScrollClassName}>
-        <table ref={tableRef} className={tableClassName} {...props}>
-          {children}
-        </table>
-      </div>
-
-      <div className="absolute top-2 right-2 flex gap-1 z-10 opacity-0 pointer-events-none transition-opacity duration-200 group-hover/table:opacity-100 group-hover/table:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto">
+      <div
+        data-table-actions="true"
+        className="relative z-10 mb-1 flex justify-end gap-1 opacity-0 pointer-events-none transition-opacity duration-200 group-hover/table:opacity-100 group-hover/table:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto"
+      >
         <button
           onClick={handleCopyMarkdown}
           aria-label={t('tableCopyMarkdownAria')}
@@ -298,6 +295,12 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
         >
           <Maximize2 size={14} />
         </button>
+      </div>
+
+      <div className={inlineScrollClassName}>
+        <table ref={tableRef} className={tableClassName} {...props}>
+          {children}
+        </table>
       </div>
     </div>
   );

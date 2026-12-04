@@ -27,8 +27,8 @@ describe('ChatWidthControls', () => {
   });
 
   it('calculates width correctly using resolveChatContentWidth', () => {
-    // Adaptive default fills container: 1400 - 16 = 1384
-    expect(resolveChatContentWidth(1400, null)).toBe(1384);
+    expect(resolveChatContentWidth(1400, null)).toBe(752);
+    expect(resolveChatContentWidth(390, 1000)).toBe(390);
     // User preference applied
     expect(resolveChatContentWidth(1400, 1000)).toBe(1000);
     // User preference clamped to container max (1400 - 16 = 1384)
@@ -59,7 +59,7 @@ describe('ChatWidthControls', () => {
 
     expect(leftHandle).not.toBeNull();
     expect(rightHandle).not.toBeNull();
-    expect(root.style.getPropertyValue('--chat-content-width')).toBe('1384px');
+    expect(root.style.getPropertyValue('--chat-content-width')).toBe('752px');
   });
 
   it('does not render handles when enabled is false but still publishes width', () => {
@@ -73,7 +73,7 @@ describe('ChatWidthControls', () => {
     const root = container.firstElementChild as HTMLDivElement;
     expect(root.querySelector('[data-width-handle="left"]')).toBeNull();
     expect(root.querySelector('[data-width-handle="right"]')).toBeNull();
-    expect(root.style.getPropertyValue('--chat-content-width')).toBe('1384px');
+    expect(root.style.getPropertyValue('--chat-content-width')).toBe('752px');
   });
 
   it('supports symmetric dragging and persists to localStorage on commit', () => {
@@ -104,7 +104,7 @@ describe('ChatWidthControls', () => {
     };
 
     try {
-      // Base is 1384. Pointer down at 800, drag inward by 30px to 770 -> narrows by 2 * 30 = 60 -> 1324px
+      // A 30px inward drag narrows the 752px column by 60px.
       fireEvent.pointerDown(rightHandle, { pointerId: 1, clientX: 800, clientY: 200, button: 0 });
       expect(rightHandle.dataset.dragging).toBe('true');
 
@@ -112,8 +112,8 @@ describe('ChatWidthControls', () => {
       fireEvent.pointerUp(rightHandle, { pointerId: 1, clientX: 770, clientY: 200 });
 
       expect(rightHandle.dataset.dragging).toBeUndefined();
-      expect(root.style.getPropertyValue('--chat-content-width')).toBe('1324px');
-      expect(localStorage.getItem(CHAT_WIDTH_PREF_KEY)).toBe('1324');
+      expect(root.style.getPropertyValue('--chat-content-width')).toBe('692px');
+      expect(localStorage.getItem(CHAT_WIDTH_PREF_KEY)).toBe('692');
     } finally {
       Element.prototype.setPointerCapture = origSetCapture;
       Element.prototype.releasePointerCapture = origRelCapture;
@@ -137,8 +137,7 @@ describe('ChatWidthControls', () => {
     fireEvent.doubleClick(leftHandle);
 
     expect(localStorage.getItem(CHAT_WIDTH_PREF_KEY)).toBeNull();
-    // Reverts to adaptive default: 1384px
-    expect(root.style.getPropertyValue('--chat-content-width')).toBe('1384px');
+    expect(root.style.getPropertyValue('--chat-content-width')).toBe('752px');
   });
 
   it('forwards wheel scrolling to scroller element', () => {

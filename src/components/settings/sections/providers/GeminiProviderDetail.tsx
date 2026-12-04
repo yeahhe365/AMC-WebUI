@@ -166,15 +166,15 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
   return (
     <div className="min-w-0 bg-[var(--theme-bg-primary)]">
       <div className="space-y-6">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/25 text-xs text-[var(--theme-text-secondary)]">
-          <div className="flex items-center gap-2 min-w-0">
-            <SlidersHorizontal size={14} className="text-[var(--theme-text-link)] shrink-0" />
-            <span className="truncate">{t('geminiGenerationSettingsHint')}</span>
+        <div className="flex flex-col items-start gap-2 px-4 py-2.5 rounded-xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/25 text-xs text-[var(--theme-text-secondary)] sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-2 leading-relaxed">
+            <SlidersHorizontal size={14} className="mt-0.5 shrink-0 text-[var(--theme-text-link)]" />
+            <span>{t('geminiGenerationSettingsHint')}</span>
           </div>
           <button
             type="button"
             onClick={() => useSettingsUiStore.getState().setActiveTab('models')}
-            className="shrink-0 flex items-center gap-1 font-medium text-[var(--theme-text-link)] hover:underline hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
+            className="ml-[22px] shrink-0 flex items-center gap-1 font-medium text-[var(--theme-text-link)] hover:underline hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer sm:ml-0"
           >
             <span>{t('settingsTabModels')}</span>
             <ArrowUpRight size={13} />

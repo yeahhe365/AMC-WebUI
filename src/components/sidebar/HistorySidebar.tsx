@@ -6,7 +6,6 @@ import { SidebarHeader } from './SidebarHeader';
 import { SidebarActions } from './SidebarActions';
 import { Settings } from 'lucide-react';
 import { useHistorySidebarLogic, type HistoryDisplayMode } from './useHistorySidebarLogic';
-import { useIsMobile } from '@/hooks/ui/useDevice';
 import { useUIStore } from '@/stores/uiStore';
 import { isSessionDrag } from './sidebarDragTypes';
 import { useSidebarResize } from './useSidebarResize';
@@ -58,7 +57,6 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const { t } = useI18n();
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
-  const isMobile = useIsMobile();
   const {
     isOpen,
     onToggle,
@@ -247,7 +245,6 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   if (isOpen) {
     lastWideWidth.current = sidebarWidth;
   }
-  const effectivePaneWidth = isMobile ? undefined : isOpen ? `${sidebarWidth}px` : `${lastWideWidth.current}px`;
 
   // P2: Quiet Scrollbar with 2s linger (DeepSeek-style pointer affordance)
   const SCROLLBAR_LINGER_MS = 2000;
@@ -305,14 +302,14 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
         armLinger();
       }}
       className={`h-full flex flex-col bg-[var(--theme-bg-secondary)] flex-shrink-0
-                 transition-transform duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${isResizingSidebar ? 'transition-none' : 'md:transition-[width]'} transform-gpu
-                 absolute md:relative top-0 left-0 z-50
+                 duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${isResizingSidebar ? 'transition-none' : 'transition-transform lg:transition-[width]'} transform-gpu
+                 absolute lg:relative top-0 left-0 z-50
                  overflow-hidden
-                 ${isOpen ? 'w-64 md:w-[16.2rem] translate-x-0' : 'w-64 md:w-[52.2px] -translate-x-full md:translate-x-0'}
+                 ${isOpen ? 'w-64 lg:w-(--sidebar-expanded-width) translate-x-0' : 'w-64 lg:w-[52.2px] -translate-x-full lg:translate-x-0'}
                  border-r border-[var(--theme-border-primary)]`}
       style={
         {
-          width: isOpen ? (isMobile ? undefined : `${sidebarWidth}px`) : undefined,
+          '--sidebar-expanded-width': `${lastWideWidth.current}px`,
           '--sidebar-scrollbar-thumb':
             pointerInsideSidebar || isResizingSidebar ? 'var(--theme-scrollbar-thumb)' : 'transparent',
         } as React.CSSProperties
@@ -324,13 +321,9 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
         ref={expandedPaneRef}
         data-history-sidebar-expanded-pane="true"
         aria-hidden={!isOpen}
-        className={`w-64 md:w-[16.2rem] h-full flex flex-col shrink-0 min-w-[16rem] md:min-w-[16.2rem] md:absolute md:inset-0 transition-opacity duration-200 ${
-          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-100 pointer-events-none md:opacity-0'
+        className={`w-64 lg:w-(--sidebar-expanded-width) h-full flex flex-col shrink-0 lg:absolute lg:inset-0 transition-opacity duration-200 ${
+          isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-100 pointer-events-none lg:opacity-0'
         }`}
-        style={{
-          width: effectivePaneWidth,
-          minWidth: effectivePaneWidth,
-        }}
       >
         <SidebarItemContext.Provider value={sessionItemSharedProps}>
           <SidebarHeader
@@ -448,7 +441,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
       <div
         ref={collapsedRailRef}
         aria-hidden={isOpen}
-        className={`hidden md:flex absolute inset-0 flex-col items-center py-4 h-full gap-[0.56rem] w-full min-w-[52.2px] cursor-ew-resize hover:bg-[var(--theme-bg-tertiary)]/30 transition-colors transition-opacity duration-200 ${
+        className={`hidden lg:flex absolute inset-0 flex-col items-center py-4 h-full gap-[0.56rem] w-full min-w-[52.2px] cursor-ew-resize hover:bg-[var(--theme-bg-tertiary)]/30 transition-colors transition-opacity duration-200 ${
           isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
         }`}
         onClick={onToggle}

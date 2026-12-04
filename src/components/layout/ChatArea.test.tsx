@@ -138,7 +138,7 @@ describe('ChatArea', () => {
     const pointerLayer = input?.parentElement;
 
     expect(pointerLayer?.className).toContain('pointer-events-auto');
-    expect(pointerLayer?.className).toContain('max-w-[var(--chat-content-width,44.35rem)]');
+    expect(pointerLayer?.className).toContain('max-w-[44rem]');
     expect(pointerLayer?.className).toContain('mx-auto');
   });
 
@@ -165,6 +165,9 @@ describe('ChatArea', () => {
     );
     expect(renderer.container.querySelector('[data-width-handle="left"]')).not.toBeNull();
     expect(renderer.container.querySelector('[data-width-handle="right"]')).not.toBeNull();
+    expect(renderer.container.querySelector('[data-testid="chat-input"]')?.parentElement?.className).toContain(
+      'max-w-(--chat-content-width)',
+    );
   });
 
   it('does not focus the composer after a downward swipe in the chat area on mobile', () => {

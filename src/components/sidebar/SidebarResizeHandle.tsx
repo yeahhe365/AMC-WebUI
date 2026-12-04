@@ -38,7 +38,7 @@ export const SidebarResizeHandle: React.FC<SidebarResizeHandleProps> = ({
         onDoubleClick={resetSidebarWidth}
         onKeyDown={onKeyDown}
         title={t('sidePanelDragResize')}
-        className={`hidden md:flex absolute right-0 top-0 bottom-0 w-2 -mr-1 z-50 cursor-col-resize items-center justify-center group select-none transition-colors hover:bg-[var(--theme-bg-accent)]/20 active:bg-[var(--theme-bg-accent)]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${
+        className={`hidden lg:flex absolute right-0 top-0 bottom-0 w-2 -mr-1 z-50 cursor-col-resize items-center justify-center group select-none transition-colors hover:bg-[var(--theme-bg-accent)]/20 active:bg-[var(--theme-bg-accent)]/40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${
           isResizingSidebar ? 'bg-[var(--theme-bg-accent)]/30' : ''
         }`}
       >

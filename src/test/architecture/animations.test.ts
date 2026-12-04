@@ -73,7 +73,7 @@ describe('layout animation guardrails', () => {
   it('restores a dedicated desktop width transition without coupling it to transform hints', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain('md:transition-[width]');
+    expect(source).toContain('lg:transition-[width]');
     expect(source).toContain('transition-transform');
     expect(source).not.toContain('transition-[width,transform]');
     expect(source).not.toContain('will-change-[width,transform]');
@@ -82,19 +82,16 @@ describe('layout animation guardrails', () => {
   it('keeps desktop full and mini sidebar shells mounted so opacity can animate between them', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain('md:absolute md:inset-0 transition-opacity');
-    expect(source).toContain('hidden md:flex absolute inset-0');
+    expect(source).toContain('lg:absolute lg:inset-0 transition-opacity');
+    expect(source).toContain('hidden lg:flex absolute inset-0');
     expect(source).not.toContain('{isOpen ? (');
   });
 
-  it('uses a ten-percent narrower desktop history sidebar width', () => {
+  it('shares the expanded desktop width between the sidebar and its contents', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain("isOpen ? 'w-64 md:w-[16.2rem] translate-x-0'");
-    expect(source).toContain('w-64 md:w-[16.2rem] h-full');
-    expect(source).toContain('md:min-w-[16.2rem]');
-    expect(source).not.toContain('md:w-72');
-    expect(source).not.toContain('md:min-w-[18rem]');
+    expect(source).toContain("isOpen ? 'w-64 lg:w-(--sidebar-expanded-width) translate-x-0'");
+    expect(source).toContain('w-64 lg:w-(--sidebar-expanded-width) h-full');
   });
 
   it('tightens collapsed desktop sidebar button spacing so mini actions do not feel too sparse', () => {
@@ -106,7 +103,7 @@ describe('layout animation guardrails', () => {
   it('uses a ten-percent narrower collapsed desktop history sidebar width', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain("isOpen ? 'w-64 md:w-[16.2rem] translate-x-0' : 'w-64 md:w-[52.2px]");
+    expect(source).toContain('w-64 lg:w-[52.2px] -translate-x-full lg:translate-x-0');
     expect(source).toContain('min-w-[52.2px]');
     expect(source).not.toContain('md:w-[58px]');
     expect(source).not.toContain('min-w-[58px]');

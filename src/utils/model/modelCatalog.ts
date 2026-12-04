@@ -1,20 +1,22 @@
 import type { ApiMode, ModelOption } from '@/types';
-import { getModelCapabilities, isGeminiRoboticsModel } from './modelCapabilities';
+import { getModelCapabilities, isGeminiRoboticsModel, isOmniVideoModel } from './modelCapabilities';
+import { getGeminiSpecializedMode } from './geminiSpecializedMode';
 import { sortModels } from './modelSorting';
 import { THIRD_PARTY_PROVIDER_LABELS, THIRD_PARTY_TEMPLATE_LABELS } from '@/utils/third-party/thirdPartyApiProviders';
 
 type ModelCatalogGroup = 'pinned' | 'standard';
-type ModelCatalogCategory = 'text' | 'live' | 'tts' | 'music' | 'image' | 'robotics' | 'other';
+type ModelCatalogCategory = 'text' | 'live' | 'tts' | 'transcribe' | 'music' | 'image' | 'video' | 'robotics' | 'other';
 type ModelBadgeKey = 'pinned' | 'live' | 'tts' | 'image' | 'robotics' | 'gemma' | 'flash' | 'pro';
 type ModelCatalogProviderKey = ApiMode;
 
-interface ModelCatalogSection {
+export interface ModelCatalogSection {
   entries: ModelCatalogEntry[];
   key: string;
   providerKey?: ModelCatalogProviderKey;
   label?: string;
   unavailable?: boolean;
   missingApiKey?: boolean;
+  labelKey?: string;
 }
 
 export interface ModelCatalogEntry {
@@ -43,6 +45,10 @@ const getCategory = (model: ModelOption): ModelCatalogCategory => {
     return 'tts';
   }
 
+  if (capabilities.isTranscribeModel) {
+    return 'transcribe';
+  }
+
   if (capabilities.isMusicGenerationModel) {
     return 'music';
   }
@@ -51,7 +57,11 @@ const getCategory = (model: ModelOption): ModelCatalogCategory => {
     return 'image';
   }
 
-  if (capabilities.isGemmaModel || id.toLowerCase().includes('gemini')) {
+  if (isOmniVideoModel(id)) {
+    return 'video';
+  }
+
+  if (capabilities.isGemmaModel || id.toLowerCase().includes('gemini') || getGeminiSpecializedMode(id) === 'research') {
     return 'text';
   }
 
@@ -92,9 +102,8 @@ const getBadgeKeys = (model: ModelOption): ModelBadgeKey[] => {
   return badges;
 };
 
-const buildSearchText = (model: ModelOption, category: ModelCatalogCategory, badgeKeys: ModelBadgeKey[]) => {
-  return [model.name, model.id, category, ...badgeKeys].join(' ').toLowerCase();
-};
+const buildSearchText = (model: ModelOption, category: ModelCatalogCategory, badgeKeys: ModelBadgeKey[]) =>
+  [model.name, model.id, model.connectionName, category, ...badgeKeys].join(' ').toLowerCase();
 
 export const buildModelCatalog = (models: ModelOption[]): ModelCatalogEntry[] => {
   return sortModels(models).map((model) => {
@@ -172,7 +181,17 @@ export const buildModelCatalogSections = (entries: ModelCatalogEntry[]): ModelCa
 
   const pinned = entries.filter((entry) => entry.group === 'pinned');
   const standard = entries.filter((entry) => entry.group === 'standard');
-  const categories: ModelCatalogCategory[] = ['text', 'live', 'tts', 'music', 'image', 'robotics', 'other'];
+  const categories: ModelCatalogCategory[] = [
+    'text',
+    'live',
+    'tts',
+    'transcribe',
+    'music',
+    'image',
+    'video',
+    'robotics',
+    'other',
+  ];
   const sections: ModelCatalogSection[] = [];
 
   if (pinned.length > 0) {
@@ -187,6 +206,26 @@ export const buildModelCatalogSections = (entries: ModelCatalogEntry[]): ModelCa
   });
 
   return sections;
+};
+
+const PICKER_CATEGORIES: { labelKey: string; categories: ModelCatalogCategory[] }[] = [
+  { labelKey: 'modelPickerCategoryChat', categories: ['text'] },
+  { labelKey: 'modelPickerCategoryImage', categories: ['image'] },
+  { labelKey: 'modelPickerCategoryVoice', categories: ['live', 'tts', 'transcribe'] },
+  { labelKey: 'modelPickerCategoryMusic', categories: ['music'] },
+  { labelKey: 'modelPickerCategoryVideo', categories: ['video'] },
+  { labelKey: 'modelPickerCategoryRobotics', categories: ['robotics'] },
+  { labelKey: 'modelPickerCategoryOther', categories: ['other'] },
+];
+
+export const buildChatModelPickerSections = (entries: ModelCatalogEntry[]): ModelCatalogSection[] => {
+  const nativeEntries = entries.filter((entry) => entry.model.apiMode !== 'third-party');
+  const nativeSections = PICKER_CATEGORIES.flatMap(({ labelKey, categories }) => {
+    const categoryEntries = nativeEntries.filter((entry) => categories.includes(entry.category));
+    return categoryEntries.length ? [{ key: labelKey, labelKey, entries: categoryEntries }] : [];
+  });
+  const providerSections = buildModelCatalogSections(entries.filter((entry) => entry.model.apiMode === 'third-party'));
+  return [...nativeSections, ...providerSections];
 };
 
 export const getModelProviderSectionLabelKey = (providerKey: ModelCatalogProviderKey): string => {

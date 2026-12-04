@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type SavedScenario } from '@/types';
 import { Download, Edit3, Trash2, Eye, Copy, MoreHorizontal } from 'lucide-react';
@@ -14,6 +14,7 @@ import {
 interface ScenarioItemProps {
   scenario: SavedScenario;
   isSystem: boolean;
+  isBuiltin?: boolean;
   onLoad: (scenario: SavedScenario) => void;
   onEdit?: (scenario: SavedScenario) => void;
   onDelete?: (id: string) => void;
@@ -25,6 +26,7 @@ interface ScenarioItemProps {
 export const ScenarioItem: React.FC<ScenarioItemProps> = ({
   scenario,
   isSystem,
+  isBuiltin = false,
   onLoad,
   onEdit,
   onDelete,
@@ -33,6 +35,7 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
   onView,
 }) => {
   const { t } = useI18n();
+  const descriptionId = useId();
   const messageCount = scenario.messages.length;
   const hasSystemPrompt = !!scenario.systemInstruction;
 
@@ -91,22 +94,34 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
   const editAction = !isSystem && onEdit ? () => onEdit(scenario) : null;
 
   return (
-    <li className="group relative flex items-center gap-1 rounded-lg px-2.5 py-2 hover:bg-[var(--theme-bg-tertiary)]/70">
+    <li className="group relative flex items-start gap-1 rounded-lg px-2.5 py-2.5 hover:bg-[var(--theme-bg-tertiary)]/70">
       <button
         type="button"
         onClick={() => onLoad(scenario)}
         className="min-w-0 flex-1 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)]"
         aria-label={`${scenario.title}. ${t('scenariosUseButtonTitle')}`}
+        aria-describedby={descriptionId}
         title={t('scenariosUseButtonTitle')}
       >
-        <span className="block truncate text-sm font-medium text-[var(--theme-text-primary)]">{scenario.title}</span>
-        <span className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-[var(--theme-text-tertiary)]">
-          <span className="min-w-0 truncate">{previewText}</span>
-          <span className="flex-shrink-0 tabular-nums">
-            {interpolate(t('scenariosMessageCount'), { count: String(messageCount) })}
-          </span>
-          {hasSystemPrompt && <span className="flex-shrink-0">{t('scenariosSystemPromptLabel')}</span>}
+        <span className="line-clamp-2 wrap-anywhere text-sm font-medium text-[var(--theme-text-primary)]">
+          {scenario.title}
         </span>
+        <span
+          id={descriptionId}
+          className="mt-0.5 line-clamp-2 wrap-anywhere text-xs leading-relaxed text-[var(--theme-text-secondary)]"
+        >
+          {previewText}
+        </span>
+        {!isBuiltin && (messageCount > 0 || hasSystemPrompt) && (
+          <span className="mt-1 flex flex-wrap gap-x-2 text-xs text-[var(--theme-text-tertiary)]">
+            {messageCount > 0 && (
+              <span className="tabular-nums">
+                {interpolate(t('scenariosMessageCount'), { count: String(messageCount) })}
+              </span>
+            )}
+            {hasSystemPrompt && <span>{t('scenariosSystemPromptLabel')}</span>}
+          </span>
+        )}
       </button>
 
       {editAction && (
@@ -116,7 +131,7 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
             event.stopPropagation();
             editAction();
           }}
-          className={`${SMALL_ICON_BUTTON_CLASS} opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto`}
+          className={`${SMALL_ICON_BUTTON_CLASS} hidden sm:[@media(hover:hover)]:inline-flex opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto`}
           title={t('scenariosEditScenarioTitle')}
           aria-label={t('scenariosEditScenarioTitle')}
         >
@@ -129,7 +144,7 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className={`${SMALL_ICON_BUTTON_CLASS} p-1 text-[var(--theme-text-tertiary)] hover:bg-[var(--theme-bg-secondary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-secondary)] data-[state=open]:text-[var(--theme-text-primary)]`}
+              className={`${SMALL_ICON_BUTTON_CLASS} inline-flex size-9 items-center justify-center sm:size-8 data-[state=open]:bg-[var(--theme-bg-secondary)] data-[state=open]:text-[var(--theme-text-primary)]`}
               title={t('scenariosMoreActions')}
               aria-label={t('scenariosActionsAria')}
             >

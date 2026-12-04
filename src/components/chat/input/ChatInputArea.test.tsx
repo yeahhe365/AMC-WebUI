@@ -23,19 +23,6 @@ describe('ChatInputArea default spacing', () => {
     expect(source).not.toContain('pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]');
   });
 
-  it('widens the non-fullscreen composer shell by ten percent', () => {
-    const source = fs.readFileSync(chatInputAreaPath, 'utf8');
-    const layoutSource = fs.readFileSync(chatInputAreaLayoutPath, 'utf8');
-    const constantsSource = fs.readFileSync(path.resolve(__dirname, '../../../constants/layout.ts'), 'utf8');
-
-    // ponytail: width class extracted to CHAT_INPUT_MAX_WIDTH_CLASS in constants/layout.ts
-    expect(constantsSource).toContain("CHAT_INPUT_MAX_WIDTH_CLASS = 'max-w-[44rem]'");
-    expect(source).toContain('CHAT_INPUT_MAX_WIDTH_CLASS');
-    expect(layoutSource).toContain('CHAT_INPUT_MAX_WIDTH_CLASS');
-    expect(source).not.toContain('max-w-[40.32rem]');
-    expect(layoutSource).not.toContain('max-w-[40.32rem]');
-  });
-
   it('keeps the action row in normal flow without an internal divider line', () => {
     const source = fs.readFileSync(chatInputAreaLayoutPath, 'utf8');
 

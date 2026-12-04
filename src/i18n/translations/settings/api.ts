@@ -288,14 +288,14 @@ const apiSettings = {
     fr: 'Paramètres personnalisés activés. Aucune clé entrée ; utilisation de la clé serveur par défaut.',
     de: 'Benutzerdefinierte Einstellungen aktiviert. Kein Schlüssel eingegeben; Standard ist der Serverschlüssel.',
   },
-  apiConfigServerManagedPlaceholder: {
-    en: 'Server-managed key active (leave empty to use server default)',
-    zh: '已由服务端全局环境变量配置（留空则默认使用服务端全局密钥）',
-    ja: 'サーバーキーが有効です（空白のままにするとサーバーデフォルトを使用）',
-    ko: '서버 키 활성화됨 (비워두면 서버 기본값 사용)',
-    es: 'Clave del servidor activa (dejar en blanco para usar la del servidor)',
-    fr: 'Clé serveur active (laisser vide pour utiliser celle du serveur)',
-    de: 'Serverschlüssel aktiv (leer lassen für Server-Standard)',
+  apiConfigServerManagedKeyHelp: {
+    en: 'Leave blank to use the server key.',
+    zh: '留空时使用服务端密钥。',
+    ja: '空欄のままにするとサーバーキーを使用します。',
+    ko: '비워 두면 서버 키를 사용합니다.',
+    es: 'Déjalo en blanco para usar la clave del servidor.',
+    fr: 'Laissez ce champ vide pour utiliser la clé du serveur.',
+    de: 'Leer lassen, um den Serverschlüssel zu verwenden.',
   },
   apiConfigOverridingEnvKey: {
     en: 'Overriding the environment API key.',

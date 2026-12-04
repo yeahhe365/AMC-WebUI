@@ -218,7 +218,7 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
             <ApiKeyInput
               inputId="gemini-api-key-input"
               apiKey={apiKey}
-              serverManagedApi={serverManagedApi}
+              serverManagedApi={canUseServerManagedTestKey}
               setApiKey={(nextApiKey) => {
                 setApiKey(nextApiKey);
                 setGeminiTestResult(null);
@@ -241,22 +241,25 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
             <div className="pt-1">
               <button
                 type="button"
+                aria-expanded={showDedicatedLiveKey}
                 onClick={() => setShowDedicatedLiveKey((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer select-none focus:outline-none py-0.5"
+                className="inline-flex items-start gap-1.5 py-1 text-left text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer select-none"
               >
                 {showDedicatedLiveKey ? (
-                  <ChevronDown size={14} className="text-[var(--theme-text-secondary)] flex-shrink-0" />
+                  <ChevronDown size={14} className="shrink-0" />
                 ) : (
-                  <ChevronRight size={14} className="text-[var(--theme-text-secondary)] flex-shrink-0" />
+                  <ChevronRight size={14} className="shrink-0" />
                 )}
-                <span className="font-medium">{t('settingsLiveApiKey')}</span>
-                {settings.liveApiKey ? (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                ) : (
-                  <span className="text-[10px] text-[var(--theme-text-secondary)]/60">
-                    ({t('settingsLiveDefaultKeyNotice')})
-                  </span>
-                )}
+                <span>
+                  <span className="font-medium">{t('settingsLiveApiKey')}</span>
+                  {settings.liveApiKey ? (
+                    <span className="ml-1.5 inline-block size-1.5 rounded-full bg-emerald-500" />
+                  ) : (
+                    <span className="mt-0.5 block leading-relaxed text-[var(--theme-text-tertiary)]">
+                      {t('settingsLiveDefaultKeyNotice')}
+                    </span>
+                  )}
+                </span>
               </button>
 
               {showDedicatedLiveKey && (
@@ -287,22 +290,25 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
             <div className="pt-1">
               <button
                 type="button"
+                aria-expanded={showDedicatedEmbeddingKey}
                 onClick={() => setShowDedicatedEmbeddingKey((prev) => !prev)}
-                className="inline-flex items-center gap-1.5 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer select-none focus:outline-none py-0.5"
+                className="inline-flex items-start gap-1.5 py-1 text-left text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer select-none"
               >
                 {showDedicatedEmbeddingKey ? (
-                  <ChevronDown size={14} className="text-[var(--theme-text-secondary)] flex-shrink-0" />
+                  <ChevronDown size={14} className="shrink-0" />
                 ) : (
-                  <ChevronRight size={14} className="text-[var(--theme-text-secondary)] flex-shrink-0" />
+                  <ChevronRight size={14} className="shrink-0" />
                 )}
-                <span className="font-medium">{t('settingsEmbeddingApiKey')}</span>
-                {settings.embeddingApiKey ? (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 flex-shrink-0" />
-                ) : (
-                  <span className="text-[10px] text-[var(--theme-text-secondary)]/60">
-                    ({t('settingsEmbeddingDefaultKeyNotice')})
-                  </span>
-                )}
+                <span>
+                  <span className="font-medium">{t('settingsEmbeddingApiKey')}</span>
+                  {settings.embeddingApiKey ? (
+                    <span className="ml-1.5 inline-block size-1.5 rounded-full bg-emerald-500" />
+                  ) : (
+                    <span className="mt-0.5 block leading-relaxed text-[var(--theme-text-tertiary)]">
+                      {t('settingsEmbeddingDefaultKeyNotice')}
+                    </span>
+                  )}
+                </span>
               </button>
 
               {showDedicatedEmbeddingKey && (

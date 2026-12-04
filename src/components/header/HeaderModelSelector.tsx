@@ -12,6 +12,7 @@ interface HeaderModelSelectorProps {
   currentModelName?: string;
   availableModels: ModelOption[];
   selectedModelId: string;
+  selectedProviderId?: ChatProviderId;
   onSelectModel: (modelId: string, providerId?: ChatProviderId) => void;
   isSwitchingModel: boolean;
   isLoading: boolean;
@@ -21,6 +22,7 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
   currentModelName,
   availableModels,
   selectedModelId,
+  selectedProviderId,
   onSelectModel,
   isSwitchingModel,
   isLoading,
@@ -43,11 +45,13 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
 
   return (
     <ModelPicker
+      compact
       models={availableModels}
       selectedId={selectedModelId}
+      selectedProviderId={selectedProviderId}
       onSelect={onSelectModel}
-      dropdownClassName="w-[calc(100vw-2rem)] max-w-[320px] sm:w-[320px] sm:max-w-none max-h-96"
-      dropdownMaxHeight={384}
+      dropdownClassName="w-[calc(100vw-1rem)] sm:w-[340px]"
+      dropdownMaxHeight={448}
       renderTrigger={({ isOpen, setIsOpen, listboxId, activeDescendantId }) => (
         <div className="relative flex items-center gap-1 min-w-0 max-w-full">
           <button

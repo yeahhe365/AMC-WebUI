@@ -2,7 +2,7 @@ import { useCallback, useState, useEffect } from 'react';
 import type { SavedChatSession, ChatGroup } from '@/types';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { useI18n } from '@/contexts/I18nContext';
-import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
+import { HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
 import type { HistoryDisplayMode } from '@/stores/uiStore';
 import { useSidebarRenameAndMenu } from './useSidebarRenameAndMenu';
 import { useSidebarDragAndDrop } from './useSidebarDragAndDrop';
@@ -146,7 +146,7 @@ export const useHistorySidebarLogic = ({
   const handleSessionSelect = useCallback(
     (sessionId: string) => {
       onSelectSession(sessionId);
-      if (targetWindow.innerWidth < DESKTOP_BREAKPOINT_PX) {
+      if (targetWindow.innerWidth < HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) {
         onAutoClose();
       }
     },

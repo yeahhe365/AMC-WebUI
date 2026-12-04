@@ -1,5 +1,5 @@
 import { type TouchEvent, useCallback, useEffect, useRef } from 'react';
-import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
+import { DESKTOP_BREAKPOINT_PX, HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
 import { useUIStore } from '@/stores/uiStore';
 
 const SETTINGS_MODAL_HISTORY_STATE = 'settings';
@@ -48,7 +48,7 @@ export const useAppUi = () => {
     startedInSidebar: boolean;
     isIgnoredElement: boolean;
   }>({ x: 0, y: 0, time: 0, startedInSidebar: false, isIgnoredElement: false });
-  const wasDesktopRef = useRef(window.innerWidth >= DESKTOP_BREAKPOINT_PX);
+  const wasDockedRef = useRef(window.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX);
   const settingsHistoryPushedRef = useRef(false);
   const wasSettingsModalOpenRef = useRef(isSettingsModalOpen);
   const resizeFrameRef = useRef<number | null>(null);
@@ -56,9 +56,9 @@ export const useAppUi = () => {
   useEffect(() => {
     const syncSidebarForCurrentViewport = () => {
       resizeFrameRef.current = null;
-      const isDesktop = window.innerWidth >= DESKTOP_BREAKPOINT_PX;
-      if (isDesktop !== wasDesktopRef.current) {
-        wasDesktopRef.current = isDesktop;
+      const isDocked = window.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX;
+      if (isDocked !== wasDockedRef.current) {
+        wasDockedRef.current = isDocked;
         syncHistorySidebarForViewport();
       }
     };
@@ -147,7 +147,7 @@ export const useAppUi = () => {
 
   useEffect(() => {
     const handleHomeRoutePopState = () => {
-      if (window.innerWidth >= DESKTOP_BREAKPOINT_PX || window.location.pathname !== '/') {
+      if (window.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX || window.location.pathname !== '/') {
         return;
       }
 
@@ -159,7 +159,7 @@ export const useAppUi = () => {
   }, [setIsHistorySidebarOpenTransient]);
 
   const handleTouchStart = useCallback((event: TouchEvent) => {
-    if (window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
+    if (window.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) {
       return;
     }
 
@@ -177,7 +177,7 @@ export const useAppUi = () => {
 
   const handleTouchEnd = useCallback(
     (event: TouchEvent) => {
-      if (window.innerWidth >= DESKTOP_BREAKPOINT_PX) {
+      if (window.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) {
         return;
       }
 

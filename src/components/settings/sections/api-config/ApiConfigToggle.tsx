@@ -59,7 +59,7 @@ export const ApiConfigToggle: React.FC<ApiConfigToggleProps> = ({
 
   return (
     <div
-      className="flex items-center justify-between py-3 cursor-pointer group select-none relative z-10 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
+      className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 py-3 cursor-pointer group select-none relative z-10 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
       role="switch"
       tabIndex={0}
       aria-checked={useCustomApiConfig}
@@ -67,22 +67,9 @@ export const ApiConfigToggle: React.FC<ApiConfigToggleProps> = ({
       onClick={handleRowClick}
       onKeyDown={handleRowKeyDown}
     >
-      <div className="flex flex-col flex-grow pr-4">
-        <span className="text-sm font-medium text-[var(--theme-text-primary)] flex items-center gap-2 group-hover:text-[var(--theme-text-link)] transition-colors">
-          {t('settingsUseCustomApi')}
-          {isServerManaged && !hasCustomKey && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--theme-bg-success)] text-[var(--theme-text-success)] border border-[var(--theme-text-success)]/25">
-              <ShieldCheck size={10} /> {t('apiConfigServerActiveBadge')}
-            </span>
-          )}
-          {!isServerManaged && hasEnvKey && !hasCustomKey && (
-            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--theme-bg-success)] text-[var(--theme-text-success)] border border-[var(--theme-text-success)]/25">
-              <ShieldCheck size={10} /> {t('apiConfigEnvActiveBadge')}
-            </span>
-          )}
-        </span>
-        <span className="text-xs text-[var(--theme-text-secondary)] mt-0.5">{resolveDescription()}</span>
-      </div>
+      <span className="text-sm font-medium text-[var(--theme-text-primary)] group-hover:text-[var(--theme-text-link)] transition-colors">
+        {t('settingsUseCustomApi')}
+      </span>
       <div>
         <Toggle
           id="use-custom-api-config-toggle"
@@ -91,6 +78,15 @@ export const ApiConfigToggle: React.FC<ApiConfigToggleProps> = ({
           interactive={false}
         />
       </div>
+      {isGlobalKeyAvailable && !hasCustomKey && (
+        <span className="col-span-2 inline-flex items-center justify-self-start gap-1 px-1.5 py-0.5 rounded text-xs font-medium bg-[var(--theme-bg-success)] text-[var(--theme-text-success)] border border-[var(--theme-text-success)]/25">
+          <ShieldCheck size={12} className="shrink-0" />
+          {t(isServerManaged ? 'apiConfigServerActiveBadge' : 'apiConfigEnvActiveBadge')}
+        </span>
+      )}
+      <span className="col-span-2 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+        {resolveDescription()}
+      </span>
     </div>
   );
 };

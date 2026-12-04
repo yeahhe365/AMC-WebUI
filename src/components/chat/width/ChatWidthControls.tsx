@@ -1,7 +1,7 @@
 import React, { useCallback, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import {
-  CHAT_DEFAULT_MIN,
+  CHAT_CONTENT_MIN,
   CHAT_WIDTH_PREF_KEY,
   readChatWidthPreference,
   resolveChatContentWidth,
@@ -177,7 +177,7 @@ export const ChatWidthControls: React.FC<ChatWidthControlsProps> = ({ containerR
 
   const onStart = useCallback((): number => {
     const container = getContainer();
-    if (!container) return CHAT_DEFAULT_MIN;
+    if (!container) return CHAT_CONTENT_MIN;
     return resolveChatContentWidth(container.offsetWidth, readChatWidthPreference());
   }, [getContainer]);
 

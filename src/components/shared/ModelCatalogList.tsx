@@ -1,24 +1,19 @@
 import React from 'react';
 import { Check, Pin } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import { type ApiMode, type ModelOption } from '@/types';
-import { getModelProviderSectionLabelKey, type ModelCatalogEntry } from '@/utils/model/modelCatalog';
+import { type ModelOption } from '@/types';
+import {
+  getModelProviderSectionLabelKey,
+  type ModelCatalogEntry,
+  type ModelCatalogSection,
+} from '@/utils/model/modelCatalog';
 
-/** Structural mirror of the (private) ModelCatalogSection from utils/model/modelCatalog. */
-interface ModelCatalogSectionView {
-  entries: ModelCatalogEntry[];
-  key: string;
-  providerKey?: ApiMode;
-  label?: string;
-  unavailable?: boolean;
-  missingApiKey?: boolean;
-}
-
-export type ModelCatalogListVariant = 'picker' | 'settings';
+type ModelCatalogListVariant = 'picker' | 'compact-picker' | 'settings';
 
 interface ModelCatalogListProps {
-  sections: ModelCatalogSectionView[];
+  sections: ModelCatalogSection[];
   variant: ModelCatalogListVariant;
+  optionIdPrefix?: string;
   /** Injected so both call sites keep their own icon dependency (shared/ModelIcon). */
   renderModelIcon: (model: ModelOption) => React.ReactNode;
   /** Selection predicate: plain id match in the picker, id+apiMode match in settings. */
@@ -29,12 +24,8 @@ interface ModelCatalogListProps {
    * ("Active") would be misleading when the selection is not the in-use model.
    */
   activeBadgeLabel?: string;
-  /**
-   * Picker keyboard navigation highlight (matched by model id, mirroring the
-   * original `visibleEntries[activeIndex]?.id === entry.id` check). Settings
-   * lists have no keyboard highlight and omit this prop.
-   */
-  activeEntryId?: string;
+  /** Picker keyboard highlight. Settings lists omit this prop. */
+  activeEntry?: ModelCatalogEntry;
   /** Click behavior for an available entry; unavailable entries stay inert. */
   onSelectEntry: (entry: ModelCatalogEntry) => void;
   /** Optional hover callback for showing detailed model specifications card. */
@@ -45,176 +36,206 @@ interface ModelCatalogListProps {
  * Shared model-catalog rendering extracted from ModelPicker and the settings
  * ModelListView: catalog sections → provider header (+ unavailable / missing
  * key suffixes) → entry buttons (icon / name / missing-key badge / id /
- * selected state). Styling details differ between the two surfaces, so each
- * variant keeps its exact original class strings and attributes — only the
- * structure, section labels, and option-key rule are single-sourced here.
+ * selected state). The chat picker uses single-line rows for unambiguous names.
  */
 export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
   sections,
   variant,
+  optionIdPrefix = 'model-picker-option',
   renderModelIcon,
   isEntrySelected,
   activeBadgeLabel,
-  activeEntryId,
+  activeEntry,
   onSelectEntry,
   onHoverEntry,
 }) => {
   const { t } = useI18n();
+  const isPicker = variant !== 'settings';
+  const isCompact = variant === 'compact-picker';
 
   // Muted text color differs per surface: tertiary in the picker dropdown,
   // secondary in the settings list — same tokens as the original components.
-  const mutedTextClass =
-    variant === 'picker' ? 'text-[var(--theme-text-tertiary)]' : 'text-[var(--theme-text-secondary)]';
+  const mutedTextClass = isPicker ? 'text-[var(--theme-text-tertiary)]' : 'text-[var(--theme-text-secondary)]';
   // Option keys must stay scoped per surface: the picker falls back to
   // `gemini`, the settings list to `gemini-native`, matching the DOM ids /
   // testids rendered before this extraction.
-  const optionKeyFallbackProviderId = variant === 'picker' ? 'gemini' : 'gemini-native';
+  const optionKeyFallbackProviderId = isPicker ? 'gemini' : 'gemini-native';
 
   return (
     <>
-      {sections.map((section) => (
-        <div key={section.key} className="space-y-1" data-provider-section={section.providerKey}>
-          {section.providerKey && (
-            <div className={`px-2 pt-1 pb-1 text-xs font-semibold uppercase tracking-[0.08em] ${mutedTextClass}`}>
-              {section.label ?? t(getModelProviderSectionLabelKey(section.providerKey))}
-              {section.unavailable ? ` · ${t('thirdPartyConnectionUnavailable')}` : ''}
-              {section.missingApiKey ? ` · ${t('thirdPartyApiKeyMissing')}` : ''}
-            </div>
-          )}
-          {section.unavailable && (
-            <p className={`px-2 pb-1 text-xs ${mutedTextClass}`}>{t('thirdPartyConnectionUnavailableHint')}</p>
-          )}
-          {section.entries.map((entry) => {
-            const isSelected = isEntrySelected(entry);
-            const isActive = activeEntryId !== undefined && entry.id === activeEntryId;
-            const optionKey = `${entry.model.providerId ?? optionKeyFallbackProviderId}:${entry.id}`;
-            const isUnavailable = Boolean(entry.model.unavailable);
+      {sections.map((section) => {
+        const label = section.labelKey
+          ? t(section.labelKey)
+          : section.providerKey && (section.label ?? t(getModelProviderSectionLabelKey(section.providerKey)));
+        const nameCounts = new Map<string, number>();
+        if (isCompact) {
+          section.entries.forEach(({ name }) => nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1));
+        }
 
-            if (variant === 'picker') {
+        return (
+          <div
+            key={section.key}
+            className={isCompact ? 'space-y-0.5' : 'space-y-1'}
+            data-provider-section={section.providerKey}
+            role={isCompact && label ? 'group' : undefined}
+            aria-label={isCompact ? label : undefined}
+          >
+            {label && (
+              <div
+                className={`px-2 pt-1 pb-1 text-xs font-semibold ${isCompact ? 'tracking-wide' : 'uppercase tracking-[0.08em]'} ${mutedTextClass}`}
+              >
+                {label}
+                {section.unavailable ? ` · ${t('thirdPartyConnectionUnavailable')}` : ''}
+                {section.missingApiKey ? ` · ${t('thirdPartyApiKeyMissing')}` : ''}
+              </div>
+            )}
+            {section.unavailable && (
+              <p className={`px-2 pb-1 text-xs ${mutedTextClass}`}>{t('thirdPartyConnectionUnavailableHint')}</p>
+            )}
+            {section.entries.map((entry) => {
+              const isSelected = isEntrySelected(entry);
+              const isActive = activeEntry === entry;
+              const optionKey = `${entry.model.providerId ?? optionKeyFallbackProviderId}:${entry.id}`;
+              const isUnavailable = Boolean(entry.model.unavailable);
+
+              if (isPicker) {
+                return (
+                  <button
+                    key={optionKey}
+                    id={`${optionIdPrefix}-${optionKey}`}
+                    role="option"
+                    type="button"
+                    aria-selected={isSelected}
+                    aria-disabled={isUnavailable}
+                    disabled={isUnavailable}
+                    tabIndex={isCompact ? -1 : undefined}
+                    title={isCompact ? `${entry.name} · ${entry.id}` : undefined}
+                    onClick={() => onSelectEntry(entry)}
+                    onMouseEnter={() => onHoverEntry?.(entry)}
+                    onMouseLeave={() => onHoverEntry?.(null)}
+                    onPointerEnter={() => onHoverEntry?.(entry)}
+                    onFocus={() => onHoverEntry?.(entry)}
+                    onBlur={() => onHoverEntry?.(null)}
+                    className={`group w-full text-left text-sm flex justify-between transition-colors outline-none border ${
+                      isCompact
+                        ? 'min-h-11 items-center rounded-lg px-2.5 py-1.5'
+                        : 'items-start rounded-xl px-3 py-2.5'
+                    } ${
+                      isUnavailable
+                        ? 'opacity-50 cursor-not-allowed border-transparent'
+                        : `cursor-pointer ${
+                            isSelected
+                              ? 'bg-[var(--theme-bg-tertiary)]/60 border-[var(--theme-border-secondary)]'
+                              : 'bg-transparent border-transparent hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-secondary)]'
+                          } ${isActive && !isSelected ? 'bg-[var(--theme-bg-tertiary)] border-[var(--theme-border-secondary)]' : ''}`
+                    }`}
+                  >
+                    <div
+                      className={`flex gap-2.5 min-w-0 flex-grow overflow-hidden ${isCompact ? 'items-center' : 'items-start'}`}
+                    >
+                      <div className={`flex-shrink-0 ${isCompact ? '' : 'mt-0.5'}`}>{renderModelIcon(entry.model)}</div>
+                      <div className="min-w-0 flex-grow">
+                        <div className={`flex items-center gap-x-2 ${isCompact ? 'min-w-0' : 'flex-wrap'}`}>
+                          <span
+                            className={`truncate ${isSelected ? 'text-[var(--theme-text-link)] font-semibold' : 'text-[var(--theme-text-primary)]'}`}
+                            title={isCompact ? undefined : entry.name}
+                          >
+                            {entry.name}
+                          </span>
+                          {entry.model.isPinned && (
+                            <Pin
+                              size={11}
+                              className="text-[var(--theme-border-focus)] fill-current shrink-0"
+                              data-testid="model-pinned-icon"
+                            />
+                          )}
+                          {!isCompact && entry.model.missingApiKey && (
+                            <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--theme-bg-warning)] text-[var(--theme-text-warning)]">
+                              {t('thirdPartyApiKeyMissing')}
+                            </span>
+                          )}
+                        </div>
+                        {(!isCompact || (nameCounts.get(entry.name) ?? 0) > 1) && (
+                          <div className="mt-0.5 truncate font-mono text-xs text-[var(--theme-text-tertiary)]">
+                            {entry.id}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className={`flex items-center gap-1 flex-shrink-0 ${isCompact ? 'pl-1' : 'pl-3 pt-0.5'}`}>
+                      {isSelected && <Check size={14} className="text-[var(--theme-text-link)]" strokeWidth={1.5} />}
+                    </div>
+                  </button>
+                );
+              }
+
               return (
                 <button
-                  key={optionKey}
-                  id={`model-picker-option-${optionKey}`}
-                  role="option"
                   type="button"
-                  aria-selected={isSelected}
+                  key={optionKey}
+                  data-testid={`settings-model-option-${optionKey}`}
                   aria-disabled={isUnavailable}
                   disabled={isUnavailable}
-                  onClick={() => onSelectEntry(entry)}
-                  onMouseEnter={() => onHoverEntry?.(entry)}
-                  onMouseLeave={() => onHoverEntry?.(null)}
-                  onPointerEnter={() => onHoverEntry?.(entry)}
-                  onFocus={() => onHoverEntry?.(entry)}
-                  onBlur={() => onHoverEntry?.(null)}
-                  className={`group w-full text-left px-3 py-2.5 text-sm rounded-xl flex items-start justify-between transition-colors outline-none border ${
+                  onPointerDown={(event) => {
+                    event.preventDefault();
+                  }}
+                  onClick={() => {
+                    if (isUnavailable) {
+                      return;
+                    }
+                    onSelectEntry(entry);
+                  }}
+                  className={`w-full flex items-start gap-3 px-3 py-2.5 text-sm rounded-xl border transition-colors text-left ${
                     isUnavailable
-                      ? 'opacity-50 cursor-not-allowed border-transparent'
-                      : `cursor-pointer ${
-                          isSelected
-                            ? 'bg-[var(--theme-bg-tertiary)]/60 border-[var(--theme-border-secondary)]'
-                            : 'bg-transparent border-transparent hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-secondary)]'
-                        } ${isActive && !isSelected ? 'bg-[var(--theme-bg-tertiary)] border-[var(--theme-border-secondary)]' : ''}`
+                      ? 'opacity-50 cursor-not-allowed border-transparent text-[var(--theme-text-secondary)]'
+                      : isSelected
+                        ? 'bg-[var(--theme-bg-accent)]/10 border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'
+                        : 'border-transparent text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]/50 hover:border-[var(--theme-border-secondary)] hover:text-[var(--theme-text-primary)]'
                   }`}
                 >
-                  <div className="flex items-start gap-2.5 min-w-0 flex-grow overflow-hidden">
-                    <div className="mt-0.5 flex-shrink-0">{renderModelIcon(entry.model)}</div>
-                    <div className="min-w-0 flex-grow">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span
-                          className={`truncate ${isSelected ? 'text-[var(--theme-text-link)] font-semibold' : 'text-[var(--theme-text-primary)]'}`}
-                          title={entry.name}
-                        >
-                          {entry.name}
+                  <div
+                    className={`flex-shrink-0 mt-0.5 ${isSelected ? 'text-[var(--theme-text-link)]' : 'opacity-70'}`}
+                  >
+                    {renderModelIcon(entry.model)}
+                  </div>
+                  <div className="flex-grow min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`font-medium truncate ${isSelected ? 'text-[var(--theme-text-link)]' : ''}`}>
+                        {entry.name}
+                      </span>
+                      {entry.model.isPinned && (
+                        <Pin
+                          size={11}
+                          className="text-[var(--theme-border-focus)] fill-current shrink-0"
+                          data-testid="model-pinned-icon"
+                        />
+                      )}
+                      {entry.model.missingApiKey && (
+                        <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--theme-bg-warning)] text-[var(--theme-text-warning)]">
+                          {t('thirdPartyApiKeyMissing')}
                         </span>
-                        {entry.model.isPinned && (
-                          <Pin
-                            size={11}
-                            className="text-[var(--theme-border-focus)] fill-current shrink-0"
-                            data-testid="model-pinned-icon"
-                          />
-                        )}
-                        {entry.model.missingApiKey && (
-                          <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--theme-bg-warning)] text-[var(--theme-text-warning)]">
-                            {t('thirdPartyApiKeyMissing')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="mt-1 truncate font-mono text-xs text-[var(--theme-text-tertiary)]">
-                        {entry.id}
-                      </div>
+                      )}
+                    </div>
+                    <div className="text-xs text-[var(--theme-text-secondary)] font-mono truncate opacity-70">
+                      {entry.id}
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-1 flex-shrink-0 pl-3 pt-0.5">
-                    {isSelected && <Check size={14} className="text-[var(--theme-text-link)]" strokeWidth={1.5} />}
+                  <div className="flex-shrink-0 ml-2">
+                    {isSelected && (
+                      <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)] text-xs font-semibold shadow-xs border border-transparent">
+                        <Check size={11} strokeWidth={2.5} />
+                        <span>{activeBadgeLabel ?? t('settingsActiveModel')}</span>
+                      </div>
+                    )}
                   </div>
                 </button>
               );
-            }
-
-            return (
-              <button
-                type="button"
-                key={optionKey}
-                data-testid={`settings-model-option-${optionKey}`}
-                aria-disabled={isUnavailable}
-                disabled={isUnavailable}
-                onPointerDown={(event) => {
-                  event.preventDefault();
-                }}
-                onClick={() => {
-                  if (isUnavailable) {
-                    return;
-                  }
-                  onSelectEntry(entry);
-                }}
-                className={`w-full flex items-start gap-3 px-3 py-2.5 text-sm rounded-xl border transition-colors text-left ${
-                  isUnavailable
-                    ? 'opacity-50 cursor-not-allowed border-transparent text-[var(--theme-text-secondary)]'
-                    : isSelected
-                      ? 'bg-[var(--theme-bg-accent)]/10 border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'
-                      : 'border-transparent text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]/50 hover:border-[var(--theme-border-secondary)] hover:text-[var(--theme-text-primary)]'
-                }`}
-              >
-                <div className={`flex-shrink-0 mt-0.5 ${isSelected ? 'text-[var(--theme-text-link)]' : 'opacity-70'}`}>
-                  {renderModelIcon(entry.model)}
-                </div>
-                <div className="flex-grow min-w-0">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className={`font-medium truncate ${isSelected ? 'text-[var(--theme-text-link)]' : ''}`}>
-                      {entry.name}
-                    </span>
-                    {entry.model.isPinned && (
-                      <Pin
-                        size={11}
-                        className="text-[var(--theme-border-focus)] fill-current shrink-0"
-                        data-testid="model-pinned-icon"
-                      />
-                    )}
-                    {entry.model.missingApiKey && (
-                      <span className="text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded bg-[var(--theme-bg-warning)] text-[var(--theme-text-warning)]">
-                        {t('thirdPartyApiKeyMissing')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="text-xs text-[var(--theme-text-secondary)] font-mono truncate opacity-70">
-                    {entry.id}
-                  </div>
-                </div>
-
-                <div className="flex-shrink-0 ml-2">
-                  {isSelected && (
-                    <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)] text-xs font-semibold shadow-xs border border-transparent">
-                      <Check size={11} strokeWidth={2.5} />
-                      <span>{activeBadgeLabel ?? t('settingsActiveModel')}</span>
-                    </div>
-                  )}
-                </div>
-              </button>
-            );
-          })}
-        </div>
-      ))}
+            })}
+          </div>
+        );
+      })}
     </>
   );
 };

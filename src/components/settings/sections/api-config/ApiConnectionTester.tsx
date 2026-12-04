@@ -45,14 +45,13 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           : null;
 
   return (
-    <div className="pt-2 flex flex-col gap-2">
-      <div className="flex items-center gap-2">
+    <div className="@container flex flex-col gap-2 pt-2">
+      <div className="flex flex-col gap-2 @md:flex-row @md:items-end">
         {availableModels && availableModels.length > 0 && onModelChange && testModelId && (
-          <div className="flex-grow">
+          <div className="min-w-0 flex-1">
             <Select
               id={testModelSelectId}
               label={t('settingsApiTestModel')}
-              layout="horizontal"
               value={testModelId}
               onChange={(event) => onModelChange(event.target.value)}
               labelContent={
@@ -60,7 +59,6 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
                   {t('settingsApiTestModel')}
                 </span>
               }
-              className="mb-0"
             >
               {availableModels.map((model) => (
                 <option key={model.id} value={model.id}>
@@ -75,7 +73,7 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           type="button"
           onClick={onTest}
           disabled={isTestDisabled}
-          className={`flex-shrink-0 flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border transition-all h-[42px] ${
+          className={`flex-shrink-0 self-start @md:self-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border transition-all h-[42px] ${
             testStatus === 'testing'
               ? 'bg-[var(--theme-bg-tertiary)] border-transparent cursor-wait'
               : 'bg-transparent border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'

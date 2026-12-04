@@ -1,7 +1,7 @@
 import { useCallback, useMemo } from 'react';
 
 import type { AppViewModel } from '@/hooks/app/useApp';
-import type { ChatProviderId } from '@/types';
+import { GEMINI_PROVIDER_ID, type ChatProviderId } from '@/types';
 import { buildProviderAwareModelList } from '@/utils/third-party/thirdPartyApiProviders';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { buildNewTabHref } from '@/utils/chat/lastActiveSession';
@@ -61,6 +61,7 @@ export const useChatHeaderRuntimeValues = ({
     [appSettings, apiModels, currentChatSettings],
   );
   const headerSelectedModelId = currentApiRoute.modelId;
+  const headerSelectedProviderId = currentApiRoute.providerId ?? GEMINI_PROVIDER_ID;
   // Picking a model only affects the active session's (providerId, modelId) —
   // it no longer flips a global apiMode/isThirdPartyApiEnabled.
   const handleHeaderSelectModel = useCallback(
@@ -81,6 +82,7 @@ export const useChatHeaderRuntimeValues = ({
       currentModelName,
       availableModels: headerAvailableModels,
       selectedModelId: headerSelectedModelId,
+      selectedProviderId: headerSelectedProviderId,
       isGeminiRoute: currentApiRoute.apiMode === 'gemini-native',
       isLiveArtifactsPromptActive,
       isLiveArtifactsPromptBusy: !!isLiveArtifactsPromptBusy,
@@ -106,6 +108,7 @@ export const useChatHeaderRuntimeValues = ({
       handleLoadLiveArtifactsPromptAndSave,
       headerAvailableModels,
       headerSelectedModelId,
+      headerSelectedProviderId,
       isAppDraggingOver,
       isLiveArtifactsPromptActive,
       isLiveArtifactsPromptBusy,
