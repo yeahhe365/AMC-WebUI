@@ -188,6 +188,19 @@ describe('vite.config runtime ownership', () => {
     expect(config).not.toMatch(/includeAssets:\s*\[[\s\S]*pwa-(?:192|512|512-maskable)\.png/);
   });
 
+  it('versions static brand images while keeping hashed bundles immutable', () => {
+    const config = fs.readFileSync(viteConfigPath, 'utf8');
+    const pattern = config.match(/dontCacheBustURLsMatching:\s*\/(.+)\/,/);
+
+    expect(pattern).not.toBeNull();
+    const immutableAssets = new RegExp(pattern![1]);
+
+    expect(immutableAssets.test('assets/assistant-avatar.png')).toBe(false);
+    expect(immutableAssets.test('pwa-512-maskable.png')).toBe(false);
+    expect(immutableAssets.test('assets/index-B-pGj9DX.js')).toBe(true);
+    expect(immutableAssets.test('assets/index-DnFLnqSI.css')).toBe(true);
+  });
+
   it('keeps Markdown PDF export off the html2canvas/html2pdf screenshot path', () => {
     const source = fs.readFileSync(markdownPdfExportPath, 'utf8');
 

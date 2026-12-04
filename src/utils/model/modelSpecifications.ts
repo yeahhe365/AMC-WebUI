@@ -8,6 +8,7 @@ import {
   getModelCapabilities,
 } from './modelCapabilities';
 import { THINKING_BUDGET_RANGES } from '@/constants/modelConfiguration';
+import { getGeminiSpecializedMode } from './geminiSpecializedMode';
 import { KNOWN_MODELS_CATALOG, formatContextWindow } from './knownModelsCatalog';
 
 export type ModelModalityId = 'vision' | 'audio' | 'video';
@@ -648,12 +649,13 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
   const modelId = model.id;
   const lower = modelId.toLowerCase();
   const caps = getModelCapabilities(modelId);
+  const isRoboticsStreaming = getGeminiSpecializedMode(modelId) === 'robotics-streaming';
   const isReasoning =
     !caps.isTtsModel &&
     !caps.isTranscribeModel &&
     !caps.isLiveTranslate &&
     (isReasoningModel(modelId) || isGemini3Model(modelId) || isGemmaModel(modelId));
-  const isVision = isVisionSupportedModel(modelId);
+  const isVision = !isRoboticsStreaming && isVisionSupportedModel(modelId);
   const isAudio = isAudioSupportedModel(modelId);
   const isVideo = isVideoSupportedModel(modelId);
   const isPdf = isPdfSupportedModel(modelId);
@@ -763,10 +765,10 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
   }
 
   const { contextWindow, maxOutput } = resolveContextWindow(modelId);
-  const thinkingLevelSpec = resolveThinkingLevelSpec(modelId);
-  const thinkingLevelRange = resolveThinkingLevelRange(modelId);
+  const thinkingLevelSpec = isRoboticsStreaming ? undefined : resolveThinkingLevelSpec(modelId);
+  const thinkingLevelRange = isRoboticsStreaming ? undefined : resolveThinkingLevelRange(modelId);
   const thinkingBudgetRange = resolveThinkingBudget(modelId);
-  const descriptionKey = resolveModelDescriptionKey(modelId);
+  const descriptionKey = isRoboticsStreaming ? 'modelDescGeminiRoboticsStreaming' : resolveModelDescriptionKey(modelId);
   const description = resolveModelDescription(modelId);
 
   return {

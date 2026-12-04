@@ -36,6 +36,31 @@ docker compose up -d --build
 
 Access the UI at: **`http://localhost:8080`**.
 
+### LoongArch64
+
+Run the commands below on a LoongArch64 host with Docker Compose v2. Use a local `linux/loong64` Node.js 24 image that includes `npm` and a `node` user. The script defaults to `amc-node:24-loong64`. Set `AMC_LOONG_NODE_IMAGE` to use a different local image. You can run `pnpm install --frozen-lockfile` and `pnpm run build:docker` on a separate Node.js 24 or 26 build machine, then transfer the source, `dist/`, and `server/dist/` to the Docker host.
+
+```bash
+bash scripts/loongson-release.sh build v1.25.0
+bash scripts/loongson-release.sh deploy v1.25.0
+bash scripts/loongson-release.sh status
+bash scripts/loongson-release.sh rollback
+```
+
+Release records default to `~/amc-webui/managed`, which can also hold `.env` and `compose.override.yml`. For an existing deployment, run `bash scripts/loongson-release.sh adopt current` to register its healthy API and Web images for rollback. Use `AMC_ADOPT_COMPOSE_FILE` for the existing Compose file, and `AMC_ENV_FILE` and `AMC_COMPOSE_OVERRIDE` to keep using its configuration. Keep these files in a stable location and pass the same options on each invocation. Give a test instance its own `AMC_RELEASE_DIR`, `AMC_COMPOSE_PROJECT`, and port.
+
+The script records the active and previous versions after both health checks pass. If a candidate fails, it restores the active release. Keep both local images for any release you plan to restore.
+
+### Browser Access to Live
+
+Browsers allow microphone access from HTTPS or localhost. For a self-hosted instance, use an HTTPS reverse proxy that handles WebSocket upgrades, or forward the remote port over SSH and open `http://localhost:18080`.
+
+```bash
+ssh -N -L 18080:127.0.0.1:8080 your-docker-host
+```
+
+If Compose binds a specific LAN address, replace `127.0.0.1` with that address in the command.
+
 ---
 
 ## Architecture & Optimizations

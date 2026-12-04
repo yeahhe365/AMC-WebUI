@@ -422,6 +422,15 @@ export const headerTranslations = {
     fr: 'Modèle de raisonnement incarné spécialisé dans la compréhension spatiale, la planification robotique et l’interaction avec le monde physique.',
     de: 'Verkörpertes Argumentationsmodell, spezialisiert auf räumliches Verständnis, Roboterplanung und physische Interaktion.',
   },
+  modelDescGeminiRoboticsStreaming: {
+    en: 'Accepts text instructions and streams text replies in chat.',
+    zh: '在聊天中接收文字指令，流式返回文字回复。',
+    ja: 'チャットでテキストの指示を受け取り、テキストの返信をストリーミングします。',
+    ko: '채팅에서 텍스트 지시를 받고 답변을 텍스트로 스트리밍합니다.',
+    es: 'Recibe instrucciones escritas y transmite las respuestas de texto en el chat.',
+    fr: 'Accepte des instructions écrites et affiche les réponses au fil de leur génération dans le chat.',
+    de: 'Empfängt Textanweisungen und streamt Textantworten im Chat.',
+  },
   modelDescGemma4: {
     en: 'Open-weight high-performance model featuring selectable thinking depth and efficient instruction following.',
     zh: '高性能开源模型，具备原生思考深度调节与卓越的指令遵循能力。',

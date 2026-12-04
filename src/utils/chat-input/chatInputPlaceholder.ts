@@ -1,10 +1,12 @@
 import type { TaskSuggestionMode } from '@/types';
 import type { MediaNavKind } from '@/stores/mediaNavStore';
 import { type translations } from '@/i18n/translations';
+import type { GeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 
 interface GetChatInputPlaceholderOptions {
   isTranscribeModel?: boolean;
   isMusicGenerationModel?: boolean;
+  specializedMode?: GeminiSpecializedMode;
   taskSuggestionMode?: TaskSuggestionMode | null;
   activeMediaNavKind?: MediaNavKind | null;
   isLiveArtifactsPromptActive?: boolean;
@@ -46,6 +48,7 @@ const MEDIA_NAV_LIVE_ARTIFACTS_PLACEHOLDER_KEY_MAP: Record<MediaNavKind, keyof t
 export const getChatInputPlaceholder = ({
   isTranscribeModel,
   isMusicGenerationModel,
+  specializedMode,
   taskSuggestionMode,
   activeMediaNavKind,
   isLiveArtifactsPromptActive,
@@ -57,6 +60,9 @@ export const getChatInputPlaceholder = ({
   if (isMusicGenerationModel) {
     return t('chatInputPlaceholderMusic');
   }
+  if (specializedMode === 'decision') return t('chatInputPlaceholderDecision');
+  if (specializedMode === 'research') return t('chatInputPlaceholderResearch');
+  if (specializedMode === 'robotics-streaming') return t('chatInputPlaceholderRobotics');
 
   if (activeMediaNavKind) {
     if (isLiveArtifactsPromptActive) {

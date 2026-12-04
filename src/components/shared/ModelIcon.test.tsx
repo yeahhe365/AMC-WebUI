@@ -6,6 +6,15 @@ import { getModelIcon } from './ModelIcon';
 const renderIconHtml = (model: ModelOption): string => renderToStaticMarkup(getModelIcon(model));
 
 describe('getModelIcon', () => {
+  it.each([
+    ['deep-research-preview-04-2026', 'Deep Research'],
+    ['models/deep-research-max-preview-04-2026', 'Deep Research Max'],
+  ])('uses the Gemini brand icon for %s', (id, name) => {
+    const html = renderIconHtml({ id, name });
+    expect(html).toContain('data-model-brand-icon="gemini"');
+    expect(html).toContain('alt="Gemini"');
+  });
+
   it('renders dedicated model logo <img> for models with specialized marks', () => {
     const claudeHtml = renderIconHtml({
       id: 'claude-fable-5',

@@ -4,6 +4,7 @@ import { useI18n } from '@/contexts/I18nContext';
 
 interface LiveStatusBannerProps {
   isConnected: boolean;
+  isConnecting?: boolean;
   isSpeaking: boolean;
   isReconnecting: boolean;
   volume: number;
@@ -13,6 +14,7 @@ interface LiveStatusBannerProps {
 
 const LiveStatusBannerComponent: React.FC<LiveStatusBannerProps> = ({
   isConnected,
+  isConnecting,
   isSpeaking,
   isReconnecting,
   volume,
@@ -21,7 +23,7 @@ const LiveStatusBannerComponent: React.FC<LiveStatusBannerProps> = ({
 }) => {
   const { t } = useI18n();
 
-  if (isReconnecting) {
+  if (isConnecting || isReconnecting) {
     return (
       <div className="flex items-center justify-between p-2 mb-2 bg-[var(--theme-bg-accent)]/10 border border-[var(--theme-bg-accent)]/20 rounded-xl animate-in fade-in slide-in-from-bottom-2">
         <div className="flex items-center gap-3 pl-2 min-w-0">
@@ -30,12 +32,14 @@ const LiveStatusBannerComponent: React.FC<LiveStatusBannerProps> = ({
           </div>
 
           <div className="flex flex-col min-w-0">
-            <span className="text-xs font-bold text-[var(--theme-text-primary)]">
-              {error || t('liveStatusRefreshing')}
+            <span role="status" className="text-xs font-bold text-[var(--theme-text-primary)]">
+              {error || t(isReconnecting ? 'liveStatusRefreshing' : 'liveStatusConnecting')}
             </span>
-            <span className="text-xs text-[var(--theme-text-secondary)] truncate">
-              {t('liveStatusReconnectingAutomatically')}
-            </span>
+            {isReconnecting && (
+              <span className="text-xs text-[var(--theme-text-secondary)]">
+                {t('liveStatusReconnectingAutomatically')}
+              </span>
+            )}
           </div>
         </div>
 
@@ -52,10 +56,13 @@ const LiveStatusBannerComponent: React.FC<LiveStatusBannerProps> = ({
   if (error) {
     return (
       <div className="flex items-center justify-between p-3 mb-2 bg-[var(--theme-bg-danger)]/10 border border-[var(--theme-bg-danger)]/20 rounded-xl text-[var(--theme-text-danger)] animate-in fade-in slide-in-from-bottom-2">
-        <span className="text-xs font-medium truncate">{error}</span>
+        <span role="alert" className="min-w-0 break-words text-xs font-medium">
+          {error}
+        </span>
         <button
           onClick={onDisconnect}
-          className="p-1 hover:bg-[var(--theme-bg-danger)]/20 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg-danger)]/10"
+          aria-label={t('close')}
+          className="shrink-0 p-1 hover:bg-[var(--theme-bg-danger)]/20 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg-danger)]/10"
         >
           <X size={14} />
         </button>

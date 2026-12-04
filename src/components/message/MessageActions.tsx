@@ -9,6 +9,7 @@ import { useResponsiveValue } from '@/hooks/ui/useDevice';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { IconBranch } from '@/components/icons';
 import { stripLocateMarkers } from '@/utils/media-nav/locateMarker';
+import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import { getModelCapabilities } from '@/utils/model/modelCapabilities';
 import { useChatStore } from '@/stores/chatStore';
 
@@ -98,7 +99,8 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
     capabilities?.isTtsModel ||
     capabilities?.isImageGenerationModel ||
     capabilities?.isTranscribeModel ||
-    capabilities?.isMusicGenerationModel;
+    capabilities?.isMusicGenerationModel ||
+    (activeModelId && getGeminiSpecializedMode(activeModelId));
   const hasTextContent = Boolean(message.content && message.content.trim());
   const showContinueGenerationAction =
     message.role === 'model' && !message.isLoading && !isSpecialMediaModel && hasTextContent && !message.audioSrc;

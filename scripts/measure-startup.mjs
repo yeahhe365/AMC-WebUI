@@ -64,20 +64,25 @@ for (const asset of files) {
   if (/^assets\/HistorySidebar-.*\.js$/.test(asset.file)) walk(path.join(dist, asset.file), offlineRequiredFiles);
 }
 const serviceWorker = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8');
-const precacheUrls = [...serviceWorker.matchAll(/(?:\burl|["']url["'])\s*:\s*["']([^"']+)["']/g)].map(
-  (match) => match[1],
+const precacheFiles = new Set(
+  [...serviceWorker.matchAll(/(?:\burl|["']url["'])\s*:\s*["']([^"']+)["']/g)].map((match) =>
+    resolveEntryFile(match[1]),
+  ),
 );
 for (const file of offlineRequiredFiles) {
-  const asset = path.relative(dist, file).split(path.sep).join('/');
-  if (!precacheUrls.some((url) => url === asset || url.endsWith(`/${asset}`))) {
-    throw new Error(`Startup asset missing from offline precache: ${asset}`);
+  if (!precacheFiles.has(file)) {
+    throw new Error(`Startup asset missing from offline precache: ${path.relative(dist, file)}`);
   }
 }
+const precacheBytes = [...precacheFiles].reduce((bytes, file) => bytes + fs.statSync(file).size, 0);
+if (precacheBytes > 7_000_000)
+  throw new Error(`Offline precache budget exceeded: ${precacheBytes} bytes (limit 7 MB).`);
 console.log(
   JSON.stringify(
     {
       entry,
       offlineRequiredFiles: offlineRequiredFiles.size,
+      precache: { files: precacheFiles.size, bytes: precacheBytes },
       staticImportClosure: {
         files: chunks.length,
         bytes: chunks.reduce((n, x) => n + x.bytes, 0),

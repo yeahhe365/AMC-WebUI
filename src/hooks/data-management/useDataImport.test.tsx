@@ -11,12 +11,14 @@ import {
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { useDataImport } from './useDataImport';
 import { renderHook } from '@/test/render/renderer';
+import { useToastStore } from '@/stores/toastStore';
 
 describe('useDataImport', () => {
   let originalFileReader: typeof FileReader;
   let fileReaderResult = '';
 
   beforeEach(() => {
+    useToastStore.setState({ toasts: [] });
     originalFileReader = globalThis.FileReader;
 
     class MockFileReader {
@@ -42,14 +44,12 @@ describe('useDataImport', () => {
     vi.restoreAllMocks();
   });
 
-  it('normalizes imported history timestamps before persisting sessions and groups', () => {
+  it('normalizes imported history timestamps before persisting sessions and groups', async () => {
     let sessions: SavedChatSession[] = [];
     let groups: ChatGroup[] = [];
-    const updateAndPersistSessions = vi.fn((updater: (prev: SavedChatSession[]) => SavedChatSession[]) => {
-      sessions = updater(sessions);
-    });
-    const updateAndPersistGroups = vi.fn((updater: (prev: ChatGroup[]) => ChatGroup[]) => {
-      groups = updater(groups);
+    const importHistory = vi.fn(async (nextSessions: SavedChatSession[], nextGroups: ChatGroup[]) => {
+      sessions = nextSessions;
+      groups = nextGroups;
     });
 
     fileReaderResult = JSON.stringify({
@@ -75,15 +75,14 @@ describe('useDataImport', () => {
     const { result, unmount } = renderHook(() =>
       useDataImport({
         setAppSettings: vi.fn(),
-        updateAndPersistSessions,
-        updateAndPersistGroups,
+        importHistory,
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
     );
 
-    act(() => {
+    await act(async () => {
       result.current.handleImportHistory(new File(['history'], 'history.json', { type: 'application/json' }));
     });
 
@@ -95,10 +94,10 @@ describe('useDataImport', () => {
     unmount();
   });
 
-  it('normalizes imported message date fields before persisting history', () => {
+  it('normalizes imported message dates and assigns attachment IDs scoped to the import', async () => {
     let sessions: SavedChatSession[] = [];
-    const updateAndPersistSessions = vi.fn((updater: (prev: SavedChatSession[]) => SavedChatSession[]) => {
-      sessions = updater(sessions);
+    const importHistory = vi.fn(async (nextSessions: SavedChatSession[]) => {
+      sessions = nextSessions;
     });
 
     fileReaderResult = JSON.stringify({
@@ -139,15 +138,14 @@ describe('useDataImport', () => {
     const { result, unmount } = renderHook(() =>
       useDataImport({
         setAppSettings: vi.fn(),
-        updateAndPersistSessions,
-        updateAndPersistGroups: vi.fn(),
+        importHistory,
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
     );
 
-    act(() => {
+    await act(async () => {
       result.current.handleImportHistory(new File(['history'], 'history.json', { type: 'application/json' }));
     });
 
@@ -159,6 +157,7 @@ describe('useDataImport', () => {
     expect(variant?.generationStartTime).toBeInstanceOf(Date);
     expect(variant?.generationEndTime).toBeInstanceOf(Date);
     expect(variant?.files?.[0].dataUrl).toBe('data:text/plain;base64,b2xk');
+    expect(variant?.files?.[0].id).toMatch(/^file-/);
 
     unmount();
   });
@@ -204,8 +203,7 @@ describe('useDataImport', () => {
           didImportSettings = true;
           importedSettings = typeof value === 'function' ? value(DEFAULT_APP_SETTINGS) : value;
         }),
-        updateAndPersistSessions: vi.fn(),
-        updateAndPersistGroups: vi.fn(),
+        importHistory: vi.fn(),
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
@@ -272,8 +270,7 @@ describe('useDataImport', () => {
           didImportSettings = true;
           importedSettings = typeof value === 'function' ? value(DEFAULT_APP_SETTINGS) : value;
         }),
-        updateAndPersistSessions: vi.fn(),
-        updateAndPersistGroups: vi.fn(),
+        importHistory: vi.fn(),
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
@@ -348,8 +345,7 @@ describe('useDataImport', () => {
           didImportSettings = true;
           importedSettings = typeof value === 'function' ? value(DEFAULT_APP_SETTINGS) : value;
         }),
-        updateAndPersistSessions: vi.fn(),
-        updateAndPersistGroups: vi.fn(),
+        importHistory: vi.fn(),
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
@@ -399,14 +395,12 @@ describe('useDataImport', () => {
     unmount();
   });
 
-  it('assigns generated unique IDs when imported sessions, groups, or messages lack an id', () => {
+  it('assigns generated unique IDs when imported sessions, groups, or messages lack an id', async () => {
     let sessions: SavedChatSession[] = [];
     let groups: ChatGroup[] = [];
-    const updateAndPersistSessions = vi.fn((updater: (prev: SavedChatSession[]) => SavedChatSession[]) => {
-      sessions = updater(sessions);
-    });
-    const updateAndPersistGroups = vi.fn((updater: (prev: ChatGroup[]) => ChatGroup[]) => {
-      groups = updater(groups);
+    const importHistory = vi.fn(async (nextSessions: SavedChatSession[], nextGroups: ChatGroup[]) => {
+      sessions = nextSessions;
+      groups = nextGroups;
     });
 
     fileReaderResult = JSON.stringify({
@@ -435,15 +429,14 @@ describe('useDataImport', () => {
     const { result, unmount } = renderHook(() =>
       useDataImport({
         setAppSettings: vi.fn(),
-        updateAndPersistSessions,
-        updateAndPersistGroups,
+        importHistory,
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
     );
 
-    act(() => {
+    await act(async () => {
       result.current.handleImportHistory(new File(['history'], 'history.json', { type: 'application/json' }));
     });
 
@@ -455,5 +448,30 @@ describe('useDataImport', () => {
     expect(groups[0].id.length).toBeGreaterThan(0);
 
     unmount();
+  });
+
+  it.each(['commit', 'abort'])('only reports the result after IndexedDB can %s', async (outcome) => {
+    fileReaderResult = JSON.stringify({ type: 'AllModelChat-History', history: [] });
+    const write = Promise.withResolvers<void>();
+    const { result } = renderHook(() =>
+      useDataImport({
+        setAppSettings: vi.fn(),
+        importHistory: () => write.promise,
+        savedScenarios: [],
+        handleSaveAllScenarios: vi.fn(),
+        t: (key) => key,
+      }),
+    );
+
+    act(() => result.current.handleImportHistory(new File([], 'history.json')));
+    expect(useToastStore.getState().toasts).toEqual([]);
+
+    await act(async () => {
+      if (outcome === 'commit') write.resolve();
+      else write.reject(new DOMException('Storage quota reached', 'QuotaExceededError'));
+    });
+    expect(useToastStore.getState().toasts.map(({ type }) => type)).toEqual([
+      outcome === 'commit' ? 'success' : 'error',
+    ]);
   });
 });

@@ -1,5 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { LiveConnectParameters } from '@google/genai';
 
 const { mockGetLiveApiClient, mockFloat32ToPCM16Base64 } = vi.hoisted(() => ({
   mockGetLiveApiClient: vi.fn(),
@@ -22,17 +23,18 @@ vi.mock('@/features/audio/audioProcessing', () => ({
 
 import { useLiveConnection } from './useLiveConnection';
 import { createAppSettings } from '@/test/data/factories';
-import { createLiveSessionRef, createLiveSessionStub } from '@/test/live-api/fixtures';
+import { createLiveServerMessage, createLiveSessionRef, createLiveSessionStub } from '@/test/live-api/fixtures';
 import { renderHook } from '@/test/render/renderer';
+import { LiveMicrophoneError } from '@/utils/live-api/liveErrorState';
 
 const flushAsyncConnect = async () => {
-  await Promise.resolve();
-  await Promise.resolve();
+  for (let step = 0; step < 8; step += 1) await Promise.resolve();
 };
 
 describe('useLiveConnection', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockGetLiveApiClient.mockReset();
     vi.useRealTimers();
     mockFloat32ToPCM16Base64.mockReturnValue('pcm-base64');
   });
@@ -795,6 +797,106 @@ describe('useLiveConnection', () => {
 
     unmount();
   });
+
+  it('closes the socket if the SDK never returns a session and ignores late events after retrying', async () => {
+    vi.useFakeTimers();
+    const oldClose = vi.fn();
+    const staleMessage = createLiveServerMessage({ setupComplete: {}, goAway: { timeLeft: '4s' } });
+    const handleMessage = vi.fn();
+    const close = vi.fn();
+    const second = {
+      live: {
+        connect: vi.fn(({ callbacks }: LiveConnectParameters) => {
+          callbacks.onmessage(createLiveServerMessage({ setupComplete: {} }));
+          return Promise.resolve(createLiveSessionStub({ close }));
+        }),
+      },
+    };
+    let callbacks: LiveConnectParameters['callbacks'];
+    const first = {
+      live: {
+        webSocketFactory: { create: () => ({ connect: vi.fn(), close: oldClose, send: vi.fn() }) },
+        connect: vi.fn((parameters: LiveConnectParameters) => {
+          callbacks = parameters.callbacks;
+          first.live.webSocketFactory.create().connect();
+          return new Promise(() => {});
+        }),
+      },
+    };
+    mockGetLiveApiClient.mockResolvedValueOnce(first).mockResolvedValueOnce(second);
+    const { result, unmount } = renderHook(() =>
+      useLiveConnection({
+        appSettings: createAppSettings(),
+        modelId: 'gemini-4-live',
+        liveConfig: {},
+        tools: [],
+        initializeAudio: vi.fn(),
+        cleanupAudio: vi.fn(),
+        stopVideo: vi.fn(),
+        handleMessage,
+        setSessionHandle: vi.fn(),
+        sessionHandleRef: { current: null },
+        sessionRef: createLiveSessionRef(),
+      }),
+    );
+
+    let initial!: Promise<boolean>;
+    await act(async () => {
+      initial = result.current.connect();
+      expect(result.current.connect()).toBe(initial);
+      await flushAsyncConnect();
+    });
+    expect(result.current.isConnecting).toBe(true);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(15_000);
+    });
+    await expect(initial).resolves.toBe(false);
+    expect(result.current.errorState).toMatchObject({ key: 'liveStatusSetupTimeout' });
+    expect(oldClose).toHaveBeenCalledOnce();
+    expect(result.current.isReconnecting).toBe(false);
+
+    await act(async () => {
+      expect(await result.current.connect()).toBe(true);
+    });
+    act(() => {
+      callbacks.onmessage(staleMessage);
+      callbacks.onclose?.(new CloseEvent('close'));
+    });
+    expect(result.current.isConnected).toBe(true);
+    expect(handleMessage).not.toHaveBeenCalledWith(staleMessage);
+    unmount();
+  });
+
+  it.each(['liveStatusInsecureOrigin', 'liveStatusMicrophoneDenied'] as const)(
+    'shows %s and skips reconnecting after a browser media error',
+    async (key) => {
+      vi.useFakeTimers();
+      const connect = vi.fn();
+      mockGetLiveApiClient.mockResolvedValue({ live: { connect } });
+      const { result } = renderHook(() =>
+        useLiveConnection({
+          appSettings: createAppSettings(),
+          modelId: 'gemini-4-live',
+          liveConfig: {},
+          tools: [],
+          initializeAudio: vi.fn().mockRejectedValue(new LiveMicrophoneError(key)),
+          cleanupAudio: vi.fn(),
+          stopVideo: vi.fn(),
+          handleMessage: vi.fn(),
+          setSessionHandle: vi.fn(),
+          sessionHandleRef: { current: null },
+          sessionRef: createLiveSessionRef(),
+        }),
+      );
+      await act(async () => {
+        expect(await result.current.connect()).toBe(false);
+      });
+      expect(result.current.errorState).toMatchObject({ key });
+      expect(result.current.isReconnecting).toBe(false);
+      expect(connect).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    },
+  );
 
   it('cleans up audio and closes a pending live session when unmounted before setup completes', async () => {
     const close = vi.fn();

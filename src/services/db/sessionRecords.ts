@@ -1,10 +1,17 @@
-import type { PersistedSessionFileRecord, SavedChatSession } from '@/types';
+import type { ChatGroup, PersistedSessionFileRecord, SavedChatSession } from '@/types';
 import {
   attachPersistedSessionFiles,
   extractPersistedSessionFileRecords,
   stripSessionFilePayloads,
 } from '@/utils/chat/session';
-import { EMBEDDINGS_STORE, FILES_STORE, KEY_VALUE_STORE, SESSIONS_STORE, SESSION_METADATA_STORE } from './dbSchema';
+import {
+  EMBEDDINGS_STORE,
+  FILES_STORE,
+  GROUPS_STORE,
+  KEY_VALUE_STORE,
+  SESSIONS_STORE,
+  SESSION_METADATA_STORE,
+} from './dbSchema';
 import { getAll, getAllKeys, getDb, getItem, putMany, transactionToPromise, withWriteLock } from './indexedDbAccess';
 import { getDraftFilesKey } from './draftFileRecords';
 import { mapMessageFiles } from '@/utils/chat/messageVariants';
@@ -118,6 +125,65 @@ export const saveManySessionMetadata = async (sessions: SavedChatSession[]): Pro
 
 export const saveSessionMetadata = async (session: SavedChatSession): Promise<void> => {
   return saveManySessionMetadata([session]);
+};
+
+export const importChatHistory = async (sessions: SavedChatSession[], groups: ChatGroup[]) => {
+  const inserted = { sessions: [] as SavedChatSession[], groups: [] as ChatGroup[] };
+  if (sessions.length === 0 && groups.length === 0) return inserted;
+
+  return withWriteLock(async () => {
+    const db = await getDb();
+    const hasMetadata = db.objectStoreNames.contains(SESSION_METADATA_STORE);
+    const storeNames = [SESSIONS_STORE, FILES_STORE, GROUPS_STORE, ...(hasMetadata ? [SESSION_METADATA_STORE] : [])];
+    const tx = db.transaction(storeNames, 'readwrite');
+    const done = transactionToPromise(tx);
+    const sessionStore = tx.objectStore(SESSIONS_STORE);
+    const groupStore = tx.objectStore(GROUPS_STORE);
+    const fileStore = tx.objectStore(FILES_STORE);
+    const metaStore = hasMetadata ? tx.objectStore(SESSION_METADATA_STORE) : null;
+    let insertError: unknown;
+
+    // Keep the existence check and insert in the same transaction, including
+    // in browsers without Web Locks. The first occurrence in a backup wins.
+    const insertMissing = <RecordType extends { id: string }>(
+      store: IDBObjectStore,
+      records: RecordType[],
+      insert: (record: RecordType) => void,
+    ) => {
+      const seen = new Set<string>();
+      for (const record of records) {
+        if (seen.has(record.id)) continue;
+        seen.add(record.id);
+        const lookup = store.getKey(record.id);
+        lookup.onsuccess = () => {
+          if (lookup.result !== undefined) return;
+          try {
+            insert(record);
+          } catch (error) {
+            insertError = error;
+            tx.abort();
+          }
+        };
+      }
+    };
+
+    insertMissing(sessionStore, sessions, (session) => {
+      const sanitized = stripSessionFilePayloads(session);
+      sessionStore.add(sanitized);
+      metaStore?.put({ ...sanitized, messages: [] });
+      for (const file of extractPersistedSessionFileRecords(session)) fileStore.add(file);
+      inserted.sessions.push(session);
+    });
+    insertMissing(groupStore, groups, (group) => {
+      groupStore.add(group);
+      inserted.groups.push(group);
+    });
+
+    await done.catch((error) => {
+      throw insertError ?? error ?? new Error('History import transaction was aborted.');
+    });
+    return inserted;
+  });
 };
 
 export const setAllSessions = async (sessions: SavedChatSession[]): Promise<void> => {

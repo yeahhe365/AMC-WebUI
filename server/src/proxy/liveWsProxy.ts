@@ -8,6 +8,7 @@ import { SERVER_MANAGED_API_KEY as SERVER_MANAGED_API_KEY_SENTINEL } from '../..
 import { resolveApiKeyPrecedence } from './apiKeyPrecedence.js';
 
 const LIVE_WS_PATH_PREFIX = '/api/live';
+const ROBOTICS_WS_PATH = `${LIVE_WS_PATH_PREFIX}/robotics/stream`;
 // Full upstream base (scheme + host). Production always bridges to the public
 // Gemini Live API; the host can be overridden in tests to point the bridge at a
 // local WS server.
@@ -18,6 +19,8 @@ interface LiveWsProxyConfig {
   enableLiveWsProxy: boolean;
   liveWsIdleTimeoutMs: number;
   geminiApiKey?: string;
+  roboticsApiKey?: string;
+  roboticsUpstreamBase: string;
   upstreamBase: string;
   allowedOrigins: string[];
   serverKeyPriority: boolean;
@@ -32,6 +35,8 @@ const resolveLiveWsProxyConfig = (config: ApiServerConfig): LiveWsProxyConfig =>
   enableLiveWsProxy: config.enableLiveWsProxy,
   liveWsIdleTimeoutMs: config.liveWsIdleTimeoutMs,
   geminiApiKey: config.liveGeminiApiKey || config.geminiApiKey,
+  roboticsApiKey: config.geminiApiKey,
+  roboticsUpstreamBase: config.geminiApiBase,
   upstreamBase: config.liveWsUpstreamBase || UPSTREAM_WS_BASE,
   allowedOrigins: config.allowedOrigins,
   serverKeyPriority: config.serverKeyPriority ?? false,
@@ -45,6 +50,7 @@ const isPathHandled = (request: IncomingMessage): boolean => {
 interface ResolvedUpstream {
   url: string;
   hadBrowserKey: boolean;
+  headers?: Record<string, string>;
 }
 
 // Key priority: when serverKeyPriority is true and a server key exists, the server
@@ -93,6 +99,33 @@ export const resolveUpstream = (
   return { url: upstreamUrl, hadBrowserKey };
 };
 
+const resolveRoboticsUpstream = (requestUrl: URL, config: LiveWsProxyConfig): ResolvedUpstream | null => {
+  const key = resolveApiKeyPrecedence({
+    browserKey: requestUrl.searchParams.get('key'),
+    serverKey: config.roboticsApiKey,
+    serverKeyPriority: config.serverKeyPriority,
+  });
+  if (!key) return null;
+
+  try {
+    const url = new URL(config.roboticsUpstreamBase);
+    if (!['http:', 'https:'].includes(url.protocol) || url.hostname === 'generativelanguage.googleapis.com')
+      return null;
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    const basePath = url.pathname.replace(/\/+$/, '').replace(/\/v1(?:beta|alpha)?$/, '');
+    url.pathname = `${basePath}/v1/robotics/stream`;
+    url.search = '';
+    url.hash = '';
+    return {
+      url: url.toString(),
+      headers: { 'x-goog-api-key': key.apiKey },
+      hadBrowserKey: key.isBrowserKey,
+    };
+  } catch {
+    return null;
+  }
+};
+
 const closeBoth = (clientSocket: WebSocket, upstreamSocket: WebSocket | null, code: number, reason: string) => {
   try {
     if (upstreamSocket && upstreamSocket.readyState === WebSocket.OPEN) upstreamSocket.close(code, reason);
@@ -118,10 +151,16 @@ const getRawDataSize = (data: WebSocket.RawData): number => {
 
 const bridge = (clientWs: WebSocket, request: IncomingMessage, upstreamHost: string, config: LiveWsProxyConfig) => {
   const requestUrl = new URL(request.url || '/', 'http://localhost');
-  const resolved = resolveUpstream(requestUrl, upstreamHost, config.geminiApiKey, config.serverKeyPriority);
+  const isRobotics = requestUrl.pathname === ROBOTICS_WS_PATH;
+  const resolved = isRobotics
+    ? resolveRoboticsUpstream(requestUrl, config)
+    : resolveUpstream(requestUrl, upstreamHost, config.geminiApiKey, config.serverKeyPriority);
   if (!resolved) {
-    logLiveEvent('rejected', { reason: 'no-api-key' });
-    clientWs.close(1011, 'Live API key not configured');
+    logLiveEvent('rejected', { reason: isRobotics ? 'robotics-upstream-not-configured' : 'no-api-key' });
+    clientWs.close(
+      1011,
+      isRobotics ? 'Configure a Gemini relay for Robotics Streaming' : 'Live API key not configured',
+    );
     return;
   }
 
@@ -129,8 +168,8 @@ const bridge = (clientWs: WebSocket, request: IncomingMessage, upstreamHost: str
 
   const upstreamWs = new WebSocket(resolved.url, {
     maxPayload: MAX_MESSAGE_BYTES,
-    // The upstream is a fixed public Google host; do not let redirects or
-    // per-message headers leak the resolved key.
+    headers: resolved.headers,
+    followRedirects: false,
     perMessageDeflate: false,
   });
 
@@ -245,7 +284,9 @@ const bridge = (clientWs: WebSocket, request: IncomingMessage, upstreamHost: str
   upstreamWs.on('unexpected-response', (_req, res) => {
     teardown('upstream-rejected');
     logLiveEvent('upstream-rejected', { status: res.statusCode });
+    res.destroy();
     closeBoth(clientWs, upstreamWs, 1011, 'Upstream rejected upgrade');
+    upstreamWs.terminate();
   });
 };
 

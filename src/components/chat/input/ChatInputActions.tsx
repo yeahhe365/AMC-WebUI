@@ -16,6 +16,7 @@ import { useComposerAuxiliaryActions } from './actions/useComposerAuxiliaryActio
 import { useAuxiliaryActionCollapse } from './actions/useAuxiliaryActionCollapse';
 import { COMPOSER_CLUSTER_GAP_CLASS, COMPOSER_CLUSTER_SEPARATION_CLASS } from '@/constants/designTokens';
 import { useChatInputActionsContext, useChatInputComposerStatusContext } from './ChatInputContext';
+import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import {
   isGemini4LiveModel,
   isGemmaModel,
@@ -49,12 +50,14 @@ const ChatInputActionsComponent: React.FC = () => {
   const { canQueueMessage } = useChatInputComposerStatusContext();
   const isGemma = isGemmaModel(currentModelId);
   const isGeminiNative = providerId === undefined || providerId === GEMINI_PROVIDER_ID;
+  const specializedMode = isGeminiNative ? getGeminiSpecializedMode(currentModelId) : undefined;
   const isMusicModel = isGeminiNative && isMusicGenerationModel(currentModelId);
   const isThirdPartyChatModel = !isGeminiNative && !isImageGenerationModel;
   const isMcpSupported =
     (isGeminiNative || isThirdPartyChatModel) &&
     !isTtsModel &&
     !isMusicModel &&
+    !specializedMode &&
     !isLiveTranslate &&
     !isLiveTranscribe &&
     !isTranscribeModel &&
@@ -169,7 +172,9 @@ const ChatInputActionsComponent: React.FC = () => {
           <IconNewChat size={20} />
         </button>
 
-        {!isTtsModel && !isLiveTranslate && !isLiveTranscribe && <AttachmentMenu />}
+        {!isTtsModel && !isLiveTranslate && !isLiveTranscribe && specializedMode !== 'robotics-streaming' && (
+          <AttachmentMenu />
+        )}
 
         {isGeminiNative && isNativeAudioModel && !isLiveTranslate && !isLiveTranscribe && (
           <WebSearchToggle
@@ -201,6 +206,7 @@ const ChatInputActionsComponent: React.FC = () => {
         {showVoiceInputButton &&
           !isLiveConnected &&
           !isMusicModel &&
+          specializedMode !== 'robotics-streaming' &&
           (!isGeminiNative || (!isNativeAudioModel && !isImageGenerationModel && !isTtsModel)) && <RecordControls />}
 
         {!showAuxiliaryActionsInMenu && auxiliaryActions.length > 0 && (

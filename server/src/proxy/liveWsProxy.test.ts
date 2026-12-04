@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { WebSocket, WebSocketServer } from 'ws';
 import http from 'node:http';
+import { once } from 'node:events';
 import { createHttpServerCleanup, startHttpServer } from '../../test/httpServer';
 import { createServer } from '../createServer';
 import { attachLiveWsUpgrade, resolveUpstream } from './liveWsProxy';
@@ -123,6 +124,45 @@ describe('resolveUpstream (BYOK 兜底 unit)', () => {
 });
 
 describe('Live WS proxy bridging', () => {
+  it('bridges Robotics to the configured Gemini relay using its server credential', async () => {
+    const upstreamHttp = http.createServer();
+    const upstreamWs = new WebSocketServer({ noServer: true });
+    const upstreamRequests: { url?: string; key?: string | string[] }[] = [];
+    upstreamHttp.on('upgrade', (request, socket, head) => {
+      upstreamRequests.push({ url: request.url, key: request.headers['x-goog-api-key'] });
+      upstreamWs.handleUpgrade(request, socket, head, (ws) => {
+        ws.on('message', (frame) => ws.send(frame.toString()));
+      });
+    });
+    const upstream = serverCleanup.track(await startHttpServer(upstreamHttp));
+    const config = buildConfig({
+      geminiApiBase: `${upstream.baseUrl}/relay/v1beta`,
+      geminiApiKey: 'relay-secret',
+      liveGeminiApiKey: 'separate-live-key',
+      accessPassword: 'deployment-password',
+      serverKeyPriority: true,
+    });
+    const app = createServer(config);
+    attachLiveWsUpgrade(app, config);
+    const appServer = serverCleanup.track(await startHttpServer(app));
+
+    const client = new WebSocket(
+      `${appServer.baseUrl.replace('http', 'ws')}/api/live/robotics/stream?key=browser-key&ignored=other`,
+      { headers: { 'x-access-token': 'deployment-password' } },
+    );
+    try {
+      await once(client, 'open');
+      const message = once(client, 'message');
+      client.send('robotics frame');
+      expect(String((await message)[0])).toBe('robotics frame');
+      expect(upstreamRequests).toEqual([{ url: '/relay/v1/robotics/stream', key: 'relay-secret' }]);
+    } finally {
+      client.terminate();
+      for (const socket of upstreamWs.clients) socket.terminate();
+      upstreamWs.close();
+    }
+  });
+
   it('buffers client frames sent before the upstream handshake completes and flushes them on open', async () => {
     // A local upstream that delays accepting the upgrade, so a client frame
     // sent immediately after its socket opens lands while the bridge's upstream

@@ -1,8 +1,10 @@
 import { executeConfiguredApiRequest } from '@/services/api/apiExecutor';
 import { getErrorMessage } from '@/utils/errorMessage';
 import { getHttpOptionsForContents } from '@/services/api/geminiApiVersion';
+import { withAttachmentMetadata } from '@/services/api/attachmentMetadata';
 import { logService } from '@/services/logService';
-import type { ContentListUnion, CountTokensConfig, CountTokensResponse, Part } from '@google/genai';
+import type { CountTokensConfig, CountTokensResponse } from '@google/genai';
+import type { ContentPart } from '@/types';
 
 const sanitizeCountTokensConfig = (config?: CountTokensConfig): CountTokensConfig | undefined => {
   if (!config) {
@@ -19,7 +21,9 @@ const isUnsupportedCountTokensConfigError = (error: unknown): boolean => {
     return false;
   }
 
-  return /not supported in gemini api|unknown name|invalid json payload/i.test(error.message);
+  return /not supported in gemini api|not in gemini developer api mode|unknown name|invalid json payload/i.test(
+    error.message,
+  );
 };
 
 const isRetryableCountTokensArgumentError = (error: unknown): boolean => {
@@ -30,19 +34,19 @@ const isRetryableCountTokensArgumentError = (error: unknown): boolean => {
   return /invalid_argument|request contains an invalid argument|unknown name|invalid json payload/i.test(error.message);
 };
 
-const extractSingleTextPrompt = (parts: Part[]): string | null => {
+const extractSingleTextPrompt = (parts: ContentPart[]): string | null => {
   if (parts.length !== 1) {
     return null;
   }
 
-  const candidate = parts[0] as Part & { text?: unknown };
+  const candidate = parts[0];
   return typeof candidate.text === 'string' ? candidate.text : null;
 };
 
 export const countTokensApi = async (
   apiKey: string,
   modelId: string,
-  parts: Part[],
+  parts: ContentPart[],
   config?: CountTokensConfig,
   options?: { directGoogleApi?: boolean },
 ): Promise<number> => {
@@ -58,21 +62,23 @@ export const countTokensApi = async (
       // We MUST retain mediaResolution and videoMetadata as they significantly affect token counts
       // for Gemini 3.0 models (resolution) and video inputs (cropping).
       const sanitizedParts = parts.map((part) => {
-        const sanitized = { ...(part as Record<string, unknown>) };
-        delete (sanitized as { thoughtSignature?: unknown }).thoughtSignature;
-        return sanitized as Part;
+        const sanitized = { ...part };
+        delete sanitized.thoughtSignature;
+        return sanitized;
       });
-      const contents = [{ parts: sanitizedParts }] as ContentListUnion;
+      const contents = [{ parts: sanitizedParts }];
       const sanitizedConfig = sanitizeCountTokensConfig(config);
       const plainTextPrompt = extractSingleTextPrompt(sanitizedParts);
       const requestTokenCount = async (
-        requestContents: ContentListUnion,
+        requestContents: typeof contents | string,
         requestConfig?: CountTokensConfig,
       ): Promise<CountTokensResponse> => {
+        const config =
+          typeof requestContents === 'string' ? requestConfig : withAttachmentMetadata(requestConfig, requestContents);
         return ai.models.countTokens({
           model: modelId,
           contents: requestContents,
-          ...(requestConfig ? { config: requestConfig } : {}),
+          ...(config ? { config } : {}),
         });
       };
 

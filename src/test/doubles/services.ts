@@ -18,8 +18,10 @@ type MockDbService = MockRecord & {
   saveManySessionMetadata: MockFn;
   deleteSession: MockFn;
   deleteFilesFromSessions: MockFn;
+  importChatHistory: MockFn;
   getAllGroups: MockFn;
   setAllGroups: MockFn;
+  saveGroupChanges: MockFn;
   getAllScenarios: MockFn;
   setAllScenarios: MockFn;
   getAppSettings: MockFn;
@@ -85,8 +87,10 @@ export const createMockDbService = (overrides: Partial<MockDbService> = {}): Moc
   saveManySessionMetadata: asyncMockFn(undefined),
   deleteSession: asyncMockFn(undefined),
   deleteFilesFromSessions: asyncMockFn(undefined),
+  importChatHistory: asyncMockFn({ sessions: [], groups: [] }),
   getAllGroups: asyncMockFn([]),
   setAllGroups: asyncMockFn(undefined),
+  saveGroupChanges: asyncMockFn(undefined),
   getAllScenarios: asyncMockFn([]),
   setAllScenarios: asyncMockFn(undefined),
   getAppSettings: asyncMockFn(undefined),

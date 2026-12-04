@@ -5,7 +5,7 @@ import { getDefaultModelOptions } from './defaultModelOptions';
 describe('getDefaultModelOptions', () => {
   it('omits the models removed from the default picker', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
-    expect(ids).toHaveLength(18);
+    expect(ids).toHaveLength(22);
     for (const id of [
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
@@ -25,6 +25,17 @@ describe('getDefaultModelOptions', () => {
       .filter((id) => id.startsWith('lyria-'))
       .sort();
     expect(ids).toEqual(['lyria-3-clip-preview', 'lyria-3-pro-preview', 'lyria-3.5']);
+  });
+
+  it('offers the Gemini decision, research and robotics streaming models by default', () => {
+    expect(getDefaultModelOptions().map((model) => model.id)).toEqual(
+      expect.arrayContaining([
+        'gemini-decision-1',
+        'deep-research-preview-04-2026',
+        'deep-research-max-preview-04-2026',
+        'gemini-robotics-er-2-streaming-preview',
+      ]),
+    );
   });
 
   it('includes Gemini Robotics-ER 2 in pinned defaults', () => {

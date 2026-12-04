@@ -129,17 +129,16 @@ describe('useDataExport history roundtrip', () => {
     const importHook = renderHook(() =>
       useDataImport({
         setAppSettings: vi.fn(),
-        updateAndPersistSessions: vi.fn((updater: (prev: SavedChatSession[]) => SavedChatSession[]) => {
-          importedSessions = updater(importedSessions);
+        importHistory: vi.fn(async (sessions: SavedChatSession[]) => {
+          importedSessions = sessions;
         }),
-        updateAndPersistGroups: vi.fn(),
         savedScenarios: [],
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
     );
 
-    act(() => {
+    await act(async () => {
       importHook.result.current.handleImportHistory(
         new File(['history'], 'amc-webui-history.json', { type: 'application/json' }),
       );

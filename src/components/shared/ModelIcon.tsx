@@ -4,6 +4,7 @@ import geminiIconUrl from '@/assets/model-icons/gemini.svg';
 import gemmaIconUrl from '@/assets/model-icons/gemma.svg';
 import nanoBananaIconUrl from '@/assets/model-icons/nanobanana.svg';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
+import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import { THIRD_PARTY_PROVIDER_LABELS, THIRD_PARTY_TEMPLATE_LABELS } from '@/utils/third-party/thirdPartyApiProviders';
 import { type ModelOption, type ThirdPartyProviderId, type ThirdPartyTemplateId, GEMINI_PROVIDER_ID } from '@/types';
 import { CHERRY_PROVIDER_LABELS, formatIconLabel, resolveIconRef } from './modelIconRegistry';
@@ -131,8 +132,7 @@ const resolveBrandIcon = (model: ModelOption): ModelBrandIconKey | null => {
     return 'gemma';
   }
 
-  // All other Gemini family models (Flash/Pro/Lite/Live/TTS/Robotics/Audio, etc.)
-  if (normalizedId.includes('gemini')) {
+  if (normalizedId.includes('gemini') || getGeminiSpecializedMode(model.id) === 'research') {
     return 'gemini';
   }
 

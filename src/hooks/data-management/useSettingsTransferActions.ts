@@ -10,8 +10,7 @@ export const useSettingsTransferActions = () => {
   const setAppSettings = useSettingsStore((state) => state.setAppSettings);
   const language = useSettingsStore((state) => state.language);
   const savedGroups = useChatStore((state) => state.savedGroups);
-  const updateAndPersistSessions = useChatStore((state) => state.updateAndPersistSessions);
-  const updateAndPersistGroups = useChatStore((state) => state.updateAndPersistGroups);
+  const importHistory = useChatStore((state) => state.importHistory);
   const t = useMemo(() => getTranslator(language), [language]);
 
   const dataExport = useDataExport({
@@ -23,8 +22,7 @@ export const useSettingsTransferActions = () => {
 
   const dataImport = useDataImport({
     setAppSettings,
-    updateAndPersistSessions,
-    updateAndPersistGroups,
+    importHistory,
     savedScenarios: [],
     handleSaveAllScenarios: () => {},
     t,

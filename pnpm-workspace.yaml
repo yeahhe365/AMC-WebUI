@@ -27,7 +27,8 @@ overrides:
   brace-expansion@>=4.0.0 <5.0.12: ^5.0.12
   devalue: ^5.9.3
   protobufjs: ^7.6.5
-  ws: ^8.20.2
+  ws: ^8.23.0
+  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   uuid: ^14.0.0
   # 2026-11-12：7.1.0 有原型污染告警，抬到修复版 7.1.3。
   serialize-javascript: ^7.1.3
@@ -44,8 +45,9 @@ overrides:
   undici@>=7.0.0 <7.30.1: ^7.30.2
   # astro→unifont 拉进来的 8.x 分支另有告警；根包直连仍是 7.x，不受影响。
   undici@>=8.0.0 <8.12.2: ^8.12.2
-  minimatch@>=10.0.0 <11.0.1: ^11.0.1
-  glob@>=11.0.0 <14.0.2: ^14.0.2
+  minimatch@>=7.4.0 <11.0.8: ^11.0.8
+  glob@>=11.0.0 <14.0.6: ^14.0.6
+  terser@>=5.0.0 <5.51.3: ^5.51.3
   body-parser: ^2.4.0
   pdfjs-dist: 4.8.69
   qs: ^6.16.1

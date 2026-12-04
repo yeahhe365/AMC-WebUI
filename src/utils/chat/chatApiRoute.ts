@@ -1,4 +1,5 @@
 import { type AppSettings, type ChatSettings, type ThirdPartyConnection, GEMINI_PROVIDER_ID } from '@/types';
+import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import { findThirdPartyConnection, getEnabledThirdPartyProviders } from '@/utils/third-party/thirdPartyApiProviders';
 
 export type ChatApiRouteUnavailable = 'missing' | 'disabled';
@@ -39,7 +40,9 @@ const findProviderForModelId = (
 };
 
 const isGeminiFamilyModelId = (modelId: string): boolean =>
-  modelId.toLowerCase().includes('gemini') || modelId.toLowerCase().includes('gemma');
+  !!getGeminiSpecializedMode(modelId) ||
+  modelId.toLowerCase().includes('gemini') ||
+  modelId.toLowerCase().includes('gemma');
 
 /**
  * Resolve which API a session talks to from `(providerId, modelId)`.

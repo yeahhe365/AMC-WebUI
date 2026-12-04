@@ -509,19 +509,25 @@ AMC-WebUI/
 
 OpenAI 兼容模式使用独立模型列表，可在设置中手动维护或从兼容端点拉取；下表列出应用内置的 Gemini 原生默认模型。
 
-| 类型                | 模型                                                                  |
-| :------------------ | :-------------------------------------------------------------------- |
-| **Gemini 4**        | gemini-4-hydrogen, gemini-4-carbon, gemini-4-neon                     |
-| **Gemini 4 Live**   | gemini-4-live, gemini-4-live-translate                                |
-| **Robotics**        | gemini-robotics-er-2-preview                                          |
-| **Gemma 4**         | gemma-4-31b-it, gemma-4-26b-a4b-it                                    |
-| **图片生成**        | gemini-nano-banana-2.1, gemini-3.1-flash-lite-image                   |
-| **视频生成与编辑**  | gemini-omni-1.2-flash（文字或参考图片生成视频，支持连续编辑；需付费） |
-| **音乐生成**        | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`            |
-| **TTS**             | gemini-3.8-flash-tts (默认，30 种语音), gemini-3.8-flash-lite-tts     |
-| **转写 / 实时转写** | gemini-3.5-transcribe, gemini-3.5-transcribe-live                     |
+| 类型                | 模型                                                                     |
+| :------------------ | :----------------------------------------------------------------------- |
+| **Gemini 4**        | gemini-4-hydrogen, gemini-4-carbon, gemini-4-neon                        |
+| **Gemini 4 Live**   | gemini-4-live, gemini-4-live-translate                                   |
+| **Robotics**        | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview` |
+| **决策**            | `gemini-decision-1`                                                      |
+| **深度研究**        | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`     |
+| **Gemma 4**         | gemma-4-31b-it, gemma-4-26b-a4b-it                                       |
+| **图片生成**        | gemini-nano-banana-2.1, gemini-3.1-flash-lite-image                      |
+| **视频生成与编辑**  | gemini-omni-1.2-flash（文字或参考图片生成视频，支持连续编辑；需付费）    |
+| **音乐生成**        | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`               |
+| **TTS**             | gemini-3.8-flash-tts (默认，30 种语音), gemini-3.8-flash-lite-tts        |
+| **转写 / 实时转写** | gemini-3.5-transcribe, gemini-3.5-transcribe-live                        |
 
 选择 Lyria 后，可以用文字或参考图片生成音乐，并在聊天里试听和下载。直连 Google 时使用 Gemini Interactions API，经 AIStudio2API 时使用 Gemini 兼容的 `generateContent` 接口。模型可用性取决于上游账号。
+
+在聊天中选择 Gemini Decision 1，可以输入是非题，也可以从决策模板发起选项分类或等级评分，结果会显示答案、概率和置信度。Deep Research 和 Deep Research Max 在 Gemini Interactions API 后台运行，聊天中显示报告和引用，可用停止按钮取消。
+
+Gemini Robotics-ER 2 Streaming 在聊天中接收文字输入并流式返回文字。Docker 部署将 `GEMINI_API_BASE` 指向提供 `/v1/robotics/stream` 的 AIStudio2API 入口，并启用 `ENABLE_LIVE_WS_PROXY`。静态部署可在 Gemini 设置中填写兼容代理地址及其 API Key。
 
 > Google 已弃用 `gemini-4-argon`，2026 年 12 月 15 日起旧 ID 的 API 请求将自动路由至 `gemini-4-carbon`。
 

@@ -1,16 +1,9 @@
 import { useCallback, type Dispatch, type SetStateAction } from 'react';
-import {
-  type AppSettings,
-  type SavedChatSession,
-  type SavedScenario,
-  type ChatGroup,
-  type ChatMessage,
-  type SessionsUpdater,
-  type GroupsUpdater,
-} from '@/types';
+import { type AppSettings, type SavedChatSession, type SavedScenario, type ChatGroup, type ChatMessage } from '@/types';
 import { logService } from '@/services/logService';
 import { toastError, toastSuccess } from '@/stores/toastStore';
 import { generateUniqueId } from '@/utils/chat/ids';
+import { mapMessageFiles } from '@/utils/chat/messageVariants';
 import { mergeImportedScenarios } from '@/features/scenarios/scenarioLibrary';
 import { sanitizeImportedAppSettings } from '@/schemas/appSettingsSchema';
 import { REDACTED_SECRET_SENTINEL, restoreRedactedSecrets } from '@/utils/secretRedaction';
@@ -18,8 +11,7 @@ import { interpolate, formatI18nErrorMessage } from '@/i18n/interpolate';
 
 interface UseDataImportProps {
   setAppSettings: Dispatch<SetStateAction<AppSettings>>;
-  updateAndPersistSessions: SessionsUpdater;
-  updateAndPersistGroups: GroupsUpdater;
+  importHistory: (sessions: SavedChatSession[], groups: ChatGroup[]) => Promise<void>;
   savedScenarios: SavedScenario[];
   handleSaveAllScenarios: (scenarios: SavedScenario[]) => void;
   t: (key: string) => string;
@@ -65,7 +57,7 @@ const normalizeImportedDate = (value: unknown): Date | undefined => {
     return Number.isNaN(value.getTime()) ? undefined : value;
   }
 
-  const parsed = new Date(String(value));
+  const parsed = new Date(typeof value === 'number' ? value : String(value));
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 };
 
@@ -78,36 +70,53 @@ const normalizeImportedMessage = (message: ChatMessage): ChatMessage => ({
   ...(Array.isArray(message.variants) ? { variants: message.variants.map(normalizeImportedMessage) } : {}),
 });
 
-const normalizeImportedSession = (session: SavedChatSession): SavedChatSession => ({
-  ...session,
-  id: typeof session?.id === 'string' && session.id.trim() ? session.id.trim() : generateUniqueId(),
-  timestamp: normalizeImportedTimestamp(session.timestamp),
-  settings: {
-    ...session.settings,
-    // Redacted keys from a shareable export must never become an active key.
-    lockedApiKey: session.settings?.lockedApiKey === REDACTED_SECRET_SENTINEL ? null : session.settings?.lockedApiKey,
-  },
-  messages: Array.isArray(session.messages) ? session.messages.map(normalizeImportedMessage) : [],
-});
+const normalizeImportedSession = (session: SavedChatSession): SavedChatSession => {
+  // Attachment payloads have a global key, including across unrelated sessions.
+  // Keep each variant's references aligned while giving the import its own IDs.
+  const fileIds = new Map<string, string>();
+  const messages = Array.isArray(session.messages) ? session.messages : [];
+  return {
+    ...session,
+    id: typeof session.id === 'string' && session.id.trim() ? session.id.trim() : generateUniqueId(),
+    timestamp: normalizeImportedTimestamp(session.timestamp),
+    settings: {
+      ...session.settings,
+      // Redacted keys from a shareable export must never become an active key.
+      lockedApiKey: session.settings?.lockedApiKey === REDACTED_SECRET_SENTINEL ? null : session.settings?.lockedApiKey,
+    },
+    messages: messages.map((message) =>
+      mapMessageFiles(normalizeImportedMessage(message), (files) =>
+        files.map((file) => {
+          const id = fileIds.get(file.id) ?? generateUniqueId('file');
+          if (file.id) fileIds.set(file.id, id);
+          return { ...file, id };
+        }),
+      ),
+    ),
+  };
+};
 
 export const useDataImport = ({
   setAppSettings,
-  updateAndPersistSessions,
-  updateAndPersistGroups,
+  importHistory,
   savedScenarios,
   handleSaveAllScenarios,
   t,
 }: UseDataImportProps) => {
   const handleImportFile = useCallback(
-    <T extends { type: string }>(file: File, expectedType: T['type'], onValid: (importPayload: T) => void) => {
+    <T extends { type: string }>(
+      file: File,
+      expectedType: T['type'],
+      onValid: (importPayload: T) => void | Promise<void>,
+    ) => {
       logService.info(`Importing ${expectedType} from file: ${file.name}`);
       const reader = new FileReader();
-      reader.onload = (event) => {
+      reader.onload = async (event) => {
         try {
           const text = (reader.result ?? (event?.target as FileReader | null)?.result) as string;
           const importPayload = JSON.parse(text);
           if (importPayload && importPayload.type === expectedType) {
-            onValid(importPayload);
+            await onValid(importPayload);
           } else {
             const foundType = typeof importPayload?.type === 'string' ? importPayload.type : t('exportNotApplicable');
             throw new Error(interpolate(t('settingsImportInvalidFileFormat'), { expectedType, foundType }));
@@ -139,32 +148,16 @@ export const useDataImport = ({
 
   const handleImportHistory = useCallback(
     (file: File) => {
-      handleImportFile<ImportedHistoryPayload>(file, 'AllModelChat-History', (data) => {
-        if (data.history && Array.isArray(data.history)) {
-          updateAndPersistSessions((prev) => {
-            const existingIds = new Set(prev.map((session) => session.id));
-            const newSessions = data.history
-              .map(normalizeImportedSession)
-              .filter((session: SavedChatSession) => !existingIds.has(session.id));
-            return [...prev, ...newSessions];
-          });
-
-          if (data.groups && Array.isArray(data.groups)) {
-            const importedGroups = data.groups.map(normalizeImportedGroup);
-            updateAndPersistGroups((prev) => {
-              const existingIds = new Set(prev.map((group) => group.id));
-              const newGroups = importedGroups.filter((group: ChatGroup) => !existingIds.has(group.id));
-              return [...prev, ...newGroups];
-            });
-          }
-
-          toastSuccess(t('settingsImportHistorySuccess'));
-        } else {
+      handleImportFile<ImportedHistoryPayload>(file, 'AllModelChat-History', async (data) => {
+        if (!Array.isArray(data.history)) {
           throw new Error(t('settingsImportHistoryInvalidData'));
         }
+        const groups = Array.isArray(data.groups) ? data.groups.map(normalizeImportedGroup) : [];
+        await importHistory(data.history.map(normalizeImportedSession), groups);
+        toastSuccess(t('settingsImportHistorySuccess'));
       });
     },
-    [handleImportFile, t, updateAndPersistSessions, updateAndPersistGroups],
+    [handleImportFile, importHistory, t],
   );
 
   const handleImportAllScenarios = useCallback(

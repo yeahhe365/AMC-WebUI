@@ -2,6 +2,21 @@ import type { translations } from '@/i18n/translations';
 
 export type LiveTranslationValues = Record<string, string | number>;
 
+type LiveMicrophoneErrorKey =
+  | 'liveStatusInsecureOrigin'
+  | 'liveStatusMicrophoneUnavailable'
+  | 'liveStatusMicrophoneDenied'
+  | 'liveStatusMicrophoneBusy';
+
+export class LiveMicrophoneError extends Error {
+  constructor(
+    public readonly key: LiveMicrophoneErrorKey,
+    options?: ErrorOptions,
+  ) {
+    super(key, options);
+  }
+}
+
 export type LiveErrorState =
   | {
       kind: 'translation';

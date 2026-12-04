@@ -28,7 +28,7 @@ describe('web manifest', () => {
     expect(manifest.icons).toEqual([
       { src: '/pwa-192.png', type: 'image/png', sizes: '192x192' },
       { src: '/pwa-512.png', type: 'image/png', sizes: '512x512', purpose: 'any' },
-      { src: '/pwa-512.png', type: 'image/png', sizes: '512x512', purpose: 'maskable' },
+      { src: '/pwa-512-maskable.png', type: 'image/png', sizes: '512x512', purpose: 'maskable' },
     ]);
 
     for (const icon of manifest.icons) {

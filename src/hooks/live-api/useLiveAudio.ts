@@ -4,6 +4,7 @@ import { decodeBase64ToArrayBuffer, decodeAudioData } from '@/features/audio/aud
 import { logService } from '@/services/logService';
 import { createManagedObjectUrl, releaseManagedObjectUrl } from '@/services/objectUrlManager';
 import { useStateWithRef } from '@/hooks/core/useStateWithRef';
+import { LiveMicrophoneError } from '@/utils/live-api/liveErrorState';
 
 const HYBRID_VAD_SILENCE_MS = 700;
 const SPEECH_RMS_THRESHOLD = 0.015;
@@ -52,9 +53,14 @@ export const useLiveAudio = () => {
   }, [clearOutputAudioTail]);
 
   const initializeAudio = useCallback(
-    async (onAudioData: (data: Float32Array) => void, onSpeechEnd?: () => void) => {
-      onSpeechEndRef.current = onSpeechEnd ?? null;
+    async (onAudioData: (data: Float32Array) => void, onSpeechEnd?: () => void, signal?: AbortSignal) => {
+      if (window.isSecureContext === false) throw new LiveMicrophoneError('liveStatusInsecureOrigin');
+      const mediaDevices = navigator.mediaDevices;
       const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!mediaDevices?.getUserMedia || !AudioContextClass) {
+        throw new LiveMicrophoneError('liveStatusMicrophoneUnavailable');
+      }
+      onSpeechEndRef.current = onSpeechEnd ?? null;
 
       const outputAudioContext = new AudioContextClass({ sampleRate: 24000 });
       audioContextRef.current = outputAudioContext;
@@ -63,13 +69,28 @@ export const useLiveAudio = () => {
       inputContextRef.current = inputAudioContext;
 
       // Keep browser echo processing enabled so model playback is not captured as fresh user input.
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
-        },
-      });
+      let stream: MediaStream;
+      try {
+        stream = await mediaDevices.getUserMedia({
+          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+        });
+      } catch (error) {
+        const errorName = error instanceof Error ? error.name : '';
+        if (errorName === 'NotAllowedError' || errorName === 'SecurityError') {
+          throw new LiveMicrophoneError('liveStatusMicrophoneDenied', { cause: error });
+        }
+        if (errorName === 'NotFoundError' || errorName === 'OverconstrainedError') {
+          throw new LiveMicrophoneError('liveStatusMicrophoneUnavailable', { cause: error });
+        }
+        if (errorName === 'NotReadableError' || errorName === 'AbortError') {
+          throw new LiveMicrophoneError('liveStatusMicrophoneBusy', { cause: error });
+        }
+        throw error;
+      }
+      if (signal?.aborted) {
+        stream.getTracks().forEach((track) => track.stop());
+        signal.throwIfAborted();
+      }
       streamRef.current = stream;
 
       stream.getAudioTracks().forEach((track) => {
@@ -79,6 +100,7 @@ export const useLiveAudio = () => {
       if (inputAudioContext.state === 'suspended') {
         await inputAudioContext.resume();
       }
+      signal?.throwIfAborted();
 
       const microphoneSource = inputAudioContext.createMediaStreamSource(stream);
       inputSourceRef.current = microphoneSource;
@@ -91,6 +113,7 @@ export const useLiveAudio = () => {
       } finally {
         releaseManagedObjectUrl(blobUrl);
       }
+      signal?.throwIfAborted();
 
       const workletNode = new AudioWorkletNode(inputAudioContext, 'pcm-processor');
       processorRef.current = workletNode;

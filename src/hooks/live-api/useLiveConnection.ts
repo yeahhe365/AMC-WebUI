@@ -2,15 +2,23 @@ import { useState, useRef, useCallback, useEffect, type MutableRefObject } from 
 import type { LiveServerMessage, Part, Session as LiveSession, Tool } from '@google/genai';
 import { float32ToPCM16Base64 } from '@/features/audio/audioProcessing';
 import { getLiveApiClient, LiveApiAuthConfigurationError } from '@/services/api/liveApiAuth';
+import { connectLiveSocket } from '@/services/api/liveSocket';
 import { logService } from '@/services/logService';
 import type { AppSettings, LiveTranscriptHandler } from '@/types';
-import type { LiveErrorState } from '@/utils/live-api/liveErrorState';
+import { LiveMicrophoneError, type LiveErrorState } from '@/utils/live-api/liveErrorState';
 import { useStateWithRef } from '@/hooks/core/useStateWithRef';
 import type { LiveConfig } from './useLiveConfig';
 import { isGemini38LiveModel, isGemini4LiveModel, isLiveTranslateModel } from '@/utils/model/modelCapabilities';
 
 const MAX_RECONNECT_RETRIES = 5;
 const RECONNECT_BASE_DELAY_MS = 1000;
+const SETUP_TIMEOUT_MS = 15000;
+
+type ConnectionAttempt = {
+  controller: AbortController;
+  result?: Promise<boolean>;
+  socketClosed?: boolean;
+};
 
 type LiveRealtimeInput = Parameters<LiveSession['sendRealtimeInput']>[0];
 
@@ -55,6 +63,7 @@ interface UseLiveConnectionProps {
   initializeAudio: (
     onAudioData: (data: Float32Array) => void,
     onSpeechEnd?: () => void,
+    signal?: AbortSignal,
   ) => Promise<void | { outputAudioContext: AudioContext; inputAudioContext: AudioContext }>;
   cleanupAudio: () => void;
   clearBufferedAudio?: () => void;
@@ -85,17 +94,14 @@ export const useLiveConnection = ({
   sessionRef,
 }: UseLiveConnectionProps) => {
   const [isConnected, setIsConnected, isConnectedRef] = useStateWithRef(false);
+  const [isConnecting, setIsConnecting] = useState(false);
   const [errorState, setErrorState] = useState<LiveErrorState | null>(null);
   const [isReconnecting, setIsReconnecting, isReconnectingRef] = useStateWithRef(false);
 
   const isProactiveReconnectRef = useRef(false);
   const disconnectRef = useRef<() => void>(() => {});
-  const isConnectingRef = useRef(false);
-  const setupCompleteResolveRef = useRef<(() => void) | null>(null);
-  const setupCompleteRejectRef = useRef<((error: Error) => void) | null>(null);
-
+  const attemptRef = useRef<ConnectionAttempt | null>(null);
   const retryCountRef = useRef(0);
-  const isUserDisconnectRef = useRef(false);
   const reconnectTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const connectRef = useRef<() => Promise<boolean>>(async () => false);
 
@@ -103,24 +109,6 @@ export const useLiveConnection = ({
     clearBufferedAudio?.();
     cleanupAudio();
   }, [clearBufferedAudio, cleanupAudio]);
-
-  const clearSetupCompleteWaiters = useCallback(() => {
-    setupCompleteResolveRef.current = null;
-    setupCompleteRejectRef.current = null;
-  }, []);
-
-  const resolveSetupComplete = useCallback(() => {
-    setupCompleteResolveRef.current?.();
-    clearSetupCompleteWaiters();
-  }, [clearSetupCompleteWaiters]);
-
-  const rejectSetupComplete = useCallback(
-    (error: Error) => {
-      setupCompleteRejectRef.current?.(error);
-      clearSetupCompleteWaiters();
-    },
-    [clearSetupCompleteWaiters],
-  );
 
   const setTranslationError = useCallback((key: string, values?: Record<string, string | number>) => {
     setErrorState({ kind: 'translation', key, values });
@@ -130,46 +118,49 @@ export const useLiveConnection = ({
     setErrorState({ kind: 'raw', message });
   }, []);
 
-  const triggerReconnect = useCallback(() => {
-    if (reconnectTimeoutRef.current) {
-      return;
-    }
+  const triggerReconnect = useCallback(
+    (finalError = 'liveStatusConnectionLostRetryFailed') => {
+      if (reconnectTimeoutRef.current) {
+        return;
+      }
 
-    resetAudioState();
+      resetAudioState();
 
-    if (retryCountRef.current >= MAX_RECONNECT_RETRIES) {
-      logService.error('Max reconnection attempts reached.');
-      setTranslationError('liveStatusConnectionLostRetryFailed');
-      setIsReconnecting(false);
-      setIsConnected(false);
+      if (retryCountRef.current >= MAX_RECONNECT_RETRIES) {
+        logService.error('Max reconnection attempts reached.');
+        setTranslationError(finalError);
+        setIsReconnecting(false);
+        setIsConnected(false);
 
-      stopVideo();
-      return;
-    }
+        stopVideo();
+        return;
+      }
 
-    setIsReconnecting(true);
-    // Exponential backoff: 1s, 2s, 4s, 8s, 16s... cap at 30s
-    const delay = Math.min(30000, RECONNECT_BASE_DELAY_MS * Math.pow(2, retryCountRef.current));
+      setIsReconnecting(true);
+      // Exponential backoff: 1s, 2s, 4s, 8s, 16s... cap at 30s
+      const delay = Math.min(30000, RECONNECT_BASE_DELAY_MS * Math.pow(2, retryCountRef.current));
 
-    const attempt = retryCountRef.current + 1;
-    logService.warn(
-      `Live API disconnected. Reconnecting in ${delay}ms... (Attempt ${attempt}/${MAX_RECONNECT_RETRIES})`,
-    );
-    setTranslationError('liveStatusReconnectingAttempt', {
-      attempt,
-      maxRetries: MAX_RECONNECT_RETRIES,
-    });
+      const attempt = retryCountRef.current + 1;
+      logService.warn(
+        `Live API disconnected. Reconnecting in ${delay}ms... (Attempt ${attempt}/${MAX_RECONNECT_RETRIES})`,
+      );
+      setTranslationError('liveStatusReconnectingAttempt', {
+        attempt,
+        maxRetries: MAX_RECONNECT_RETRIES,
+      });
 
-    reconnectTimeoutRef.current = setTimeout(() => {
-      reconnectTimeoutRef.current = null;
-      retryCountRef.current++;
-      connectRef.current();
-    }, delay);
-  }, [resetAudioState, setIsConnected, setIsReconnecting, stopVideo, setTranslationError]);
+      reconnectTimeoutRef.current = setTimeout(() => {
+        reconnectTimeoutRef.current = null;
+        retryCountRef.current++;
+        connectRef.current();
+      }, delay);
+    },
+    [resetAudioState, setIsConnected, setIsReconnecting, stopVideo, setTranslationError],
+  );
 
   const handleGoAway = useCallback(
     (goAway?: { timeLeft?: string }) => {
-      if (isUserDisconnectRef.current || isProactiveReconnectRef.current || !sessionHandleRef.current) {
+      if (isProactiveReconnectRef.current || !sessionHandleRef.current || !sessionRef.current) {
         return;
       }
 
@@ -178,7 +169,7 @@ export const useLiveConnection = ({
       setIsReconnecting(true);
       setTranslationError('liveStatusRefreshing');
 
-      sessionRef.current?.then((session) => session.close());
+      void sessionRef.current.then((session) => session.close()).catch(() => {});
     },
     [sessionHandleRef, sessionRef, setIsReconnecting, setTranslationError],
   );
@@ -192,216 +183,165 @@ export const useLiveConnection = ({
   const preamble = (liveConfig ?? {}) as Partial<Pick<LiveConfig, 'systemInstruction' | 'tools'>>;
   const instructionJson = JSON.stringify(preamble.systemInstruction ?? { parts: [{ text: '' }] });
   const toolsJson = JSON.stringify(preamble.tools ?? []);
-  const connect = useCallback(async (): Promise<boolean> => {
+
+  const endAttempt = useCallback(
+    (attempt: ConnectionAttempt, reason?: Error) => {
+      attemptRef.current = null;
+      const session = sessionRef.current;
+      sessionRef.current = null;
+      lastContextRef.current = null;
+      attempt.controller.abort(reason);
+      // Also handle SDK versions or test clients without an accessible factory.
+      if (!attempt.socketClosed) void session?.then((connectedSession) => connectedSession.close()).catch(() => {});
+    },
+    [sessionRef],
+  );
+
+  const connect = useCallback((): Promise<boolean> => {
+    if (isConnectedRef.current) return Promise.resolve(true);
+    if (attemptRef.current?.result) return attemptRef.current.result;
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
 
+    const reconnecting = isReconnectingRef.current;
+    if (!reconnecting) retryCountRef.current = 0;
     setErrorState(null);
-    isUserDisconnectRef.current = false;
-    isConnectingRef.current = true;
-
+    setIsConnecting(true);
     isProactiveReconnectRef.current = false;
-    const shouldAbortConnect = () => isUserDisconnectRef.current || !isConnectingRef.current;
-
-    try {
-      const ai = await getLiveApiClient(appSettings, undefined, liveApiKeyForConnection);
-      if (shouldAbortConnect()) {
-        return false;
+    const attempt: ConnectionAttempt = { controller: new AbortController() };
+    attemptRef.current = attempt;
+    const { signal } = attempt.controller;
+    const isCurrent = () => attemptRef.current === attempt;
+    const timeoutError = new Error('Live API setup timed out');
+    const onSocketEnd = (error: Error) => {
+      if (!isCurrent()) return;
+      if (!isConnectedRef.current) {
+        attempt.controller.abort(error);
+        return;
       }
-
-      const setupCompletePromise = new Promise<void>((resolve, reject) => {
-        setupCompleteResolveRef.current = resolve;
-        setupCompleteRejectRef.current = reject;
-      });
-
-      await initializeAudio(
-        (pcmData) => {
-          // IMPORTANT: If connection is closed/closing, stop sending immediately to prevent WebSocket flood errors
-          if (!isConnectedRef.current) return;
-
-          const base64Data = float32ToPCM16Base64(pcmData);
-          if (sessionRef.current) {
-            sessionRef.current.then((session) => {
-              try {
-                session.sendRealtimeInput({
-                  audio: {
-                    mimeType: 'audio/pcm;rate=16000',
-                    data: base64Data,
-                  },
-                });
-              } catch (audioSendError) {
-                // Catch synchronous send errors (e.g. if socket closed between checks)
-                logService.warn('Failed to send audio frame:', audioSendError);
-              }
-            });
-          }
-        },
-        () => {
-          // Hybrid VAD: client-side silence detected after speech, finalize turn early
-          // Live Translate is a continuous-stream model with server-side VAD only:
-          // it kills the session ("Request contains an invalid argument") when audio
-          // resumes after an audioStreamEnd, so never signal it there.
-          if (isLiveTranslateModel(modelId)) return;
-          if (!isConnectedRef.current || !sessionRef.current) return;
-          sessionRef.current.then((session) => {
-            try {
-              session.sendRealtimeInput({ audioStreamEnd: true });
-            } catch {
-              // Ignore transient sends racing with teardown
-            }
-          });
-        },
-      );
-      if (shouldAbortConnect()) {
-        resetAudioState();
-        return false;
-      }
-
-      const sessionPromise = ai.live.connect({
-        model: modelId,
-        config: liveConfig as Parameters<typeof ai.live.connect>[0]['config'],
-        callbacks: {
-          onopen: () => {
-            logService.info('Live API Connected', { tools: tools?.length ?? 0, resumed: !!sessionHandleRef.current });
-          },
-          onmessage: (message) => {
-            if (message.setupComplete) {
-              setIsConnected(true);
-              setIsReconnecting(false);
-              setErrorState(null);
-              retryCountRef.current = 0;
-              resolveSetupComplete();
-            }
-            handleMessageRef.current(message);
-          },
-          onclose: (event) => {
-            logService.info('Live API Closed', event);
-            sessionRef.current = null;
-            rejectSetupComplete(new Error('Live API connection closed before setup completed.'));
-
-            setIsConnected(false);
-
-            if (onTranscript) {
-              onTranscript('', 'user', true);
-              onTranscript('', 'model', true);
-            }
-
-            if (!isUserDisconnectRef.current) {
-              if (isProactiveReconnectRef.current) {
-                isProactiveReconnectRef.current = false;
-                resetAudioState();
-                void connectRef.current();
-              } else {
-                triggerReconnect();
-              }
-            } else {
-              if (onClose) onClose();
-            }
-          },
-          onerror: (error) => {
-            logService.error('Live API Error', error);
-            const connectionError = error instanceof Error ? error : new Error('Connection error');
-            sessionRef.current = null;
-            rejectSetupComplete(connectionError);
-
-            setIsConnected(false);
-
-            if (onTranscript) {
-              onTranscript('', 'user', true);
-              onTranscript('', 'model', true);
-            }
-
-            if (!isUserDisconnectRef.current) {
-              if (isProactiveReconnectRef.current) {
-                // A GoAway-initiated reconnect is already in flight (started by onclose).
-                // Avoid scheduling a second concurrent connect on top of it.
-                return;
-              }
-              triggerReconnect();
-            } else {
-              if (connectionError.message) {
-                setRawError(connectionError.message);
-              } else {
-                setTranslationError('liveStatusConnectionError');
-              }
-            }
-          },
-        },
-      });
-
-      sessionRef.current = sessionPromise;
-      lastContextRef.current = { session: sessionPromise, instruction: instructionJson, tools: toolsJson };
-      const session = await sessionPromise;
-      if (shouldAbortConnect()) {
-        if (sessionRef.current === sessionPromise) {
-          session.close();
-          sessionRef.current = null;
-        }
-        return false;
-      }
-
-      await setupCompletePromise;
-      if (shouldAbortConnect()) {
-        if (sessionRef.current === sessionPromise) {
-          session.close();
-          sessionRef.current = null;
-        }
-        return false;
-      }
-
-      isConnectingRef.current = false;
-      return true;
-    } catch (connectionError) {
-      const wasUserDisconnect = isUserDisconnectRef.current || !isConnectingRef.current;
-      isConnectingRef.current = false;
-      clearSetupCompleteWaiters();
-
+      endAttempt(attempt, error);
       setIsConnected(false);
-      if (wasUserDisconnect) {
-        setIsReconnecting(false);
-        return false;
-      }
-
-      logService.error('Failed to connect to Live API', connectionError);
-
-      if (
-        connectionError instanceof LiveApiAuthConfigurationError ||
-        (connectionError instanceof Error && connectionError.name === 'LiveApiAuthConfigurationError')
-      ) {
-        setIsReconnecting(false);
-        const authError = connectionError as LiveApiAuthConfigurationError & { code?: string };
-        if (authError.code === 'MISSING_API_KEY') {
-          setTranslationError('liveStatusMissingApiKey');
-        } else if (connectionError.message) {
-          setRawError(connectionError.message);
-        } else {
-          setTranslationError('liveStatusFailedToStart');
-        }
+      onTranscript?.('', 'user', true);
+      onTranscript?.('', 'model', true);
+      if (isProactiveReconnectRef.current) {
         resetAudioState();
-        stopVideo();
-        return false;
-      }
-
-      if (!isUserDisconnectRef.current) {
-        triggerReconnect();
+        void connectRef.current();
       } else {
-        if (connectionError instanceof Error && connectionError.message) {
-          setRawError(connectionError.message);
-        } else {
-          setTranslationError('liveStatusFailedToStart');
-        }
-        resetAudioState();
+        triggerReconnect();
       }
-      return false;
-    }
+    };
+
+    const start = async () => {
+      const cancelled = new Promise<never>((_, reject) => {
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true });
+      });
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      try {
+        const ai = await Promise.race([getLiveApiClient(appSettings, undefined, liveApiKeyForConnection), cancelled]);
+        signal.throwIfAborted();
+        const sendAudioInput = (input: LiveRealtimeInput) => {
+          if (!isCurrent() || !isConnectedRef.current) return;
+          void sessionRef.current
+            ?.then((session) => {
+              if (isCurrent()) session.sendRealtimeInput(input);
+            })
+            .catch((error) => logService.warn('Failed to send Live audio input', error));
+        };
+        await Promise.race([
+          initializeAudio(
+            (pcmData) => {
+              if (!isCurrent() || !isConnectedRef.current) return;
+              sendAudioInput({ audio: { mimeType: 'audio/pcm;rate=16000', data: float32ToPCM16Base64(pcmData) } });
+            },
+            () => {
+              if (!isLiveTranslateModel(modelId)) sendAudioInput({ audioStreamEnd: true });
+            },
+            signal,
+          ),
+          cancelled,
+        ]);
+        signal.throwIfAborted();
+
+        let resolveSetup: () => void;
+        const setup = new Promise<void>((resolve) => {
+          resolveSetup = resolve;
+        });
+        timer = setTimeout(() => attempt.controller.abort(timeoutError), SETUP_TIMEOUT_MS);
+        const session = connectLiveSocket(
+          ai,
+          {
+            model: modelId,
+            config: liveConfig as Parameters<typeof ai.live.connect>[0]['config'],
+            callbacks: {
+              onopen: () => {
+                if (isCurrent()) {
+                  logService.info('Live API connected', { tools: tools.length, resumed: !!sessionHandleRef.current });
+                }
+              },
+              onmessage: (message) => {
+                if (!isCurrent() || signal.aborted) return;
+                if (message.setupComplete) resolveSetup();
+                handleMessageRef.current(message);
+              },
+              onclose: (event) => {
+                attempt.socketClosed = true;
+                logService.info('Live API closed', event);
+                onSocketEnd(new Error('Live API connection closed'));
+              },
+              onerror: (error) => {
+                logService.error('Live API error', error);
+                if (!isProactiveReconnectRef.current) onSocketEnd(new Error('Live API connection error'));
+              },
+            },
+          },
+          signal,
+        );
+        sessionRef.current = session;
+        lastContextRef.current = { session, instruction: instructionJson, tools: toolsJson };
+        await Promise.race([Promise.all([session, setup]), cancelled]);
+        signal.throwIfAborted();
+
+        retryCountRef.current = 0;
+        setIsConnected(true);
+        setIsReconnecting(false);
+        setErrorState(null);
+        return true;
+      } catch (error) {
+        if (!isCurrent()) return false;
+        endAttempt(attempt);
+        logService.error('Failed to connect to Live API', error);
+
+        const isAuthError =
+          error instanceof LiveApiAuthConfigurationError ||
+          (error instanceof Error && error.name === 'LiveApiAuthConfigurationError');
+        if (error instanceof LiveMicrophoneError || isAuthError || (error === timeoutError && !reconnecting)) {
+          setIsReconnecting(false);
+          resetAudioState();
+          stopVideo();
+          if (error instanceof LiveMicrophoneError) setTranslationError(error.key);
+          else if (error === timeoutError) setTranslationError('liveStatusSetupTimeout');
+          else if ((error as LiveApiAuthConfigurationError).code === 'MISSING_API_KEY')
+            setTranslationError('liveStatusMissingApiKey');
+          else if (error instanceof Error && error.message) setRawError(error.message);
+          else setTranslationError('liveStatusFailedToStart');
+        } else {
+          triggerReconnect(error === timeoutError ? 'liveStatusSetupTimeout' : undefined);
+        }
+        return false;
+      } finally {
+        clearTimeout(timer);
+        if (isCurrent() || !attemptRef.current) setIsConnecting(false);
+      }
+    };
+    attempt.result = start();
+    return attempt.result;
   }, [
     appSettings,
     instructionJson,
     toolsJson,
     modelId,
-    onClose,
     onTranscript,
     initializeAudio,
     resetAudioState,
@@ -414,10 +354,9 @@ export const useLiveConnection = ({
     sessionHandleRef,
     setIsConnected,
     setIsReconnecting,
-    resolveSetupComplete,
-    rejectSetupComplete,
-    clearSetupCompleteWaiters,
     isConnectedRef,
+    isReconnectingRef,
+    endAttempt,
     setRawError,
     setTranslationError,
   ]);
@@ -482,23 +421,27 @@ export const useLiveConnection = ({
   );
 
   const disconnect = useCallback(() => {
-    isUserDisconnectRef.current = true;
-    isConnectingRef.current = false;
-
     if (reconnectTimeoutRef.current) {
       clearTimeout(reconnectTimeoutRef.current);
       reconnectTimeoutRef.current = null;
     }
-    rejectSetupComplete(new Error('Live API connection closed before setup completed.'));
-
-    if (sessionRef.current) {
-      sessionRef.current.then((session) => session.close()).catch(() => undefined);
+    const attempt = attemptRef.current;
+    if (attempt) {
+      endAttempt(attempt);
+    } else {
+      const session = sessionRef.current;
+      sessionRef.current = null;
+      void session?.then((connectedSession) => connectedSession.close()).catch(() => {});
     }
-    sessionRef.current = null;
+    if (isConnectedRef.current) {
+      onTranscript?.('', 'user', true);
+      onTranscript?.('', 'model', true);
+    }
 
     resetAudioState();
     stopVideo();
 
+    setIsConnecting(false);
     setIsConnected(false);
     setIsReconnecting(false);
     setErrorState(null);
@@ -506,17 +449,19 @@ export const useLiveConnection = ({
     setSessionHandle(null);
     sessionHandleRef.current = null;
 
-    if (onClose) onClose();
+    onClose?.();
   }, [
     onClose,
+    onTranscript,
     resetAudioState,
     stopVideo,
-    sessionRef,
+    isConnectedRef,
     setIsConnected,
     setIsReconnecting,
     setSessionHandle,
     sessionHandleRef,
-    rejectSetupComplete,
+    sessionRef,
+    endAttempt,
   ]);
 
   useEffect(() => {
@@ -550,11 +495,10 @@ export const useLiveConnection = ({
   }, [modelId, isConnected, isConnectedRef, sessionRef, instructionJson, toolsJson]);
 
   const disconnectOnUnmount = useCallback(() => {
-    isUserDisconnectRef.current = true;
-    if (isConnectedRef.current || isReconnectingRef.current || isConnectingRef.current) {
+    if (attemptRef.current || reconnectTimeoutRef.current) {
       disconnectRef.current();
     }
-  }, [isConnectedRef, isReconnectingRef]);
+  }, []);
 
   useEffect(() => {
     return disconnectOnUnmount;
@@ -595,6 +539,7 @@ export const useLiveConnection = ({
 
   return {
     isConnected,
+    isConnecting,
     isReconnecting,
     errorState,
     connect,

@@ -1,6 +1,7 @@
 import { REQUIRED_THINKING_MODEL_IDS, MODELS_SUPPORTING_RAW_MODE } from '@/constants/modelConfiguration';
 import type { ThinkingLevel } from '@/types';
 import { normalizeModelId } from './modelId';
+import { getGeminiSpecializedMode } from './geminiSpecializedMode';
 
 export const isGemini4Model = (modelId: string): boolean => !!modelId && modelId.toLowerCase().includes('gemini-4');
 
@@ -338,7 +339,8 @@ export interface ModelCapabilities {
 export const getModelCapabilities = (modelId: string): ModelCapabilities => {
   const lowerId = modelId.toLowerCase();
   const isGemini3 = isGemini3Model(modelId);
-  const supportsThinkingLevelSelection = supportsThinkingLevel(modelId);
+  const specializedMode = getGeminiSpecializedMode(modelId);
+  const supportsThinkingLevelSelection = !specializedMode && supportsThinkingLevel(modelId);
   const gemini3ImageModel = isGemini3ImageModel(modelId);
   const ttsModel = isTtsModel(modelId);
   const transcribeModel = isTranscribeModel(modelId);
@@ -357,7 +359,8 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
     !ttsModel &&
     !transcribeModel &&
     !omniVideoModel &&
-    !musicGenerationModel;
+    !musicGenerationModel &&
+    !specializedMode;
   const gemmaModel = isGemmaModel(modelId);
   // Gemma models on the Gemini API support no tools at all (no grounding, no
   // code execution) — tool toggles for them would only produce API 400s.
@@ -367,7 +370,7 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
       gemini3ImageModel) &&
     !gemmaModel;
   const permissions: ModelInteractionPermissions = {
-    canAcceptAttachments: !ttsModel && !nativeAudioModel,
+    canAcceptAttachments: !ttsModel && !nativeAudioModel && specializedMode !== 'robotics-streaming',
     canUseTools: canUseTextChatTools || nativeAudioModel || gemini3ImageModel || imageGenerationModel,
     canUseGoogleSearch: canUseSearchFamily,
     // Maps grounding is documented for text Gemini 2.5/3 models only — not for
@@ -382,12 +385,12 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
       (canUseTextChatTools && !gemmaModel) ||
       (nativeAudioModel && !isLiveTranslateModel(modelId) && !isLiveTranscribeModel(modelId)),
     canUseUrlContext: canUseTextChatTools && !gemmaModel,
-    canUseTokenCount: !nativeAudioModel && !omniVideoModel,
+    canUseTokenCount: !nativeAudioModel && !omniVideoModel && !specializedMode,
     canUseYouTubeUrl: canUseTextChatTools,
     canGenerateSuggestions: canUseTextChatTools,
     canUseVoiceInput: !nativeAudioModel && !imageGenerationModel && !ttsModel && !musicGenerationModel,
     canUseLiveControls: nativeAudioModel,
-    requiresTextPrompt: ttsModel || imageGenerationModel || omniVideoModel,
+    requiresTextPrompt: ttsModel || imageGenerationModel || omniVideoModel || !!specializedMode,
   };
 
   let supportedAspectRatios: string[] | undefined;
@@ -473,7 +476,7 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
     isLiveTranslate: isLiveTranslateModel(modelId),
     isLiveTranscribe: isLiveTranscribeModel(modelId),
     supportsBuiltInCustomToolCombination: isGemini3,
-    supportsSearchMapsCombination: isGemini3 || roboticsModel,
+    supportsSearchMapsCombination: !specializedMode && (isGemini3 || roboticsModel),
     permissions,
     supportedAspectRatios,
     supportedImageSizes,

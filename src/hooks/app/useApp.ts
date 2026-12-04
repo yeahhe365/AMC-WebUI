@@ -10,6 +10,7 @@ import { toastError } from '@/stores/toastStore';
 import { getTranslator } from '@/i18n/translations';
 import { applyThemeToDocument } from '@/utils/theme/themeDom';
 import { useUIStore } from '@/stores/uiStore';
+import { useChatStore } from '@/stores/chatStore';
 import {
   type AppSettings,
   type ChatSettings,
@@ -99,8 +100,6 @@ export const useApp = (): AppViewModel => {
     setCommandedInput,
     setCurrentChatSettings,
     startNewChat,
-    updateAndPersistGroups,
-    updateAndPersistSessions,
   } = chatState;
   const uiState = useAppUi();
   const setIsHistorySidebarOpenTransient = useUIStore((state) => state.setIsHistorySidebarOpenTransient);
@@ -173,8 +172,7 @@ export const useApp = (): AppViewModel => {
 
   const dataImport = useDataImport({
     setAppSettings,
-    updateAndPersistSessions,
-    updateAndPersistGroups,
+    importHistory: useChatStore.getState().importHistory,
     savedScenarios,
     handleSaveAllScenarios,
     t,

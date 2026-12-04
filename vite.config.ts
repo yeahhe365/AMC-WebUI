@@ -44,6 +44,8 @@ export default defineConfig(async ({ mode, command }) => {
         manifest: false,
         injectManifest: {
           globPatterns: ['**/*.{js,css,html,png,svg,mjs,json,woff,woff2,ttf}'],
+          // Only content-hashed assets can safely omit cache revisions.
+          dontCacheBustURLsMatching: /^assets\/.*-[\w-]{8}\.[^/]+$/,
           globIgnores: [
             '**/runtime-config.js',
             '**/bundle-stats.html',
@@ -61,8 +63,13 @@ export default defineConfig(async ({ mode, command }) => {
             '**/assets/*Diagram*.js',
             '**/assets/KaTeX_*',
             '**/assets/html2canvas.esm-*.js',
-            // ECharts and individual icon images load on demand. Startup registry
-            // and data chunks must stay precached so image LRU churn cannot evict them.
+            // Keep large feature assets out of installation downloads.
+            '**/pdf.worker.min.mjs',
+            '**/lame.min.js',
+            '**/vendor/echarts.min.js',
+            '**/assets/CodeEditor-*.js',
+            '**/assets/docxPreviewWorker-*.js',
+            '**/assets/xlsx-*.js',
             '**/assets/echarts-vendor-*.js',
             '**/assets/model-icons/**',
             // E2E-only seed page: must not be shipped to (or cached for) real users.
@@ -79,20 +86,25 @@ export default defineConfig(async ({ mode, command }) => {
           ...(externalPythonAssets
             ? []
             : [
-                { src: 'node_modules/pyodide/*', dest: 'pyodide' },
-                ...(pythonPackageDirectory ? [{ src: `${pythonPackageDirectory}/*`, dest: 'pyodide' }] : []),
+                { src: 'node_modules/pyodide/*', dest: 'pyodide', rename: { stripBase: true } as const },
+                ...(pythonPackageDirectory
+                  ? [{ src: `${pythonPackageDirectory}/*`, dest: 'pyodide', rename: { stripBase: true } as const }]
+                  : []),
               ]),
           {
             src: PDF_WORKER_COPY_SOURCE,
             dest: '.',
+            rename: { stripBase: true },
           },
           {
             src: LAMEJS_WORKER_COPY_SOURCE,
             dest: '.',
+            rename: { stripBase: true },
           },
           {
             src: ECHARTS_COPY_SOURCE,
             dest: 'vendor',
+            rename: { stripBase: true },
           },
         ],
       }),

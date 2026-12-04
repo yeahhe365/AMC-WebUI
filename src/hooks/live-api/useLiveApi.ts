@@ -79,6 +79,7 @@ export const useLiveApi = ({
 
   const {
     isConnected,
+    isConnecting,
     isReconnecting,
     errorState,
     connect,
@@ -127,6 +128,7 @@ export const useLiveApi = ({
   return useMemo(
     () => ({
       isConnected,
+      isConnecting,
       isSpeaking,
       isMuted,
       toggleMute,
@@ -149,6 +151,7 @@ export const useLiveApi = ({
     }),
     [
       isConnected,
+      isConnecting,
       isSpeaking,
       isMuted,
       toggleMute,

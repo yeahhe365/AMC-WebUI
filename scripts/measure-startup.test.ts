@@ -32,6 +32,7 @@ it('measures actual static imports with a nested or absolute Vite base', async (
     expect(result.status, result.stderr).toBe(0);
     const metrics = JSON.parse(result.stdout);
     expect(metrics.staticImportClosure.files).toBe(2);
+    expect(metrics.precache.files).toBe(2);
     expect(metrics.staticImportClosure.chunks.map((chunk: { file: string }) => chunk.file).sort()).toEqual([
       'assets/index-a.js',
       'assets/shared-b.js',
@@ -71,4 +72,16 @@ it('requires the shell sidebar and its dependencies in the offline precache', as
   const missingDependency = measure(directory);
   expect(missingDependency.status).not.toBe(0);
   expect(missingDependency.stderr).toMatch(/precache.*sidebar-vendor|sidebar-vendor.*precache/i);
+});
+
+it('rejects a precache above the install size budget', async () => {
+  const directory = await fixture('/');
+  await writeFile(path.join(directory, 'assets/large-feature.js'), Buffer.alloc(7_000_000));
+  await writeFile(
+    path.join(directory, 'sw.js'),
+    'precache([{url:"assets/index-a.js"},{url:"assets/shared-b.js"},{url:"assets/large-feature.js"}]);',
+  );
+  const result = measure(directory);
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('Offline precache budget exceeded');
 });

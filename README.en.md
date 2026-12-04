@@ -499,7 +499,9 @@ OpenAI Compatible mode uses a separate model list that you can manage manually o
 | :--------------- | :----------------------------------------------------------------------------- |
 | Gemini 4         | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                        |
 | Gemini 4 Live    | `gemini-4-live`, `gemini-4-live-translate`                                     |
-| Robotics         | `gemini-robotics-er-2-preview`                                                 |
+| Robotics         | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`       |
+| Decision         | `gemini-decision-1`                                                            |
+| Deep research    | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`           |
 | Gemma 4          | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                         |
 | Image generation | `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                        |
 | Video generation | `gemini-omni-1.2-flash` (text or image to video, conversational editing; paid) |
@@ -508,6 +510,10 @@ OpenAI Compatible mode uses a separate model list that you can manage manually o
 | Transcription    | `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                          |
 
 Select a Lyria model to generate music from text or reference images, then play or download the track in chat. Direct Google connections use the Gemini Interactions API. AIStudio2API uses the Gemini-compatible `generateContent` endpoint. Availability depends on the upstream account.
+
+Select Gemini Decision 1 to ask a yes/no question or use a template for classification or scoring. The chat shows answers, probabilities, and confidence scores. Deep Research and Deep Research Max run in the background through the Gemini Interactions API. The chat displays the report and its citations, and the Stop button cancels the job.
+
+Gemini Robotics-ER 2 Streaming takes text input and streams text back to the chat. For Docker deployments, set `GEMINI_API_BASE` to an AIStudio2API base that serves `/v1/robotics/stream` and enable `ENABLE_LIVE_WS_PROXY`. For static deployments, configure the compatible proxy URL and its API key in Gemini settings.
 
 > Google has deprecated `gemini-4-argon`. Starting December 15, 2026, API requests using that ID route to `gemini-4-carbon`.
 

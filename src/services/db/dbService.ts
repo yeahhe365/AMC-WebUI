@@ -19,6 +19,7 @@ import {
   getAllSessions,
   getSession,
   getSessionMetadataOnly,
+  importChatHistory,
   saveSession,
   saveSessionMetadata,
   saveManySessionMetadata,
@@ -60,9 +61,19 @@ export const dbService = {
   saveManySessionMetadata,
   deleteSession,
   deleteFilesFromSessions,
+  importChatHistory,
 
   getAllGroups: () => getAll<ChatGroup>(GROUPS_STORE),
   setAllGroups: (groups: ChatGroup[]) => setAll<ChatGroup>(GROUPS_STORE, groups),
+  saveGroupChanges: (groups: ChatGroup[], deletedIds: string[]) =>
+    withWriteLock(async () => {
+      const db = await getDb();
+      const tx = db.transaction(GROUPS_STORE, 'readwrite');
+      const store = tx.objectStore(GROUPS_STORE);
+      for (const group of groups) store.put(group);
+      for (const id of deletedIds) store.delete(id);
+      return transactionToPromise(tx);
+    }),
 
   getAllScenarios: () => getAll<SavedScenario>(SCENARIOS_STORE),
   setAllScenarios: (scenarios: SavedScenario[]) => setAll<SavedScenario>(SCENARIOS_STORE, scenarios),

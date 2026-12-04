@@ -36,6 +36,7 @@ import {
   stripStoredSessionMessages,
 } from '@/stores/sync/sessionPersistence';
 import { persistSessionChanges } from '@/stores/sync/sessionPersistenceEffects';
+import { autoIndexingQueue } from '@/services/embedding/autoIndexingQueue';
 import { placeNewSessionsAtBucketTop } from './sessionOrder';
 import { setupChatStoreSync } from '@/stores/sync/chatStoreSync';
 import { setupLastActiveSessionSync } from '@/stores/sync/lastActiveSessionSync';
@@ -57,6 +58,7 @@ const _sessionPersistVersion = new Map<string, number>();
 let _fileOperationGeneration = 0;
 let _sessionLoadVersion = 0;
 let _sessionRefreshVersion = 0;
+let _groupRefreshVersion = 0;
 
 interface ChatState extends ChatUiSliceState {
   savedSessions: SavedChatSession[];
@@ -104,6 +106,7 @@ interface ChatActions extends ChatUiSliceActions {
   appendMessageToSession: (sessionId: string, message: ChatMessage, options?: SessionUpdateOptions) => void;
   appendMessageToActiveSession: (message: ChatMessage, options?: SessionUpdateOptions) => void;
   updateAndPersistGroups: (updater: (prev: ChatGroup[]) => ChatGroup[]) => void;
+  importHistory: (sessions: SavedChatSession[], groups: ChatGroup[]) => Promise<void>;
   beginSessionContentLoad: () => number;
   getSessionLoadVersion: () => number;
   refreshSessions: () => Promise<void>;
@@ -225,9 +228,10 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   },
 
   refreshGroups: async () => {
+    const refreshVersion = ++_groupRefreshVersion;
     try {
       const groups = await dbService.getAllGroups();
-      set({ savedGroups: groups });
+      if (refreshVersion === _groupRefreshVersion) set({ savedGroups: groups });
     } catch (refreshError) {
       logService.error('Failed to refresh groups from DB', { error: refreshError });
     }
@@ -645,11 +649,57 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   updateAndPersistGroups: (updater) => {
     const { savedGroups } = get();
     const newGroups = updater(savedGroups);
-    dbService
-      .setAllGroups(newGroups)
-      .then(() => broadcastSyncMessage({ type: 'GROUPS_UPDATED' }))
-      .catch((persistenceError) => logService.error('Failed to persist group updates', { error: persistenceError }));
+    const previousById = new Map(savedGroups.map((group) => [group.id, group]));
+    const nextIds = new Set(newGroups.map((group) => group.id));
+    const changedGroups = newGroups.filter((group) => previousById.get(group.id) !== group);
+    const deletedIds = savedGroups.filter((group) => !nextIds.has(group.id)).map((group) => group.id);
+    if (changedGroups.length || deletedIds.length) {
+      _groupRefreshVersion += 1;
+      dbService
+        .saveGroupChanges(changedGroups, deletedIds)
+        .then(() => broadcastSyncMessage({ type: 'GROUPS_UPDATED' }))
+        .catch((persistenceError) => logService.error('Failed to persist group updates', { error: persistenceError }));
+    }
     set({ savedGroups: newGroups });
+  },
+
+  importHistory: async (sessions, groups) => {
+    const { savedSessions, savedGroups } = get();
+    const sessionIds = new Set(savedSessions.map((session) => session.id));
+    const groupIds = new Set(savedGroups.map((group) => group.id));
+    const incoming = new Map<string, SavedChatSession>();
+    for (const session of sessions) {
+      if (!sessionIds.has(session.id) && !incoming.has(session.id)) {
+        incoming.set(session.id, sanitizeSessionModel(session));
+      }
+    }
+    const ordered = placeNewSessionsAtBucketTop(savedSessions, [...savedSessions, ...incoming.values()]);
+    const imported = await dbService.importChatHistory(
+      ordered.filter((session) => incoming.has(session.id)),
+      groups.filter((group) => !groupIds.has(group.id)),
+    );
+    if (imported.sessions.length === 0 && imported.groups.length === 0) return;
+    if (imported.sessions.length) _sessionRefreshVersion += 1;
+    if (imported.groups.length) _groupRefreshVersion += 1;
+
+    set((state) => {
+      const currentSessionIds = new Set(state.savedSessions.map((session) => session.id));
+      const currentGroupIds = new Set(state.savedGroups.map((group) => group.id));
+      return {
+        savedSessions: sortSessionsInPlace([
+          ...state.savedSessions,
+          ...imported.sessions
+            .filter((session) => !currentSessionIds.has(session.id))
+            .map((session) => ({ ...session, messages: [] })),
+        ]),
+        savedGroups: [...state.savedGroups, ...imported.groups.filter((group) => !currentGroupIds.has(group.id))],
+      };
+    });
+    if (imported.sessions.length) {
+      for (const session of imported.sessions) autoIndexingQueue.enqueueSession(session);
+      broadcastSyncMessage({ type: 'SESSIONS_UPDATED' });
+    }
+    if (imported.groups.length) broadcastSyncMessage({ type: 'GROUPS_UPDATED' });
   },
 
   setCurrentChatSettings: (updater) => {

@@ -29,7 +29,7 @@ AMC WebUI features full **PWA (Progressive Web App)** support, allowing you to r
 Powered by an optimized Workbox Service Worker:
 
 - **Offline Shell**: HTML, CSS, JavaScript bundles, and UI icons are pre-cached for instant loading even without internet connectivity.
-- **Large Chunk Dynamic Loading**: Pyodide WASM runtime assets for local Python execution are excluded from precache to save initial bandwidth and downloaded only on demand.
+- **On-demand assets**. The PDF worker, code editor, spreadsheet parser, and local Python runtime download when first used. The service worker can cache successfully loaded assets for later offline use.
 - **Network-First API Requests**: All live conversational and streaming requests bypass the service worker to ensure fresh responses.
 
 ---

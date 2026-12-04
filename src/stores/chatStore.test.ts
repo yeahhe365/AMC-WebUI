@@ -857,7 +857,7 @@ describe('chatStore', () => {
 
       expect(useChatStore.getState().savedGroups[0].title).toBe('Renamed');
       await vi.waitFor(() => {
-        expect(dbService.setAllGroups).toHaveBeenCalled();
+        expect(dbService.saveGroupChanges).toHaveBeenCalledWith([expect.objectContaining({ title: 'Renamed' })], []);
       });
     });
   });

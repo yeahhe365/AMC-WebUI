@@ -75,6 +75,18 @@ describe('modelSpecifications', () => {
     expect(spec.thinkingBudgetRange).toBeUndefined();
   });
 
+  it('shows only the text streaming capabilities available in the Robotics chat integration', () => {
+    const spec = getModelSpecification({
+      id: 'gemini-robotics-er-2-streaming-preview',
+      name: 'Gemini Robotics-ER 2 Streaming',
+    });
+    expect(spec.descriptionKey).toBe('modelDescGeminiRoboticsStreaming');
+    expect(spec.modalities).toEqual([]);
+    expect(spec.thinkingLevelSpec).toBeUndefined();
+    expect(spec.thinkingLevelRange).toBeUndefined();
+    expect(spec.isToolSupported).toBe(false);
+  });
+
   it('resolves specifications for Gemini 3.8 Live', () => {
     const model: ModelOption = {
       id: 'gemini-3.8-live',

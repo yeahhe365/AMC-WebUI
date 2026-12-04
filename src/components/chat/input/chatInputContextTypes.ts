@@ -131,6 +131,7 @@ export interface ChatInputState {
 
 export interface ChatInputLiveApiState {
   isConnected: boolean;
+  isConnecting: boolean;
   isSpeaking: boolean;
   isMuted: boolean;
   toggleMute: () => void;

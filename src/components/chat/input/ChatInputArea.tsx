@@ -25,6 +25,8 @@ import { useCompactChatInputPresentation } from './useCompactChatInputPresentati
 import { getChatInputPlaceholder } from '@/utils/chat-input/chatInputPlaceholder';
 import { shouldShowChatSuggestions } from '@/utils/chat-input/chatInputSuggestionsVisibility';
 import { GEMINI_PROVIDER_ID } from '@/types';
+import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
+import { DecisionTemplateSelect } from './DecisionTemplateSelect';
 
 export const ChatInputArea: React.FC = () => {
   const { t } = useI18n();
@@ -46,6 +48,9 @@ export const ChatInputArea: React.FC = () => {
   const isPipActive = chatInput.isPipActive;
   const providerId = chatInput.currentChatSettings?.providerId;
   const isGeminiNative = providerId === undefined || providerId === GEMINI_PROVIDER_ID;
+  const specializedMode = isGeminiNative
+    ? getGeminiSpecializedMode(chatInput.currentChatSettings?.modelId ?? '')
+    : undefined;
   const { setCurrentChatSettings } = chatInput;
   const isMediaNavOpen = useMediaNavStore((state) => state.isOpen);
   const mediaNavOpenKind = useMediaNavStore((state) => state.openKind);
@@ -279,6 +284,7 @@ export const ChatInputArea: React.FC = () => {
 
         <LiveStatusBanner
           isConnected={liveApi.isConnected}
+          isConnecting={liveApi.isConnecting}
           isSpeaking={liveApi.isSpeaking}
           isReconnecting={liveApi.isReconnecting}
           volume={liveApi.volume}
@@ -351,6 +357,19 @@ export const ChatInputArea: React.FC = () => {
               themeId={chatInput.themeId}
             />
 
+            {specializedMode === 'decision' && (
+              <div className="px-3 pt-2">
+                <DecisionTemplateSelect
+                  draft={inputState.inputText}
+                  disabled={inputDisabled}
+                  onChange={(value) => {
+                    inputState.setInputText(value);
+                    inputState.textareaRef.current?.focus();
+                  }}
+                />
+              </div>
+            )}
+
             <div
               ref={frameRef}
               data-composer-editor-frame=""
@@ -369,6 +388,7 @@ export const ChatInputArea: React.FC = () => {
                 placeholder={getChatInputPlaceholder({
                   isTranscribeModel: capabilities.isTranscribeModel,
                   isMusicGenerationModel: capabilities.isMusicGenerationModel,
+                  specializedMode,
                   taskSuggestionMode: chatInput.taskSuggestionMode,
                   activeMediaNavKind,
                   isLiveArtifactsPromptActive: chatInput.isLiveArtifactsPromptActive,

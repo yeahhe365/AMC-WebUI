@@ -4,7 +4,7 @@ import { clientsClaim } from 'workbox-core';
 import { cleanupOutdatedCaches, createHandlerBoundToURL, precacheAndRoute } from 'workbox-precaching';
 import { NavigationRoute, registerRoute } from 'workbox-routing';
 import { ExpirationPlugin } from 'workbox-expiration';
-import { NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
+import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
 
 declare let self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -23,6 +23,11 @@ cleanupOutdatedCaches();
 const baseUrl = import.meta.env.BASE_URL || '/';
 const runtimeConfigPath = `${baseUrl}runtime-config.js`.replace(/\/{2,}/g, '/');
 const indexPath = `${baseUrl}index.html`.replace(/\/{2,}/g, '/');
+const scope = new URL(self.registration.scope);
+const onDemandAssets = new Set(
+  ['pdf.worker.min.mjs', 'lame.min.js', 'vendor/echarts.min.js'].map((asset) => new URL(asset, scope).pathname),
+);
+const pythonPath = new URL('pyodide/', scope).pathname;
 
 const navigationRoute = new NavigationRoute(createHandlerBoundToURL(indexPath), {
   denylist: [/^\/api\//],
@@ -41,6 +46,14 @@ registerRoute(
       url.pathname === '/api' ||
       url.pathname.startsWith('/api/')),
   new NetworkOnly(),
+);
+
+registerRoute(
+  ({ url }) => url.origin === scope.origin && (onDemandAssets.has(url.pathname) || url.pathname.startsWith(pythonPath)),
+  new NetworkFirst({
+    cacheName: 'feature-assets',
+    plugins: [new ExpirationPlugin({ maxEntries: 48, maxAgeSeconds: 30 * 24 * 60 * 60, purgeOnQuotaError: true })],
+  }),
 );
 
 registerRoute(

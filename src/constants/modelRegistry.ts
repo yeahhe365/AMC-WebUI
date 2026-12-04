@@ -118,6 +118,26 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     },
   },
   {
+    id: 'gemini-robotics-er-2-streaming-preview',
+    name: 'Gemini Robotics-ER 2 Streaming',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'gemini-decision-1',
+    name: 'Gemini Decision 1',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'deep-research-preview-04-2026',
+    name: 'Deep Research',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'deep-research-max-preview-04-2026',
+    name: 'Deep Research Max',
+    groups: ['defaultPinned'],
+  },
+  {
     id: 'gemma-4-31b-it',
     name: 'Gemma 4 31B IT',
     groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],

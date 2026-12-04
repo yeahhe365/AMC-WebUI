@@ -13,6 +13,7 @@ import { formatApiKeyErrorMessage } from '@/utils/api/apiKeySelection';
 import { useChatStore } from '@/stores/chatStore';
 import { toastError } from '@/stores/toastStore';
 import { isServerCodeExecutionMode } from '@/utils/code/codeExecution';
+import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import { getModelCapabilities, isOmniVideoModel } from '@/utils/model/modelCapabilities';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { updateSessionById } from '@/utils/chat/sessionMutations';
@@ -23,6 +24,7 @@ import {
   ensureHistoryFilesApiReferences,
   formatFileReferenceErrorMessage,
 } from './fileApiReference';
+import { sendGeminiTaskMessage } from './geminiTaskStrategy';
 import { sendImageEditMessage } from './imageEditStrategy';
 import { sendMusicMessage } from './musicStrategy';
 import { prepareFilesForOpenAICompatibleMode, prepareHistoryForOpenAICompatibleMode } from './openaiCompatibleFiles';
@@ -35,6 +37,7 @@ import { sendOmniVideoMessage } from './omniVideoStrategy';
 import { useChatStreamHandler } from './useChatStreamHandler';
 import { useMessageLifecycle } from './useMessageLifecycle';
 import { useModelRequestRunner } from './useModelRequestRunner';
+import { useResumeDeepResearch } from './useResumeDeepResearch';
 import { useStreamResume } from './useStreamResume';
 
 interface MessageSenderProps {
@@ -100,6 +103,17 @@ export const useMessageSender = (props: MessageSenderProps) => {
     activeJobs,
   });
 
+  useResumeDeepResearch({
+    appSettings,
+    chatSettings: currentChatSettings,
+    activeSessionId,
+    messages,
+    activeJobs,
+    runMessageLifecycle,
+    updateAndPersistSessions,
+    t,
+  });
+
   const { prepareModelRequest } = useModelRequestRunner({
     appSettings,
     currentChatSettings,
@@ -141,6 +155,8 @@ export const useMessageSender = (props: MessageSenderProps) => {
       const isTranscribeModel = capabilities.isTranscribeModel;
       const isGemini3Image = capabilities.isGemini3ImageModel;
       const isMusicModel = apiRoute.apiMode === 'gemini-native' && capabilities.isMusicGenerationModel;
+      const specializedMode =
+        apiRoute.apiMode === 'gemini-native' ? getGeminiSpecializedMode(activeModelId) : undefined;
       const permissions = capabilities.permissions ?? {
         canAcceptAttachments: !isTtsModel && !capabilities.isNativeAudioModel,
         requiresTextPrompt: isTtsModel || isGemini3Image,
@@ -155,7 +171,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         isFastMode,
       });
 
-      const isServerCodeExecutionEnabled = isServerCodeExecutionMode(sessionToUpdate);
+      const isServerCodeExecutionEnabled = !specializedMode && isServerCodeExecutionMode(sessionToUpdate);
       const validation = validateMessageBeforeSend({
         text: textToUse,
         files: filesToUse,
@@ -196,7 +212,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         activeModelId,
         apiRoute,
         files: filesToUse,
-        historyMessages: historyMessagesForTurn,
+        historyMessages: specializedMode ? undefined : historyMessagesForTurn,
         keySettings: sessionToUpdate,
         generationId: continueTargetMessage ? (effectiveEditingId ?? undefined) : undefined,
         // Continue reuses the target's generation id so stream state stays
@@ -283,6 +299,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         if (!fileReferenceResult.ok) {
           const canWaitForFiles =
             fileReferenceResult.errorKey === 'messageSenderWaitForFiles' &&
+            !specializedMode &&
             !isTtsModel &&
             !isTranscribeModel &&
             !(isGemini3Image && appSettings.generateQuadImages);
@@ -300,6 +317,33 @@ export const useMessageSender = (props: MessageSenderProps) => {
           filesReadyForSend = fileReferenceResult.files;
         }
       }
+      if (specializedMode) {
+        if (appSettings.isAutoScrollOnSendEnabled) userScrolledUpRef.current = false;
+        if (overrideOptions?.files === undefined) setSelectedFiles([]);
+        await sendGeminiTaskMessage({
+          keyToUse,
+          modelId: activeModelId,
+          mode: specializedMode,
+          activeSessionId,
+          generationId,
+          abortController: newAbortController,
+          appSettings,
+          currentChatSettings: sessionToUpdate,
+          text: textToUse.trim(),
+          files: filesReadyForSend,
+          editingMessageId: effectiveEditingId,
+          retryModelMessageId,
+          shouldLockKey,
+          updateAndPersistSessions,
+          setActiveSessionId,
+          setActiveMessages: senderStoreActions.setActiveMessages,
+          runMessageLifecycle,
+          t,
+        });
+        if (editingMessageId) setEditingMessageId(null);
+        return;
+      }
+
       let messagesForTurn = historyMessagesForTurn;
 
       const persistHistoryIfChanged = (nextMessages: ChatMessage[], changed: boolean) => {

@@ -29,7 +29,7 @@ AMC WebUI 提供了完整的 **PWA (Progressive Web App)** 支持，能够将其
 AMC WebUI 内置了精心调优的 Workbox Service Worker：
 
 - **静态资源离线优先**：HTML、CSS、JS 主包与 UI 图标默认被预缓存，无网状态下依然可以瞬间秒开应用外壳并翻阅历史聊天记录。
-- **大包动态豁免**：用于本地 Python 沙箱的 Pyodide WASM 核心（体积较大）默认被排除在预缓存清单外，仅在用户首次点击开启「本地 Python」时才会按需加载并缓存，节约首次加载带宽。
+- **大型组件按需加载**。PDF Worker、代码编辑器、表格解析器和本地 Python 在首次使用时下载。网络可用时成功加载的资源可以由 Service Worker 缓存供离线访问。
 - **在线模型请求透传**：所有发往 Google / OpenAI 的 API 请求均保持网络优先（Network Only），保障对话流式输出的时效性。
 
 ---

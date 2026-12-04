@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { CountTokensConfig, Part } from '@google/genai';
+import { GoogleGenAI, type CountTokensConfig, type Part } from '@google/genai';
+import type { ContentPart } from '@/types';
 
 const { mockGetConfiguredApiClient, mockCountTokens } = vi.hoisted(() => ({
   mockGetConfiguredApiClient: vi.fn(),
@@ -85,6 +86,43 @@ describe('countTokensApi', () => {
         tools: [{ googleSearch: {} }],
       },
     });
+  });
+
+  it('sends PDF pages, spreadsheet cells, and audio offsets through the real SDK serialization', async () => {
+    const parts: ContentPart[] = [
+      {
+        inlineData: { mimeType: 'application/pdf', data: 'eA==' },
+        documentMetadata: { startPage: 2, endPage: 4 },
+        thoughtSignature: 'drop-me',
+      },
+      {
+        inlineData: { mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', data: 'eA==' },
+        spreadsheetMetadata: { sheetIndex: 2, visibleCells: 'A1:B5' },
+      },
+      {
+        inlineData: { mimeType: 'audio/wav', data: 'eA==' },
+        audioMetadata: { startOffset: '10s', endOffset: '20s' },
+      },
+    ];
+    const capture = vi.fn<typeof fetch>(async (input, init) => {
+      const request = new Request(input, init);
+      expect(new URL(request.url).pathname).toBe('/v1beta/models/gemini-4-pro:countTokens');
+      const body = await request.json();
+      expect(body.contents[0].parts).toMatchObject([
+        { documentMetadata: { startPage: 2, endPage: 4 } },
+        { spreadsheetMetadata: { sheetIndex: 2, visibleCells: 'A1:B5' } },
+        { audioMetadata: { startOffset: '10s', endOffset: '20s' } },
+      ]);
+      expect(body.contents[0].parts[0]).not.toHaveProperty('thoughtSignature');
+      return Response.json({ totalTokens: 42 });
+    });
+    const client = new GoogleGenAI({ apiKey: 'local-test', httpOptions: { fetch: capture } });
+    mockGetConfiguredApiClient.mockResolvedValue(client);
+
+    // The first SDK call rejects config unsupported by the Developer API.
+    // The retry must retain the range metadata at the HTTP boundary.
+    await expect(countTokensApi('key', 'gemini-4-pro', parts, { tools: [{ googleSearch: {} }] })).resolves.toBe(42);
+    expect(capture).toHaveBeenCalledTimes(1);
   });
 
   it('retries without config when Gemini Developer API rejects unsupported token-count parameters', async () => {

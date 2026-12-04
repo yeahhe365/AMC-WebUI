@@ -36,6 +36,31 @@ docker compose up -d --build
 
 启动完成后，打开浏览器访问：**`http://localhost:8080`**。
 
+### 龙芯 LoongArch64
+
+在装有 Docker Compose v2 的龙芯主机上运行下列命令。先准备本机可用的 `linux/loong64` Node.js 24 镜像，包含 `npm` 和 `node` 用户。脚本默认使用 `amc-node:24-loong64`，也可通过 `AMC_LOONG_NODE_IMAGE` 指定。可在单独的 Node.js 24 或 26 构建机上运行 `pnpm install --frozen-lockfile` 和 `pnpm run build:docker`，再将源码、`dist/` 和 `server/dist/` 传到龙芯主机。
+
+```bash
+bash scripts/loongson-release.sh build v1.25.0
+bash scripts/loongson-release.sh deploy v1.25.0
+bash scripts/loongson-release.sh status
+bash scripts/loongson-release.sh rollback
+```
+
+脚本默认将版本记录存到 `~/amc-webui/managed`，使用该目录下的 `.env` 和 `compose.override.yml`。已有服务可先运行 `bash scripts/loongson-release.sh adopt current`，将当前健康的 API 和 Web 镜像登记为回滚版本。接管时使用 `AMC_ADOPT_COMPOSE_FILE` 指定现有 Compose 文件，并通过 `AMC_ENV_FILE` 和 `AMC_COMPOSE_OVERRIDE` 继续使用原有配置。将这些配置固定到同一位置，并在每次运行脚本时使用相同参数。另起测试实例时，为 `AMC_RELEASE_DIR`、`AMC_COMPOSE_PROJECT` 和端口使用独立值。
+
+切换成功后，脚本会记录新版本和上一版本。任一容器未通过健康检查时，脚本会恢复当前版本。请保留用于回滚的两份本地镜像。
+
+### 浏览器使用 Live
+
+浏览器只在 HTTPS 或 localhost 上向 AMC 提供麦克风权限。局域网自托管可通过支持 WebSocket 的 HTTPS 反向代理访问。也可以用 SSH 将远程端口转发到本机，再在浏览器中打开 `http://localhost:18080`。
+
+```bash
+ssh -N -L 18080:127.0.0.1:8080 your-docker-host
+```
+
+若 Compose 只绑定了服务器的局域网地址，将命令中的 `127.0.0.1` 改为该地址。
+
 ---
 
 ## 容器构建机制与优化

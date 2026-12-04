@@ -1,4 +1,5 @@
-FROM node:24-slim AS dependencies
+ARG NODE_IMAGE=node:24-slim
+FROM ${NODE_IMAGE} AS dependencies
 
 WORKDIR /app
 ENV NODE_ENV=production
@@ -12,7 +13,7 @@ COPY server/package.json ./server/package.json
 COPY docs-site/package.json ./docs-site/package.json
 RUN pnpm --filter amc-webui-api deploy --prod --frozen-lockfile /runtime --registry=${NPM_REGISTRY}
 
-FROM node:24-slim AS runtime
+FROM ${NODE_IMAGE} AS runtime
 
 WORKDIR /app
 ENV NODE_ENV=production
