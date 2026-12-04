@@ -1,11 +1,10 @@
+import { getMarkdownCodeBlocks, type MarkdownCodeBlock } from './markdownCodeBlocks';
 import {
-  FENCED_CODE_BLOCK_REGEX,
   getPreviewMarkupType,
   HTML_FRAGMENT_TAG_NAMES,
   isLikelyStreamingHtmlArtifact,
   isPromotableBareArtifact,
   isPromotableStreamingBareFragment,
-  OPEN_FENCED_CODE_BLOCK_AT_END_REGEX,
   type PreviewMarkupType,
 } from './previewMarkupPatterns';
 
@@ -90,36 +89,6 @@ const BARE_ARTIFACT_OPENER_REGEX = new RegExp(
 
 /** A region is only a candidate when a blank line precedes it. */
 const BLANK_LINE_BEFORE_REGEX = /\n[ \t]*\n[ \t]*$/;
-
-/** Offsets of every fenced code region, so bare-artifact scanning can skip them. */
-const getFencedRegionOffsets = (text: string): Array<{ start: number; end: number }> => {
-  const regions: Array<{ start: number; end: number }> = [];
-  const regex = new RegExp(FENCED_CODE_BLOCK_REGEX.source, 'g');
-  let match: RegExpExecArray | null;
-
-  while ((match = regex.exec(text)) !== null) {
-    regions.push({ start: match.index, end: match.index + match[0].length });
-    if (match[0].length === 0) {
-      regex.lastIndex += 1;
-    }
-  }
-
-  // An unclosed fence opened at the end swallows the rest of the reply.
-  const openMatch = text.match(OPEN_FENCED_CODE_BLOCK_AT_END_REGEX);
-  if (openMatch && openMatch.index !== undefined) {
-    const alreadyCovered = regions.some(
-      (region) => openMatch.index !== undefined && openMatch.index >= region.start && openMatch.index < region.end,
-    );
-    if (!alreadyCovered) {
-      regions.push({ start: openMatch.index, end: text.length });
-    }
-  }
-
-  return regions;
-};
-
-const isInsideFencedRegion = (offset: number, regions: Array<{ start: number; end: number }>): boolean =>
-  regions.some((region) => offset >= region.start && offset < region.end);
 
 const VOID_HTML_ELEMENTS = new Set([
   'area',
@@ -257,9 +226,12 @@ const findHtmlFragmentEnd = (text: string, startIndex: number): number | null =>
   return null;
 };
 
-const findBareLiveUiRegion = (text: string, isStreaming = false): { start: number; end: number } | null => {
+const findBareLiveUiRegion = (
+  text: string,
+  isStreaming = false,
+  codeBlocks: MarkdownCodeBlock[] = getMarkdownCodeBlocks(text),
+): { start: number; end: number } | null => {
   const lines = text.split('\n');
-  const fencedRegions = getFencedRegionOffsets(text);
   // Absolute offset of each line so a matched region can be spliced back into
   // the original string without re-normalizing the prose around it.
   const lineOffsets: number[] = [];
@@ -273,16 +245,15 @@ const findBareLiveUiRegion = (text: string, isStreaming = false): { start: numbe
     const line = lines[candidateLineIndex];
     const lineStart = lineOffsets[candidateLineIndex];
 
-    if (isInsideFencedRegion(lineStart, fencedRegions)) {
-      continue;
-    }
-
     if (!BARE_ARTIFACT_OPENER_REGEX.test(line.trimStart())) {
       continue;
     }
 
     const leadingWhitespace = line.length - line.trimStart().length;
     const candidateStart = lineStart + leadingWhitespace;
+    if (codeBlocks.some(({ start, end }) => candidateStart >= start && candidateStart < end)) {
+      continue;
+    }
 
     // Rule 3: the artifact must be set off from preceding prose by a blank line
     // (or be the whole reply). Otherwise it is inline prose+HTML and stays as
@@ -294,7 +265,7 @@ const findBareLiveUiRegion = (text: string, isStreaming = false): { start: numbe
 
     // Rule 1: a fence that opens after the candidate swallows everything that
     // follows it, so nothing at or past that fence can be part of the artifact.
-    const followingFenceStart = fencedRegions
+    const followingFenceStart = codeBlocks
       .filter((region) => region.start > candidateStart)
       .reduce((min, region) => Math.min(min, region.start), Number.POSITIVE_INFINITY);
 

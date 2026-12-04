@@ -1,5 +1,5 @@
+import { getMarkdownCodeBlocks } from './markdownCodeBlocks';
 import {
-  FENCED_CODE_BLOCK_REGEX,
   getAutoPreviewType,
   getCodeBlockPreviewType,
   getPreviewMarkupType,
@@ -34,28 +34,26 @@ export {
 };
 
 /**
- * Strict variant of extractPreviewableCodeBlock for the automatic preview-open
- * path: fenced blocks are classified with getAutoPreviewType (no sniffing of
- * mislabeled languages), and a fallback to the whole document only fires for a
- * complete unlabeled HTML/SVG document — never for a bare fragment.
+ * Find the first complete preview target, skipping code examples nested
+ * inside other fences and HTML already displayed by LiveUI.
  */
 export const extractAutoPreviewableBlock = (
   markdownContent: string,
+  liveArtifactsMode = false,
 ): { content: string; markupType: PreviewMarkupType } | null => {
   if (!markdownContent) return null;
 
-  for (const match of markdownContent.matchAll(FENCED_CODE_BLOCK_REGEX)) {
-    const rawLanguage = match[1] ?? '';
-    const rawContent = match[2] ?? '';
-    const content = rawContent.trim();
-    const markupType = getAutoPreviewType(content, rawLanguage);
-
-    if (markupType) {
-      return { content, markupType };
-    }
+  const codeBlocks = getMarkdownCodeBlocks(markdownContent);
+  for (const block of codeBlocks) {
+    const content = block.code.trim();
+    if (!block.closed || !content) continue;
+    const markupType = getAutoPreviewType(content, block.language);
+    const isInlineHtml =
+      liveArtifactsMode && markupType === 'html' && block.language && getPreviewMarkupType(content) === 'html';
+    if (markupType && !isInlineHtml) return { content, markupType };
   }
 
-  const standaloneDocumentType = getStandaloneDocumentPreviewType(markdownContent);
+  const standaloneDocumentType = codeBlocks.length === 0 ? getStandaloneDocumentPreviewType(markdownContent) : null;
   if (standaloneDocumentType) {
     return { content: markdownContent.trim(), markupType: standaloneDocumentType };
   }

@@ -366,7 +366,7 @@ describe('MessageText', () => {
     expect(renderer.container.querySelector('[data-testid="markdown-renderer"]')?.textContent).toBe('Final answer.');
   });
 
-  it('passes bare standalone html documents to markdown as internal artifact fences', () => {
+  it('passes bare standalone HTML documents to ordinary chat as source fences', () => {
     const htmlDocument =
       '<!DOCTYPE html><html><head><title>Transformer 模型深度解析图谱</title><style>:root{--primary:#2563eb}</style></head><body><h1>Transformer</h1></body></html>';
 
@@ -394,11 +394,11 @@ describe('MessageText', () => {
     });
 
     expect(renderer.container.querySelector('[data-testid="markdown-renderer"]')?.textContent).toBe(
-      `\`\`\`amc-live-artifact-html\n${htmlDocument}\n\`\`\``,
+      `\`\`\`html\n${htmlDocument}\n\`\`\``,
     );
   });
 
-  it('normalizes standalone raw html fragments into artifact code fences for markdown rendering', () => {
+  it('passes bare HTML fragments to ordinary chat as source fences', () => {
     const htmlFragment = '<div style="display:flex;gap:12px"><span>Ready</span></div>';
 
     act(() => {
@@ -425,14 +425,14 @@ describe('MessageText', () => {
     });
 
     expect(renderer.container.querySelector('[data-testid="markdown-renderer"]')?.textContent).toBe(
-      `\`\`\`amc-live-artifact-html\n${htmlFragment}\n\`\`\``,
+      `\`\`\`html\n${htmlFragment}\n\`\`\``,
     );
     expect(
       renderer.container.querySelector('[data-testid="markdown-renderer"]')?.getAttribute('data-pre-normalized'),
     ).toBe('true');
   });
 
-  it('normalizes streamed raw html fragments into artifact fences while loading', () => {
+  it('continues to render streamed raw HTML as an artifact when LiveUI is enabled', () => {
     const htmlFragment = '<div style="display:grid"><strong>Streaming artifact';
     mockUseMessageStream.mockReturnValue({
       streamContent: htmlFragment,
@@ -450,7 +450,11 @@ describe('MessageText', () => {
             timestamp: new Date('2026-04-21T00:00:00.000Z'),
           }}
           showThoughts={false}
-          appSettings={createAppSettings({ autoOpenHtmlPreview: false, hideThinkingInContext: false })}
+          appSettings={createAppSettings({
+            isLiveArtifactsEnabled: true,
+            autoOpenHtmlPreview: false,
+            hideThinkingInContext: false,
+          })}
           themeId="pearl"
           baseFontSize={16}
           onImageClick={vi.fn()}
@@ -482,7 +486,11 @@ describe('MessageText', () => {
             timestamp: new Date('2026-04-21T00:00:00.000Z'),
           }}
           showThoughts={false}
-          appSettings={createAppSettings({ autoOpenHtmlPreview: false, hideThinkingInContext: false })}
+          appSettings={createAppSettings({
+            isLiveArtifactsEnabled: true,
+            autoOpenHtmlPreview: false,
+            hideThinkingInContext: false,
+          })}
           themeId="pearl"
           baseFontSize={16}
           onImageClick={vi.fn()}

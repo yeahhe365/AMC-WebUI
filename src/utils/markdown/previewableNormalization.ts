@@ -1,6 +1,6 @@
 import { extractArtifactSegment, findBareArtifactRegion } from './bareLiveUiRegions';
+import { getMarkdownCodeBlocks, type MarkdownCodeBlock } from './markdownCodeBlocks';
 import {
-  FENCED_CODE_BLOCK_REGEX,
   getPreviewMarkupType,
   HTML_STRUCTURAL_BLANK_LINE_REGEX,
   isLikelyLiveArtifactInteractionJson,
@@ -11,46 +11,53 @@ import {
   LIVE_ARTIFACT_INTERACTION_LANGUAGE,
   MISLABELED_HTML_FRAGMENT_LANGUAGES,
   normalizeLanguage,
-  OPEN_FENCED_CODE_BLOCK_AT_END_REGEX,
   shouldUnwrapMislabeledHtmlFence,
   TOOL_RESULT_FRAGMENT_REGEX,
+  type PreviewMarkupType,
 } from './previewMarkupPatterns';
 
 export interface NormalizePreviewableMarkdownOptions {
   isStreaming?: boolean;
-  /**
-   * 是否把语言误标为 css/text/txt/markdown/md、内容却像完整 HTML 文档或含
-   * Live Artifacts 协议标记的代码块解包为实时预览。默认 true(向后兼容);
-   * 关闭后此类代码块一律按源码显示。
-   */
+  liveArtifactsMode?: boolean;
+  /** Allow LiveUI to recover fenced HTML that the model labeled as a text or CSS example. */
   unwrapMislabeledHtmlBlocks?: boolean;
 }
 
+const fenceBareMarkup = (source: string, markupType: PreviewMarkupType, liveArtifactsMode = false) => {
+  const language = liveArtifactsMode && markupType === 'html' ? LIVE_ARTIFACT_HTML_LANGUAGE : markupType;
+  const longestBacktickRun = (source.match(/`{3,}/g) ?? []).reduce((longest, run) => Math.max(longest, run.length), 2);
+  const fence = '`'.repeat(longestBacktickRun + 1);
+  return `${fence}${language}\n${source}\n${fence}`;
+};
+
 const wrapBarePreviewableArtifact = (
   markdownContent: string,
-  options: NormalizePreviewableMarkdownOptions = {},
+  options: NormalizePreviewableMarkdownOptions,
+  codeBlocks: MarkdownCodeBlock[],
 ): string => {
-  const content = markdownContent.trim();
-
-  if (TOOL_RESULT_FRAGMENT_REGEX.test(content)) {
+  if (TOOL_RESULT_FRAGMENT_REGEX.test(markdownContent.trimStart())) {
     return markdownContent;
   }
 
-  const segment = extractArtifactSegment(content, options.isStreaming ?? false);
+  const segment =
+    codeBlocks.length === 0 ? extractArtifactSegment(markdownContent, options.isStreaming ?? false) : null;
 
   if (segment) {
-    const artifactLanguage = segment.markupType === 'html' ? LIVE_ARTIFACT_HTML_LANGUAGE : segment.markupType;
-    const fence = `\`\`\`${artifactLanguage}\n${segment.html}\n\`\`\``;
+    const fence = fenceBareMarkup(segment.html, segment.markupType, options.liveArtifactsMode);
     const suffix = segment.suffix ? `\n\n${segment.suffix}` : '';
     return `${fence}${suffix}`;
   }
 
   // Prose-wrapped artifacts: loop to wrap ALL bare artifact regions in the content.
-  let remaining = content;
+  let remaining = markdownContent;
   const parts: string[] = [];
 
   while (remaining) {
-    const region = findBareArtifactRegion(remaining, options.isStreaming ?? false);
+    const region = findBareArtifactRegion(
+      remaining,
+      options.isStreaming ?? false,
+      remaining === markdownContent ? codeBlocks : undefined,
+    );
     if (!region) {
       parts.push(remaining);
       break;
@@ -63,13 +70,12 @@ const wrapBarePreviewableArtifact = (
       break;
     }
 
-    const artifactLanguage = markupType === 'html' ? LIVE_ARTIFACT_HTML_LANGUAGE : markupType;
-    const before = remaining.slice(0, region.start).trimEnd();
-    if (before) {
+    const before = remaining.slice(0, region.start).replace(/(?:\r?\n[ \t]*)+$/, '');
+    if (before.trim()) {
       parts.push(before);
     }
-    parts.push(`\`\`\`${artifactLanguage}\n${artifact}\n\`\`\``);
-    remaining = remaining.slice(region.end).trimStart();
+    parts.push(fenceBareMarkup(artifact, markupType, options.liveArtifactsMode));
+    remaining = remaining.slice(region.end).replace(/^(?:[ \t]*\r?\n)+/, '');
   }
 
   return parts.filter(Boolean).join('\n\n');
@@ -79,7 +85,8 @@ const wrapBareLiveArtifactInteraction = (
   markdownContent: string,
   options: NormalizePreviewableMarkdownOptions = {},
 ): string => {
-  const content = markdownContent.trim();
+  const content = markdownContent.replace(/^(?:[ \t]*\r?\n)+/, '').trimEnd();
+  if (/^(?: {4}| {0,3}\t)/.test(content)) return markdownContent;
 
   if (
     !isLikelyLiveArtifactInteractionJson(content) &&
@@ -88,44 +95,21 @@ const wrapBareLiveArtifactInteraction = (
     return markdownContent;
   }
 
-  return `\`\`\`${LIVE_ARTIFACT_INTERACTION_LANGUAGE}\n${content}\n\`\`\``;
+  return `\`\`\`${LIVE_ARTIFACT_INTERACTION_LANGUAGE}\n${content.trimStart()}\n\`\`\``;
 };
 
-const unwrapMislabeledHtmlFragmentCodeBlocks = (
-  markdownContent: string,
-  options: NormalizePreviewableMarkdownOptions = {},
-): string => {
-  if (!markdownContent || options.unwrapMislabeledHtmlBlocks === false) {
-    return markdownContent;
+const restoreMislabeledLiveArtifacts = (markdownContent: string, codeBlocks: MarkdownCodeBlock[]): string => {
+  let content = markdownContent;
+  for (const block of codeBlocks.toReversed()) {
+    if (!block.topLevel || !MISLABELED_HTML_FRAGMENT_LANGUAGES.has(normalizeLanguage(block.language))) continue;
+    const html = block.code.trim();
+    if (!shouldUnwrapMislabeledHtmlFence(html)) continue;
+
+    const source = content.slice(block.start, block.end);
+    const restored = source.replace(/^(`{3,}|~{3,})[ \t]*\S+/, `$1${LIVE_ARTIFACT_HTML_LANGUAGE}`);
+    content = content.slice(0, block.start) + restored + content.slice(block.end);
   }
-
-  const normalizedClosedFences = markdownContent.replace(
-    FENCED_CODE_BLOCK_REGEX,
-    (match, rawLanguage: string = '', rawContent: string = '') => {
-      const normalizedLanguage = normalizeLanguage(rawLanguage);
-      const content = rawContent.trim();
-
-      if (MISLABELED_HTML_FRAGMENT_LANGUAGES.has(normalizedLanguage) && shouldUnwrapMislabeledHtmlFence(content)) {
-        return content;
-      }
-
-      return match;
-    },
-  );
-
-  return normalizedClosedFences.replace(
-    OPEN_FENCED_CODE_BLOCK_AT_END_REGEX,
-    (match, rawLanguage: string = '', rawContent: string = '') => {
-      const normalizedLanguage = normalizeLanguage(rawLanguage);
-      const content = rawContent.trim();
-
-      if (MISLABELED_HTML_FRAGMENT_LANGUAGES.has(normalizedLanguage) && shouldUnwrapMislabeledHtmlFence(content)) {
-        return content;
-      }
-
-      return match;
-    },
-  );
+  return content;
 };
 
 const normalizeStandaloneRawHtmlFragment = (markdownContent: string): string => {
@@ -142,11 +126,21 @@ export const normalizePreviewableMarkdownContent = (
   markdownContent: string,
   options: NormalizePreviewableMarkdownOptions = {},
 ): string => {
-  return wrapBareLiveArtifactInteraction(
-    wrapBarePreviewableArtifact(
-      normalizeStandaloneRawHtmlFragment(unwrapMislabeledHtmlFragmentCodeBlocks(markdownContent, options)),
-      options,
-    ),
-    options,
-  );
+  if (!markdownContent.includes('<')) return wrapBareLiveArtifactInteraction(markdownContent, options);
+
+  let codeBlocks = getMarkdownCodeBlocks(markdownContent);
+  // Raw HTML may contain four-space indentation after a blank line. Normalize
+  // its layout before interpreting that indentation as Markdown code blocks.
+  const startsWithHtml = /^(?:[ \t]*\r?\n)* {0,3}</.test(markdownContent);
+  const content =
+    startsWithHtml && !codeBlocks.some((block) => block.fenced)
+      ? normalizeStandaloneRawHtmlFragment(markdownContent)
+      : markdownContent;
+  if (content !== markdownContent) codeBlocks = getMarkdownCodeBlocks(content);
+  const wrapped = wrapBarePreviewableArtifact(content, options, codeBlocks);
+  const normalized =
+    options.liveArtifactsMode && options.unwrapMislabeledHtmlBlocks !== false
+      ? restoreMislabeledLiveArtifacts(wrapped, wrapped === content ? codeBlocks : getMarkdownCodeBlocks(wrapped))
+      : wrapped;
+  return wrapBareLiveArtifactInteraction(normalized, options);
 };

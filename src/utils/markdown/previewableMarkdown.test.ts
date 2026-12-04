@@ -5,8 +5,11 @@ import {
   getCodeBlockPreviewType,
   isLikelyHtml,
   isLikelyStreamingHtmlArtifact,
-  normalizePreviewableMarkdownContent,
+  normalizePreviewableMarkdownContent as normalizeMarkdown,
 } from './previewableMarkdown';
+
+const normalizePreviewableMarkdownContent = (content: string, options: Parameters<typeof normalizeMarkdown>[1] = {}) =>
+  normalizeMarkdown(content, { liveArtifactsMode: true, ...options });
 
 describe('auto-preview strict detection (no content sniffing of mislabeled languages)', () => {
   it('never auto-preview mislabeled fenced blocks with an explicit non-HTML language', () => {
@@ -345,10 +348,9 @@ describe('mislabeled HTML fence unwrapping (tightened)', () => {
     expect(normalizePreviewableMarkdownContent('```text\n<div>hi</div>\n```')).toBe('```text\n<div>hi</div>\n```');
   });
 
-  it('unwraps a mislabeled fragment that contains a Live Artifacts CSS variable', () => {
-    const content = '.card { background: var(--amc-live-artifact-surface); color: var(--amc-live-artifact-text); }';
-
-    expect(normalizePreviewableMarkdownContent(`\`\`\`css\n${content}\n\`\`\``)).toBe(content);
+  it('preserves CSS examples that reference LiveUI theme variables', () => {
+    const css = '```css\n.card { color: var(--amc-live-artifact-text); }\n```';
+    expect(normalizePreviewableMarkdownContent(css)).toBe(css);
   });
 
   it('unwraps a mislabeled fragment that contains a data-amc-* interactive attribute and rewraps it as a Live Artifact', () => {
@@ -377,7 +379,7 @@ describe('mislabeled HTML fence unwrapping (tightened)', () => {
     const partialDocument = '<!doctype html><html><head><title>Live</title></head><body><main>Loading';
 
     expect(normalizePreviewableMarkdownContent(`\`\`\`text\n${partialDocument}`, { isStreaming: true })).toBe(
-      `\`\`\`amc-live-artifact-html\n${partialDocument}\n\`\`\``,
+      `\`\`\`amc-live-artifact-html\n${partialDocument}`,
     );
   });
 
@@ -475,5 +477,53 @@ describe('bare artifact fragments surrounded by prose', () => {
       `中间过渡分析：\n\n\`\`\`amc-live-artifact-html\n${fragment2}\n\`\`\`\n\n最后总结。`;
 
     expect(normalizePreviewableMarkdownContent(input)).toBe(expected);
+  });
+});
+
+describe('ordinary Markdown with HTML source examples', () => {
+  const html = '<!doctype html>\n<html><body><p>Example page</p></body></html>';
+
+  it.each(['html', 'htm', '', 'text', 'txt', 'css', 'md', 'markdown'])(
+    'preserves closed and streaming %s fences',
+    (language) => {
+      const partial = 'Example\n\n```' + language + '\n' + html;
+      const complete = partial + '\n```';
+      expect(normalizeMarkdown(partial, { isStreaming: true })).toBe(partial);
+      expect(normalizeMarkdown(complete)).toBe(complete);
+    },
+  );
+
+  it('uses a source fence for bare HTML documents in ordinary chat', () => {
+    expect(normalizeMarkdown(html)).toBe('```html\n' + html + '\n```');
+    expect(normalizeMarkdown('Example\n\n' + html)).toBe('Example\n\n```html\n' + html + '\n```');
+  });
+
+  it('preserves indented examples and skips them for auto-open', () => {
+    const indented = html.replace(/^/gm, '    ');
+    expect(normalizeMarkdown(indented)).toBe(indented);
+    expect(extractAutoPreviewableBlock(indented)).toBeNull();
+  });
+
+  it('recognizes tilde fences without unwrapping them in ordinary chat', () => {
+    const example = '~~~text\n' + html + '\n~~~';
+    expect(normalizeMarkdown(example)).toBe(example);
+    expect(extractAutoPreviewableBlock(example)).toBeNull();
+    expect(extractAutoPreviewableBlock('~~~html\n' + html + '\n~~~')).toEqual({
+      content: html,
+      markupType: 'html',
+    });
+  });
+
+  it('keeps nested HTML examples inside the longer fence', () => {
+    const nested = '````markdown\n```html\n' + html + '\n```\n````';
+    expect(normalizePreviewableMarkdownContent(nested)).toBe(nested);
+    expect(extractAutoPreviewableBlock(nested)).toBeNull();
+  });
+
+  it('only auto-opens the complete HTML fence in ordinary chat', () => {
+    const fenced = '```html\n' + html + '\n\n';
+    expect(extractAutoPreviewableBlock(fenced)).toBeNull();
+    expect(extractAutoPreviewableBlock(fenced + '```')).toEqual({ content: html, markupType: 'html' });
+    expect(extractAutoPreviewableBlock(fenced + '```', true)).toBeNull();
   });
 });

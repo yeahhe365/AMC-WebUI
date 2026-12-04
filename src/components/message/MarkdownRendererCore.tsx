@@ -63,6 +63,7 @@ export const MarkdownRendererCore: React.FC<MarkdownRendererCoreProps> = React.m
       content,
       contentPreNormalized,
       isLoading,
+      liveArtifactsMode,
       unwrapMislabeledHtmlBlocks,
       hideThinkingInContext,
       thinkingRawProcessLabel: t('thinkingRawProcess'),

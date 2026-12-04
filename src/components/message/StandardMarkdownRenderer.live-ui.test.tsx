@@ -94,7 +94,7 @@ describe('StandardMarkdownRenderer Live Artifacts', () => {
     expect(renderer.container.querySelector('[title="codeFullscreenModal"]')).toBeNull();
   });
 
-  it('renders explicit html code blocks inside artifact frames in the message bubble', () => {
+  it('renders html code blocks inside artifact frames when LiveUI is enabled', () => {
     const document =
       '<!DOCTYPE html><html><head><title>Demo Artifact</title></head><body><main>Hello</main></body></html>';
 
@@ -742,16 +742,32 @@ describe('StandardMarkdownRenderer Live Artifacts', () => {
     expect(renderer.container.querySelector('pre')).not.toBeNull();
   });
 
-  it('renders html artifacts inside bubble even when liveArtifactsMode is false', () => {
-    const document = '<!DOCTYPE html><html><body><p>Always Render</p></body></html>';
-    renderMarkdown({
-      content: `\`\`\`html\n${document}\n\`\`\``,
-      liveArtifactsMode: false,
-    });
+  it.each(['html', 'htm'])(
+    'shows %s code as source during and after streaming in ordinary chat, with a manual preview',
+    (language) => {
+      const onOpenHtmlPreview = vi.fn();
+      const prose = 'Here is a standalone HTML file.';
+      const partialDocument = '<!DOCTYPE html><html><body><p>Example page';
+      const document = `${partialDocument}</p></body></html>`;
+      const opening = `${prose}\n\n\`\`\`${language}\n`;
+      const props = { allowHtml: true, liveArtifactsMode: false, onOpenHtmlPreview };
 
-    const iframe = renderer.container.querySelector('iframe[title="HTML Preview"]');
-    expect(renderer.container.querySelector('[data-live-artifact-frame="true"]')).not.toBeNull();
-    expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute('srcdoc')).toContain('Always Render');
-  });
+      renderMarkdown({ ...props, content: `${opening}${partialDocument}`, isLoading: true });
+
+      expect(renderer.container.querySelector('iframe')).toBeNull();
+      expect(renderer.container.querySelector('pre code')?.textContent?.trim()).toBe(partialDocument);
+
+      renderMarkdown({ ...props, content: `${opening}${document}\n\`\`\`` });
+
+      expect(renderer.container.querySelector('p')?.textContent).toBe(prose);
+      expect(renderer.container.querySelector('pre code')?.textContent?.trim()).toBe(document);
+      expect(renderer.container.querySelector('iframe')).toBeNull();
+      expect(onOpenHtmlPreview).not.toHaveBeenCalled();
+
+      const previewButton = renderer.container.querySelector<HTMLButtonElement>('button[title="Open preview"]');
+      expect(previewButton).not.toBeNull();
+      fireEvent.click(previewButton!);
+      expect(onOpenHtmlPreview).toHaveBeenCalledWith(`${document}\n`, expect.any(Object));
+    },
+  );
 });

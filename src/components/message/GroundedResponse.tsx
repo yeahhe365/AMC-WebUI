@@ -27,6 +27,7 @@ interface GroundedResponseProps {
   files?: UploadedFile[];
   liveArtifactFontSize?: number;
   liveArtifactsMode?: boolean;
+  unwrapMislabeledHtmlBlocks?: boolean;
 }
 
 interface SearchQueryMetadata {
@@ -179,6 +180,7 @@ export const GroundedResponse: React.FC<GroundedResponseProps> = ({
   files,
   liveArtifactFontSize,
   liveArtifactsMode,
+  unwrapMislabeledHtmlBlocks,
 }) => {
   const content = useMemo(() => insertCitations(text, metadata), [text, metadata]);
   const sources = useMemo(() => extractSources(metadata), [metadata]);
@@ -213,6 +215,7 @@ export const GroundedResponse: React.FC<GroundedResponseProps> = ({
           files={files}
           liveArtifactFontSize={liveArtifactFontSize}
           liveArtifactsMode={liveArtifactsMode}
+          unwrapMislabeledHtmlBlocks={unwrapMislabeledHtmlBlocks}
         />
       </div>
 

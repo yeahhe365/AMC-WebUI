@@ -113,6 +113,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
   }, [activeSession, appSettings.systemInstruction]);
   const liveArtifactsMode = useMemo(
     () =>
+      message.role === 'model' &&
       isLiveArtifactsModeFromSettings({
         isLiveArtifactsEnabled: activeSession?.settings.isLiveArtifactsEnabled ?? appSettings.isLiveArtifactsEnabled,
         isVisualFormattingActive:
@@ -131,6 +132,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
       appSettings.liveArtifactsSystemPrompt,
       appSettings.liveArtifactsSystemPrompts,
       currentChatSettingsSystemInstruction,
+      message.role,
     ],
   );
 
@@ -194,13 +196,14 @@ export const MessageText: React.FC<MessageTextProps> = ({
   const markdownContent = useMemo(() => {
     const normalized = normalizePreviewableMarkdownContent(displayedContent, {
       isStreaming: isStreamingForArtifact,
+      liveArtifactsMode,
       unwrapMislabeledHtmlBlocks: appSettings.unwrapMislabeledHtmlBlocks ?? true,
     });
     if (normalized.includes(LIVE_ARTIFACT_HTML_LANGUAGE) || normalized.includes(LIVE_ARTIFACT_INTERACTION_LANGUAGE)) {
       hadStreamingArtifactRef.current = true;
     }
     return normalized;
-  }, [displayedContent, isStreamingForArtifact, appSettings.unwrapMislabeledHtmlBlocks]);
+  }, [displayedContent, isStreamingForArtifact, liveArtifactsMode, appSettings.unwrapMislabeledHtmlBlocks]);
   // The sandbox round-trip has no tokens to show while Google executes, so the
   // code-exec card would sit silently. The content itself carries the signal:
   // an executableCode block with no following tool-result block means the
@@ -236,7 +239,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
         // python/css/text never opens the preview by content sniffing.
         // Live Artifacts (amc-live-artifact-html) are intentionally excluded —
         // they render inline via ArtifactFrame and never auto-open the modal.
-        const previewableBlock = extractAutoPreviewableBlock(markdownContent);
+        const previewableBlock = extractAutoPreviewableBlock(markdownContent, liveArtifactsMode);
         if (previewableBlock) {
           previewTimeout = window.setTimeout(() => {
             onOpenHtmlPreview(previewableBlock.content, {
@@ -254,7 +257,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
         clearTimeout(previewTimeout);
       }
     };
-  }, [isLoading, appSettings.autoOpenHtmlPreview, markdownContent, message.role, onOpenHtmlPreview]);
+  }, [isLoading, appSettings.autoOpenHtmlPreview, liveArtifactsMode, markdownContent, message.role, onOpenHtmlPreview]);
 
   // Avoid showing the primary spinner when content, audio, or MessageThoughts already covers the loading state.
   const showPrimaryThinkingIndicator =
@@ -286,6 +289,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
           files={message.files}
           liveArtifactFontSize={liveArtifactFontSize}
           liveArtifactsMode={liveArtifactsMode}
+          unwrapMislabeledHtmlBlocks={appSettings.unwrapMislabeledHtmlBlocks}
         />
       ) : effectiveContent ? (
         <div data-user-message-collapsed={shouldOfferUserMessageCollapse ? String(isUserMessageCollapsed) : undefined}>
@@ -314,7 +318,6 @@ export const MessageText: React.FC<MessageTextProps> = ({
                 files={message.files}
                 liveArtifactFontSize={liveArtifactFontSize}
                 liveArtifactsMode={liveArtifactsMode}
-                unwrapMislabeledHtmlBlocks={appSettings.unwrapMislabeledHtmlBlocks ?? true}
                 diagramLoadMode={diagramLoadMode}
               />
             </div>

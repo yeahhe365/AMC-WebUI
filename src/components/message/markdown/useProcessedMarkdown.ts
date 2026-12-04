@@ -7,6 +7,7 @@ interface UseProcessedMarkdownOptions {
   content: string;
   contentPreNormalized?: boolean;
   isLoading: boolean;
+  liveArtifactsMode?: boolean;
   unwrapMislabeledHtmlBlocks?: boolean;
   hideThinkingInContext?: boolean;
   thinkingRawProcessLabel: string;
@@ -16,6 +17,7 @@ export const useProcessedMarkdown = ({
   content,
   contentPreNormalized = false,
   isLoading,
+  liveArtifactsMode,
   unwrapMislabeledHtmlBlocks = true,
   hideThinkingInContext,
   thinkingRawProcessLabel,
@@ -27,6 +29,7 @@ export const useProcessedMarkdown = ({
       ? content
       : normalizePreviewableMarkdownContent(content, {
           isStreaming: isLoading,
+          liveArtifactsMode,
           unwrapMislabeledHtmlBlocks,
         });
     const contentWithNormalizedMath = transformMarkdownTextSegments(normalizedContent, normalizeEscapedMathDelimiters);
@@ -41,6 +44,7 @@ export const useProcessedMarkdown = ({
     contentPreNormalized,
     hideThinkingInContext,
     isLoading,
+    liveArtifactsMode,
     thinkingRawProcessLabel,
     unwrapMislabeledHtmlBlocks,
   ]);

@@ -1,14 +1,16 @@
-import React from 'react';
+import React, { Suspense } from 'react';
 import type { FunctionCall, Part } from '@google/genai';
 import { type ChatMessage, type UploadedFile, type MessageAppSettings, type SideViewContent } from '@/types';
 import type { OpenHtmlPreviewHandler } from '@/utils/html-preview/previewPrivilege';
 import { MessageFiles } from './content/MessageFiles';
 import { MessageThoughts } from './content/MessageThoughts';
 import { McpToolCallGroup } from '@/components/mcp/McpToolCallGroup';
-import { MessageText } from './content/MessageText';
 import { MessageFooter } from './content/MessageFooter';
 import type { LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
 import type { UserMessageCollapseController } from './content/userMessageCollapse';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
+
+const LazyMessageText = lazyNamedComponent(() => import('./content/MessageText'), 'MessageText');
 
 interface MessageContentProps {
   message: ChatMessage;
@@ -63,7 +65,15 @@ export const MessageContent: React.FC<MessageContentProps> = React.memo((props) 
         </div>
       )}
 
-      <MessageText {...props} />
+      <Suspense
+        fallback={
+          <div data-export-pending="true" className="whitespace-pre-wrap break-words">
+            {message.content}
+          </div>
+        }
+      >
+        <LazyMessageText {...props} />
+      </Suspense>
 
       <MessageFooter
         message={message}

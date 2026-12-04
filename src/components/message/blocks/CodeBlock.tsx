@@ -120,15 +120,16 @@ export const CodeBlock: React.FC<CodeBlockProps> = (props) => {
 
   const isLiveArtifactHtml = isLiveArtifactLanguage(sourceLanguage);
   const isHtmlLanguage = sourceLanguage === 'html' || sourceLanguage === 'htm';
-  const isRecognizedHtmlContent =
+  const isInlineHtmlArtifact =
     isLiveArtifactHtml ||
-    (isHtmlLanguage &&
+    (isLiveUiActive &&
+      isHtmlLanguage &&
       (getPreviewMarkupType(resolvedCodeText) === 'html' ||
         (Boolean(props.isLoading) && isLikelyStreamingHtmlArtifact(resolvedCodeText))));
 
   const showInlineHtmlPreview =
     showPreviewControls &&
-    isRecognizedHtmlContent &&
+    isInlineHtmlArtifact &&
     previewMarkupType === 'html' &&
     (resolvedCodeText.trim().length > 0 || Boolean(props.isLoading));
 
