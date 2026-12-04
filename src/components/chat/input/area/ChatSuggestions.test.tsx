@@ -45,13 +45,6 @@ describe('ChatSuggestions button sizing', () => {
     expect(SUGGESTION_CHIP_ACTIVE_CLASS).toContain('text-[var(--theme-text-primary)]');
   });
 
-  it('keeps scroll arrows reachable and visible for keyboard focus', () => {
-    const source = fs.readFileSync(chatSuggestionsPath, 'utf8');
-
-    expect(source).toContain('focus-visible:opacity-100');
-    expect(source).toContain('focus-visible:pointer-events-auto');
-  });
-
   it('routes the Guide icon through SuggestionIcon like every other chip', () => {
     const source = fs.readFileSync(chatSuggestionsPath, 'utf8');
     const iconSource = fs.readFileSync(suggestionIconPath, 'utf8');

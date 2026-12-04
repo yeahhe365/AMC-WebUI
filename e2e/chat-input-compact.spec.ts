@@ -83,14 +83,15 @@ test('compact: empty collapse, growth, expand corner and clear flow', async ({ p
 });
 
 test.describe('touch composer', () => {
-  test.use({ hasTouch: true, isMobile: true, viewport: { width: 540, height: 795 }, reducedMotion: 'reduce' });
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 540, height: 795 } });
 
   test('keeps chat actions on one row and makes overflowing shortcuts tappable', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
     await page.goto('/');
 
     const composerNewChat = page.getByTestId('chat-input-new-chat-button');
-    const headerNewChat = page.getByRole('link', { name: '开始新的聊天会话' });
+    const headerNewChat = page.locator('header').getByRole('link', { name: '开始新的聊天会话' });
     await expect(headerNewChat).toBeVisible();
     await expect(composerNewChat).toBeHidden();
 
@@ -120,4 +121,22 @@ test.describe('touch composer', () => {
     await expect(page.getByTestId('clear-input-button')).toBeVisible();
     await expect(page.getByTestId('paste-button')).toBeVisible();
   });
+});
+
+test('shows the desktop shortcut arrow on hover and keyboard focus', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
+  await page.goto('/');
+
+  const next = page.getByRole('button', { name: '向右滚动' });
+  await expect(next).toHaveCSS('opacity', '0');
+  await page.getByTestId('organize-info-chip').hover();
+  await expect(next).toHaveCSS('opacity', '1');
+
+  await page.getByRole('textbox', { name: '聊天消息输入框' }).click();
+  await expect(next).toHaveCSS('opacity', '0');
+  await page.keyboard.press('Shift+Tab');
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS('opacity', '1');
+  await expect(next).toHaveCSS('pointer-events', 'auto');
 });

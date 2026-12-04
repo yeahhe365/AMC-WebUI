@@ -9,15 +9,14 @@ import { NavChip } from './NavChip';
 import { type translations } from '@/i18n/translations';
 import { focusChatInput } from '@/utils/chat-input/focus';
 import type { TaskSuggestionMode } from '@/types';
+import styles from './ChatSuggestions.module.css';
 
 /** Scroll-arrow chrome shared by both directions. */
 const SUGGESTION_SCROLL_ARROW_CLASSES = `
   absolute top-[calc(50%-2px)] z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full
   border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)]
   shadow-sm transition-opacity duration-200 pointer-coarse:size-9
-  sm:[@media(hover:hover)_and_(pointer:fine)]:pointer-events-none sm:[@media(hover:hover)_and_(pointer:fine)]:opacity-0
-  group-hover/suggestions:opacity-100 group-hover/suggestions:pointer-events-auto
-  focus-visible:opacity-100 focus-visible:pointer-events-auto ${FOCUS_VISIBLE_RING_BASE_CLASS}`;
+  ${FOCUS_VISIBLE_RING_BASE_CLASS} ${styles.scrollArrow}`;
 
 /** Trailing state dot — separates toggle chips (导航/BBox/Guide) from one-shot actions. */
 const SuggestionToggleDot = () => (
@@ -127,7 +126,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
     : SUGGESTIONS_KEYS.filter((suggestion) => suggestion.specialAction === 'organize');
 
   return (
-    <div className="relative group/suggestions mb-1.5 sm:mb-2">
+    <div className={`relative mb-1.5 sm:mb-2 ${styles.suggestions}`}>
       <div
         ref={suggestionsRef}
         onScroll={checkScroll}
