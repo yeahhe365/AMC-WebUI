@@ -42,7 +42,7 @@ const useFilePreProcessingPath = path.join(projectRoot, 'src/hooks/file-upload/u
 const useFilePreProcessingEffectsPath = path.join(projectRoot, 'src/hooks/chat-input/useFilePreProcessingEffects.ts');
 const audioApiPath = path.join(projectRoot, 'src/services/api/generation/audioApi.ts');
 const localPythonClientFunctionToolPath = path.join(projectRoot, 'src/features/local-python/clientFunctionTool.ts');
-const assistantAvatarPath = path.join(projectRoot, 'public/assets/assistant-avatar.png');
+const assistantAvatarPath = path.join(projectRoot, 'src/assets/assistant-avatar.png');
 const interfaceTogglesPath = path.join(projectRoot, 'src/components/settings/sections/appearance/InterfaceToggles.tsx');
 
 const expectTypeImportFrom = (source: string, moduleName: string, importedNames: string[]) => {
@@ -195,7 +195,7 @@ describe('vite.config runtime ownership', () => {
     expect(pattern).not.toBeNull();
     const immutableAssets = new RegExp(pattern![1]);
 
-    expect(immutableAssets.test('assets/assistant-avatar.png')).toBe(false);
+    expect(immutableAssets.test('assets/assistant-avatar-B-pGj9DX.png')).toBe(true);
     expect(immutableAssets.test('pwa-512-maskable.png')).toBe(false);
     expect(immutableAssets.test('assets/index-B-pGj9DX.js')).toBe(true);
     expect(immutableAssets.test('assets/index-DnFLnqSI.css')).toBe(true);

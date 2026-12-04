@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { fireEvent, waitFor } from '@testing-library/react';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { renderWithProviders } from '@/test/render/providerRenderer';
 import { AppearanceLivePreview } from './AppearanceLivePreview';
 import type { AppSettings } from '@/types';
@@ -29,8 +30,8 @@ describe('AppearanceLivePreview', () => {
     await waitFor(() => expect(container.textContent).toContain('def fibonacci'));
     expect(container.textContent).toContain('64 tokens');
 
-    const avatar = container.querySelector('img[src="/assets/assistant-avatar.png"]');
-    expect(avatar).not.toBeNull();
+    const avatar = container.querySelector('img[alt="Assistant avatar"]');
+    expect(avatar?.getAttribute('src')).toBe(APP_ASSISTANT_AVATAR_URL);
     expect(container.textContent).toContain('Gemini 4 Hydrogen');
   });
 

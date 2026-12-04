@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GoogleGenAI } from '@google/genai';
 import { getClient, getConfiguredApiClient, getConfiguredApiClientContext } from './apiClient';
 import { dbService } from '@/services/db/dbService';
@@ -20,6 +20,10 @@ vi.mock('@google/genai', () => ({
     this.config = config;
   }),
 }));
+
+afterEach(() => {
+  delete window.__AMC_RUNTIME_CONFIG__;
+});
 
 // ── getClient ──
 
@@ -104,6 +108,18 @@ describe('getConfiguredApiClient', () => {
     );
   });
 
+  it('uses the Docker proxy on a fresh profile with no saved settings', async () => {
+    window.__AMC_RUNTIME_CONFIG__ = { useApiProxy: true, apiProxyUrl: '/api/gemini' };
+    vi.mocked(dbService.getAppSettings).mockResolvedValue(undefined);
+
+    await getConfiguredApiClient('key');
+
+    expect(GoogleGenAI).toHaveBeenCalledWith({
+      apiKey: 'key',
+      httpOptions: { baseUrl: 'http://localhost/api/gemini' },
+    });
+  });
+
   it('skips proxy when useApiProxy is false', async () => {
     vi.mocked(dbService.getAppSettings).mockResolvedValue({
       useCustomApiConfig: true,
@@ -122,6 +138,7 @@ describe('getConfiguredApiClient', () => {
   });
 
   it('bypasses custom proxy and upstream header when directGoogleApi routingOverride is true', async () => {
+    window.__AMC_RUNTIME_CONFIG__ = { useApiProxy: true, apiProxyUrl: '/api/gemini' };
     vi.mocked(dbService.getAppSettings).mockResolvedValue({
       useCustomApiConfig: true,
       useApiProxy: true,
@@ -160,6 +177,26 @@ describe('getConfiguredApiClientContext', () => {
     expect(context).toMatchObject({
       apiBaseUrl: 'https://proxy.example.com/gemini',
       proxyBaseUrl: 'https://proxy.example.com/gemini',
+    });
+  });
+
+  it('keeps both stages of a resumable upload on the Docker proxy', async () => {
+    window.__AMC_RUNTIME_CONFIG__ = { useApiProxy: true, apiProxyUrl: '/api/gemini' };
+    vi.mocked(dbService.getAppSettings).mockResolvedValue({
+      useCustomApiConfig: true,
+      useApiProxy: false,
+      apiProxyUrl: 'https://proxy.example.com',
+    } as StoredAppSettings);
+
+    const context = await getConfiguredApiClientContext('key');
+
+    expect(GoogleGenAI).toHaveBeenCalledWith({
+      apiKey: 'key',
+      httpOptions: { baseUrl: 'http://localhost/api/gemini' },
+    });
+    expect(context).toMatchObject({
+      apiBaseUrl: 'http://localhost/api/gemini',
+      proxyBaseUrl: '/api/gemini',
     });
   });
 });

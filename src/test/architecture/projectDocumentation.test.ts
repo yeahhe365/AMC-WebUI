@@ -51,13 +51,6 @@ describe('project documentation structure', () => {
     expect(enReadme).toContain('npm run build:docker');
   });
 
-  it('serves module workers with a JavaScript MIME type in Docker', () => {
-    const webServerSource = readProjectFile('docker/web-server.js');
-
-    expect(webServerSource).toMatch(/['"]\.mjs['"]:\s*['"]application\/javascript/);
-    expect(webServerSource).toMatch(/ext === ['"]\.mjs['"][\s\S]*no-cache/);
-  });
-
   it('does not serve the SPA shell for missing hashed assets', () => {
     const webServerSource = readProjectFile('docker/web-server.js');
 

@@ -1,6 +1,7 @@
 import { act } from 'react';
 import { renderWithProviders, setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { MessageActions } from './MessageActions';
 import type { ChatMessage } from '@/types';
 import { useChatStore } from '@/stores/chatStore';
@@ -247,7 +248,7 @@ describe('MessageActions', () => {
     const assistantAvatar = renderer.container.querySelector<HTMLImageElement>('img[alt="Assistant avatar"]');
 
     expect(assistantAvatar).toBeInTheDocument();
-    expect(assistantAvatar?.getAttribute('src')).toBe('/assets/assistant-avatar.png');
+    expect(assistantAvatar?.getAttribute('src')).toBe(APP_ASSISTANT_AVATAR_URL);
     expect(assistantAvatar?.className).toContain('object-contain');
     expect(assistantAvatar?.className).not.toContain('rounded-full');
     expect(renderer.container.querySelectorAll('img[alt="Assistant avatar"]')).toHaveLength(1);

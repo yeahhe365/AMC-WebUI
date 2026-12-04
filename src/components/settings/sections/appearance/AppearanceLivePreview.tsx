@@ -2,6 +2,7 @@ import React, { Suspense, useMemo, useState } from 'react';
 import { Eye, Code, FileText } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { AppSettings } from '@/types';
+import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { getRegisteredModelName } from '@/constants/modelRegistry';
 import { DEFAULT_MODEL_ID } from '@/constants/modelConfiguration';
 import { KNOWN_MODELS_CATALOG } from '@/utils/model/knownModelsCatalog';
@@ -76,7 +77,7 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
         </div>
         <div className="flex items-start gap-2.5">
           <img
-            src="/assets/assistant-avatar.png"
+            src={APP_ASSISTANT_AVATAR_URL}
             alt={t('assistantAvatarAlt')}
             className="w-6 h-6 object-contain shrink-0 rounded-md mt-1"
           />

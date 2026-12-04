@@ -6,7 +6,7 @@
 //     cannot carry the WS upgrade frame, so upgrades must be bridged at the socket
 //     layer rather than proxied like a normal request)
 //   - generates /runtime-config.js at startup from RUNTIME_* env vars
-//   - long-cache headers for /assets/*, no-store for /runtime-config.js
+//   - immutable content-hashed assets and revalidation for stable URLs
 // Uses only Node built-ins (http, fs, path) so no npm install is needed in the image.
 const http = require('http');
 const net = require('net');
@@ -21,6 +21,7 @@ const PORT = Number(process.env.PORT || 80);
 const ROOT = path.resolve(process.env.WEB_ROOT || '/app/public');
 const API_UPSTREAM = process.env.API_UPSTREAM || 'http://api:3001';
 const LIVE_WS_PATH = '/api/live';
+const HASHED_ASSET_PATH = /^\/assets\/.*-[\w-]{8}\.[^/]+$/;
 
 // --- runtime-config.js generation ---
 const toBool = (value) => /^(1|true|yes|on)$/i.test(String(value || '').trim());
@@ -243,8 +244,8 @@ async function serveStatic(req, res, url) {
     'last-modified': stat.mtime.toUTCString(),
   };
   if (pathname === '/runtime-config.js') headers['cache-control'] = 'no-store';
-  else if (pathname.startsWith('/assets/')) headers['cache-control'] = 'public, max-age=31536000, immutable';
-  else if (ext === '.mjs' || ext === '.html') headers['cache-control'] = 'no-cache';
+  else if (HASHED_ASSET_PATH.test(pathname)) headers['cache-control'] = 'public, max-age=31536000, immutable';
+  else headers['cache-control'] = 'no-cache';
   if (encoding !== 'identity') headers['content-encoding'] = encoding;
   const ifNoneMatch = req.headers['if-none-match'];
   const matches =

@@ -4,7 +4,6 @@ import { logService } from '@/services/logService';
 import {
   getGeminiApiBaseUrlForSettings,
   getGeminiProxyBaseUrlForSettings,
-  resolveConfiguredGeminiBaseUrl,
   shouldAttachGeminiUpstreamHeader,
   getNormalizedUpstreamBaseUrl,
   toAbsoluteHttpUrl,
@@ -92,11 +91,9 @@ export const getClient = async (
 
 const loadConfiguredApiRouting = async (): Promise<ConfiguredApiRouting> => {
   const settings = await dbService.getAppSettings();
+  const apiProxyUrl = getGeminiProxyBaseUrlForSettings(settings);
 
-  const shouldUseProxy = !!(settings?.useCustomApiConfig && settings?.useApiProxy);
-  const apiProxyUrl = settings ? resolveConfiguredGeminiBaseUrl(settings) : null;
-
-  if (settings?.useCustomApiConfig && !shouldUseProxy && settings?.apiProxyUrl && !settings?.useApiProxy) {
+  if (!apiProxyUrl && settings?.useCustomApiConfig && settings.apiProxyUrl && !settings.useApiProxy) {
     logService.debug("[API Config] Proxy URL present but 'Use API Proxy' toggle is OFF.");
   }
 
@@ -150,6 +147,6 @@ export const getConfiguredApiClientContext = async (
     client,
     uploadApiClient: getUploadApiClient(client),
     apiBaseUrl: getGeminiApiBaseUrlForSettings(settings),
-    proxyBaseUrl: getGeminiProxyBaseUrlForSettings(settings),
+    proxyBaseUrl: apiProxyUrl,
   };
 };

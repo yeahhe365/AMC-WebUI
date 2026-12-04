@@ -66,8 +66,8 @@ export const getGeminiApiBaseUrlForSettings = (settings?: GeminiApiBaseUrlSettin
 };
 
 export const getGeminiProxyBaseUrlForSettings = (settings?: GeminiApiBaseUrlSettings | null): string | null => {
-  const configuredBaseUrl = settings ? resolveConfiguredGeminiBaseUrl(settings) : null;
-  return configuredBaseUrl ? normalizeGeminiApiBaseUrl(configuredBaseUrl) : null;
+  const proxyBaseUrl = getGeminiApiProxyBaseUrl() ?? (settings ? resolveConfiguredGeminiBaseUrl(settings) : null);
+  return proxyBaseUrl ? normalizeGeminiApiBaseUrl(proxyBaseUrl) : null;
 };
 
 // Resolve a relative frontend path (e.g. "/api/live") injected by the Docker

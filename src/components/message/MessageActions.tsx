@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 import { User, AlertTriangle, Edit3, Trash2, RefreshCw, Pencil, CirclePlay, MoreHorizontal } from 'lucide-react';
 import { type ChatMessage } from '@/types';
@@ -43,13 +44,7 @@ const UserIcon: React.FC = () => {
 const BotIcon: React.FC<{ alt: string }> = ({ alt }) => {
   const size = useResponsiveValue(24, 29);
   return (
-    <img
-      src="/assets/assistant-avatar.png"
-      alt={alt}
-      width={size}
-      height={size}
-      className="flex-shrink-0 object-contain"
-    />
+    <img src={APP_ASSISTANT_AVATAR_URL} alt={alt} width={size} height={size} className="flex-shrink-0 object-contain" />
   );
 };
 

@@ -16,12 +16,14 @@ afterEach(async () => {
 });
 
 const asset = 'export const greeting = "你好 compressed world";\n'.repeat(1200);
+const hashedAsset = '/assets/app-DnFLnqSI.js';
 
 async function startWeb(upstream = 'http://127.0.0.1:9', extraEnv: Record<string, string> = {}) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'amc-web-test-'));
   cleanups.push(() => fs.rm(root, { recursive: true, force: true }));
   await fs.mkdir(path.join(root, 'assets'));
-  await fs.writeFile(path.join(root, 'assets', 'app.js'), asset);
+  await fs.writeFile(path.join(root, hashedAsset), asset);
+  await fs.writeFile(path.join(root, 'assets', 'worker.mjs'), asset);
   await fs.writeFile(path.join(root, 'index.html'), '<html>AMC test</html>');
   const source = await fs.readFile(path.resolve('docker/web-server.js'), 'utf8');
   const child: ChildProcess = spawn(
@@ -130,7 +132,7 @@ describe('Docker Web server process', () => {
     ['gzip;q=1, br;q=0.5', 'gzip'],
   ])('negotiates %s and transfers a compressed static asset', async (accept, encoding) => {
     const { port } = await startWeb();
-    const res = await request(port, '/assets/app.js', { 'accept-encoding': accept });
+    const res = await request(port, hashedAsset, { 'accept-encoding': accept });
     expect(res.status).toBe(200);
     expect(res.headers['content-encoding']).toBe(encoding);
     expect(res.headers.vary).toContain('Accept-Encoding');
@@ -139,17 +141,25 @@ describe('Docker Web server process', () => {
     expect(res.headers['cache-control']).toContain('immutable');
   });
 
+  it('serves stable module worker URLs as JavaScript with revalidation', async () => {
+    const { port } = await startWeb();
+    const res = await request(port, '/assets/worker.mjs');
+    expect(res.status).toBe(200);
+    expect(res.headers['content-type']).toContain('application/javascript');
+    expect(res.headers['cache-control']).toBe('no-cache');
+  });
+
   it('honors validators and HEAD without sending a body', async () => {
     const { port } = await startWeb();
-    const first = await request(port, '/assets/app.js', { 'accept-encoding': 'gzip' });
+    const first = await request(port, hashedAsset, { 'accept-encoding': 'gzip' });
     expect(first.headers.etag).toBeTruthy();
-    const cached = await request(port, '/assets/app.js', {
+    const cached = await request(port, hashedAsset, {
       'accept-encoding': 'gzip',
       'if-none-match': first.headers.etag,
     });
     expect(cached.status).toBe(304);
     expect(cached.body.length).toBe(0);
-    const head = await request(port, '/assets/app.js', { 'accept-encoding': 'br' }, 'HEAD');
+    const head = await request(port, hashedAsset, { 'accept-encoding': 'br' }, 'HEAD');
     expect(head.status).toBe(200);
     expect(head.headers['content-encoding']).toBe('br');
     expect(head.body.length).toBe(0);
@@ -157,10 +167,10 @@ describe('Docker Web server process', () => {
 
   it('rejects unacceptable encodings and supports identity', async () => {
     const { port } = await startWeb();
-    const identity = await request(port, '/assets/app.js', { 'accept-encoding': 'gzip;q=0, br;q=0' });
+    const identity = await request(port, hashedAsset, { 'accept-encoding': 'gzip;q=0, br;q=0' });
     expect(identity.headers['content-encoding']).toBeUndefined();
     expect(identity.body.toString()).toBe(asset);
-    expect((await request(port, '/assets/app.js', { 'accept-encoding': 'identity;q=0, *;q=0' })).status).toBe(406);
+    expect((await request(port, hashedAsset, { 'accept-encoding': 'identity;q=0, *;q=0' })).status).toBe(406);
   });
 
   async function captureUpgradeHeaders(extraEnv: Record<string, string>, sentHeaders: Record<string, string>) {
