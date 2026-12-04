@@ -153,18 +153,18 @@ const ChatInputActionsComponent: React.FC = () => {
     <div
       ref={rootRef}
       data-testid="chat-input-actions-root"
-      className={`flex w-full flex-col items-stretch sm:flex-row sm:items-center justify-between ${COMPOSER_CLUSTER_SEPARATION_CLASS} overflow-visible`}
+      className={`flex w-full flex-wrap items-center justify-between ${COMPOSER_CLUSTER_SEPARATION_CLASS} overflow-visible`}
     >
       <div
         ref={leftActionsRef}
         data-testid="chat-input-actions-left"
-        className={`flex min-w-0 flex-wrap items-center ${COMPOSER_CLUSTER_GAP_CLASS}`}
+        className={`flex w-max max-w-full shrink-0 flex-wrap items-center ${COMPOSER_CLUSTER_GAP_CLASS}`}
       >
         <button
           type="button"
           onClick={onNewChat}
           disabled={disabled}
-          className={`${CHAT_INPUT_BUTTON_CLASS} bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]`}
+          className={`${CHAT_INPUT_BUTTON_CLASS} max-md:hidden bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]`}
           aria-label={t('newChat')}
           title={t('newChat')}
           data-testid="chat-input-new-chat-button"
@@ -201,7 +201,7 @@ const ChatInputActionsComponent: React.FC = () => {
       <div
         ref={rightActionsRef}
         data-testid="chat-input-actions-right"
-        className={`flex min-w-0 flex-shrink-0 flex-wrap items-center justify-end ${COMPOSER_CLUSTER_GAP_CLASS}`}
+        className={`ml-auto flex w-max max-w-full shrink-0 flex-wrap items-center justify-end ${COMPOSER_CLUSTER_GAP_CLASS}`}
       >
         {showVoiceInputButton &&
           !isLiveConnected &&

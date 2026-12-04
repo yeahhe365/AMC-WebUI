@@ -92,12 +92,20 @@ describe('ChatSuggestions rendering', () => {
     Object.defineProperty(row, 'scrollWidth', { value: 1200, configurable: true });
     Object.defineProperty(row, 'clientWidth', { value: 300, configurable: true });
     await act(async () => {
-      window.dispatchEvent(new Event('resize'));
+      row?.dispatchEvent(new Event('scroll'));
     });
 
     // Only the trailing edge hides chips at scroll position 0 — leading edge stays crisp.
     expect(row?.className).toContain('fade-mask-x-r');
     expect(row?.className).not.toContain('fade-mask-x-l');
+
+    await act(async () => {
+      Object.defineProperty(row, 'scrollLeft', { value: 900, configurable: true });
+      row?.dispatchEvent(new Event('scroll'));
+    });
+
+    expect(row?.className).toContain('fade-mask-x-l');
+    expect(row?.className).not.toContain('fade-mask-x-r');
   });
 
   it('marks toggle chips (BBox / Guide) with a trailing state dot', async () => {

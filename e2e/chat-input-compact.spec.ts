@@ -81,3 +81,43 @@ test('compact: empty collapse, growth, expand corner and clear flow', async ({ p
   await textarea.pressSequentially('works after clear');
   await expect(textarea).toHaveValue('works after clear');
 });
+
+test.describe('touch composer', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 540, height: 795 }, reducedMotion: 'reduce' });
+
+  test('keeps chat actions on one row and makes overflowing shortcuts tappable', async ({ page }) => {
+    await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
+    await page.goto('/');
+
+    const composerNewChat = page.getByTestId('chat-input-new-chat-button');
+    const headerNewChat = page.getByRole('link', { name: '开始新的聊天会话' });
+    await expect(headerNewChat).toBeVisible();
+    await expect(composerNewChat).toBeHidden();
+
+    const leftActions = page.getByTestId('chat-input-actions-left');
+    const rightActions = page.getByTestId('chat-input-actions-right');
+    const actionRowOffset = async () => {
+      const [left, right] = await Promise.all([leftActions.boundingBox(), rightActions.boundingBox()]);
+      return left && right ? Math.abs(left.y - right.y) : null;
+    };
+    await expect.poll(actionRowOffset).toBe(0);
+
+    const shortcuts = page.getByTestId('organize-info-chip').locator('..');
+    const next = page.getByRole('button', { name: '向右滚动' });
+    const previous = page.getByRole('button', { name: '向左滚动' });
+    const scrollPosition = () => shortcuts.evaluate((row) => row.scrollLeft);
+
+    await expect(next).toHaveCSS('opacity', '1');
+    await next.tap();
+    await expect.poll(scrollPosition).toBeGreaterThan(0);
+    await expect(previous).toHaveCSS('opacity', '1');
+    await previous.tap();
+    await expect.poll(scrollPosition).toBe(0);
+
+    await page.setViewportSize({ width: 320, height: 795 });
+    await expect.poll(actionRowOffset).toBe(0);
+    await page.getByRole('button', { name: '更多输入操作' }).tap();
+    await expect(page.getByTestId('clear-input-button')).toBeVisible();
+    await expect(page.getByTestId('paste-button')).toBeVisible();
+  });
+});

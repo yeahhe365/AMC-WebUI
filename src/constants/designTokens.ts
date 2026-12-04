@@ -32,8 +32,8 @@ export const SUGGESTION_CHIP_CLASS = `${SUGGESTION_CHIP_BASE_CLASS} border-[var(
 /** Active mode chip (BBox / Guide / Live Artifacts) — refined soft tint with focus border. */
 export const SUGGESTION_CHIP_ACTIVE_CLASS = `${SUGGESTION_CHIP_BASE_CLASS} border-[var(--theme-border-focus)]/70 bg-[var(--theme-bg-accent)]/15 text-[var(--theme-text-primary)] font-semibold shadow-xs hover:bg-[var(--theme-bg-accent)]/25 hover:border-[var(--theme-border-focus)]`;
 
-/** Intra-cluster gap for composer icon groups (preserves 44px icon pitch with 36px buttons). */
-export const COMPOSER_CLUSTER_GAP_CLASS = 'gap-2';
+/** Keep 36px buttons reachable when the composer is narrow. */
+export const COMPOSER_CLUSTER_GAP_CLASS = 'gap-1.5 sm:gap-2';
 
 /** Gap between left/right composer clusters. */
 export const COMPOSER_CLUSTER_SEPARATION_CLASS = 'gap-1';

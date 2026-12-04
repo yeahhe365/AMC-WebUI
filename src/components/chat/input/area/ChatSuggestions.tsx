@@ -3,6 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SUGGESTIONS_KEYS } from '@/constants/welcomeSuggestions';
 import { SUGGESTION_CHIP_ACTIVE_CLASS, SUGGESTION_CHIP_CLASS } from '@/constants/designTokens';
+import { FOCUS_VISIBLE_RING_BASE_CLASS } from '@/constants/focusClasses';
 import { SuggestionIcon } from './SuggestionIcon';
 import { NavChip } from './NavChip';
 import { type translations } from '@/i18n/translations';
@@ -10,17 +11,18 @@ import { focusChatInput } from '@/utils/chat-input/focus';
 import type { TaskSuggestionMode } from '@/types';
 
 /** Scroll-arrow chrome shared by both directions. */
-const SUGGESTION_SCROLL_ARROW_CLASSES =
-  'absolute top-1/2 -translate-y-[calc(50%+4px)] z-10 p-1.5 rounded-full bg-[var(--theme-bg-primary)]/95 border border-[var(--theme-border-secondary)] shadow-md text-[var(--theme-text-primary)] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] focus-visible:border-[var(--theme-border-focus)]';
+const SUGGESTION_SCROLL_ARROW_CLASSES = `
+  absolute top-[calc(50%-2px)] z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full
+  border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)]
+  shadow-sm transition-opacity duration-200 pointer-coarse:size-9
+  sm:[@media(hover:hover)_and_(pointer:fine)]:pointer-events-none sm:[@media(hover:hover)_and_(pointer:fine)]:opacity-0
+  group-hover/suggestions:opacity-100 group-hover/suggestions:pointer-events-auto
+  focus-visible:opacity-100 focus-visible:pointer-events-auto ${FOCUS_VISIBLE_RING_BASE_CLASS}`;
 
 /** Trailing state dot — separates toggle chips (导航/BBox/Guide) from one-shot actions. */
 const SuggestionToggleDot = () => (
   <span aria-hidden="true" className="h-1 w-1 flex-shrink-0 rounded-full bg-current opacity-50" />
 );
-
-/** Hidden-by-default state that stays reachable via keyboard focus. */
-const SUGGESTION_SCROLL_ARROW_HIDDEN_CLASSES =
-  'opacity-0 pointer-events-none focus-visible:opacity-100 focus-visible:pointer-events-auto';
 
 /**
  * Directional edge fade — only the side that actually hides chips fades, so a
@@ -85,28 +87,35 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
   const suggestionsRef = useRef<HTMLDivElement>(null);
   const [showLeftArrow, setShowLeftArrow] = useState(false);
   const [showRightArrow, setShowRightArrow] = useState(false);
-  const [isSuggestionsHovered, setIsSuggestionsHovered] = useState(false);
 
   const checkScroll = useCallback(() => {
     if (suggestionsRef.current) {
       const { scrollLeft, scrollWidth, clientWidth } = suggestionsRef.current;
-      setShowLeftArrow(scrollLeft > 5); // Small threshold
-      setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 5);
+      setShowLeftArrow(scrollLeft > 1);
+      setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 1);
     }
   }, []);
 
+  // The set of chips and their labels can change without resizing the row.
+  useEffect(checkScroll);
+
   useEffect(() => {
-    checkScroll();
+    const row = suggestionsRef.current;
+    if (!row) return;
+    if (typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(checkScroll);
+      observer.observe(row);
+      return () => observer.disconnect();
+    }
     window.addEventListener('resize', checkScroll);
     return () => window.removeEventListener('resize', checkScroll);
-  }, [checkScroll, show]);
+  }, [checkScroll, show, isFullscreen]);
 
   const handleScroll = (direction: 'left' | 'right') => {
     if (suggestionsRef.current) {
       const scrollAmount = suggestionsRef.current.clientWidth * 0.6;
       suggestionsRef.current.scrollBy({
         left: direction === 'left' ? -scrollAmount : scrollAmount,
-        behavior: 'smooth',
       });
     }
   };
@@ -118,15 +127,11 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
     : SUGGESTIONS_KEYS.filter((suggestion) => suggestion.specialAction === 'organize');
 
   return (
-    <div
-      className="relative group/suggestions mb-1.5 sm:mb-2"
-      onMouseEnter={() => setIsSuggestionsHovered(true)}
-      onMouseLeave={() => setIsSuggestionsHovered(false)}
-    >
+    <div className="relative group/suggestions mb-1.5 sm:mb-2">
       <div
         ref={suggestionsRef}
         onScroll={checkScroll}
-        className={`flex gap-2 overflow-x-auto pb-1 px-1 no-scrollbar scroll-smooth ${suggestionFadeClass(showLeftArrow, showRightArrow)}`}
+        className={`flex gap-2 overflow-x-auto pb-1 px-1 no-scrollbar scroll-smooth motion-reduce:scroll-auto ${suggestionFadeClass(showLeftArrow, showRightArrow)}`}
       >
         {displayedSuggestions.map((suggestion, index) => {
           const isOrganize = suggestion.specialAction === 'organize';
@@ -282,7 +287,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
         <button
           type="button"
           onClick={() => handleScroll('left')}
-          className={`${SUGGESTION_SCROLL_ARROW_CLASSES} left-0 ${isSuggestionsHovered ? 'opacity-100' : SUGGESTION_SCROLL_ARROW_HIDDEN_CLASSES}`}
+          className={`${SUGGESTION_SCROLL_ARROW_CLASSES} left-0`}
           aria-label={t('suggestionsScrollLeft')}
         >
           <ChevronLeft size={16} strokeWidth={2} />
@@ -292,7 +297,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
         <button
           type="button"
           onClick={() => handleScroll('right')}
-          className={`${SUGGESTION_SCROLL_ARROW_CLASSES} right-0 ${isSuggestionsHovered ? 'opacity-100' : SUGGESTION_SCROLL_ARROW_HIDDEN_CLASSES}`}
+          className={`${SUGGESTION_SCROLL_ARROW_CLASSES} right-0`}
           aria-label={t('suggestionsScrollRight')}
         >
           <ChevronRight size={16} strokeWidth={2} />
