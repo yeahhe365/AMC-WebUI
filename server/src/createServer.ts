@@ -18,6 +18,8 @@ import { abortJob, readJobSecret } from './stream-jobs/streamJobStore.js';
 import { STREAM_ABORT_PREFIX, UNIFIED_STREAM_ABORT_PREFIX } from './stream-jobs/streamJobsRoutes.js';
 import { OPENAI_PROXY_PREFIX, proxyThirdPartyRequest, type ThirdPartyProxyConfig } from './proxy/thirdPartyProxy.js';
 import { timingSafePasswordEqual } from './security/passwordSecurity.js';
+import { AuthAttemptLimiter } from './security/authAttemptLimiter.js';
+import { getClientAddress } from './security/clientAddress.js';
 import {
   ACCESS_COOKIE_NAME,
   buildAccessCookieHeader,
@@ -29,6 +31,7 @@ interface CreateServerDependencies {
   fetchImpl?: typeof fetch;
   readLocalClipboardImage?: () => Promise<LocalClipboardImage | null>;
   mcpClient?: McpClientBridge;
+  authAttemptLimiter?: AuthAttemptLimiter;
 }
 
 type CreateServerConfig = Pick<ApiServerConfig, 'geminiApiBase' | 'geminiApiKey'> &
@@ -36,6 +39,7 @@ type CreateServerConfig = Pick<ApiServerConfig, 'geminiApiBase' | 'geminiApiKey'
     Pick<
       ApiServerConfig,
       | 'accessPassword'
+      | 'trustProxyHeaders'
       | 'allowedOrigins'
       | 'enableMcpStdio'
       | 'enableMcpPrivateHttp'
@@ -65,6 +69,7 @@ interface ResolvedServerConfig
     GeminiProxyConfig,
     ThirdPartyProxyConfig {
   accessPassword?: string;
+  trustProxyHeaders: boolean;
   allowedOrigins: string[];
   enableMcpStdio: boolean;
   enableMcpPrivateHttp: boolean;
@@ -130,10 +135,26 @@ const isSecureRequest = (request: http.IncomingMessage): boolean => {
   return typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https';
 };
 
+const sendRateLimitedResponse = (
+  request: http.IncomingMessage,
+  response: http.ServerResponse,
+  allowedOrigins: string[],
+  retryAfterSeconds: number,
+): void => {
+  response.writeHead(429, {
+    ...getCorsHeaders(request, allowedOrigins),
+    'cache-control': 'no-store',
+    'content-type': 'application/json; charset=utf-8',
+    'retry-after': String(retryAfterSeconds),
+  });
+  response.end(JSON.stringify({ error: 'Too many failed password attempts. Try again later.' }));
+};
+
 export function createServer(config: CreateServerConfig, dependencies: CreateServerDependencies = {}): http.Server {
   const resolvedConfig: ResolvedServerConfig = {
     ...config,
     accessPassword: config.accessPassword,
+    trustProxyHeaders: config.trustProxyHeaders ?? false,
     allowedOrigins: config.allowedOrigins ?? [],
     enableMcpStdio: config.enableMcpStdio ?? false,
     enableMcpPrivateHttp: config.enableMcpPrivateHttp ?? false,
@@ -146,6 +167,7 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
   };
 
   const fetchImpl = dependencies.fetchImpl ?? fetch;
+  const authAttemptLimiter = dependencies.authAttemptLimiter ?? new AuthAttemptLimiter();
   const readLocalClipboardImage = dependencies.readLocalClipboardImage ?? readMacOsClipboardPng;
   const mcpClient =
     dependencies.mcpClient ??
@@ -197,7 +219,18 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
 
       if (path === '/api/auth/verify') {
         const { accessPassword } = resolvedConfig;
+        const clientAddress = getClientAddress(request, resolvedConfig.trustProxyHeaders);
+        const retryAfterSeconds = authAttemptLimiter.getRetryAfterSeconds(clientAddress);
+        response.setHeader('cache-control', 'no-store');
+        if (retryAfterSeconds > 0) {
+          sendRateLimitedResponse(request, response, resolvedConfig.allowedOrigins, retryAfterSeconds);
+          return;
+        }
+
         const authorized = !accessPassword || hasValidAccessHeader(request, accessPassword);
+        if (!authorized) authAttemptLimiter.recordFailure(clientAddress);
+        else authAttemptLimiter.reset(clientAddress);
+
         // Live WebSocket upgrades can reuse the cookie issued by a successful verification.
         const cookie = authorized
           ? buildAccessCookieHeader(accessPassword, {
@@ -205,7 +238,6 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
               crossSite: isCrossSiteRequest(request),
             })
           : null;
-        response.setHeader('cache-control', 'no-store');
         sendJson(
           request,
           response,
@@ -219,7 +251,15 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
         return;
       }
 
+      const clientAddress = getClientAddress(request, resolvedConfig.trustProxyHeaders);
+      const retryAfterSeconds = authAttemptLimiter.getRetryAfterSeconds(clientAddress);
+      if (retryAfterSeconds > 0) {
+        sendRateLimitedResponse(request, response, resolvedConfig.allowedOrigins, retryAfterSeconds);
+        return;
+      }
+
       if (!isAuthorized(request, resolvedConfig.accessPassword)) {
+        authAttemptLimiter.recordFailure(clientAddress);
         sendJson(
           request,
           response,
@@ -229,6 +269,8 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
         );
         return;
       }
+
+      authAttemptLimiter.reset(clientAddress);
 
       if (path === IMAGE_PROXY_PATH) {
         await proxyExternalImage(request, response, requestUrl, resolvedConfig.allowedOrigins, fetchImpl);

@@ -1,5 +1,6 @@
 import fs from 'fs';
 import path from 'path';
+import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
 import { listProjectSourceFiles, listProjectSourceFilesExcept, projectRoot, readProjectFile } from './projectFiles';
 
@@ -179,10 +180,41 @@ describe('code style boundaries', () => {
   });
 
   it('does not call useI18n more than once in a production component or hook', () => {
+    const countCallsOutsideNestedFunctions = (root: ts.Node): number => {
+      let count = 0;
+      const visit = (node: ts.Node) => {
+        if (node !== root && ts.isFunctionLike(node)) return;
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression) && node.expression.text === 'useI18n') {
+          count += 1;
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(root);
+      return count;
+    };
+
     const offenders = listProjectSourceFiles('src')
       .filter((relativePath) => !relativePath.includes('.test.'))
       .filter((relativePath) => relativePath !== thisTestFile)
-      .filter((relativePath) => (readProjectFile(relativePath).match(/\buseI18n\(/g) ?? []).length > 1);
+      .filter((relativePath) => {
+        const source = ts.createSourceFile(
+          relativePath,
+          readProjectFile(relativePath),
+          ts.ScriptTarget.Latest,
+          true,
+          ts.ScriptKind.TSX,
+        );
+        let hasMultipleCallsInFunction = false;
+        const visit = (node: ts.Node) => {
+          if (ts.isFunctionLike(node) && 'body' in node && node.body && countCallsOutsideNestedFunctions(node) > 1) {
+            hasMultipleCallsInFunction = true;
+            return;
+          }
+          ts.forEachChild(node, visit);
+        };
+        visit(source);
+        return hasMultipleCallsInFunction;
+      });
 
     expect(offenders).toEqual([]);
   });

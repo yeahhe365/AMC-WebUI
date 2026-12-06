@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { type RefObject, useState, useMemo } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
 import { Link, X, AlertTriangle, CheckCircle, Info, Globe } from 'lucide-react';
@@ -10,7 +10,7 @@ import { useChatStore } from '@/stores/chatStore';
 export interface UrlContextModalProps {
   isOpen: boolean;
   onClose: () => void;
-  returnFocusRef?: React.RefObject<HTMLElement | null>;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   onInsertUrls?: (urls: string[]) => void;
   onEnableTool?: () => void;
   isToolEnabled?: boolean;

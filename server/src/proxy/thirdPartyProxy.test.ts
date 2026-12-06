@@ -20,6 +20,7 @@ const buildConfig = (overrides: Partial<ApiServerConfig> = {}): ApiServerConfig 
   port: 3001,
   geminiApiBase: 'https://generativelanguage.googleapis.com',
   geminiApiKey: undefined,
+  trustProxyHeaders: false,
   allowedOrigins: [],
   enableMcpStdio: false,
   enableMcpPrivateHttp: false,
@@ -447,6 +448,7 @@ describe('third-party proxy routing + BYOK 兜底', () => {
         cookie: 'session=abc',
         'accept-encoding': 'gzip',
         'x-access-token': 'gatekeeper-password',
+        'x-amc-client-ip': '192.0.2.123',
         'x-client-header': 'present',
       },
       body: JSON.stringify({}),
@@ -458,6 +460,9 @@ describe('third-party proxy routing + BYOK 兜底', () => {
     // The deployment gatekeeper password authenticates the browser → server hop
     // only; leaking it to the vendor (or any BYOK baseUrl) is a credential leak.
     expect(headers.get('x-access-token')).toBeNull();
+    // The Docker web bridge uses this internal address header only for API-side
+    // authentication throttling. It must not be disclosed to model providers.
+    expect(headers.get('x-amc-client-ip')).toBeNull();
     expect(headers.get('x-client-header')).toBe('present');
   });
 

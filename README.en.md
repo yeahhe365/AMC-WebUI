@@ -258,6 +258,8 @@ Notes:
 > Security note
 >
 > The `web + api` proxy setup is intended for trusted self-hosted deployments. The default BYOK mode uses the API key stored in the browser settings for requests, and it is not a complete public multi-user API gateway. Add authentication, quotas, rate limiting, abuse protection, audit logging, and tenant isolation before exposing it publicly.
+>
+> For remote NAS access, place AMC behind a VPN such as Tailscale/WireGuard or a trusted reverse proxy with HTTPS and access control. Keep API port 3001 reachable only inside the Docker network. Five failed application-password checks trigger a 15-minute per-client in-memory throttle, which does not replace network-level protection.
 
 ### Runtime Configuration and Environment Variables
 
@@ -269,6 +271,8 @@ Notes:
 | `WEB_PORT`                       | Host port mapped to the `web` frontend service                                                                                                       | Host only             | `8080`                                      |
 | `GEMINI_API_BASE`                | Upstream Gemini API base URL                                                                                                                         | Server only           | `https://generativelanguage.googleapis.com` |
 | `ALLOWED_ORIGINS`                | Comma-separated CORS allowlist for cross-origin deployments                                                                                          | Server only           | Empty                                       |
+| `TRUST_PROXY_HEADERS`            | Whether the API trusts the client-address header injected by the Docker web proxy                                                                    | Server only           | `true`                                      |
+| `WEB_TRUST_PROXY_HOPS`           | Number of trusted reverse proxies in front of the web container; keep `0` for direct NAS access                                                      | Web container         | `0`                                         |
 | `ENABLE_MCP_STDIO`               | Enables `stdio` MCP server calls                                                                                                                     | Server only           | `false`                                     |
 | `ENABLE_MCP_PRIVATE_HTTP`        | Allows the API service to call private or local HTTP MCP URLs                                                                                        | Server only           | `false`                                     |
 | `ENABLE_LIVE_WS_PROXY`           | Enables the `/api/live` WebSocket full proxy (on by default in Docker)                                                                               | Server only           | `true`                                      |
@@ -287,6 +291,8 @@ Notes:
 The `RUNTIME_*` values are written into `runtime-config.js` at container startup and are readable by the browser. Only put public configuration there.
 
 `RUNTIME_SERVER_ACCESS_PASSWORD` is the exception: it is **not** written into `runtime-config.js`. That file is served at a public path, so shipping the password inside it published the password to anyone who fetched `/runtime-config.js`. The container uses it only to add the `x-access-token` header on the bridged WebSocket handshake, and tells the frontend whether a password is required. The browser prompts for `ACCESS_PASSWORD` on first load and keeps it in local storage only. Treat the deployment password as **not a security boundary** (anyone who has it can still call the Node API) and pair it with network-level access control. The public/runtime-config.js template is used for static builds and keeps custom API configuration and proxy mode disabled by default; Docker overwrites it through `docker/web-server.js` at container startup using the defaults above.
+
+Live WebSocket deployment authentication accepts a request header or the HttpOnly cookie issued after verification. It no longer reads deployment passwords from URL query parameters, which can be recorded in proxy access logs. If a reverse proxy sits in front of the web container, ensure it sanitizes and generates `X-Forwarded-For` before configuring `WEB_TRUST_PROXY_HOPS`.
 
 MCP `stdio` and private/local HTTP access are disabled by default. Enable `ENABLE_MCP_STDIO=true` or `ENABLE_MCP_PRIVATE_HTTP=true` only for trusted self-hosted deployments.
 

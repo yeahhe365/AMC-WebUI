@@ -3,6 +3,8 @@ import { WebSocket, WebSocketServer } from 'ws';
 import type { ApiServerConfig } from '../config.js';
 import { timingSafePasswordEqual } from '../security/passwordSecurity.js';
 import { ACCESS_COOKIE_NAME, readCookieValue, timingSafeCookieEqual } from '../security/accessCookie.js';
+import { AuthAttemptLimiter } from '../security/authAttemptLimiter.js';
+import { getClientAddress } from '../security/clientAddress.js';
 
 import { SERVER_MANAGED_API_KEY as SERVER_MANAGED_API_KEY_SENTINEL } from '../../../shared/serverManagedApiKey.js';
 import { resolveApiKeyPrecedence } from './apiKeyPrecedence.js';
@@ -302,7 +304,11 @@ const isOriginAllowed = (request: IncomingMessage, allowedOrigins: string[]): bo
   return allowedOrigins.includes(origin);
 };
 
-export function attachLiveWsUpgrade(server: Server, config: ApiServerConfig): void {
+export function attachLiveWsUpgrade(
+  server: Server,
+  config: ApiServerConfig,
+  authAttemptLimiter = new AuthAttemptLimiter(),
+): void {
   const liveConfig = resolveLiveWsProxyConfig(config);
 
   if (!liveConfig.enableLiveWsProxy) {
@@ -332,7 +338,15 @@ export function attachLiveWsUpgrade(server: Server, config: ApiServerConfig): vo
     }
 
     if (config.accessPassword) {
-      const requestUrl = new URL(request.url || '/', 'http://localhost');
+      const clientAddress = getClientAddress(request, config.trustProxyHeaders);
+      const retryAfterSeconds = authAttemptLimiter.getRetryAfterSeconds(clientAddress);
+      if (retryAfterSeconds > 0) {
+        socket.end(
+          `HTTP/1.1 429 Too Many Requests\r\nRetry-After: ${retryAfterSeconds}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
+        );
+        return;
+      }
+
       const rawAccessToken = request.headers['x-access-token'];
       const headerAccessToken = Array.isArray(rawAccessToken) ? rawAccessToken[0] : rawAccessToken;
 
@@ -343,11 +357,7 @@ export function attachLiveWsUpgrade(server: Server, config: ApiServerConfig): vo
           ? authHeader.trim().slice(7).trim()
           : undefined;
 
-      const token =
-        requestUrl.searchParams.get('server_token') ||
-        requestUrl.searchParams.get('access_password') ||
-        headerAccessToken ||
-        bearerToken;
+      const token = headerAccessToken || bearerToken;
 
       // A WS handshake cannot carry a custom header, so a static frontend can
       // only authenticate with the cookie issued by /api/auth/verify. Docker
@@ -361,11 +371,14 @@ export function attachLiveWsUpgrade(server: Server, config: ApiServerConfig): vo
 
       const headerAuthorized = timingSafePasswordEqual(token?.trim(), config.accessPassword);
       if (!headerAuthorized && !cookieAuthorized) {
+        authAttemptLimiter.recordFailure(clientAddress);
         logLiveEvent('rejected', { reason: 'unauthorized' });
         socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
         socket.destroy();
         return;
       }
+
+      authAttemptLimiter.reset(clientAddress);
     }
 
     wss.handleUpgrade(request, socket, head, (clientWs) => {

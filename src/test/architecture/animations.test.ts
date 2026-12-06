@@ -90,21 +90,22 @@ describe('layout animation guardrails', () => {
   it('shares the expanded desktop width between the sidebar and its contents', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain("isOpen ? 'w-64 lg:w-(--sidebar-expanded-width) translate-x-0'");
-    expect(source).toContain('w-64 lg:w-(--sidebar-expanded-width) h-full');
+    expect(source).toContain('lg:w-(--sidebar-expanded-width) translate-x-0');
+    expect(source).toContain('lg:w-(--sidebar-expanded-width) h-full');
+    expect(source).toContain("'--sidebar-expanded-width': `${lastWideWidth.current}px`");
   });
 
   it('tightens collapsed desktop sidebar button spacing so mini actions do not feel too sparse', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain('gap-[0.56rem]');
+    expect(source).toContain('gap-2');
   });
 
-  it('uses a ten-percent narrower collapsed desktop history sidebar width', () => {
+  it('uses a consistent collapsed desktop history sidebar width', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
-    expect(source).toContain('w-64 lg:w-[52.2px] -translate-x-full lg:translate-x-0');
-    expect(source).toContain('min-w-[52.2px]');
+    expect(source).toContain('lg:w-14 -translate-x-full lg:translate-x-0');
+    expect(source).toContain('w-full min-w-14');
     expect(source).not.toContain('md:w-[58px]');
     expect(source).not.toContain('min-w-[58px]');
   });

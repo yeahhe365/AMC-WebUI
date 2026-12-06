@@ -261,6 +261,7 @@ docker compose up -d --build
 > 当前 `web + api` 代理方案定位为 **受信任/自托管环境**（trusted self-hosted deployment）。
 > 默认 BYOK 模式会使用浏览器设置里的 API Key 发起请求；它**本身并不足以**作为公开互联网下“无鉴权多用户 API 网关”。
 > 若要对公网开放，请额外引入鉴权、配额/限流、滥用防护、审计与租户隔离等能力。
+> NAS 若需远程访问，建议将服务放在 Tailscale/WireGuard 等 VPN 或启用 HTTPS 与访问控制的可信反向代理之后，并保持 API 的 3001 端口仅在 Docker 网络内可达。应用口令失败达到 5 次后会按客户端地址临时限流 15 分钟，计数保存在进程内，不能替代网络层防护。
 
 ### 运行时配置与环境变量
 
@@ -276,6 +277,8 @@ docker compose up -d --build
 | `WEB_PORT`                       | `web` 服务宿主机映射端口                                                     | 仅宿主机           | `8080`                                      |
 | `GEMINI_API_BASE`                | Gemini 上游地址（代理目标）                                                  | 仅服务端           | `https://generativelanguage.googleapis.com` |
 | `ALLOWED_ORIGINS`                | 逗号分隔 CORS 白名单（跨域部署时使用）                                       | 仅服务端           | 空                                          |
+| `TRUST_PROXY_HEADERS`            | API 是否信任 Docker Web 注入的客户端地址头                                   | 仅服务端           | `true`                                      |
+| `WEB_TRUST_PROXY_HOPS`           | Web 前置可信反向代理数量；直连 NAS 保持 `0`                                  | 仅 Web 容器        | `0`                                         |
 | `ENABLE_MCP_STDIO`               | 启用 `stdio` MCP 服务调用能力                                                | 仅服务端           | `false`                                     |
 | `ENABLE_MCP_PRIVATE_HTTP`        | 允许 API 服务访问内网/本机 HTTP MCP 地址                                     | 仅服务端           | `false`                                     |
 | `ENABLE_LIVE_WS_PROXY`           | 启用 `/api/live` WebSocket 全代理（Docker 默认开启）                         | 仅服务端           | `true`                                      |
@@ -295,6 +298,7 @@ docker compose up -d --build
 
 - 上述 `RUNTIME_*` 会在容器启动时写入 `runtime-config.js`，可被浏览器读取，因此只能放“可公开”信息。
 - `RUNTIME_SERVER_ACCESS_PASSWORD` 是例外：它**不会**写进 `runtime-config.js`。`runtime-config.js` 在站点根目录公开可取，写进去等于把口令公开（任何访问者 `curl /runtime-config.js` 即可拿到）。容器只用它在 WebSocket 握手里补 `x-access-token`，并向前端下发一个 `serverAccessPasswordRequired` 布尔值；浏览器首次打开时会提示用户输入 `ACCESS_PASSWORD`，口令只保存在该浏览器的本地存储中。因此**部署口令不是安全边界**（拿到口令的人仍可调用 Node API），请配合网络层访问控制使用。
+- Live WebSocket 部署认证只接受请求头或验证后签发的 HttpOnly Cookie，不再从 URL 查询参数读取部署口令，避免口令进入代理访问日志。若 Web 容器前有反向代理，应确认它会正确清理并生成 `X-Forwarded-For`，再按代理跳数设置 `WEB_TRUST_PROXY_HOPS`。
 - public/runtime-config.js 模板用于纯静态构建，默认不启用自定义 API 配置或代理；Docker 部署会由 `docker/web-server.js` 在容器启动时按上表默认值覆盖该文件。
 - 默认生产构建将 Pyodide 核心和科学计算包复制到 `dist/pyodide/`，运行时从同源 `/pyodide/` 按需加载。首次构建按运行时清单下载包并校验 SHA-256，后续复用本地缓存。若部署独立版本化资源源，可执行 `PYODIDE_ASSETS_EXTERNAL=true pnpm run build` 省略这些资源，并将 `RUNTIME_PYODIDE_BASE_URL` 设置为与安装版本匹配的完整目录 URL，例如 `https://cdn.jsdelivr.net/pyodide/v0.27.7/full/`；纯静态部署需在 `runtime-config.js` 设置对应值。
 - PWA 预缓存默认排除 `pyodide/` 大体积产物，首次执行本地 Python 时仍会按上述地址按需加载。

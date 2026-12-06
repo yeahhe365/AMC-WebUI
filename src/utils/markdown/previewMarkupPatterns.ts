@@ -68,7 +68,7 @@ const HTML_COMMENT_REGEX = /<!--[\s\S]*?-->/g;
 // broken Markdown/HTML code-block view. Executable tags are still stripped by the
 // preview sanitizer when the artifact actually renders.
 const SVG_DOCUMENT_REGEX = /^<svg\b[\s\S]*<\/svg>$/i;
-export const OPEN_FENCED_CODE_BLOCK_AT_END_REGEX = /```([^\n`]*)\n?([\s\S]*)$/;
+const OPEN_FENCED_CODE_BLOCK_AT_END_REGEX = /```([^\n`]*)\n?([\s\S]*)$/;
 export const MISLABELED_HTML_FRAGMENT_LANGUAGES = new Set(['css', 'text', 'txt', 'markdown', 'md']);
 export const TOOL_RESULT_FRAGMENT_REGEX = /^<div\b(?=[^>]*\bclass=["'][^"']*\btool-result\b)/i;
 // Live Artifacts 协议特征:只会出现在模型按 LA 提示词产出的内容里,几乎不可

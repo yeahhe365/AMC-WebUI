@@ -20,6 +20,7 @@ const buildConfig = (overrides: Partial<ApiServerConfig> = {}): ApiServerConfig 
   port: 3001,
   geminiApiBase: 'https://generativelanguage.googleapis.com',
   geminiApiKey: undefined,
+  trustProxyHeaders: false,
   allowedOrigins: [],
   enableMcpStdio: false,
   enableMcpPrivateHttp: false,

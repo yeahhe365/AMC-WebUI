@@ -9,6 +9,7 @@ export interface ApiServerConfig {
   geminiApiKey?: string;
   liveGeminiApiKey?: string;
   accessPassword?: string;
+  trustProxyHeaders: boolean;
   allowedOrigins: string[];
   enableMcpStdio: boolean;
   enableMcpPrivateHttp: boolean;
@@ -127,6 +128,7 @@ export function loadConfig(env: EnvLike = process.env): ApiServerConfig {
     geminiApiKey: env.GEMINI_API_KEY?.trim() || undefined,
     liveGeminiApiKey: env.LIVE_GEMINI_API_KEY?.trim() || undefined,
     accessPassword: env.ACCESS_PASSWORD?.trim() || env.SERVER_ACCESS_TOKEN?.trim() || undefined,
+    trustProxyHeaders: parseBooleanFlag(env.TRUST_PROXY_HEADERS),
     allowedOrigins: parseAllowedOrigins(env.ALLOWED_ORIGINS),
     enableMcpStdio: parseBooleanFlag(env.ENABLE_MCP_STDIO),
     enableMcpPrivateHttp: parseBooleanFlag(env.ENABLE_MCP_PRIVATE_HTTP),

@@ -27,6 +27,7 @@ const buildConfig = (overrides: Partial<ApiServerConfig> = {}): ApiServerConfig 
   port: 3001,
   geminiApiBase: 'https://generativelanguage.googleapis.com',
   geminiApiKey: undefined,
+  trustProxyHeaders: false,
   allowedOrigins: [],
   enableMcpStdio: false,
   enableMcpPrivateHttp: false,
@@ -311,6 +312,72 @@ describe('Live WS upgrade security', () => {
       setTimeout(() => resolve('timeout'), 2000);
     });
     expect(rejected).toMatch(/status-401|closed/);
+    app.closeAllConnections?.();
+  });
+
+  it('does not accept deployment passwords in WebSocket query parameters', async () => {
+    const config = buildConfig({ accessPassword: 'ws-password' });
+    const app = createServer(config);
+    attachLiveWsUpgrade(app, config);
+    const appServer = serverCleanup.track(await startHttpServer(app));
+    const { hostname, port } = new URL(appServer.baseUrl);
+
+    const outcome = await new Promise<string>((resolve) => {
+      const request = http.request({
+        hostname,
+        port: Number(port),
+        path: '/api/live?server_token=ws-password',
+        headers: {
+          connection: 'Upgrade',
+          upgrade: 'websocket',
+          'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
+          'sec-websocket-version': '13',
+        },
+      });
+      request.on('response', (res) => resolve(`status-${res.statusCode}`));
+      request.on('upgrade', () => resolve('upgraded'));
+      request.on('close', () => resolve('closed'));
+      request.on('error', () => resolve('error'));
+      request.end();
+      setTimeout(() => resolve('timeout'), 2000);
+    });
+
+    expect(outcome).toBe('status-401');
+    app.closeAllConnections?.();
+  });
+
+  it('throttles repeated unauthorized WebSocket handshakes', async () => {
+    const config = buildConfig({ accessPassword: 'ws-password' });
+    const app = createServer(config);
+    attachLiveWsUpgrade(app, config);
+    const appServer = serverCleanup.track(await startHttpServer(app));
+    const { hostname, port } = new URL(appServer.baseUrl);
+    const requestStatus = (token?: string) =>
+      new Promise<number>((resolve, reject) => {
+        const request = http.request({
+          hostname,
+          port: Number(port),
+          path: '/api/live',
+          headers: {
+            connection: 'Upgrade',
+            upgrade: 'websocket',
+            'sec-websocket-key': 'dGhlIHNhbXBsZSBub25jZQ==',
+            'sec-websocket-version': '13',
+            ...(token ? { 'x-access-token': token } : {}),
+          },
+        });
+        request.on('response', (response) => resolve(response.statusCode ?? 0));
+        request.on('upgrade', () => resolve(101));
+        request.on('close', () => resolve(0));
+        request.on('error', reject);
+        request.end();
+      });
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect(await requestStatus('wrong-password')).toBe(401);
+    }
+
+    expect(await requestStatus('ws-password')).toBe(429);
     app.closeAllConnections?.();
   });
 

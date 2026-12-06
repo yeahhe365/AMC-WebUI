@@ -22,7 +22,32 @@ const PORT = Number(process.env.PORT || 80);
 const ROOT = path.resolve(process.env.WEB_ROOT || '/app/public');
 const API_UPSTREAM = process.env.API_UPSTREAM || 'http://api:3001';
 const LIVE_WS_PATH = '/api/live';
+const STATIC_SECURITY_HEADERS = {
+  'referrer-policy': 'strict-origin-when-cross-origin',
+  'x-content-type-options': 'nosniff',
+  'x-frame-options': 'SAMEORIGIN',
+};
 const assetHistory = process.env.WEB_ASSET_HISTORY ? prepareAssetHistory(ROOT, process.env.WEB_ASSET_HISTORY) : [];
+
+const readTrustedProxyHops = () => {
+  const parsed = Number.parseInt(process.env.WEB_TRUST_PROXY_HOPS || '0', 10);
+  return Number.isInteger(parsed) && parsed > 0 && parsed <= 10 ? parsed : 0;
+};
+
+const resolveClientAddress = (req) => {
+  const remoteAddress = req.socket.remoteAddress || '';
+  const trustedProxyHops = readTrustedProxyHops();
+  const forwardedFor = req.headers['x-forwarded-for'];
+  const forwardedAddresses =
+    typeof forwardedFor === 'string' ? forwardedFor.split(',').map((value) => value.trim()) : [];
+  const addressChain = [...forwardedAddresses, remoteAddress].filter((address) => net.isIP(address));
+
+  if (trustedProxyHops > 0 && addressChain.length > trustedProxyHops) {
+    return addressChain[addressChain.length - trustedProxyHops - 1];
+  }
+
+  return remoteAddress;
+};
 
 // --- runtime-config.js generation ---
 const toBool = (value) => /^(1|true|yes|on)$/i.test(String(value || '').trim());
@@ -111,6 +136,7 @@ function proxyApi(req, res, url) {
       headers: {
         ...req.headers,
         host: upstream.host,
+        'x-amc-client-ip': resolveClientAddress(req),
       },
     },
     (proxyRes) => {
@@ -302,6 +328,10 @@ async function serveStatic(req, res, url) {
 }
 
 const server = http.createServer(async (req, res) => {
+  for (const [name, value] of Object.entries(STATIC_SECURITY_HEADERS)) {
+    res.setHeader(name, value);
+  }
+
   let url;
   try {
     url = new URL(req.url, 'http://localhost');
@@ -395,11 +425,16 @@ server.on('upgrade', (req, socket, head) => {
     // header never appears twice.
     const wsAccessPassword = readWsAccessPassword();
     const headerLines = Object.entries(req.headers)
-      .filter(([name]) => !(wsAccessPassword && name.toLowerCase() === ACCESS_PASSWORD_HEADER))
+      .filter(
+        ([name]) =>
+          name.toLowerCase() !== 'x-amc-client-ip' &&
+          !(wsAccessPassword && name.toLowerCase() === ACCESS_PASSWORD_HEADER),
+      )
       .map(([name, value]) => {
         const headerValue = Array.isArray(value) ? value.join(', ') : value;
         return `${name}: ${headerValue}`;
       });
+    headerLines.push(`x-amc-client-ip: ${resolveClientAddress(req)}`);
     if (wsAccessPassword) {
       headerLines.push(`${ACCESS_PASSWORD_HEADER}: ${wsAccessPassword}`);
     }

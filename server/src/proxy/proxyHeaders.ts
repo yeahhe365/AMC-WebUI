@@ -18,6 +18,8 @@ const HOP_BY_HOP_HEADERS = new Set([
   'upgrade',
 ]);
 
+const INTERNAL_PROXY_REQUEST_HEADERS = new Set(['x-amc-client-ip']);
+
 export const STRIPPED_PROXY_RESPONSE_HEADERS = new Set([...HOP_BY_HOP_HEADERS, 'content-encoding', 'content-length']);
 
 /**
@@ -39,9 +41,10 @@ export function getConnectionManagedHeaders(value: string | null | undefined): S
 
 /**
  * Copy the incoming request's headers into a fresh Headers object, always
- * dropping hop-by-hop headers (connection, transfer-encoding, etc.), the
- * connection-managed headers, and the caller's provider-specific stripped set.
- * Provider-specific auth / routing headers are stamped by the caller afterwards.
+ * dropping hop-by-hop headers (connection, transfer-encoding, etc.), internal
+ * proxy headers, the connection-managed headers, and the caller's
+ * provider-specific stripped set. Provider-specific auth / routing headers are
+ * stamped by the caller afterwards.
  */
 export function copyProxyRequestHeaders(
   request: IncomingMessage,
@@ -60,6 +63,7 @@ export function copyProxyRequestHeaders(
     const normalizedName = name.toLowerCase();
     if (
       HOP_BY_HOP_HEADERS.has(normalizedName) ||
+      INTERNAL_PROXY_REQUEST_HEADERS.has(normalizedName) ||
       strippedRequestHeaders.has(normalizedName) ||
       connectionManagedHeaders.has(normalizedName)
     ) {

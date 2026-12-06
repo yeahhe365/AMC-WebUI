@@ -606,5 +606,41 @@ describe('createServer', () => {
         authRequired: false,
       });
     });
+
+    it('throttles failed password checks per trusted client address across protected endpoints', async () => {
+      const app = createServer({
+        geminiApiBase: 'https://example.test',
+        geminiApiKey: 'server-key',
+        accessPassword: 'correct-password',
+        allowedOrigins: ['https://app.example.com'],
+        trustProxyHeaders: true,
+      });
+      const started = serverCleanup.track(await startHttpServer(app));
+      const clientAddress = '192.0.2.40';
+
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const response = await fetch(`${started.baseUrl}/api/auth/verify`, {
+          headers: { 'x-access-token': 'incorrect-password', 'x-amc-client-ip': clientAddress },
+        });
+        expect(response.status).toBe(401);
+      }
+
+      const blocked = await fetch(`${started.baseUrl}/api/local-clipboard-image`, {
+        headers: {
+          origin: 'https://app.example.com',
+          'x-access-token': 'correct-password',
+          'x-amc-client-ip': clientAddress,
+        },
+      });
+      expect(blocked.status).toBe(429);
+      expect(Number(blocked.headers.get('retry-after'))).toBeGreaterThan(0);
+      expect(blocked.headers.get('cache-control')).toBe('no-store');
+      expect(blocked.headers.get('access-control-allow-origin')).toBe('https://app.example.com');
+
+      const otherClient = await fetch(`${started.baseUrl}/api/auth/verify`, {
+        headers: { 'x-access-token': 'correct-password', 'x-amc-client-ip': '192.0.2.41' },
+      });
+      expect(otherClient.status).toBe(200);
+    });
   });
 });

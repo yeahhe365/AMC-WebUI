@@ -117,6 +117,46 @@ describe('Docker Web server process', () => {
     const page = await request(port, '/chat/session');
     expect(page.status).toBe(200);
     expect(page.body.toString()).toBe('<html>AMC test</html>');
+    expect(page.headers['x-content-type-options']).toBe('nosniff');
+    expect(page.headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+    expect(page.headers['x-frame-options']).toBe('SAMEORIGIN');
+  });
+
+  it('replaces caller-supplied client identity before proxying API requests', async () => {
+    let forwardedAddress: string | undefined;
+    const upstream = http.createServer((req, res) => {
+      forwardedAddress = req.headers['x-amc-client-ip'] as string | undefined;
+      res.end('ok');
+    });
+    const started = await startHttpServer(upstream);
+    cleanups.push(started.close);
+    const { port } = await startWeb(started.baseUrl);
+
+    const response = await request(port, '/api/health', {
+      'x-amc-client-ip': '203.0.113.99',
+      'x-forwarded-for': '203.0.113.99',
+    });
+
+    expect(response.status).toBe(200);
+    expect(forwardedAddress).toBe('127.0.0.1');
+  });
+
+  it('selects the client address from a configured trusted proxy chain', async () => {
+    let forwardedAddress: string | undefined;
+    const upstream = http.createServer((req, res) => {
+      forwardedAddress = req.headers['x-amc-client-ip'] as string | undefined;
+      res.end('ok');
+    });
+    const started = await startHttpServer(upstream);
+    cleanups.push(started.close);
+    const { port } = await startWeb(started.baseUrl, { WEB_TRUST_PROXY_HOPS: '1' });
+
+    const response = await request(port, '/api/health', {
+      'x-forwarded-for': '203.0.113.99, 198.51.100.42',
+    });
+
+    expect(response.status).toBe(200);
+    expect(forwardedAddress).toBe('198.51.100.42');
   });
 
   it('serves older content-hashed modules and dependencies after the web build changes', async () => {
@@ -267,6 +307,7 @@ describe('Docker Web server process', () => {
     const { response, headers } = await captureUpgradeHeaders({ RUNTIME_SERVER_ACCESS_PASSWORD: 'p@ss word' }, {});
     expect(response).toMatch(/^HTTP\/1\.1 101 /);
     expect(headers['x-access-token']).toBe('p@ss word');
+    expect(headers['x-amc-client-ip']).toBe('127.0.0.1');
   });
 
   it('does not duplicate a caller-supplied access token and skips injection when unset', async () => {

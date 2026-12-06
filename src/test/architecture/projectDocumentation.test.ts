@@ -55,7 +55,8 @@ describe('project documentation structure', () => {
     const webServerSource = readProjectFile('docker/web-server.js');
 
     expect(webServerSource).toMatch(/path\.extname\(pathname\)\s*!==\s*''/);
-    expect(webServerSource).toMatch(/writeHead\(404\)/);
+    expect(webServerSource).toMatch(/function staticNotFound\(res\)[\s\S]*?writeHead\(404,/);
+    expect(webServerSource).toMatch(/path\.extname\(pathname\)[\s\S]*?staticNotFound\(res\)/);
   });
 
   it('describes local Python package loading precisely', () => {

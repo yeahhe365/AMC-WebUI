@@ -108,4 +108,9 @@ describe('loadConfig', () => {
     // ACCESS_PASSWORD takes precedence if both provided
     expect(loadConfig({ ACCESS_PASSWORD: 'pw', SERVER_ACCESS_TOKEN: 'token' }).accessPassword).toBe('pw');
   });
+
+  it('does not trust forwarded client addresses unless explicitly enabled', () => {
+    expect(loadConfig({}).trustProxyHeaders).toBe(false);
+    expect(loadConfig({ TRUST_PROXY_HEADERS: 'true' }).trustProxyHeaders).toBe(true);
+  });
 });

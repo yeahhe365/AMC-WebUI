@@ -20,6 +20,7 @@ describe('Gemini upstream credential binding', () => {
     const upstream = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       destinations.push(String(input));
       expect(new Headers(init?.headers).get('x-goog-api-key')).toBe('fake-server-key');
+      expect(new Headers(init?.headers).get('x-amc-client-ip')).toBeNull();
       return new Response('data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
     });
     const started = cleanup.track(
@@ -39,6 +40,7 @@ describe('Gemini upstream credential binding', () => {
       headers: {
         'content-type': 'application/json',
         'x-gemini-upstream-base-url': 'https://attacker.example',
+        'x-amc-client-ip': '192.0.2.123',
         ...(browserKey ? { 'x-goog-api-key': browserKey } : {}),
         ...(journal
           ? { 'x-amc-job-id': `credential-binding-${crypto.randomUUID()}`, 'x-amc-job-secret': 'test-secret' }

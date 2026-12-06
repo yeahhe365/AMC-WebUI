@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useId } from 'react';
+import React, { type RefObject, useState, useEffect, useId } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
 import { MapPinned, Navigation, X } from 'lucide-react';
@@ -13,7 +13,7 @@ const locationInputClass = `min-h-9 w-full rounded-lg border px-3 text-base focu
 interface GoogleMapsLocationModalProps {
   isOpen: boolean;
   onClose: () => void;
-  returnFocusRef?: React.RefObject<HTMLElement | null>;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   location?: GeoLocationCoordinates;
   onSave: (location: GeoLocationCoordinates | undefined) => void;
 }

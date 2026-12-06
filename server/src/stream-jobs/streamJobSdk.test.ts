@@ -30,6 +30,7 @@ async function startWeb(upstream: string) {
     ],
     {
       env: { PATH: process.env.PATH, PORT: '0', WEB_ROOT: root, API_UPSTREAM: upstream },
+      cwd: path.dirname(path.resolve('docker/web-server.js')),
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
     },
   );
