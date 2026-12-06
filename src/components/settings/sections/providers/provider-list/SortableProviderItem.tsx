@@ -1,9 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { GripVertical, MoreVertical, Edit, Copy, Trash2, Activity } from 'lucide-react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import type { ThirdPartyConnection } from '@/types';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+} from '@/components/shared/DropdownMenu';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { formatLatency, type ConnectionHealthProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
 
 interface SortableProviderItemProps {
@@ -15,7 +23,7 @@ interface SortableProviderItemProps {
   onDuplicate: () => void;
   onDelete: () => void;
   onProbe: () => void;
-  t: (key: string) => string;
+  t: (key: string, params?: Record<string, string | number>) => string;
 }
 
 export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
@@ -32,8 +40,6 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: connection.id,
   });
-  const [menuOpen, setMenuOpen] = useState(false);
-
   const style: React.CSSProperties = {
     transform: CSS.Transform.toString(transform),
     transition,
@@ -44,25 +50,28 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      onClick={onSelect}
-      className={`group relative flex items-center justify-between gap-2 px-2.5 py-2.5 rounded-xl cursor-pointer select-none transition-all ${
+      className={`relative flex items-center gap-1 rounded-xl px-1 py-1 select-none transition-colors ${
         isSelected
           ? 'bg-[var(--theme-bg-secondary)] shadow-xs ring-1 ring-[var(--theme-border-focus)]/40 font-medium'
           : 'hover:bg-[var(--theme-bg-secondary)]/50'
       } ${isDragging ? 'opacity-50 shadow-lg' : ''}`}
     >
-      <div className="flex items-center gap-2 min-w-0 flex-1">
-        <button
-          type="button"
-          {...attributes}
-          {...listeners}
-          onClick={(event) => event.stopPropagation()}
-          className="cursor-grab active:cursor-grabbing text-[var(--theme-text-secondary)]/40 hover:text-[var(--theme-text-secondary)] opacity-0 group-hover:opacity-100 transition-opacity p-0.5 -ml-1 focus:outline-none"
-          aria-label={t('dragToReorder')}
-        >
-          <GripVertical size={15} />
-        </button>
-
+      <button
+        type="button"
+        {...attributes}
+        {...listeners}
+        className={`grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-[var(--theme-text-tertiary)] active:cursor-grabbing ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+        aria-label={t('dragToReorder')}
+      >
+        <GripVertical size={14} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-label={connection.name}
+        aria-current={isSelected || undefined}
+        className={`flex min-h-10 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-lg text-left ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+      >
         <ProviderAvatar
           name={connection.name}
           templateId={connection.templateId}
@@ -71,13 +80,9 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
           className={!connection.enabled ? 'grayscale opacity-75' : undefined}
         />
 
-        <div
-          className={`flex items-center gap-1.5 min-w-0 flex-1 transition-opacity ${
-            connection.enabled ? 'opacity-100' : 'opacity-50 group-hover:opacity-75'
-          }`}
-        >
+        <div className="min-w-0 flex-1">
           <span
-            className={`text-sm truncate min-w-0 ${
+            className={`block truncate text-sm ${
               isSelected
                 ? 'text-[var(--theme-text-primary)] font-semibold'
                 : connection.enabled
@@ -90,16 +95,16 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
           </span>
           {connection.notes && (
             <span
-              className="px-1.5 py-0.2 text-[9px] font-normal leading-none rounded-md bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-secondary)]/40 truncate max-w-[75px] shrink-0"
+              className="block truncate text-[11px] font-normal text-[var(--theme-text-secondary)]"
               title={connection.notes}
             >
               {connection.notes}
             </span>
           )}
         </div>
-      </div>
+      </button>
 
-      <div className="flex items-center gap-1.5 flex-shrink-0" onClick={(event) => event.stopPropagation()}>
+      <div className="flex shrink-0 items-center gap-1">
         {healthResult ? (
           <span
             className={`px-1.5 py-0.5 text-[10px] font-mono font-medium rounded-md flex items-center gap-1 cursor-default ${
@@ -132,68 +137,35 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
           <span className="w-2 h-2 rounded-full bg-[var(--theme-border-secondary)] opacity-40" title={t('disabled')} />
         )}
 
-        <div className="relative">
-          <button
+        <DropdownMenu modal={false}>
+          <DropdownMenuTrigger
             type="button"
-            onClick={() => setMenuOpen(!menuOpen)}
-            className="p-1 rounded-md text-[var(--theme-text-secondary)]/60 hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] opacity-0 group-hover:opacity-100 transition-opacity focus:opacity-100 focus:outline-none"
+            className={`grid size-10 cursor-pointer place-items-center rounded-lg text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] [@media(pointer:fine)]:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+            aria-label={t('thirdPartyProviderActions', { name: connection.name })}
+            title={t('thirdPartyProviderActions', { name: connection.name })}
           >
-            <MoreVertical size={14} />
-          </button>
-
-          {menuOpen && (
-            <>
-              <div className="fixed inset-0 z-30" onClick={() => setMenuOpen(false)} />
-              <div className="absolute right-0 top-full mt-1 z-40 w-36 rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-1 shadow-xl text-xs space-y-0.5 animate-in fade-in duration-100">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onProbe();
-                  }}
-                  className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-left text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]"
-                >
-                  <Activity size={13} />
-                  <span>{t('thirdPartyTestSpeed')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onEdit();
-                  }}
-                  className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-left text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]"
-                >
-                  <Edit size={13} />
-                  <span>{t('edit')}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onDuplicate();
-                  }}
-                  className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-left text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]"
-                >
-                  <Copy size={13} />
-                  <span>{t('thirdPartyDuplicate')}</span>
-                </button>
-                <div className="h-[1px] bg-[var(--theme-border-secondary)]/30 my-0.5" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMenuOpen(false);
-                    onDelete();
-                  }}
-                  className="flex items-center gap-2 w-full px-2.5 py-1.5 rounded-lg text-left text-[var(--theme-text-danger)] hover:bg-[var(--theme-bg-danger)]/10"
-                >
-                  <Trash2 size={13} />
-                  <span>{t('delete')}</span>
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+            <MoreVertical size={16} aria-hidden="true" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={onEdit} className="min-h-9">
+              <Edit size={14} aria-hidden="true" />
+              {t('edit')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onProbe} className="min-h-9">
+              <Activity size={14} aria-hidden="true" />
+              {t('thirdPartyTestSpeed')}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={onDuplicate} className="min-h-9">
+              <Copy size={14} aria-hidden="true" />
+              {t('thirdPartyDuplicate')}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onDelete} className="min-h-9" variant="danger">
+              <Trash2 size={14} aria-hidden="true" />
+              {t('delete')}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </div>
   );

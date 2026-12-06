@@ -73,7 +73,10 @@ record_active() {
 current=''
 previous=''
 if [[ -f $state_dir/active ]]; then
-  { read -r current; read -r previous; } <"$state_dir/active"
+  {
+    IFS= read -r current || :
+    IFS= read -r previous || :
+  } <"$state_dir/active"
 fi
 
 activate() {

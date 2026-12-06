@@ -282,6 +282,7 @@ function TurnNavigatorRail(
   const previewPosition = virtualItems.find((item) => item.index === previewIndex);
   const fadeClasses = [css.scroller];
   if (scrollTop > 1) fadeClasses.push(css.fadeTop);
+  if (viewHeight > 0 && scrollTop + viewHeight < virtualizer.getTotalSize() - 1) fadeClasses.push(css.fadeBottom);
   const slotStyle: CSSProperties = chatInputHeight
     ? ({ '--chat-input-height': `${chatInputHeight}px` } as CSSProperties)
     : ({} as CSSProperties);

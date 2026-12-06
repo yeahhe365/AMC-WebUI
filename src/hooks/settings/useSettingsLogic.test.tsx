@@ -150,6 +150,9 @@ describe('useSettingsLogic', () => {
       ...DEFAULT_APP_SETTINGS,
       systemInstruction: 'Custom prompt',
       apiKey: 'stored-api-key',
+      liveApiKey: 'stored-live-key',
+      embeddingApiKey: 'stored-embedding-key',
+      serverAccessPassword: 'stored-access-password',
       useCustomApiConfig: true,
       mcpServers: [
         {
@@ -188,6 +191,9 @@ describe('useSettingsLogic', () => {
     const savedSettings = onSave.mock.calls[0][0] as AppSettings;
     expect(savedSettings.systemInstruction).toBe('');
     expect(savedSettings.apiKey).toBe('stored-api-key');
+    expect(savedSettings.liveApiKey).toBe('stored-live-key');
+    expect(savedSettings.embeddingApiKey).toBe('stored-embedding-key');
+    expect(savedSettings.serverAccessPassword).toBe('stored-access-password');
     expect(savedSettings.useCustomApiConfig).toBe(true);
     expect(savedSettings.mcpServers).toEqual(currentSettings.mcpServers);
     expect(savedSettings.thirdPartyApi.connections.find((connection) => connection.id === 'openai')?.apiKey).toBe(

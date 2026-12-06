@@ -4,6 +4,7 @@ import { useI18n } from '@/contexts/I18nContext';
 import { type ModelOption } from '@/types';
 import {
   getModelProviderSectionLabelKey,
+  getSettingsModelOptionId,
   type ModelCatalogEntry,
   type ModelCatalogSection,
 } from '@/utils/model/modelCatalog';
@@ -24,7 +25,7 @@ interface ModelCatalogListProps {
    * ("Active") would be misleading when the selection is not the in-use model.
    */
   activeBadgeLabel?: string;
-  /** Picker keyboard highlight. Settings lists omit this prop. */
+  /** Keyboard highlight while focus stays on the search field. */
   activeEntry?: ModelCatalogEntry;
   /** Click behavior for an available entry; unavailable entries stay inert. */
   onSelectEntry: (entry: ModelCatalogEntry) => void;
@@ -77,8 +78,8 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
             key={section.key}
             className={isCompact ? 'space-y-0.5' : 'space-y-1'}
             data-provider-section={section.providerKey}
-            role={isCompact && label ? 'group' : undefined}
-            aria-label={isCompact ? label : undefined}
+            role={(isCompact || !isPicker) && label ? 'group' : undefined}
+            aria-label={isCompact || !isPicker ? label : undefined}
           >
             {label && (
               <div
@@ -173,10 +174,14 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
               return (
                 <button
                   type="button"
-                  key={optionKey}
+                  key={getSettingsModelOptionId(optionIdPrefix, entry)}
+                  id={getSettingsModelOptionId(optionIdPrefix, entry)}
                   data-testid={`settings-model-option-${optionKey}`}
+                  role="option"
+                  aria-selected={isSelected}
                   aria-disabled={isUnavailable}
                   disabled={isUnavailable}
+                  tabIndex={-1}
                   onPointerDown={(event) => {
                     event.preventDefault();
                   }}
@@ -186,13 +191,13 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                     }
                     onSelectEntry(entry);
                   }}
-                  className={`w-full flex items-start gap-3 px-3 py-2.5 text-sm rounded-xl border transition-colors text-left ${
+                  className={`w-full flex items-start gap-2.5 px-2.5 py-2 text-sm rounded-lg border transition-colors text-left ${
                     isUnavailable
                       ? 'opacity-50 cursor-not-allowed border-transparent text-[var(--theme-text-secondary)]'
                       : isSelected
                         ? 'bg-[var(--theme-bg-accent)]/10 border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'
                         : 'border-transparent text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]/50 hover:border-[var(--theme-border-secondary)] hover:text-[var(--theme-text-primary)]'
-                  }`}
+                  } ${isActive ? 'ring-2 ring-inset ring-[var(--theme-border-focus)]' : ''}`}
                 >
                   <div
                     className={`flex-shrink-0 mt-0.5 ${isSelected ? 'text-[var(--theme-text-link)]' : 'opacity-70'}`}
@@ -222,14 +227,12 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                     </div>
                   </div>
 
-                  <div className="flex-shrink-0 ml-2">
-                    {isSelected && (
-                      <div className="flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)] text-xs font-semibold shadow-xs border border-transparent">
-                        <Check size={11} strokeWidth={2.5} />
-                        <span>{activeBadgeLabel ?? t('settingsActiveModel')}</span>
-                      </div>
-                    )}
-                  </div>
+                  {isSelected && (
+                    <div className="flex max-w-[40%] shrink-0 items-center gap-1 rounded-lg bg-[var(--theme-bg-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--theme-text-accent)]">
+                      <Check size={11} strokeWidth={2.5} className="shrink-0" />
+                      <span>{activeBadgeLabel ?? t('settingsActiveModel')}</span>
+                    </div>
+                  )}
                 </button>
               );
             })}

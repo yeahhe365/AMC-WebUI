@@ -3,6 +3,23 @@ import { useMultimodalSearchStore } from './multimodalSearchStore';
 import * as searchEngineModule from '@/services/embedding/multimodalSearchEngine';
 import * as indexStoreModule from '@/services/embedding/multimodalIndexStore';
 
+const searchResponse = {
+  results: [
+    {
+      item: {
+        id: 'test-1',
+        name: 'sunset.png',
+        type: 'image/png',
+        category: 'image' as const,
+        embedding: [0.1],
+        updatedAt: 1000,
+      },
+      similarity: 0.88,
+    },
+  ],
+  queryEmbedding: [0.1],
+};
+
 describe('useMultimodalSearchStore', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -74,24 +91,7 @@ describe('useMultimodalSearchStore', () => {
   });
 
   it('executes text search and updates results', async () => {
-    const mockResults = [
-      {
-        item: {
-          id: 'test-1',
-          name: 'sunset.png',
-          type: 'image/png',
-          category: 'image' as const,
-          embedding: [0.1],
-          updatedAt: 1000,
-        },
-        similarity: 0.88,
-      },
-    ];
-
-    vi.spyOn(searchEngineModule, 'searchMultimodalByText').mockResolvedValue({
-      results: mockResults,
-      queryEmbedding: [0.1],
-    });
+    vi.spyOn(searchEngineModule, 'searchMultimodalByText').mockResolvedValue(searchResponse);
 
     useMultimodalSearchStore.getState().setSearchQuery('sunset');
     await useMultimodalSearchStore.getState().executeSearch();
@@ -100,8 +100,65 @@ describe('useMultimodalSearchStore', () => {
       category: 'all',
       cachedQueryEmbedding: undefined,
     });
-    expect(useMultimodalSearchStore.getState().results).toEqual(mockResults);
+    expect(useMultimodalSearchStore.getState().results).toEqual(searchResponse.results);
     expect(useMultimodalSearchStore.getState().isSearching).toBe(false);
+  });
+
+  it('starts a fresh search when the dialog is reopened', async () => {
+    vi.spyOn(searchEngineModule, 'searchMultimodalByText').mockResolvedValue(searchResponse);
+    const { openModal, setSearchQuery, executeSearch, closeModal } = useMultimodalSearchStore.getState();
+    openModal();
+    setSearchQuery('sunset');
+    await executeSearch();
+    expect(useMultimodalSearchStore.getState().results).toHaveLength(1);
+
+    closeModal();
+    openModal();
+
+    expect(useMultimodalSearchStore.getState()).toMatchObject({
+      searchQuery: '',
+      results: [],
+      cachedQueryEmbedding: null,
+      hasSearched: false,
+      isSearching: false,
+    });
+  });
+
+  it('ignores a search response from a previous opening', async () => {
+    const pending = Promise.withResolvers<typeof searchResponse>();
+    vi.spyOn(searchEngineModule, 'searchMultimodalByText').mockReturnValueOnce(pending.promise);
+    const { openModal, setSearchQuery, executeSearch, closeModal } = useMultimodalSearchStore.getState();
+    openModal();
+    setSearchQuery('sunset');
+    const search = executeSearch();
+    expect(useMultimodalSearchStore.getState().isSearching).toBe(true);
+
+    closeModal();
+    openModal();
+    pending.resolve(searchResponse);
+    await search;
+
+    expect(useMultimodalSearchStore.getState()).toMatchObject({
+      isOpen: true,
+      results: [],
+      hasSearched: false,
+      isSearching: false,
+    });
+  });
+
+  it('maps a structured Gemini credential error to localized display text', async () => {
+    vi.spyOn(searchEngineModule, 'searchMultimodalByText').mockRejectedValueOnce(
+      new Error('{"error":{"code":400,"message":"API key not valid.","details":[{"reason":"API_KEY_INVALID"}]}}'),
+    );
+    const { setSearchQuery, executeSearch } = useMultimodalSearchStore.getState();
+    setSearchQuery('sunset');
+    await executeSearch();
+
+    expect(useMultimodalSearchStore.getState()).toMatchObject({
+      searchError: 'multimodalSearchKeyRejected',
+      isSearching: false,
+      results: [],
+    });
   });
 
   it('executes image search when searchImage is set', async () => {

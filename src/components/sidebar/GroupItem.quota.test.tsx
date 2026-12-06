@@ -99,7 +99,7 @@ describe('GroupItem 5-Session Bounded Quota & Temporary Expansion', () => {
     });
 
     // Both the blank session and all 5 regular sessions are visible (6 total)
-    expect(renderer.container.textContent).toContain('New Chat');
+    expect(renderer.container.textContent).toContain('Empty chat');
     expect(renderer.container.textContent).toContain('Chat s-1');
     expect(renderer.container.textContent).toContain('Chat s-5');
     // No overflow button because regular sessions count <= 5

@@ -68,7 +68,7 @@ describe('SettingsSearchResults', () => {
     expect(marks).toContain('Size');
   });
 
-  it('shows a Tab > Group breadcrumb in flat mode', () => {
+  it('shows a tab and group breadcrumb', () => {
     act(() => {
       renderer.root.render(
         <SettingsSearchResults
@@ -85,54 +85,36 @@ describe('SettingsSearchResults', () => {
     expect(text).toContain('Input Toolbar');
   });
 
-  it('groups results by tab with counts when above the threshold', () => {
-    const results = Array.from({ length: 10 }, (_, i) =>
-      makeResult(`m-${i}`, { tab: i % 2 === 0 ? 'models' : 'api', groupLabel: undefined }),
+  it('preserves rank and selected option across a long list with mixed tabs', () => {
+    const results = Array.from({ length: 10 }, (_, index) =>
+      makeResult(`m-${index}`, { tab: index % 2 === 0 ? 'models' : 'api', groupLabel: undefined }),
     );
 
     act(() => {
-      renderer.root.render(
-        <SettingsSearchResults results={results} onSelect={vi.fn()} selectedIndex={0} query="theme" />,
-      );
+      renderer.root.render(<SettingsSearchResults results={results} onSelect={vi.fn()} selectedIndex={7} query="m" />);
     });
 
-    const headings = Array.from(renderer.container.querySelectorAll('h3')).map((h) => h.textContent);
-    expect(headings.some((h) => h?.startsWith('Chat & Generation') && h.includes('(5)'))).toBe(true);
-    expect(headings.some((h) => h?.startsWith('API') && h.includes('(5)'))).toBe(true);
+    expect(renderer.container.querySelectorAll('[role="listbox"]')).toHaveLength(1);
+    const options = Array.from(renderer.container.querySelectorAll('[role="option"]'));
+    expect(options.map((option) => option.id)).toEqual(results.map((_, index) => `settings-search-option-${index}`));
+    expect(options.map((option) => option.firstElementChild?.firstElementChild?.textContent)).toEqual(
+      results.map((result) => result.label),
+    );
+    expect(options[7]).toHaveAttribute('data-selected', 'true');
   });
 
-  it('omits the Tab breadcrumb inside grouped mode (tab shown in the heading)', () => {
-    const results = Array.from({ length: 10 }, (_, i) =>
-      makeResult(`m-${i}`, { tab: 'models', groupLabel: 'Model Settings' }),
-    );
-
+  it('shows only one breadcrumb label when the group repeats the tab name', () => {
     act(() => {
       renderer.root.render(
-        <SettingsSearchResults results={results} onSelect={vi.fn()} selectedIndex={0} query="theme" />,
+        <SettingsSearchResults
+          results={[makeResult('theme', { groupLabel: 'Appearance' })]}
+          onSelect={vi.fn()}
+          query="theme"
+        />,
       );
     });
 
-    // Grouped mode: the group heading carries the tab name; items only show groupLabel.
-    const crumbText = renderer.container.querySelector('ul')?.textContent ?? '';
-    expect(crumbText).toContain('Model Settings');
-    expect(crumbText).not.toContain('Appearance');
-  });
-
-  it('marks the flat selectedIndex item across group boundaries with data-selected', () => {
-    // 10 results: 5 in models, 5 in api. selectedIndex 7 lands in the second group.
-    const results = Array.from({ length: 10 }, (_, i) =>
-      makeResult(`m-${i}`, { tab: i < 5 ? 'models' : 'api', groupLabel: undefined }),
-    );
-
-    act(() => {
-      renderer.root.render(
-        <SettingsSearchResults results={results} onSelect={vi.fn()} selectedIndex={7} query="theme" />,
-      );
-    });
-
-    const selected = renderer.container.querySelector('[data-selected="true"]');
-    expect(selected).not.toBeNull();
-    expect(selected?.textContent).toContain('m-7');
+    expect(renderer.container.textContent?.match(/Appearance/g)).toHaveLength(1);
   });
 
   it('exposes listbox/option semantics with ids for aria-activedescendant', () => {
@@ -155,22 +137,6 @@ describe('SettingsSearchResults', () => {
     expect(options[0].getAttribute('aria-selected')).toBe('false');
     expect(options[1].id).toBe('settings-search-option-1');
     expect(options[1].getAttribute('aria-selected')).toBe('true');
-  });
-
-  it('marks each grouped section as its own labelled listbox', () => {
-    const results = Array.from({ length: 10 }, (_, i) =>
-      makeResult(`m-${i}`, { tab: i < 5 ? 'models' : 'api', groupLabel: undefined }),
-    );
-
-    act(() => {
-      renderer.root.render(<SettingsSearchResults results={results} onSelect={vi.fn()} selectedIndex={0} query="m" />);
-    });
-
-    const listboxes = renderer.container.querySelectorAll('[role="listbox"]');
-    expect(listboxes.length).toBe(2);
-    for (const listbox of Array.from(listboxes)) {
-      expect(listbox.getAttribute('aria-labelledby')).toBeTruthy();
-    }
   });
 
   it('selects a result on click', () => {

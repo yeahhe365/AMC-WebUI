@@ -1,8 +1,9 @@
 import React from 'react';
+import { Search } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Select } from '@/components/shared/Select';
-import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
-import { MCP_INPUT_BASE_CLASSES, type ServerFilter } from './mcpSectionShared';
+import { SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
+import type { ServerFilter } from './mcpSectionShared';
 
 interface McpFilterSearchBarProps {
   filter: ServerFilter;
@@ -20,28 +21,36 @@ export const McpFilterSearchBar: React.FC<McpFilterSearchBarProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative min-w-[min(100%,10rem)] flex-1">
+        <Search
+          size={15}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-secondary)]"
+        />
+        <input
+          type="search"
+          aria-label={t('settingsMcpSearchPlaceholder')}
+          placeholder={t('settingsMcpSearchPlaceholder')}
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          className={SETTINGS_SEARCH_INPUT_CLASS}
+        />
+      </div>
       <Select
-        id="mcp-filter-select"
+        id="mcp-status-filter"
         label={t('settingsMcpFilterAria')}
         hideLabel
         value={filter}
         onChange={(event) => onFilterChange(event.target.value as ServerFilter)}
-        wrapperClassName="w-36 shrink-0 sm:w-40"
+        size="compact"
+        triggerClassName="h-10"
+        wrapperClassName="min-w-28"
       >
         <option value="all">{t('settingsMcpFilterAll')}</option>
         <option value="enabled">{t('settingsMcpFilterEnabled')}</option>
         <option value="disabled">{t('settingsMcpFilterDisabled')}</option>
-        <option value="http">{t('settingsMcpFilterHttp')}</option>
-        <option value="sse">{t('settingsMcpFilterSse')}</option>
-        <option value="stdio">{t('settingsMcpFilterStdio')}</option>
       </Select>
-      <input
-        placeholder={t('settingsMcpSearchPlaceholder')}
-        value={search}
-        onChange={(event) => onSearchChange(event.target.value)}
-        className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS}`}
-      />
     </div>
   );
 };

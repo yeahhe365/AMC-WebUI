@@ -1,6 +1,10 @@
 import type { ThirdPartyConnection, ThirdPartyTemplateId } from '@/types';
 import { createConnectionId, sanitizeThirdPartyConnection } from './thirdPartyApiProviders';
-import { REDACTED_SECRET_SENTINEL } from '@/utils/secretRedaction';
+import {
+  REDACTED_SECRET_SENTINEL,
+  redactProviderCredentials,
+  restoreProviderCredentials,
+} from '@/utils/secretRedaction';
 import { triggerDownload } from '@/utils/export/core';
 import { createManagedObjectUrl } from '@/services/objectUrlManager';
 
@@ -19,11 +23,9 @@ export const createProvidersBackupPayload = (
   connections: ThirdPartyConnection[],
   options?: ExportProvidersOptions,
 ): ThirdPartyBackupPayload => {
-  const includeKeys = options?.includeApiKeys ?? true;
-  const processedConnections = connections.map((conn) => ({
-    ...conn,
-    apiKey: includeKeys ? conn.apiKey : conn.apiKey ? REDACTED_SECRET_SENTINEL : conn.apiKey,
-  }));
+  const processedConnections = connections.map((connection) =>
+    options?.includeApiKeys ? { ...connection } : redactProviderCredentials(connection),
+  );
 
   return {
     type: 'AllModelChat-Providers',
@@ -41,7 +43,7 @@ export const exportProvidersBackupFile = (
   const jsonString = JSON.stringify(payload, null, 2);
   const blob = new Blob([jsonString], { type: 'application/json' });
   const date = new Date().toISOString().slice(0, 10);
-  const suffix = options?.includeApiKeys === false ? 'shared' : 'backup';
+  const suffix = options?.includeApiKeys ? 'backup' : 'shared';
   triggerDownload(createManagedObjectUrl(blob), `amc-third-party-providers-${suffix}-${date}.json`);
 };
 
@@ -95,7 +97,7 @@ export const parseProvidersBackupText = (rawText: string): ParseBackupResult => 
           : (rawTemplateId as ThirdPartyTemplateId) || 'custom-openai';
     const sanitized = sanitizeThirdPartyConnection({ ...raw, id, templateId }, 'custom-openai');
     if (sanitized) {
-      if (sanitized.apiKey === REDACTED_SECRET_SENTINEL) {
+      if (sanitized.apiKey?.trim() === REDACTED_SECRET_SENTINEL) {
         sanitized.apiKey = null;
       }
       validConnections.push(sanitized);
@@ -116,24 +118,22 @@ export const applyImportedProviders = (
   mode: ImportMode = 'merge',
 ): ThirdPartyConnection[] => {
   if (mode === 'overwrite') {
-    return importedConnections;
+    return importedConnections.map((connection) => restoreProviderCredentials(connection));
   }
 
-  const existingMap = new Map(currentConnections.map((conn) => [conn.id, conn]));
-  const result = [...currentConnections];
-
+  const connectionsById = new Map(currentConnections.map((connection) => [connection.id, connection]));
   for (const imported of importedConnections) {
-    if (existingMap.has(imported.id)) {
-      const targetIndex = result.findIndex((conn) => conn.id === imported.id);
-      const existing = existingMap.get(imported.id)!;
-      result[targetIndex] = {
-        ...imported,
-        apiKey: imported.apiKey ? imported.apiKey : existing.apiKey,
-      };
-    } else {
-      result.push(imported);
-    }
+    const existing = connectionsById.get(imported.id);
+    connectionsById.set(
+      imported.id,
+      restoreProviderCredentials(
+        {
+          ...imported,
+          apiKey: imported.apiKey || existing?.apiKey || null,
+        },
+        existing,
+      ),
+    );
   }
-
-  return result;
+  return [...connectionsById.values()];
 };

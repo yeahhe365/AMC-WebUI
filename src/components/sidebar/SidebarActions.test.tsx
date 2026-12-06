@@ -3,6 +3,8 @@ import { setupTestRenderer } from '@/test/render/renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SidebarActions } from './SidebarActions';
 
+const SEARCH_BUTTON = 'button[aria-label="Search chat history"]';
+
 const setInputValue = (input: HTMLInputElement, value: string) => {
   const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
   descriptor?.set?.call(input, value);
@@ -46,50 +48,62 @@ describe('SidebarActions', () => {
     vi.restoreAllMocks();
   });
 
-  it('renders New Group as its own full-row action below Search', () => {
+  it('keeps Library in navigation and puts Search, View Options and New Group beside the history title', () => {
+    const onAddNewGroup = vi.fn();
     const container = render(
       <SidebarActions
         onNewChat={vi.fn()}
-        onAddNewGroup={vi.fn()}
+        onAddNewGroup={onAddNewGroup}
         isSearching={false}
         searchQuery=""
         setIsSearching={vi.fn()}
         setSearchQuery={vi.fn()}
+        onDisplayModeChange={vi.fn()}
       />,
     );
 
-    const actionLabels = Array.from(container.querySelectorAll('a, button'))
-      .map((element) => element.textContent?.trim())
-      .filter((value): value is string => Boolean(value));
+    const nav = container.querySelector('nav');
+    const toolbar = container.querySelector('h2')?.parentElement;
     const folderIcon = container.querySelector('[data-testid="new-group-folder-icon"]');
 
-    expect(actionLabels.slice(0, 4)).toEqual(['New Chat', 'Library', 'Search', 'New Group']);
+    expect(Array.from(nav?.querySelectorAll('a') ?? [], (element) => element.textContent)).toEqual([
+      'New Chat',
+      'Library',
+    ]);
+    expect(
+      Array.from(toolbar?.querySelectorAll('button') ?? [], (element) => element.getAttribute('aria-label')),
+    ).toEqual(['Search chat history', 'History view options', 'Create new group']);
+    const newGroup = toolbar?.querySelector<HTMLButtonElement>('button[aria-label="Create new group"]');
+    act(() => newGroup?.click());
+    expect(onAddNewGroup).toHaveBeenCalledOnce();
     expect(folderIcon).not.toBeNull();
     expect(folderIcon?.getAttribute('viewBox')).toBe('0 0 24 24');
-    expect(folderIcon?.getAttribute('width')).toBe('18');
-    expect(folderIcon?.getAttribute('height')).toBe('18');
-    expect(folderIcon?.getAttribute('stroke-width')).toBe('2.2');
     expect(folderIcon?.querySelectorAll('path').length).toBeGreaterThan(0);
     expect(container.querySelector('[data-testid="new-group-icon"]')).toBeNull();
   });
 
-  it('uses a tighter shared vertical stack for the primary sidebar actions', () => {
+  it('returns to group view when creating a group from time view', () => {
+    const onAddNewGroup = vi.fn();
+    const onDisplayModeChange = vi.fn();
     const container = render(
       <SidebarActions
         onNewChat={vi.fn()}
-        onAddNewGroup={vi.fn()}
+        onAddNewGroup={onAddNewGroup}
         isSearching={false}
         searchQuery=""
         setIsSearching={vi.fn()}
         setSearchQuery={vi.fn()}
+        displayMode="time"
+        onDisplayModeChange={onDisplayModeChange}
       />,
     );
 
-    const actionStack = container.querySelector('[data-testid="sidebar-actions-stack"]');
-    expect(actionStack?.className).toContain('space-y-1');
+    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Create new group"]')?.click());
+    expect(onAddNewGroup).toHaveBeenCalledOnce();
+    expect(onDisplayModeChange).toHaveBeenCalledWith('group');
   });
 
-  it('renders configured shortcuts as hover-revealed action row hints', () => {
+  it('shows a compact new-chat shortcut and includes the history shortcut in the search tooltip', () => {
     const originalPlatform = Object.getOwnPropertyDescriptor(window.navigator, 'platform')?.value;
     Object.defineProperty(window.navigator, 'platform', { value: 'MacIntel', configurable: true });
 
@@ -106,56 +120,21 @@ describe('SidebarActions', () => {
       />,
     );
 
-    const shortcuts = Array.from(container.querySelectorAll('[data-testid="sidebar-action-shortcut"]'));
-    const actionRows = Array.from(container.querySelectorAll('a, button')).slice(0, 3);
-
-    // Cherry Studio KbdGroup 借鉴：每个按键独立胶囊
-    const firstKeys = Array.from(shortcuts[0].querySelectorAll('[data-testid="sidebar-shortcut-key"]')).map(
-      (el) => el.textContent,
-    );
-    const secondKeys = Array.from(shortcuts[1].querySelectorAll('[data-testid="sidebar-shortcut-key"]')).map(
-      (el) => el.textContent,
-    );
-    expect(firstKeys).toEqual(['⇧', '⌘', 'O']);
-    expect(secondKeys).toEqual(['⌘', 'K']);
-    for (const shortcut of shortcuts) {
-      expect(shortcut.className).toContain('inline-flex');
-      expect(shortcut.className).toContain('gap-1');
-      expect(shortcut.className).toContain('opacity-0');
-      expect(shortcut.className).toContain('group-hover:opacity-100');
-      expect(shortcut.className).toContain('group-focus-visible:opacity-100');
-      expect(shortcut.className).toContain('transition-opacity');
-      expect(shortcut.getAttribute('title')).toBeTruthy();
-      for (const keyEl of Array.from(shortcut.querySelectorAll('[data-testid="sidebar-shortcut-key"]'))) {
-        expect(keyEl.className).toContain('h-5');
-        expect(keyEl.className).toContain('min-w-5');
-        expect(keyEl.className).toContain('rounded-md');
-        expect(keyEl.className).toContain('border');
-        expect(keyEl.className).toContain('bg-[var(--theme-bg-tertiary)]');
-        expect(keyEl.className).toContain('text-[11px]');
-        expect(keyEl.className).toContain('font-medium');
-      }
-    }
-
     Object.defineProperty(window.navigator, 'platform', {
       value: originalPlatform ?? '',
       configurable: true,
     });
-    for (const actionRow of actionRows) {
-      expect(actionRow.className).toContain('h-9');
-      expect(actionRow.className).toContain('rounded-lg');
-      expect(actionRow.className).not.toContain('hover:border');
-      expect(actionRow).not.toHaveAttribute('title');
-    }
+    const hint = container.querySelector('kbd');
+    expect(hint).toHaveTextContent('⇧ ⌘ O');
+    expect(hint?.className).toContain('group-focus-visible:opacity-100');
+    expect(container.querySelector(SEARCH_BUTTON)).toHaveAttribute('title', 'Search chat history (⌘ + K)');
   });
 
   it('clears the search query when Escape closes the search input', () => {
     const container = render(<SidebarActionsHarness />);
 
-    const openSearchButton = Array.from(container.querySelectorAll('button')).find(
-      (element) => element.textContent?.trim() === 'Search',
-    );
-    expect(openSearchButton).not.toBeUndefined();
+    const openSearchButton = container.querySelector<HTMLButtonElement>(SEARCH_BUTTON);
+    expect(openSearchButton).toBeInTheDocument();
 
     act(() => {
       openSearchButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -173,10 +152,8 @@ describe('SidebarActions', () => {
       searchInput?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     });
 
-    const reopenedSearchButton = Array.from(container.querySelectorAll('button')).find(
-      (element) => element.textContent?.trim() === 'Search',
-    );
-    expect(reopenedSearchButton).not.toBeUndefined();
+    const reopenedSearchButton = container.querySelector<HTMLButtonElement>(SEARCH_BUTTON);
+    expect(reopenedSearchButton).toHaveFocus();
 
     act(() => {
       reopenedSearchButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
@@ -189,10 +166,8 @@ describe('SidebarActions', () => {
   it('only applies the focused search border while the input is actually focused', () => {
     const container = render(<SidebarActionsHarness />);
 
-    const openSearchButton = Array.from(container.querySelectorAll('button')).find(
-      (element) => element.textContent?.trim() === 'Search',
-    );
-    expect(openSearchButton).not.toBeUndefined();
+    const openSearchButton = container.querySelector<HTMLButtonElement>(SEARCH_BUTTON);
+    expect(openSearchButton).toBeInTheDocument();
 
     act(() => {
       openSearchButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));

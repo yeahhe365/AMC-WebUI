@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type MutableRefObject } from 'react';
 import { Search, X } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_KBD_KEY_CLASS } from '@/constants/designTokens';
@@ -6,7 +6,7 @@ import { SETTINGS_KBD_KEY_CLASS } from '@/constants/designTokens';
 interface SettingsSearchBarProps {
   value: string;
   onChange: (value: string) => void;
-  inputRef?: React.Ref<HTMLInputElement>;
+  inputRef?: MutableRefObject<HTMLInputElement | null>;
   /** Slightly denser control for the settings sidebar. */
   compact?: boolean;
   /** Combobox wiring for the results listbox (aria-expanded/controls/activedescendant). */
@@ -29,6 +29,8 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
   ariaActiveDescendantId,
 }) => {
   const { t } = useI18n();
+  const localInputRef = React.useRef<HTMLInputElement | null>(null);
+  const searchRef = inputRef ?? localInputRef;
   const hasValue = value.length > 0;
   const sizeClass = compact ? 'h-9 text-sm' : 'h-10 text-sm';
   const iconLeftClass = compact ? 'left-2.5' : 'left-3';
@@ -43,7 +45,7 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
         aria-hidden
       />
       <input
-        ref={inputRef}
+        ref={searchRef}
         type="search"
         value={value}
         onChange={(event) => onChange(event.target.value)}
@@ -88,7 +90,10 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
       {hasValue && (
         <button
           type="button"
-          onClick={() => onChange('')}
+          onClick={() => {
+            onChange('');
+            searchRef.current?.focus();
+          }}
           className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)]/60 hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)]"
           aria-label={t('settingsSearchClearAria')}
         >

@@ -192,7 +192,7 @@ describe('LibraryView', () => {
     expect(useUIStore.getState().activeView).toBe('chat');
   });
 
-  it('starts chat with an individual item directly from grid card button', async () => {
+  it('starts chat with an individual item through the grid card action menu', async () => {
     const onNewChat = vi.fn();
     useChatStore.setState({ savedSessions: [mockSession] });
     useLibraryStore.setState({ viewMode: 'grid' });
@@ -202,11 +202,11 @@ describe('LibraryView', () => {
       await Promise.resolve();
     });
 
-    const startChatButtons = screen.getAllByRole('button', { name: /Start chat/i });
-    expect(startChatButtons.length).toBeGreaterThan(0);
-
     await act(async () => {
-      fireEvent.click(startChatButtons[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Actions for quarterly_report.pdf' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /Start chat/i }));
     });
 
     expect(onNewChat).toHaveBeenCalledWith(
@@ -346,7 +346,7 @@ describe('LibraryView', () => {
     expect(screen.getByText('Sort by')).toBeInTheDocument();
 
     // Filter by PDF sub-format
-    const pdfOption = screen.getByRole('button', { name: /PDF/i });
+    const pdfOption = screen.getByRole('button', { name: 'PDF' });
     await act(async () => {
       fireEvent.click(pdfOption);
     });
@@ -373,10 +373,11 @@ describe('LibraryView', () => {
 
     expect(screen.getByText('quarterly_report.pdf')).toBeInTheDocument();
 
-    // Find and click delete button for quarterly_report.pdf
-    const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await act(async () => {
-      fireEvent.click(deleteButtons[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Actions for quarterly_report.pdf' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /^delete$/i }));
     });
 
     // Confirm delete in modal
@@ -403,9 +404,11 @@ describe('LibraryView', () => {
       await Promise.resolve();
     });
 
-    const deleteButtons = screen.getAllByRole('button', { name: /delete/i });
     await act(async () => {
-      fireEvent.click(deleteButtons[0]);
+      fireEvent.click(screen.getByRole('button', { name: 'Selection actions' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /^delete$/i }));
     });
 
     const confirmBtn = screen.getByRole('button', { name: /^delete$/i });
@@ -469,9 +472,11 @@ describe('LibraryView', () => {
       await Promise.resolve();
     });
 
-    const downloadBtn = screen.getByRole('button', { name: /download/i });
     await act(async () => {
-      fireEvent.click(downloadBtn);
+      fireEvent.click(screen.getByRole('button', { name: 'Actions for YouTube Video' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /^download$/i }));
     });
 
     expect(windowOpenSpy).toHaveBeenCalledWith(
@@ -494,11 +499,11 @@ describe('LibraryView', () => {
       useLibraryStore.getState().toggleSelectFile('file-pdf-1');
     });
 
-    const selectAllBtn = screen.getByRole('button', { name: /^select all$/i });
-    expect(selectAllBtn).toBeInTheDocument();
-
     await act(async () => {
-      fireEvent.click(selectAllBtn);
+      fireEvent.click(screen.getByRole('button', { name: 'Selection actions' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: /^select all$/i }));
     });
 
     expect(useLibraryStore.getState().selectedFileIds.size).toBe(3);
@@ -712,9 +717,11 @@ describe('LibraryView', () => {
       useLibraryStore.getState().toggleSelectFile('file-pdf-1');
     });
 
-    const invertBtn = screen.getByRole('button', { name: /Invert selection|反选/i });
     await act(async () => {
-      fireEvent.click(invertBtn);
+      fireEvent.click(screen.getByRole('button', { name: 'Selection actions' }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Invert selection' }));
     });
 
     const selected = useLibraryStore.getState().selectedFileIds;

@@ -146,7 +146,7 @@ describe('DataManagementSection', () => {
     expect(zone!.className).toContain('var(--theme-text-danger)');
 
     const findZoneButton = (label: string) => {
-      const button = Array.from(zone!.querySelectorAll('button')).find((b) => b.textContent?.trim() === label);
+      const button = Array.from(zone!.querySelectorAll('button')).find((element) => element.ariaLabel === label);
       expect(button).toBeDefined();
       return button!;
     };

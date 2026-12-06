@@ -30,13 +30,15 @@ export interface UseProviderDetailLogicParams {
 export function useProviderDetailLogic({ connection, onUpdateConnection }: UseProviderDetailLogicParams) {
   const { t } = useI18n();
 
-  const [isEditOpen, setIsEditOpen] = useState(false);
   const [showApiKey, setShowApiKey] = useState(false);
 
-  const [isTestingHealth, setIsTestingHealth] = useState(false);
+  const probeRevision = useProviderUiStore((state) => state.probeRevisionByConnection[connection.id]);
+  const isCurrentProbe = () => probeRevision === useProviderUiStore.getState().probeRevisionByConnection[connection.id];
+  const [activeHealthProbe, setActiveHealthProbe] = useState<{ revision: symbol | undefined } | null>(null);
   const healthResult = useProviderUiStore((state) => state.healthResultByConnection[connection.id] ?? null);
   const setConnectionHealthResult = useProviderUiStore((state) => state.setConnectionHealthResult);
-  const healthStatus = isTestingHealth ? 'testing' : (healthResult?.status ?? 'idle');
+  const healthStatus =
+    activeHealthProbe && activeHealthProbe.revision === probeRevision ? 'testing' : (healthResult?.status ?? 'idle');
 
   const [isSyncingModels, setIsSyncingModels] = useState(false);
   const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
@@ -47,7 +49,11 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
   );
   const [isCheckingBatch, setIsCheckingBatch] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ completed: number; total: number } | null>(null);
-  const [batchSummary, setBatchSummary] = useState<BatchHealthCheckSummary | null>(null);
+  const [batchResult, setBatchResult] = useState<{
+    revision: symbol | undefined;
+    summary: BatchHealthCheckSummary;
+  } | null>(null);
+  const batchSummary = batchResult?.revision === probeRevision ? (batchResult?.summary ?? null) : null;
   const [probingModelIds, setProbingModelIds] = useState<Set<string>>(new Set());
   const batchAbortControllerRef = useRef<AbortController | null>(null);
 
@@ -62,7 +68,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     const controller = new AbortController();
     batchAbortControllerRef.current = controller;
     setIsCheckingBatch(true);
-    setBatchSummary(null);
+    setBatchResult(null);
     setBatchProgress({ completed: 0, total: modelsToProbe.length });
 
     try {
@@ -70,6 +76,8 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         concurrency: 3,
         signal: controller.signal,
         onProgress: (progress) => {
+          if (!isCurrentProbe()) controller.abort();
+          if (controller.signal.aborted) return;
           setBatchProgress({ completed: progress.completed, total: progress.total });
           useProviderUiStore
             .getState()
@@ -77,8 +85,8 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         },
       });
 
-      setBatchSummary(summary);
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && isCurrentProbe()) {
+        setBatchResult({ revision: probeRevision, summary });
         if (summary.errorCount === 0) {
           toastSuccess(
             t('thirdPartyToastProbeAllSuccess', {
@@ -97,16 +105,19 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         }
       }
     } catch (batchHealthError) {
-      toastError(getErrorMessage(batchHealthError));
+      if (!controller.signal.aborted && isCurrentProbe()) toastError(getErrorMessage(batchHealthError));
     } finally {
-      setIsCheckingBatch(false);
-      setBatchProgress(null);
-      batchAbortControllerRef.current = null;
+      if (batchAbortControllerRef.current === controller) {
+        setIsCheckingBatch(false);
+        setBatchProgress(null);
+        batchAbortControllerRef.current = null;
+      }
     }
   };
 
   const handleStopBatchHealthCheck = () => {
     batchAbortControllerRef.current?.abort();
+    batchAbortControllerRef.current = null;
     setIsCheckingBatch(false);
     setBatchProgress(null);
     toastWarning(t('thirdPartyToastProbeAborted'));
@@ -118,6 +129,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
 
     try {
       const probeResult = await probeSingleModel(connection, modelId);
+      if (!isCurrentProbe()) return;
       useProviderUiStore.getState().setModelProbeResult(connection.id, modelId, probeResult);
       if (probeResult.status === 'success') {
         toastSuccess(
@@ -129,7 +141,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         );
       }
     } catch (probeError) {
-      toastError(getErrorMessage(probeError));
+      if (isCurrentProbe()) toastError(getErrorMessage(probeError));
     } finally {
       setProbingModelIds((prev) => {
         const next = new Set(prev);
@@ -152,15 +164,17 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     );
     onUpdateConnection({ models: updated });
     toastSuccess(t('thirdPartyToastDisabledFailedModels', { count: failedIds.size }));
-    setBatchSummary(null);
+    setBatchResult(null);
   };
 
   const handleTestConnection = async () => {
-    setIsTestingHealth(true);
+    const probe = { revision: probeRevision };
+    setActiveHealthProbe(probe);
     try {
       const result = await probeThirdPartyConnection(connection, {
         modelId: connection.modelId || connection.models[0]?.id,
       });
+      if (!isCurrentProbe()) return;
       setConnectionHealthResult(connection.id, result);
       if (result.status === 'success') {
         toastSuccess(t('thirdPartyToastConnSuccess', { latency: formatLatency(result.latencyMs) }));
@@ -168,6 +182,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         toastError(t('thirdPartyToastConnFailed', { error: result.errorMessage ?? t('thirdPartyFailed') }));
       }
     } catch (connError) {
+      if (!isCurrentProbe()) return;
       setConnectionHealthResult(connection.id, {
         connectionId: connection.id,
         modelId: connection.modelId || connection.models[0]?.id || '',
@@ -179,7 +194,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
       });
       toastError(t('thirdPartyToastConnFailed', { error: getErrorMessage(connError) }));
     } finally {
-      setIsTestingHealth(false);
+      setActiveHealthProbe((active) => (active === probe ? null : active));
     }
   };
 
@@ -264,11 +279,8 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
 
   return {
     t,
-    isEditOpen,
-    setIsEditOpen,
     showApiKey,
     setShowApiKey,
-    isTestingHealth,
     healthResult,
     setConnectionHealthResult,
     healthStatus,
@@ -280,7 +292,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     isCheckingBatch,
     batchProgress,
     batchSummary,
-    setBatchSummary,
+    dismissBatchSummary: () => setBatchResult(null),
     probingModelIds,
     templateLinks,
     handleBatchHealthCheck,

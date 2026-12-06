@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, RefreshCw, Wrench } from 'lucide-react';
 import { Toggle } from '@/components/shared/Toggle';
 import { SETTINGS_OUTLINE_BUTTON_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
-import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import type { VirtualMcpServer } from '@/features/mcp/virtualMcpRegistry';
 import type { McpToolDefinition } from '@/services/api/mcpApi';
@@ -92,94 +91,73 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
   });
 
   return (
-    <section
-      className={`${SETTINGS_SECTION_CARD_CLASS} border-[var(--theme-border-secondary)]`}
-      data-settings-item={`virtual-mcp-server-${server.id}`}
-    >
-      <div data-mcp-server-card-header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <section className="min-w-0 px-3 py-2.5 sm:px-4" data-settings-item={`virtual-mcp-server-${server.id}`}>
+      <div data-mcp-server-card-header className="flex items-start gap-3">
         <button
           type="button"
           data-testid={`virtual-mcp-card-expand-${server.id}`}
           aria-expanded={isExpanded}
           title={t('settingsMcpToggleExpand')}
           onClick={onToggleExpanded}
-          className="flex min-w-0 flex-1 items-center gap-2 text-left"
+          className="flex min-w-0 flex-1 items-start gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
         >
           {isExpanded ? (
-            <ChevronDown size={16} strokeWidth={1.8} className="text-[var(--theme-text-tertiary)] shrink-0" />
+            <ChevronDown size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]" />
           ) : (
-            <ChevronRight size={16} strokeWidth={1.8} className="text-[var(--theme-text-tertiary)] shrink-0" />
+            <ChevronRight size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]" />
           )}
-          <div className="flex min-w-0 flex-wrap items-center gap-2">
-            <span className="truncate text-sm font-semibold text-[var(--theme-text-primary)]">
+          <div className="min-w-0 space-y-0.5">
+            <span className="block wrap-anywhere text-sm font-medium text-[var(--theme-text-primary)]">
               {getVirtualMcpServerDisplayName(server, t)}
             </span>
-            <span className="rounded bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300 border border-emerald-500/30">
-              {t('settingsMcpVirtualBadge')}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-xs font-medium ${
-                isEnabled
-                  ? 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400'
-                  : 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]'
-              }`}
-            >
-              <span
-                className={`h-1.5 w-1.5 rounded-full ${isEnabled ? 'bg-emerald-500 animate-pulse' : 'bg-zinc-400'}`}
-              />
-              {isEnabled ? t('settingsMcpStatusConnected') : t('settingsMcpStatusDisabled')}
-            </span>
-            <span className="text-[11px] text-[var(--theme-text-secondary)]">
-              {tools.length} {t('settingsMcpCapabilityTools')}
-            </span>
+            {!isExpanded && (
+              <span className="line-clamp-2 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+                {getVirtualMcpServerDisplayDescription(server, t)}
+              </span>
+            )}
           </div>
         </button>
-
-        <div className="flex shrink-0 items-center justify-end gap-2">
-          <button
-            type="button"
-            data-testid={`virtual-mcp-copy-id-${server.id}`}
-            title={copiedId ? t('settingsMcpIdCopied') : t('settingsMcpCopyId')}
-            onClick={handleCopyId}
-            className={SMALL_ICON_BUTTON_CLASS}
-          >
-            {copiedId ? (
-              <Check size={14} strokeWidth={2} className="text-emerald-600" />
-            ) : (
-              <Copy size={14} strokeWidth={1.7} />
-            )}
-          </button>
-          <button
-            type="button"
-            data-testid={`virtual-mcp-test-${server.id}`}
-            title={t('settingsMcpTestServer')}
-            disabled={loadingTools}
-            onClick={handleTest}
-            className={SMALL_ICON_BUTTON_CLASS}
-          >
-            <RefreshCw size={14} strokeWidth={1.7} className={loadingTools ? 'animate-spin' : ''} />
-          </button>
+        <div className="shrink-0">
           <Toggle checked={isEnabled} onChange={onToggleEnabled} ariaLabel={`Toggle ${server.name}`} />
         </div>
       </div>
 
-      {!isExpanded && (
-        <div className="mt-1 truncate pl-6 text-xs text-[var(--theme-text-secondary)]">
-          {getVirtualMcpServerDisplayDescription(server, t)}
-        </div>
-      )}
-
       {isExpanded && (
-        <div className="mt-4 space-y-4 border-t border-[var(--theme-border-secondary)]/50 pt-4">
-          <div className="rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-3 text-xs text-[var(--theme-text-secondary)]">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="leading-relaxed">{getVirtualMcpServerDisplayDescription(server, t)}</span>
+        <div className="mt-3 space-y-3 border-t border-[var(--theme-border-secondary)]/50 pt-3">
+          <div className="flex items-start justify-between gap-3">
+            <div className="space-y-1 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+              <p>{getVirtualMcpServerDisplayDescription(server, t)}</p>
               {testSuccess && (
-                <span className="flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                  <Check size={13} />
-                  <span>{t('settingsMcpVirtualReady')}</span>
+                <span role="status" className="flex items-center gap-1 font-medium text-[var(--theme-text-success)]">
+                  <Check size={13} aria-hidden="true" />
+                  {t('settingsMcpVirtualReady')}
                 </span>
               )}
+            </div>
+            <div className="flex shrink-0 gap-1">
+              <button
+                type="button"
+                data-testid={`virtual-mcp-copy-id-${server.id}`}
+                title={copiedId ? t('settingsMcpIdCopied') : t('settingsMcpCopyId')}
+                onClick={handleCopyId}
+                className={SMALL_ICON_BUTTON_CLASS}
+              >
+                {copiedId ? (
+                  <Check size={14} strokeWidth={2} className="text-emerald-600" />
+                ) : (
+                  <Copy size={14} strokeWidth={1.7} />
+                )}
+              </button>
+              <button
+                type="button"
+                data-testid={`virtual-mcp-test-${server.id}`}
+                title={t('settingsMcpTestServer')}
+                disabled={loadingTools}
+                onClick={handleTest}
+                className={SMALL_ICON_BUTTON_CLASS}
+              >
+                <RefreshCw size={14} strokeWidth={1.7} className={loadingTools ? 'animate-spin' : ''} />
+              </button>
             </div>
           </div>
 
@@ -190,6 +168,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
               </span>
               <input
                 type="text"
+                aria-label={t('settingsMcpToolSearchPlaceholder')}
                 placeholder={t('settingsMcpToolSearchPlaceholder')}
                 value={toolQuery}
                 onChange={(event) => setToolQuery(event.target.value)}
@@ -218,9 +197,11 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex items-center gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
                             <Wrench size={13} className="text-[var(--theme-text-secondary)] shrink-0" />
-                            <span className="font-mono font-medium text-[var(--theme-text-primary)]">{tool.name}</span>
+                            <span className="font-mono font-medium wrap-anywhere text-[var(--theme-text-primary)]">
+                              {tool.name}
+                            </span>
                             <span
                               className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
                                 isAutoApproved

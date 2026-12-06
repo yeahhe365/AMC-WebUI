@@ -56,7 +56,7 @@ export const AskPanelInput: React.FC<AskPanelInputProps> = ({
           maxRows={4}
           disabled={isLoading}
           placeholder={isLoading ? t('askThinking') : t('askPlaceholder')}
-          className="flex-1 resize-none rounded-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] px-3.5 py-2.5 text-sm text-[var(--theme-text-primary)] outline-none transition-colors placeholder:text-[var(--theme-text-tertiary)] focus:border-[var(--theme-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 leading-relaxed"
+          className="min-w-0 flex-1 resize-none rounded-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] px-3.5 py-2.5 text-sm text-[var(--theme-text-primary)] outline-none transition-colors placeholder:text-[var(--theme-text-tertiary)] focus:border-[var(--theme-border-focus)] disabled:cursor-not-allowed disabled:opacity-60 leading-relaxed"
         />
         {isLoading ? (
           <button

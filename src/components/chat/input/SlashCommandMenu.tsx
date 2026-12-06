@@ -1,4 +1,4 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { Check, CornerDownLeft } from 'lucide-react';
 import { CommandIcon } from '@/components/icons/CommandIcon';
 import type { SlashCommand as SlashMenuItem } from '@/types/slashCommands';
@@ -31,6 +31,8 @@ const GROUP_LABEL_KEY: Record<'session' | 'tools' | 'system', string> = {
 };
 
 const QUICK_PANEL_ROW_HEIGHT = 28;
+const MENU_GUTTER = 8;
+const MIN_ANCHORED_HEIGHT = 96;
 
 const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
   isOpen,
@@ -41,6 +43,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
   className,
 }) => {
   const { t } = useI18n();
+  const menuRef = useRef<HTMLDivElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const selectedItemRef = useRef<HTMLLIElement>(null);
   const [isAssistivePressed, setIsAssistivePressed] = useState(false);
@@ -75,14 +78,77 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
   const hasResults = commands.length > 0;
   const collapsed = !hasResults;
 
-  useEffect(() => {
-    if (isOpen && selectedItemRef.current && scrollContainerRef.current) {
-      selectedItemRef.current.scrollIntoView({
-        block: 'nearest',
-        inline: 'start',
+  useLayoutEffect(() => {
+    const menu = menuRef.current;
+    const anchor = menu?.parentElement;
+    const view = menu?.ownerDocument.defaultView;
+    if (!isOpen || !menu || !anchor || !view) return;
+
+    const pane = anchor.closest('[data-chat-pane]');
+    const header = pane?.querySelector(':scope > header');
+    const scrollPort = anchor.closest('[data-chat-composer-scroll]');
+    const viewport = view.visualViewport;
+
+    const positionMenu = () => {
+      const bounds = anchor.getBoundingClientRect();
+      const viewportTop = viewport?.offsetTop ?? 0;
+      const visibleTop = Math.max(
+        viewportTop,
+        header?.getBoundingClientRect().bottom ?? viewportTop,
+        scrollPort?.getBoundingClientRect().top ?? viewportTop,
+      );
+      const viewportBottom = viewportTop + (viewport?.height ?? view.innerHeight);
+      const visibleBottom = Math.min(viewportBottom, pane?.getBoundingClientRect().bottom ?? viewportBottom);
+      const availableAbove = bounds.top - visibleTop - 2 * MENU_GUTTER;
+      // A scrolled composer or the on-screen keyboard can leave too little room for a row above it.
+      const detach = availableAbove < MIN_ANCHORED_HEIGHT || bounds.top > visibleBottom;
+      const height = detach ? visibleBottom - visibleTop - 2 * MENU_GUTTER : availableAbove;
+      menu.style.setProperty('--slash-menu-height', `${Math.max(0, Math.floor(height))}px`);
+      Object.assign(menu.style, {
+        position: detach ? 'fixed' : '',
+        top: detach ? `${visibleTop + MENU_GUTTER}px` : '',
+        left: detach ? `${bounds.left}px` : '',
+        width: detach ? `${bounds.width}px` : '',
+        bottom: detach ? 'auto' : '',
+        right: detach ? 'auto' : '',
+        marginBottom: detach ? '0' : '',
       });
+    };
+
+    positionMenu();
+    const observer = typeof view.ResizeObserver === 'function' ? new view.ResizeObserver(positionMenu) : null;
+    for (const element of [anchor, pane, header, scrollPort]) {
+      if (element) observer?.observe(element);
     }
-  }, [selectedIndex, isOpen]);
+    view.addEventListener('resize', positionMenu);
+    scrollPort?.addEventListener('scroll', positionMenu);
+    viewport?.addEventListener('resize', positionMenu);
+    viewport?.addEventListener('scroll', positionMenu);
+    return () => {
+      observer?.disconnect();
+      view.removeEventListener('resize', positionMenu);
+      scrollPort?.removeEventListener('scroll', positionMenu);
+      viewport?.removeEventListener('resize', positionMenu);
+      viewport?.removeEventListener('scroll', positionMenu);
+    };
+  }, [isOpen]);
+
+  const selectedCommandName = selectedCommand?.name;
+  useLayoutEffect(() => {
+    const item = selectedItemRef.current;
+    const list = scrollContainerRef.current;
+    if (!isOpen || !item || !list) return;
+
+    // Scroll the choices without moving the composer or the welcome page.
+    const itemBounds = item.getBoundingClientRect();
+    const listTop = list.getBoundingClientRect().top;
+    const listBottom = listTop + list.clientHeight;
+    if (itemBounds.top < listTop) {
+      list.scrollTop += itemBounds.top - listTop;
+    } else if (itemBounds.bottom > listBottom) {
+      list.scrollTop += itemBounds.bottom - listBottom;
+    }
+  }, [selectedCommandName, isOpen]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -114,17 +180,21 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
   const assistiveKey = getModifierKeySymbol();
 
   return (
-    <div className={finalClassName} style={{ animation: 'fadeInUp 0.15s cubic-bezier(0.16, 1, 0.3, 1) both' }}>
+    <div
+      ref={menuRef}
+      className={finalClassName}
+      style={{ animation: 'fadeInUp 0.15s cubic-bezier(0.16, 1, 0.3, 1) both' }}
+    >
       <div
         data-slash-command-frame="true"
-        className="flex max-h-80 flex-col overflow-hidden rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] shadow-premium"
+        className="flex max-h-[min(20rem,var(--slash-menu-height,20rem))] flex-col overflow-hidden rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] shadow-premium"
       >
         <div
           ref={scrollContainerRef}
           data-slash-command-scroll="true"
           role="listbox"
           aria-label={t('quickPanelTitle' as never)}
-          className="custom-scrollbar flex max-h-80 flex-col overflow-y-auto"
+          className="custom-scrollbar flex min-h-0 flex-col overflow-y-auto overscroll-contain"
           onMouseMove={() => setIsMouseOver(true)}
           onMouseLeave={() => setIsMouseOver(false)}
         >
@@ -192,7 +262,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
 
         <div
           data-testid="quick-panel-footer"
-          className="flex w-full items-center justify-between gap-4 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 pt-2 pb-[5px]"
+          className="hidden w-full shrink-0 items-center justify-between gap-4 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 pt-2 pb-[5px] sm:[@media(hover:hover)_and_(min-height:480px)]:flex"
         >
           <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-[var(--theme-text-tertiary)]">
             {t('quickPanelTitle' as never)}

@@ -55,7 +55,14 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
       renderTrigger={({ isOpen, setIsOpen, listboxId, activeDescendantId }) => (
         <div className="relative flex items-center gap-1 min-w-0 max-w-full">
           <button
-            onClick={() => setIsOpen(!isOpen)}
+            onClick={(event) => {
+              const { nativeEvent, currentTarget } = event;
+              const isMouseClick =
+                'pointerType' in nativeEvent && nativeEvent.pointerType
+                  ? nativeEvent.pointerType === 'mouse'
+                  : currentTarget.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches;
+              setIsOpen(!isOpen, event.detail === 0 || isMouseClick);
+            }}
             disabled={isSelectorDisabled}
             className={`${MODEL_TRIGGER_BUTTON_CLASS} max-w-full ${isSwitchingModel ? 'animate-pulse' : ''}`}
             title={`${t('headerModelSelectorTooltipCurrent')}: ${currentModelName}. ${t('headerModelSelectorTooltipAction')}`}

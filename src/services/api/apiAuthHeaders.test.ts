@@ -49,7 +49,7 @@ describe('apiAuthHeaders', () => {
     expect(failResult.message).toBe('Invalid access password');
 
     const okResult = await verifyServerAccessPassword('correct-pass');
-    expect(okResult.ok).toBe(true);
+    expect(okResult).toEqual({ ok: true, authRequired: true });
 
     expect(fetchSpy).toHaveBeenCalledWith(
       '/api/auth/verify',
@@ -57,6 +57,15 @@ describe('apiAuthHeaders', () => {
         headers: { 'x-access-token': 'correct-pass' },
       }),
     );
+  });
+
+  it('reports verification status for a deployment with no password and rejects an unrelated 200 response', async () => {
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(Response.json({ ok: true, authRequired: false }))
+      .mockResolvedValueOnce(Response.json({ status: 'ok' }));
+
+    await expect(verifyServerAccessPassword('fixture')).resolves.toEqual({ ok: true, authRequired: false });
+    await expect(verifyServerAccessPassword('fixture')).resolves.toMatchObject({ ok: false });
   });
 
   it('checks if server requires auth via /health', async () => {

@@ -13,7 +13,7 @@ describe('ModelListView', () => {
     vi.clearAllMocks();
   });
 
-  it('renders a plain model list without search, badges, or section labels', () => {
+  it('renders a searchable model list without extra badges or section labels', () => {
     act(() => {
       renderer.root.render(
         <ModelListView
@@ -28,7 +28,7 @@ describe('ModelListView', () => {
       );
     });
 
-    expect(renderer.container.querySelector('input[placeholder="Search models..."]')).toBeNull();
+    expect(renderer.container.querySelector('[role="combobox"]')).toBeInTheDocument();
     expect(renderer.container.textContent).toContain('Gemini 3 Pro Image Preview');
     expect(renderer.container.textContent).toContain('Gemma 4 31B IT');
     expectNoModelBadges(renderer.container);

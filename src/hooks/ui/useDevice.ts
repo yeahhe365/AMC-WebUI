@@ -23,6 +23,24 @@ export const useIsMobile = () => {
   return isMobile;
 };
 
+export const useHasCoarsePointer = () => {
+  const { window: targetWindow } = useWindowContext();
+  const [hasCoarsePointer, setHasCoarsePointer] = useState(
+    () => targetWindow.matchMedia?.('(pointer: coarse)').matches ?? false,
+  );
+
+  useEffect(() => {
+    const query = targetWindow.matchMedia?.('(pointer: coarse)');
+    if (!query) return;
+    const update = () => setHasCoarsePointer(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, [targetWindow]);
+
+  return hasCoarsePointer;
+};
+
 export const useResponsiveValue = <T>(
   mobileValue: T,
   desktopValue: T,

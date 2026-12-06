@@ -51,8 +51,9 @@ export const useGlobalShortcuts = ({
       const activeElement = targetDocument.activeElement as HTMLElement;
 
       const isGenerallyInputFocused = activeElement instanceof HTMLElement && isEditableElement(activeElement);
+      const isModalOpen = () => Boolean(targetDocument.querySelector('[aria-modal="true"]:not([data-state="closed"])'));
 
-      if (isShortcutPressed(event, 'global.stopCancel', appSettings)) {
+      if (isShortcutPressed(event, 'global.stopCancel', appSettings) && !isModalOpen()) {
         if (isLoading) {
           event.preventDefault();
           onStopGenerating();
@@ -98,10 +99,11 @@ export const useGlobalShortcuts = ({
         return;
       }
 
-      if (isShortcutPressed(event, 'input.cycleModels', appSettings)) {
+      if (isShortcutPressed(event, 'input.cycleModels', appSettings) && !isModalOpen()) {
         const isChatTextareaFocused =
           activeElement instanceof Element && activeElement.matches(CHAT_INPUT_TEXTAREA_SELECTOR);
-        if (isChatTextareaFocused || !isGenerallyInputFocused) {
+        // Preserve native Tab navigation outside the composer.
+        if (isChatTextareaFocused || (event.key !== 'Tab' && !isGenerallyInputFocused)) {
           event.preventDefault();
           // Follow the active session's routing decision — the modelId we cycle
           // is whatever the session is currently routed to, not a global mode.

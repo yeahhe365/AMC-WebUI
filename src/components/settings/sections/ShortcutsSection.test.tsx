@@ -1,8 +1,10 @@
-import { act } from 'react';
+import { act, useState } from 'react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { setupStoreStateReset } from '@/test/stores/reset';
+import type { AppSettings } from '@/types';
 import { ShortcutsSection } from './ShortcutsSection';
 
 describe('ShortcutsSection', () => {
@@ -18,6 +20,58 @@ describe('ShortcutsSection', () => {
 
     expect(renderer.container.textContent).toContain('Previous File');
     expect(renderer.container.textContent).toContain('Next File');
+  });
+
+  it('enables disabled shortcuts without replacing active custom bindings', async () => {
+    const onUpdateSettings = vi.fn();
+    await act(async () => {
+      renderer.render(
+        <ShortcutsSection
+          currentSettings={{
+            ...useSettingsStore.getState().appSettings,
+            customShortcuts: { 'general.newChat': 'mod+shift+g', 'general.searchChats': '' },
+          }}
+          onUpdateSettings={onUpdateSettings}
+        />,
+      );
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More actions' })[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Enable all visible' }));
+
+    expect(onUpdateSettings).toHaveBeenCalledWith({ customShortcuts: { 'general.newChat': 'mod+shift+g' } });
+  });
+
+  it('keeps a custom binding through individual and bulk disable and re-enable', async () => {
+    function StatefulShortcuts() {
+      const [settings, setSettings] = useState<AppSettings>({
+        ...useSettingsStore.getState().appSettings,
+        customShortcuts: { 'general.newChat': 'mod+shift+g' },
+      });
+      return (
+        <ShortcutsSection
+          currentSettings={settings}
+          onUpdateSettings={(updates) => setSettings((current) => ({ ...current, ...updates }))}
+        />
+      );
+    }
+
+    await act(async () => renderer.render(<StatefulShortcuts />));
+    const row = renderer.container.querySelector<HTMLElement>('[data-settings-item="shortcut-general.newChat"]')!;
+    const toggle = within(row).getByRole('switch');
+    fireEvent.click(toggle);
+    expect(toggle).not.toBeChecked();
+    expect(row.querySelector('kbd:last-child')).toHaveTextContent('G');
+    fireEvent.click(toggle);
+    expect(toggle).toBeChecked();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More actions' })[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Disable all visible' }));
+    expect(toggle).not.toBeChecked();
+    fireEvent.click(screen.getAllByRole('button', { name: 'More actions' })[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Enable all visible' }));
+    expect(toggle).toBeChecked();
+    expect(row.querySelector('kbd:last-child')).toHaveTextContent('G');
   });
 
   it('renders tab cycle model settings in the shortcuts screen and updates the selected model list', async () => {

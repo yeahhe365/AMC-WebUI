@@ -78,16 +78,12 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
       if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
         handleRenameConfirm();
       } else if (event.key === 'Escape') {
+        event.preventDefault();
         handleRenameCancel();
       }
     },
     [handleRenameCancel, handleRenameConfirm],
   );
-
-  const toggleMenu = useCallback((event: React.MouseEvent, id: string) => {
-    event.stopPropagation();
-    setActiveMenu((prev) => (prev === id ? null : id));
-  }, []);
 
   return {
     editingItem,
@@ -100,6 +96,5 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
     handleRenameConfirm,
     handleRenameCancel,
     handleRenameKeyDown,
-    toggleMenu,
   };
 };

@@ -35,7 +35,7 @@ describe('ProviderDetail', () => {
   it('renders provider name, models, and batch health check button', () => {
     act(() => {
       renderer.root.render(
-        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
       );
     });
 
@@ -92,11 +92,7 @@ describe('ProviderDetail', () => {
 
     act(() => {
       renderer.root.render(
-        <ProviderDetail
-          connection={baseConnection}
-          onUpdateConnection={onUpdateConnection}
-          onDeleteConnection={vi.fn()}
-        />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={onUpdateConnection} onOpenEdit={vi.fn()} />,
       );
     });
 
@@ -144,7 +140,7 @@ describe('ProviderDetail', () => {
 
     act(() => {
       renderer.root.render(
-        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
       );
     });
 
@@ -162,7 +158,7 @@ describe('ProviderDetail', () => {
   it('toggles batch mode, selects all and inverts selection', async () => {
     act(() => {
       renderer.root.render(
-        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
       );
     });
 
@@ -206,15 +202,14 @@ describe('ProviderDetail', () => {
 
     act(() => {
       renderer.root.render(
-        <ProviderDetail
-          connection={baseConnection}
-          onUpdateConnection={onUpdateConnection}
-          onDeleteConnection={vi.fn()}
-        />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={onUpdateConnection} onOpenEdit={vi.fn()} />,
       );
     });
 
     // Select the first model via row checkbox
+    const batchToggle = renderer.container.querySelector<HTMLButtonElement>('button[title="批量管理模型"]');
+    expect(batchToggle).not.toBeNull();
+    act(() => batchToggle?.click());
     const rowCheckboxes = renderer.container.querySelectorAll('button[title="选中该模型"]');
     expect(rowCheckboxes.length).toBe(2);
 
@@ -262,15 +257,14 @@ describe('ProviderDetail', () => {
 
     act(() => {
       renderer.root.render(
-        <ProviderDetail
-          connection={baseConnection}
-          onUpdateConnection={onUpdateConnection}
-          onDeleteConnection={vi.fn()}
-        />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={onUpdateConnection} onOpenEdit={vi.fn()} />,
       );
     });
 
     // Select the second model (deepseek-reasoner)
+    const batchToggle = renderer.container.querySelector<HTMLButtonElement>('button[title="批量管理模型"]');
+    expect(batchToggle).not.toBeNull();
+    act(() => batchToggle?.click());
     const rowCheckboxes = renderer.container.querySelectorAll('button[title="选中该模型"]');
     act(() => {
       (rowCheckboxes[1] as HTMLButtonElement).click();
@@ -301,15 +295,14 @@ describe('ProviderDetail', () => {
 
     act(() => {
       renderer.root.render(
-        <ProviderDetail
-          connection={baseConnection}
-          onUpdateConnection={onUpdateConnection}
-          onDeleteConnection={vi.fn()}
-        />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={onUpdateConnection} onOpenEdit={vi.fn()} />,
       );
     });
 
     // Select the first model (deepseek-chat, which is active connection.modelId)
+    const batchToggle = renderer.container.querySelector<HTMLButtonElement>('button[title="批量管理模型"]');
+    expect(batchToggle).not.toBeNull();
+    act(() => batchToggle?.click());
     const rowCheckboxes = renderer.container.querySelectorAll('button[title="选中该模型"]');
     act(() => {
       (rowCheckboxes[0] as HTMLButtonElement).click();
@@ -348,11 +341,14 @@ describe('ProviderDetail', () => {
 
     act(() => {
       renderer.root.render(
-        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+        <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
       );
     });
 
     // Select deepseek-chat only
+    const batchToggle = renderer.container.querySelector<HTMLButtonElement>('button[title="批量管理模型"]');
+    expect(batchToggle).not.toBeNull();
+    act(() => batchToggle?.click());
     const rowCheckboxes = renderer.container.querySelectorAll('button[title="选中该模型"]');
     act(() => {
       (rowCheckboxes[0] as HTMLButtonElement).click();
@@ -405,7 +401,7 @@ describe('ProviderDetail', () => {
               models: [{ id: 'claude-sonnet-5', name: 'Claude Sonnet 5' }],
             })}
             onUpdateConnection={vi.fn()}
-            onDeleteConnection={vi.fn()}
+            onOpenEdit={vi.fn()}
           />,
         );
       });
@@ -433,7 +429,7 @@ describe('ProviderDetail', () => {
               apiKey: 'sk-openai',
             })}
             onUpdateConnection={vi.fn()}
-            onDeleteConnection={vi.fn()}
+            onOpenEdit={vi.fn()}
           />,
         );
       });
@@ -450,7 +446,7 @@ describe('ProviderDetail', () => {
 
       act(() => {
         renderer.root.render(
-          <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+          <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
         );
       });
 
@@ -485,7 +481,7 @@ describe('ProviderDetail', () => {
 
       act(() => {
         renderer.root.render(
-          <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+          <ProviderDetail connection={baseConnection} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
         );
       });
 
@@ -509,7 +505,7 @@ describe('ProviderDetail', () => {
 
       act(() => {
         renderer.root.render(
-          <ProviderDetail connection={connWithMultiCaps} onUpdateConnection={vi.fn()} onDeleteConnection={vi.fn()} />,
+          <ProviderDetail connection={connWithMultiCaps} onUpdateConnection={vi.fn()} onOpenEdit={vi.fn()} />,
         );
       });
 
@@ -542,7 +538,7 @@ describe('ProviderDetail', () => {
             connection={baseConnection}
             onUpdateConnection={vi.fn()}
             onDuplicateConnection={onDuplicate}
-            onDeleteConnection={vi.fn()}
+            onOpenEdit={vi.fn()}
           />,
         );
       });

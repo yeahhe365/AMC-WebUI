@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, FileCode2 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
 import { FilePreviewHeader, type FilePreviewHeaderHandle } from '@/components/shared/file-preview/FilePreviewHeader';
+import { ToolbarButton } from '@/components/shared/file-preview/FloatingToolbar';
 import { ImageViewer } from '@/components/shared/file-preview/ImageViewer';
 import { TextFileViewer } from '@/components/shared/file-preview/TextFileViewer';
 import { VideoPlayer, type VideoPlayerHandle } from '@/components/shared/file-preview/VideoPlayer';
@@ -31,6 +32,7 @@ import { interpolate } from '@/i18n/interpolate';
 import { isEditableElement } from '@/utils/chat-input/focus';
 import { VideoSubtitlesDrawer } from '@/components/shared/file-preview/video/VideoSubtitlesDrawer';
 import { useFileSubtitles } from './useFileSubtitles';
+import { ConfirmationModal } from './ConfirmationModal';
 
 const LazyPdfViewer = lazyNamedComponent(() => import('@/components/shared/file-preview/PdfViewerEntry'), 'PdfViewer');
 
@@ -66,9 +68,16 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   const currentThemeId = useSettingsStore((state) => state.currentTheme.id);
   const isDocxCandidate = isDocxFile(file);
   const [isEditing, setIsEditing] = useState(initialEditMode);
-  const [editedContent, setEditedContent] = useState(file.textContent ?? '');
-  const [editedName, setEditedName] = useState(file.name);
-  const [textContentLoaded, setTextContentLoaded] = useState(file.textContent !== undefined);
+  const [loadedText, setLoadedText] = useState<string>();
+  const [textDraft, setTextDraft] = useState<string>();
+  const [nameDraft, setNameDraft] = useState<string>();
+  const [discardAction, setDiscardAction] = useState<'close' | 'exit-edit' | null>(null);
+  const savedText = file.textContent ?? loadedText;
+  const editedName = nameDraft ?? file.name;
+  const isDirty =
+    isEditing && (editedName !== file.name || (textDraft !== undefined && textDraft !== (savedText ?? '')));
+  const canSaveText =
+    savedText !== undefined || textDraft !== undefined || (!file.dataUrl && !(file.rawFile instanceof Blob));
   const [docxPreviewContent, setDocxPreviewContent] = useState<string | null>(file.textContent ?? null);
   const [docxPreviewError, setDocxPreviewError] = useState<string | null>(
     isDocxCandidate && file.textContent === undefined && !file.rawFile ? t('filePreviewWordUnavailable') : null,
@@ -200,26 +209,28 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
     setIsSubtitlesDrawerOpen,
   ]);
 
-  const handleSave = useCallback(() => {
-    if (!onSaveText) {
-      return;
-    }
-
-    onSaveText(file.id, editedContent, editedName);
+  const leaveEditMode = () => {
+    setTextDraft(undefined);
+    setNameDraft(undefined);
     setIsEditing(false);
-  }, [editedContent, editedName, file.id, onSaveText]);
+  };
 
-  const handleToggleEdit = useCallback(() => {
-    if (isEditing) {
-      setIsEditing(false);
-      setEditedName(file.name);
-      setEditedContent(file.textContent ?? '');
-      setTextContentLoaded(file.textContent !== undefined);
-      return;
-    }
+  const handleClose = () => {
+    if (isDirty) setDiscardAction('close');
+    else onClose();
+  };
 
-    setIsEditing(true);
-  }, [file, isEditing]);
+  const handleSave = () => {
+    if (!onSaveText || !canSaveText) return;
+    onSaveText(file.id, textDraft ?? savedText ?? '', editedName);
+    leaveEditMode();
+  };
+
+  const handleToggleEdit = () => {
+    if (!isEditing) setIsEditing(true);
+    else if (isDirty) setDiscardAction('exit-edit');
+    else leaveEditMode();
+  };
 
   const isDocx = !isImage && !isPdf && !isVideo && !isYoutube && !isAudio && isDocxCandidate;
   const isSpreadsheet =
@@ -275,8 +286,11 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
     };
   }, [file, isDocx, t]);
 
-  const navButtonClass =
-    'absolute top-1/2 -translate-y-1/2 p-2.5 sm:p-3 bg-black/70 hover:bg-black/90 text-white/80 hover:text-white rounded-full transition-all duration-200 z-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-white/70 shadow-xl hover:scale-105 border border-white/10';
+  const canNavigate = !isEditing && Boolean((hasPrev && onPrev) || (hasNext && onNext));
+  const isNavigationHidden = (isVideo && !areControlsVisible) || isSubtitlesDrawerOpen;
+  const navButtonClass = `size-10 rounded-lg sm:pointer-fine:size-8 ${
+    isNavigationHidden ? 'invisible opacity-0 pointer-events-none' : 'opacity-100'
+  }`;
 
   const handleModalMouseMove = useCallback(() => {
     if (!areControlsVisible) {
@@ -288,7 +302,7 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   return (
     <Modal
       isOpen={true}
-      onClose={onClose}
+      onClose={handleClose}
       noPadding
       backdropClassName="bg-black/90 backdrop-blur-2xl"
       contentClassName="w-full h-full"
@@ -307,52 +321,46 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
         <FilePreviewHeader
           ref={filePreviewHeaderRef}
           file={previewFile}
-          onClose={onClose}
+          onClose={handleClose}
           isEditable={isEditing}
           onToggleEdit={isText && onSaveText ? handleToggleEdit : undefined}
           onSave={handleSave}
+          saveDisabled={!canSaveText}
           editedName={editedName}
-          onNameChange={setEditedName}
+          onNameChange={setNameDraft}
           extraActions={subtitleActions}
+          navigation={
+            canNavigate && (
+              <div className="flex shrink-0 items-center gap-0.5 rounded-xl border border-white/10 bg-white/5 px-0.5">
+                <ToolbarButton
+                  type="button"
+                  data-testid="file-preview-prev-btn"
+                  className={navButtonClass}
+                  onClick={onPrev}
+                  disabled={!hasPrev || !onPrev || isNavigationHidden}
+                  aria-label={t('filePreviewPrevious')}
+                  title={t('filePreviewPrevious')}
+                >
+                  <ChevronLeft size={19} />
+                </ToolbarButton>
+                <ToolbarButton
+                  type="button"
+                  data-testid="file-preview-next-btn"
+                  className={navButtonClass}
+                  onClick={onNext}
+                  disabled={!hasNext || !onNext || isNavigationHidden}
+                  aria-label={t('filePreviewNext')}
+                  title={t('filePreviewNext')}
+                >
+                  <ChevronRight size={19} />
+                </ToolbarButton>
+              </div>
+            )
+          }
           className={`transition-opacity duration-300 ${
             isVideo && !areControlsVisible ? 'opacity-0 pointer-events-none' : 'opacity-100'
           }`}
         />
-
-        {!isEditing && hasPrev && onPrev && (
-          <button
-            data-testid="file-preview-prev-btn"
-            onClick={(event) => {
-              event.stopPropagation();
-              onPrev();
-            }}
-            className={`${navButtonClass} left-2 transition-opacity duration-300 ${
-              (isVideo && !areControlsVisible) || isSubtitlesDrawerOpen
-                ? 'opacity-0 pointer-events-none'
-                : 'opacity-100'
-            }`}
-            aria-label={t('filePreviewPrevious')}
-          >
-            <ChevronLeft size={24} />
-          </button>
-        )}
-        {!isEditing && hasNext && onNext && (
-          <button
-            data-testid="file-preview-next-btn"
-            onClick={(event) => {
-              event.stopPropagation();
-              onNext();
-            }}
-            className={`${navButtonClass} right-2 transition-opacity duration-300 ${
-              (isVideo && !areControlsVisible) || isSubtitlesDrawerOpen
-                ? 'opacity-0 pointer-events-none'
-                : 'opacity-100'
-            }`}
-            aria-label={t('filePreviewNext')}
-          >
-            <ChevronRight size={24} />
-          </button>
-        )}
 
         <div className="flex-grow w-full min-h-0 overflow-hidden relative">
           {isImage ? (
@@ -400,8 +408,8 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
                     renderMode="plain"
                     themeId={currentThemeId}
                     isEditable={isEditing}
-                    onChange={setEditedContent}
-                    content={isEditing ? editedContent : docxPreviewContent}
+                    onChange={setTextDraft}
+                    content={isEditing ? (textDraft ?? docxPreviewContent) : docxPreviewContent}
                   />
                 </div>
               </div>
@@ -416,14 +424,9 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
               renderMode={isMarkdown ? 'markdown' : 'plain'}
               themeId={currentThemeId}
               isEditable={isEditing}
-              onChange={setEditedContent}
-              onLoad={(content) => {
-                if (!textContentLoaded) {
-                  setEditedContent(content);
-                  setTextContentLoaded(true);
-                }
-              }}
-              content={isEditing && textContentLoaded ? editedContent : undefined}
+              onChange={setTextDraft}
+              onLoad={setLoadedText}
+              content={isEditing ? (textDraft ?? savedText) : savedText}
             />
           ) : isPdf ? (
             <Suspense
@@ -498,7 +501,7 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
             </div>
           ) : isAudio ? (
             <div className="w-full h-full flex flex-row overflow-hidden relative">
-              <div className="flex-1 min-w-0 h-full flex items-center justify-center p-2 sm:p-6 lg:p-8">
+              <div className="h-full min-w-0 flex-1">
                 {previewFile.dataUrl ? (
                   <AudioPreviewViewer ref={audioViewerRef} file={previewFile} onTimeUpdate={setMediaCurrentTime} />
                 ) : null}
@@ -527,6 +530,18 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
           )}
         </div>
       </div>
+      <ConfirmationModal
+        isOpen={discardAction !== null}
+        onClose={() => setDiscardAction(null)}
+        onConfirm={() => {
+          if (discardAction === 'close') onClose();
+          else leaveEditMode();
+        }}
+        title={t('filePreviewDiscardTitle')}
+        message={t('filePreviewDiscardMessage')}
+        confirmLabel={t('filePreviewDiscardAction')}
+        isDanger
+      />
     </Modal>
   );
 };

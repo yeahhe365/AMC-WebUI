@@ -56,6 +56,9 @@ vi.mock('@/utils/model/modelSorting', () => ({
 
 import { useSessionLoader } from './useSessionLoader';
 import { dbService } from '@/services/db/dbService';
+import { ACTIVE_CHAT_SESSION_ID_KEY } from '@/constants/storageKeys';
+import { useChatDraftStore } from '@/stores/chatDraftStore';
+import { useChatStore } from '@/stores/chatStore';
 import { createChatMessage, createChatSettings, createSavedChatSession } from '@/test/data/factories';
 import { createSessionLoaderProps, type SessionLoaderPropsOverrides } from '@/test/hooks/factories';
 import { createDeferred, flushPromises, renderHook } from '@/test/render/renderer';
@@ -94,6 +97,7 @@ describe('useSessionLoader', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    useChatDraftStore.setState({ drafts: {} });
   });
 
   it('keeps the newest session selection when earlier loads resolve later', async () => {
@@ -506,7 +510,7 @@ describe('useSessionLoader', () => {
     const updatedSessions = updater([currentSession]);
     expect(updatedSessions).toHaveLength(2);
     expect(updatedSessions[0].groupId).toBe('group-1');
-    expect(setActiveSessionId).toHaveBeenLastCalledWith('new-group-session', { history: 'push' });
+    expect(setActiveSessionId).toHaveBeenLastCalledWith('new-group-session', { syncRoute: false });
 
     unmount();
   });
@@ -591,6 +595,81 @@ describe('useSessionLoader', () => {
 
     expect(mockSaveDraftFiles).toHaveBeenCalledWith('session-out', draftFiles);
     unmount();
+  });
+
+  it('keeps a legacy text draft when starting a new chat from a session with no messages', () => {
+    const activeChat = { ...createSession('legacy-draft', 'New Chat'), messages: [] };
+    const setActiveSessionId = vi.fn();
+    const setCommandedInput = vi.fn();
+    localStorage.setItem('chatDraft_legacy-draft', 'Unsent notes');
+    const { result, unmount } = renderSessionLoader({
+      activeChat,
+      activeSessionId: activeChat.id,
+      setActiveSessionId,
+      setCommandedInput,
+    });
+
+    act(() => result.current.startNewChat());
+
+    expect(setActiveSessionId).toHaveBeenLastCalledWith('new-session', { syncRoute: false });
+    expect(setCommandedInput).not.toHaveBeenCalled();
+    expect(useChatDraftStore.getState().drafts[activeChat.id]?.inputText).toBe('Unsent notes');
+    unmount();
+  });
+
+  it('keeps attachments from a draft with no text when starting a new chat', () => {
+    const activeChat = { ...createSession('file-draft', 'New Chat'), messages: [] };
+    const selectedFiles = [{ id: 'notice', name: 'notice.txt', type: 'text/plain', size: 100 }];
+    const setActiveSessionId = vi.fn();
+    const { result, unmount } = renderSessionLoader({
+      activeChat,
+      activeSessionId: activeChat.id,
+      selectedFiles: selectedFiles as never,
+      setActiveSessionId,
+    });
+
+    act(() => result.current.startNewChat());
+
+    expect(setActiveSessionId).toHaveBeenLastCalledWith('new-session', { syncRoute: false });
+    expect(mockSaveDraftFiles).toHaveBeenCalledWith(activeChat.id, selectedFiles);
+    expect(mockDeleteDraftFiles).not.toHaveBeenCalledWith(activeChat.id);
+    unmount();
+  });
+
+  it('keeps the previous URL until a new chat has been written to IndexedDB', async () => {
+    const persistence = createDeferred<void>();
+    const { setActiveSessionId, activeSessionId } = useChatStore.getState();
+    const previousUrl = window.location.href;
+    const previousHistoryState = window.history.state;
+    const storedId = sessionStorage.getItem(ACTIVE_CHAT_SESSION_ID_KEY);
+    const activeChat = createSession('persisted-chat', 'Persisted chat');
+    setActiveSessionId(activeChat.id, { history: 'replace' });
+    const { result, unmount } = renderSessionLoader({
+      activeChat,
+      activeSessionId: activeChat.id,
+      setActiveSessionId,
+      updateAndPersistSessions: () => persistence.promise,
+    });
+
+    try {
+      act(() => result.current.startNewChat());
+      expect(useChatStore.getState().activeSessionId).toBe('new-session');
+      expect(window.location.pathname).toBe('/chat/persisted-chat');
+      expect(sessionStorage.getItem(ACTIVE_CHAT_SESSION_ID_KEY)).toBe(activeChat.id);
+
+      await act(async () => {
+        persistence.resolve(undefined);
+        await flushPromises();
+      });
+      expect(window.location.pathname).toBe('/chat/new-session');
+      expect(sessionStorage.getItem(ACTIVE_CHAT_SESSION_ID_KEY)).toBe('new-session');
+    } finally {
+      unmount();
+      useChatStore.setState({ activeSessionId });
+      window.history.replaceState(previousHistoryState, '', previousUrl);
+      if (storedId === null) sessionStorage.removeItem(ACTIVE_CHAT_SESSION_ID_KEY);
+      else sessionStorage.setItem(ACTIVE_CHAT_SESSION_ID_KEY, storedId);
+    }
   });
 
   it('restores draft files from IndexedDB when loading a session without memory draft', async () => {

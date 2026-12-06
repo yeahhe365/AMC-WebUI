@@ -42,7 +42,7 @@ export const FileConfigHeader: React.FC<FileConfigHeaderProps> = ({
   const badge = getFileBadge(fileName, isYoutube, fileType);
 
   return (
-    <div className="p-4 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] flex justify-between items-center rounded-t-xl">
+    <div className="flex shrink-0 items-center justify-between border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-4 py-2.5">
       <div className="min-w-0 pr-2">
         <div className="flex items-center gap-2">
           <h3 className="font-semibold text-[var(--theme-text-primary)] flex items-center gap-2">
@@ -69,8 +69,10 @@ export const FileConfigHeader: React.FC<FileConfigHeaderProps> = ({
         )}
       </div>
       <button
+        type="button"
         onClick={onClose}
-        className={`text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] rounded-full p-1 ${FOCUS_VISIBLE_RING_SECONDARY_OFFSET_CLASS}`}
+        aria-label={t('close')}
+        className={`grid size-9 shrink-0 place-items-center rounded-full text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_SECONDARY_OFFSET_CLASS}`}
       >
         <X size={20} />
       </button>

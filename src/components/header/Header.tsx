@@ -5,6 +5,7 @@ import { IconNewChat, IconSidebarToggle, IconScenarios } from '@/components/icon
 import { useI18n } from '@/contexts/I18nContext';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { type ModelOption, type ChatProviderId } from '@/types';
+import { HISTORY_SIDEBAR_ID } from '@/constants/layout';
 
 import { HeaderModelSelector } from './HeaderModelSelector';
 
@@ -84,8 +85,11 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="bg-[var(--theme-bg-primary)] px-2 py-[0.4rem] sm:px-3 sm:py-[0.52rem] flex items-center justify-between gap-2 sm:gap-3 flex-shrink-0 relative z-[35]">
       <div className="flex flex-1 items-center gap-1 sm:gap-2 min-w-0">
         <button
+          type="button"
           onClick={onToggleHistorySidebar}
           className={`${headerButtonBase} ${headerButtonInactive} lg:hidden`}
+          aria-controls={HISTORY_SIDEBAR_ID}
+          aria-expanded={isHistorySidebarOpen}
           aria-label={isHistorySidebarOpen ? t('historySidebarClose') : t('historySidebarOpen')}
           title={isHistorySidebarOpen ? t('historySidebarCloseShort') : t('historySidebarOpenShort')}
         >

@@ -1,9 +1,17 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { type ApiMode, type ModelOption } from '@/types';
 import { getModelIcon } from '@/components/shared/ModelIcon';
 import { useI18n } from '@/contexts/I18nContext';
-import { buildModelCatalog, buildModelCatalogSections, filterModelCatalog } from '@/utils/model/modelCatalog';
+import {
+  buildModelCatalog,
+  buildModelCatalogSections,
+  filterModelCatalog,
+  getSettingsModelOptionId,
+  type ModelCatalogEntry,
+} from '@/utils/model/modelCatalog';
 import { ModelCatalogList } from '@/components/shared/ModelCatalogList';
+import { ModelPickerSearchInput } from '@/components/shared/ModelPickerSearchInput';
+import { useModelPickerNavigation } from '@/hooks/ui/useModelPickerNavigation';
 
 interface ModelListViewProps {
   availableModels: ModelOption[];
@@ -22,50 +30,87 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
   activeBadgeLabel,
 }) => {
   const { t } = useI18n();
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [showBottomFade, setShowBottomFade] = useState(false);
-
-  const updateBottomFade = useCallback(() => {
-    const scrollContainer = scrollRef.current;
-    if (!scrollContainer) {
-      return;
-    }
-    setShowBottomFade(scrollContainer.scrollTop + scrollContainer.clientHeight < scrollContainer.scrollHeight - 4);
-  }, []);
-
-  useEffect(() => {
-    updateBottomFade();
-  }, [availableModels, updateBottomFade]);
-
-  const sections = useMemo(() => {
+  const listboxId = useId();
+  const listRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState('');
+  const catalog = useMemo(() => {
     const effectiveModels = availableModels.filter(
       (model) => model.visibleInSelector !== false || model.id === selectedModelId,
     );
-    const catalog = buildModelCatalog(effectiveModels);
-    const filteredEntries = filterModelCatalog(catalog, '');
-    return buildModelCatalogSections(filteredEntries);
+    return buildModelCatalog(effectiveModels);
   }, [availableModels, selectedModelId]);
+  const sections = useMemo(() => buildModelCatalogSections(filterModelCatalog(catalog, query)), [catalog, query]);
+  const entries = useMemo(() => sections.flatMap((section) => section.entries), [sections]);
+  const isSelected = (entry: ModelCatalogEntry) =>
+    entry.id === selectedModelId &&
+    (!selectedApiMode || !entry.model.apiMode || entry.model.apiMode === selectedApiMode);
+  const selectEntry = (entry: ModelCatalogEntry) => onSelectModel(entry.id, entry.model.apiMode);
+  const navigation = useModelPickerNavigation(entries, isSelected, selectEntry, true);
+  const activeEntry = entries[navigation.activeIndex];
+  const activeDescendantId = activeEntry ? getSettingsModelOptionId(listboxId, activeEntry) : undefined;
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    const active = activeDescendantId ? list?.ownerDocument.getElementById(activeDescendantId) : null;
+    if (!list || !active) return;
+
+    const keepOptionVisible = () => {
+      const optionBounds = active.getBoundingClientRect();
+      const listBounds = list.getBoundingClientRect();
+      const scrollInset = 4;
+      if (optionBounds.top < listBounds.top + scrollInset) {
+        list.scrollTop -= Math.ceil(listBounds.top + scrollInset - optionBounds.top);
+      } else if (optionBounds.bottom > listBounds.bottom - scrollInset) {
+        list.scrollTop += Math.ceil(optionBounds.bottom - listBounds.bottom + scrollInset);
+      }
+    };
+    keepOptionVisible();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepOptionVisible);
+    observer?.observe(list);
+    observer?.observe(active);
+    return () => observer?.disconnect();
+  }, [activeDescendantId]);
 
   return (
     <div
       data-testid="settings-model-list-container"
-      className="relative border border-[var(--theme-border-secondary)]/70 rounded-xl bg-[var(--theme-bg-input)]/30 overflow-hidden"
+      className="flex min-h-0 flex-col"
+      onKeyDown={(event) => {
+        if (
+          !event.defaultPrevented &&
+          !event.nativeEvent.isComposing &&
+          ['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)
+        ) {
+          navigation.handleKeyDown(event);
+        }
+      }}
     >
+      <ModelPickerSearchInput
+        listboxId={listboxId}
+        activeDescendantId={activeDescendantId}
+        value={query}
+        onChange={(nextQuery) => {
+          setQuery(nextQuery);
+          navigation.setActiveIndex(-1);
+          if (listRef.current) listRef.current.scrollTop = 0;
+        }}
+      />
       <div
-        ref={scrollRef}
-        onScroll={updateBottomFade}
-        className="max-h-[340px] overflow-y-auto custom-scrollbar overscroll-contain p-2 space-y-2.5"
+        ref={listRef}
+        id={listboxId}
+        role="listbox"
+        aria-label={t('settingsChangeModel')}
+        className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2"
       >
         <ModelCatalogList
           sections={sections}
           variant="settings"
+          optionIdPrefix={listboxId}
           renderModelIcon={getModelIcon}
           activeBadgeLabel={activeBadgeLabel}
-          isEntrySelected={(entry) =>
-            entry.id === selectedModelId &&
-            (!selectedApiMode || !entry.model.apiMode || entry.model.apiMode === selectedApiMode)
-          }
-          onSelectEntry={(entry) => onSelectModel(entry.id, entry.model.apiMode)}
+          activeEntry={activeEntry}
+          isEntrySelected={isSelected}
+          onSelectEntry={selectEntry}
         />
         {availableModels.length === 0 && (
           <div className="p-4 text-center text-xs text-[var(--theme-text-secondary)] italic">
@@ -78,12 +123,6 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
           </div>
         )}
       </div>
-      {showBottomFade && (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-8 rounded-b-xl bg-gradient-to-t from-[var(--theme-bg-primary)] via-[var(--theme-bg-primary)]/60 to-transparent"
-        />
-      )}
     </div>
   );
 };

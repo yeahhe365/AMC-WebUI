@@ -28,7 +28,7 @@ describe('ServerAccessPasswordInput', () => {
   });
 
   it('calls verifyServerAccessPassword and shows success on valid token', async () => {
-    vi.spyOn(apiAuthHeaders, 'verifyServerAccessPassword').mockResolvedValueOnce({ ok: true });
+    vi.spyOn(apiAuthHeaders, 'verifyServerAccessPassword').mockResolvedValueOnce({ ok: true, authRequired: true });
     const onUpdate = vi.fn();
 
     act(() => {
@@ -46,6 +46,21 @@ describe('ServerAccessPasswordInput', () => {
 
     expect(apiAuthHeaders.verifyServerAccessPassword).toHaveBeenCalledWith('valid-token', undefined);
     expect(renderer.container.querySelector('[data-testid="server-access-password-success"]')).toBeInTheDocument();
+  });
+
+  it('shows a neutral result when the server has no access password', async () => {
+    vi.spyOn(apiAuthHeaders, 'verifyServerAccessPassword').mockResolvedValueOnce({ ok: true, authRequired: false });
+    act(() => {
+      renderer.render(<ServerAccessPasswordInput serverAccessPassword="fixture" onUpdate={vi.fn()} />);
+    });
+    await act(async () => {
+      renderer.container.querySelector<HTMLButtonElement>('[data-testid="verify-server-password-button"]')?.click();
+    });
+
+    expect(renderer.container.querySelector('[role="status"]')).toHaveTextContent(
+      'No access password is configured on the server.',
+    );
+    expect(renderer.container.querySelector('[data-testid="server-access-password-success"]')).toBeNull();
   });
 
   it('calls verifyServerAccessPassword and shows error message on failure', async () => {

@@ -14,7 +14,7 @@ interface SettingsModalHeaderProps {
 }
 
 export const SettingsModalHeader: React.FC<SettingsModalHeaderProps> = ({
-  activeTab: _activeTab,
+  activeTab,
   activeTabLabelKey,
   isSearching,
   searchResultsCount,
@@ -23,34 +23,33 @@ export const SettingsModalHeader: React.FC<SettingsModalHeaderProps> = ({
   const { t } = useI18n();
 
   return (
-    <div
-      className={`${isSearching ? 'flex' : 'hidden md:flex'} w-full shrink-0 items-center border-b border-[var(--theme-border-secondary)]/40 px-4 py-3 md:h-16 md:px-8 bg-[var(--theme-bg-primary)]`}
+    <header
+      className={`${isSearching ? 'flex' : 'hidden md:flex'} w-full shrink-0 items-center border-b border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-primary)] px-4 py-2.5 sm:px-6 md:h-16 md:px-7`}
     >
-      <div className="flex items-center justify-between gap-3 w-full">
-        <h2
-          className={`${isSearching ? 'block' : 'hidden md:block'} text-xl font-semibold text-[var(--theme-text-primary)] min-w-0 truncate`}
-        >
+      <div
+        className={`mx-auto flex w-full items-center justify-between gap-3 ${activeTab === 'providers' && !isSearching ? '' : 'max-w-3xl'}`}
+      >
+        <h2 className="min-w-0 text-base font-semibold text-[var(--theme-text-primary)] md:text-xl">
           {isSearching ? t('settingsSearchResultsTitle') : activeTabLabelKey ? t(activeTabLabelKey) : ''}
         </h2>
         {isSearching && (
           <span
             data-settings-search-count
-            className="md:hidden flex-shrink-0 text-xs font-medium text-[var(--theme-text-secondary)]"
+            role="status"
+            className="ml-auto shrink-0 text-xs text-[var(--theme-text-secondary)]"
           >
             {interpolate(t('settingsSearchResultsCount'), { count: searchResultsCount })}
           </span>
         )}
-        <div className="flex items-center gap-2 sm:gap-3 ml-auto">
-          <button
-            type="button"
-            onClick={onClose}
-            className={`${MODAL_CLOSE_BUTTON_CLASS} hidden md:inline-flex`}
-            aria-label={t('close')}
-          >
-            <X size={18} strokeWidth={2} />
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onClose}
+          className={`${MODAL_CLOSE_BUTTON_CLASS} hidden md:inline-flex`}
+          aria-label={t('close')}
+        >
+          <X size={18} aria-hidden="true" />
+        </button>
       </div>
-    </div>
+    </header>
   );
 };

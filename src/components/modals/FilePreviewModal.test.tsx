@@ -77,6 +77,7 @@ vi.mock('@/components/shared/file-preview/FilePreviewHeader', async () => {
 
     return (
       <div data-testid="mock-file-preview-header">
+        {props.navigation}
         <button
           type="button"
           data-testid="file-preview-copy-button"
@@ -419,7 +420,8 @@ describe('FilePreviewModal', () => {
 
     expect(audio?.className).toContain('max-w-full');
     expect(audio?.className).not.toContain('w-[300px]');
-    expect(shell?.className).toContain('max-w-[calc(100vw-2rem)]');
+    expect(shell).toHaveClass('w-full', 'max-w-xl');
+    expect(shell?.parentElement).toHaveClass('overflow-y-auto');
   });
 
   it('renders a YouTube iframe preview for youtube-link files', async () => {

@@ -46,6 +46,8 @@ type MockDbService = MockRecord & {
   getApiUsageByTimeRange: MockFn;
   clearApiUsage: MockFn;
   saveDraftFiles: MockFn;
+  getDraftAttachmentName: MockFn;
+  subscribeToDraftAttachmentChanges: MockFn;
   getDraftFiles: MockFn;
   deleteDraftFiles: MockFn;
   cleanupOrphanFiles: MockFn;
@@ -80,7 +82,7 @@ export const createMockDbService = (overrides: Partial<MockDbService> = {}): Moc
   getAllSessionMetadata: asyncMockFn([]),
   getSession: asyncMockFn(null),
   getSessionMetadataOnly: asyncMockFn(null),
-  searchSessions: asyncMockFn([]),
+  searchSessions: asyncMockFn(new Map()),
   setAllSessions: asyncMockFn(undefined),
   saveSession: asyncMockFn(undefined),
   saveSessionMetadata: asyncMockFn(undefined),
@@ -115,6 +117,8 @@ export const createMockDbService = (overrides: Partial<MockDbService> = {}): Moc
   getApiUsageByTimeRange: asyncMockFn([]),
   clearApiUsage: asyncMockFn(undefined),
   saveDraftFiles: asyncMockFn(undefined),
+  getDraftAttachmentName: asyncMockFn(null),
+  subscribeToDraftAttachmentChanges: mockFn().mockReturnValue(() => undefined),
   getDraftFiles: asyncMockFn([]),
   deleteDraftFiles: asyncMockFn(undefined),
   cleanupOrphanFiles: asyncMockFn({ deletedFileCount: 0, freedBytes: 0 }),

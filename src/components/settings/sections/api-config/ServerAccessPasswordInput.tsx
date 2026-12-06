@@ -2,7 +2,11 @@ import React, { useState } from 'react';
 import { KeyRound, Eye, EyeOff, Check, X, Loader2, Info } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
+import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { SETTINGS_ERROR_NOTICE_CLASS } from '@/constants/designTokens';
+import { hasDeploymentApiContainer } from '@/runtime/runtimeConfig';
 import { verifyServerAccessPassword } from '@/services/api/apiAuthHeaders';
+import { normalizeGeminiApiBaseUrl } from '@/utils/api/apiProxyUrl';
 
 interface ServerAccessPasswordInputProps {
   serverAccessPassword: string | null;
@@ -17,32 +21,26 @@ export const ServerAccessPasswordInput: React.FC<ServerAccessPasswordInputProps>
 }) => {
   const { t } = useI18n();
   const [showPassword, setShowPassword] = useState(false);
-  const [isVerifying, setIsVerifying] = useState(false);
-  const [verifyStatus, setVerifyStatus] = useState<'idle' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [verification, setVerification] = useState<{
+    password: string;
+    baseUrl: string | undefined;
+    status: 'testing' | 'success' | 'unprotected' | 'error';
+    message?: string;
+  }>();
+  const password = serverAccessPassword?.trim() ?? '';
+  const baseUrl =
+    !hasDeploymentApiContainer() && apiProxyUrl && /^https?:\/\//i.test(apiProxyUrl.trim())
+      ? normalizeGeminiApiBaseUrl(apiProxyUrl).replace(/\/api\/gemini$/i, '')
+      : undefined;
+  const result = verification?.password === password && verification.baseUrl === baseUrl ? verification : undefined;
 
   const handleVerify = async () => {
-    if (!serverAccessPassword?.trim()) return;
-    setIsVerifying(true);
-    setVerifyStatus('idle');
-    setErrorMessage(null);
-    try {
-      const result = await verifyServerAccessPassword(
-        serverAccessPassword,
-        apiProxyUrl?.startsWith('http') ? apiProxyUrl : undefined,
-      );
-      if (result.ok) {
-        setVerifyStatus('success');
-      } else {
-        setVerifyStatus('error');
-        setErrorMessage(result.message || t('settingsServerAccessPasswordInvalid'));
-      }
-    } catch (verifyError) {
-      setVerifyStatus('error');
-      setErrorMessage(verifyError instanceof Error ? verifyError.message : String(verifyError));
-    } finally {
-      setIsVerifying(false);
-    }
+    if (!password || result?.status === 'testing') return;
+    const request = { password, baseUrl, status: 'testing' as const };
+    setVerification(request);
+    const response = await verifyServerAccessPassword(password, baseUrl);
+    const status = !response.ok ? 'error' : response.authRequired === false ? 'unprotected' : 'success';
+    setVerification((current) => (current === request ? { ...request, status, message: response.message } : current));
   };
 
   return (
@@ -57,65 +55,73 @@ export const ServerAccessPasswordInput: React.FC<ServerAccessPasswordInputProps>
         </label>
       </div>
 
-      <div className="relative flex items-center">
-        <input
-          id="server-access-password-input"
-          data-testid="server-access-password-input"
-          type={showPassword ? 'text' : 'password'}
-          value={serverAccessPassword || ''}
-          onChange={(event) => {
-            onUpdate(event.target.value || null);
-            setVerifyStatus('idle');
-            setErrorMessage(null);
-          }}
-          className={`w-full py-2 pl-3 pr-24 rounded-lg border transition-all duration-200 focus:ring-2 focus:ring-offset-0 text-sm font-mono ${SETTINGS_INPUT_CLASS}`}
-          placeholder={t('settingsServerAccessPasswordPlaceholder')}
-          spellCheck={false}
-          autoComplete="current-password"
-        />
-        <div className="absolute right-2 flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-[min(100%,14rem)] flex-1">
+          <input
+            id="server-access-password-input"
+            data-testid="server-access-password-input"
+            type={showPassword ? 'text' : 'password'}
+            value={serverAccessPassword || ''}
+            onChange={(event) => {
+              setVerification(undefined);
+              onUpdate(event.target.value || null);
+            }}
+            className={`w-full rounded-lg border py-2 pl-3 pr-10 font-mono text-sm transition-colors ${SETTINGS_INPUT_CLASS}`}
+            placeholder={t('settingsServerAccessPasswordPlaceholder')}
+            spellCheck={false}
+            autoComplete="current-password"
+          />
           <button
             type="button"
             data-testid="toggle-show-password-button"
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={t(showPassword ? 'settingsHidePassword' : 'settingsShowPassword')}
             title={t(showPassword ? 'settingsHidePassword' : 'settingsShowPassword')}
-            className="p-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors rounded"
+            className="absolute inset-y-0 right-1 my-auto grid size-8 place-items-center rounded-md text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2"
           >
             {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
-          {serverAccessPassword?.trim() && (
-            <button
-              type="button"
-              data-testid="verify-server-password-button"
-              onClick={handleVerify}
-              disabled={isVerifying}
-              className="px-2 py-1 text-xs font-medium rounded-md bg-[var(--theme-bg-tertiary)] hover:bg-[var(--theme-bg-accent)] hover:text-[var(--theme-text-accent)] text-[var(--theme-text-primary)] transition-colors disabled:opacity-50 flex items-center gap-1"
-            >
-              {isVerifying ? <Loader2 size={12} className="animate-spin" /> : null}
-              <span>{t('apiConfigTestConnection')}</span>
-            </button>
-          )}
         </div>
+        {password && (
+          <button
+            type="button"
+            data-testid="verify-server-password-button"
+            onClick={handleVerify}
+            disabled={result?.status === 'testing'}
+            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} shrink-0`}
+          >
+            {result?.status === 'testing' && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
+            {t('settingsServerAccessPasswordVerify')}
+          </button>
+        )}
       </div>
 
-      {verifyStatus === 'success' && (
+      {result?.status === 'success' && (
         <div
+          role="status"
           data-testid="server-access-password-success"
-          className="flex items-center gap-1.5 text-xs text-emerald-500 animate-in fade-in"
+          className="flex items-center gap-1.5 text-xs text-[var(--theme-text-success)]"
         >
           <Check size={14} />
           <span>{t('settingsServerAccessPasswordVerified')}</span>
         </div>
       )}
 
-      {verifyStatus === 'error' && errorMessage && (
+      {result?.status === 'error' && (
         <div
+          role="alert"
           data-testid="server-access-password-error"
-          className="flex items-center gap-1.5 text-xs text-[var(--theme-text-danger)] animate-in fade-in"
+          className={`${SETTINGS_ERROR_NOTICE_CLASS} flex items-start gap-1.5 p-2.5 text-xs`}
         >
-          <X size={14} />
-          <span>{errorMessage}</span>
+          <X size={14} className="shrink-0 text-[var(--theme-text-danger)]" aria-hidden="true" />
+          <span className="wrap-anywhere">{result.message || t('settingsServerAccessPasswordInvalid')}</span>
+        </div>
+      )}
+
+      {result?.status === 'unprotected' && (
+        <div role="status" className="flex items-center gap-1.5 text-xs text-[var(--theme-text-secondary)]">
+          <Info size={14} aria-hidden="true" />
+          <span>{t('settingsServerAccessPasswordNotRequired')}</span>
         </div>
       )}
 

@@ -1,10 +1,17 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
-import { User, AlertTriangle, Edit3, Trash2, RefreshCw, Pencil, CirclePlay, MoreHorizontal } from 'lucide-react';
+import { User, AlertTriangle, Download, Trash2, RefreshCw, Pencil, CirclePlay, MoreHorizontal } from 'lucide-react';
 import { type ChatMessage } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
-import { ExportMessageButton } from './buttons/ExportMessageButton';
+import { MessageExportDialog } from './buttons/export/MessageExportDialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/shared/DropdownMenu';
 import { MessageCopyButton } from './buttons/MessageCopyButton';
 import { useResponsiveValue } from '@/hooks/ui/useDevice';
 import { useWindowContext } from '@/contexts/WindowContext';
@@ -13,6 +20,7 @@ import { stripLocateMarkers } from '@/utils/media-nav/locateMarker';
 import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import { getModelCapabilities } from '@/utils/model/modelCapabilities';
 import { useChatStore } from '@/stores/chatStore';
+import css from './Message.module.css';
 
 const AvatarWrapper: React.FC<{
   children: React.ReactNode;
@@ -22,7 +30,7 @@ const AvatarWrapper: React.FC<{
 }> = ({ children, onClick, showEditOverlay, label }) => (
   <button
     type="button"
-    className={`relative group/avatar cursor-pointer rounded-full bg-transparent p-0 border-0 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+    className={`relative group/avatar inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 border-0 sm:pointer-fine:size-8 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
     onClick={onClick}
     aria-label={label}
     title={label}
@@ -59,7 +67,7 @@ interface MessageActionsProps {
   messageIndex: number;
   isGrouped: boolean;
   onEditMessage: (messageId: string, mode: 'update' | 'resend') => void;
-  onDeleteMessage: (messageId: string) => void;
+  onDeleteMessage: (messageId: string, trigger: HTMLButtonElement | null) => void;
   onRetryMessage: (messageId: string) => void;
   onContinueGeneration: (messageId: string) => void;
   onForkMessage: (messageId: string) => void;
@@ -80,11 +88,14 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
 }) => {
   const { t } = useI18n();
   const { document: targetDocument } = useWindowContext();
-  const [isOverflowOpen, setIsOverflowOpen] = useState(false);
-  const overflowRef = useRef<HTMLDivElement | null>(null);
-  const actionIconSize = useResponsiveValue(15, 16);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const isOpeningDialogRef = useRef(false);
+  const [isExportOpen, setIsExportOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  const showRetryButton = message.role === 'model' || message.role === 'error';
+  const hasRetry = message.role === 'model' || message.role === 'error';
+  const showRetryButton = hasRetry && (message.isLoading || message.role === 'error');
+  const textToCopy = message.content ? stripLocateMarkers(message.content) : '';
+  const canExport = Boolean(message.content && message.role === 'model' && !message.audioSrc);
   const activeModelId = useChatStore((state) => {
     const activeSession = state.savedSessions.find((session) => session.id === state.activeSessionId);
     return activeSession?.settings?.modelId;
@@ -99,9 +110,6 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
   const hasTextContent = Boolean(message.content && message.content.trim());
   const showContinueGenerationAction =
     message.role === 'model' && !message.isLoading && !isSpecialMediaModel && hasTextContent && !message.audioSrc;
-  const showForkAction = message.role === 'model' && !message.isLoading;
-  const showEditModelAction = message.role === 'model' && !message.isLoading;
-  const showOverflowActions = showContinueGenerationAction || showForkAction || showEditModelAction;
 
   const handleRetryClick = async () => {
     if (isRetrying) return;
@@ -113,48 +121,22 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
     }
   };
 
-  // Enhanced button styling: lighter default, distinct hover, rounded corners
-  const actionButtonClasses =
-    'p-1.5 rounded-lg text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] opacity-80 hover:opacity-100';
-  const menuItemClasses =
-    'flex w-full items-center gap-2 px-3 py-2 text-left text-xs whitespace-nowrap text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)] focus-visible:text-[var(--theme-text-primary)]';
-  const actionsVisibilityClasses = 'opacity-100 translate-y-0 pointer-events-auto';
-
-  useEffect(() => {
-    if (!isOverflowOpen) {
-      return;
-    }
-
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!overflowRef.current?.contains(event.target as Node)) {
-        setIsOverflowOpen(false);
-      }
-    };
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsOverflowOpen(false);
-      }
-    };
-
-    targetDocument.addEventListener('pointerdown', handlePointerDown);
-    targetDocument.addEventListener('keydown', handleKeyDown);
-
-    return () => {
-      targetDocument.removeEventListener('pointerdown', handlePointerDown);
-      targetDocument.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOverflowOpen, targetDocument]);
+  const actionButtonClass =
+    'inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] data-[state=open]:bg-[var(--theme-bg-tertiary)] sm:pointer-fine:size-8';
+  const retryLabel = message.isLoading ? t('retryAndStopButtonTitle') : t('retryButtonTitle');
 
   return (
-    <div className="flex-shrink-0 w-8 sm:w-10 flex flex-col items-center sticky top-2 sm:top-4 self-start z-20 h-full">
-      <div className="h-7 sm:h-8 flex items-center justify-center">
+    <div
+      className={`${css.actionRail} sticky top-2 z-20 flex w-10 shrink-0 flex-col items-center self-start sm:top-4 ${message.role !== 'user' ? 'order-first' : ''}`}
+    >
+      <div className={`${css.avatar} h-7 sm:h-8 flex items-center justify-center`}>
         {!isGrouped && (
           <>
             {message.role === 'user' && (
               <AvatarWrapper
                 onClick={() => onEditMessage(message.id, 'update')}
                 showEditOverlay={true}
-                label={t('edit')}
+                label={t('editMessageSaveOnly')}
               >
                 <UserIcon />
               </AvatarWrapper>
@@ -173,138 +155,109 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
         )}
       </div>
 
-      <div
-        className={`message-actions flex flex-col items-center gap-1 mt-1 transition-all duration-300 ease-in-out ${actionsVisibilityClasses}`}
-      >
-        {message.role === 'user' && !message.isLoading && (
-          <button
-            onClick={() => onEditMessage(message.id, 'resend')}
-            title={t('edit')}
-            aria-label={t('edit')}
-            className={actionButtonClasses}
-          >
-            <Edit3 size={actionIconSize} strokeWidth={2} />
-          </button>
-        )}
-
+      <div className={`${css.quickActions} message-actions mt-1 flex flex-col items-center empty:hidden`}>
         {showRetryButton && (
           <button
+            type="button"
             onClick={handleRetryClick}
             disabled={isRetrying}
-            title={message.isLoading ? t('retryAndStopButtonTitle') : t('retryButtonTitle')}
-            aria-label={message.isLoading ? t('retryAndStopButtonTitle') : t('retryButtonTitle')}
-            className={actionButtonClasses}
+            title={retryLabel}
+            aria-label={retryLabel}
+            className={actionButtonClass}
           >
-            <RefreshCw size={actionIconSize} strokeWidth={2} className={isRetrying ? 'animate-spin' : ''} />
+            <RefreshCw size={17} strokeWidth={2} className={isRetrying ? 'animate-spin' : ''} />
           </button>
         )}
 
-        {showOverflowActions && (
-          <div ref={overflowRef} className="relative">
-            <button
-              type="button"
-              onClick={() => setIsOverflowOpen((value) => !value)}
-              title={t('messageMoreActions')}
-              aria-label={t('messageMoreActions')}
-              aria-haspopup="menu"
-              aria-expanded={isOverflowOpen}
-              className={actionButtonClasses}
-            >
-              <MoreHorizontal size={actionIconSize} strokeWidth={2} />
-            </button>
-
-            {isOverflowOpen && (
-              <div
-                role="menu"
-                className="absolute left-full top-0 z-40 ml-1 min-w-40 overflow-hidden rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] py-1 shadow-lg"
-              >
-                {showContinueGenerationAction && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsOverflowOpen(false);
-                      onContinueGeneration(message.id);
-                    }}
-                    title={t('continueGenerationTitle')}
-                    aria-label={t('continueGenerationTitle')}
-                    className={menuItemClasses}
-                  >
-                    <CirclePlay size={14} strokeWidth={2} />
-                    <span>{t('continueGenerationTitle')}</span>
-                  </button>
-                )}
-
-                {showEditModelAction && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsOverflowOpen(false);
-                      onEditMessage(message.id, 'update');
-                    }}
-                    title={t('edit')}
-                    aria-label={t('edit')}
-                    className={menuItemClasses}
-                  >
-                    <Pencil size={14} strokeWidth={2} />
-                    <span>{t('edit')}</span>
-                  </button>
-                )}
-
-                {showForkAction && (
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setIsOverflowOpen(false);
-                      onForkMessage(message.id);
-                    }}
-                    title={t('forkMessageTitle')}
-                    aria-label={t('forkMessageTitle')}
-                    className={menuItemClasses}
-                  >
-                    <IconBranch size={14} />
-                    <span>{t('forkMessageTitle')}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
-        )}
-
-        {(message.content || message.thoughts) && !message.isLoading && (
-          <MessageCopyButton
-            textToCopy={message.content ? stripLocateMarkers(message.content) : ''}
-            className={actionButtonClasses}
-            iconSize={actionIconSize}
-          />
-        )}
-
-        {message.content && !message.isLoading && message.role === 'model' && !message.audioSrc && (
-          <>
-            <ExportMessageButton
-              message={message}
-              sessionTitle={sessionTitle}
-              messageIndex={messageIndex}
-              themeId={themeId}
-              className={actionButtonClasses}
-              iconSize={actionIconSize}
-            />
-          </>
+        {textToCopy && !message.isLoading && (
+          <MessageCopyButton textToCopy={textToCopy} className={actionButtonClass} iconSize={17} />
         )}
 
         {!message.isLoading && (
-          <button
-            onClick={() => onDeleteMessage(message.id)}
-            title={t('delete')}
-            aria-label={t('delete')}
-            className={`${actionButtonClasses} hover:text-[var(--theme-text-danger)] hover:bg-[var(--theme-bg-danger)]/10`}
-          >
-            <Trash2 size={actionIconSize} strokeWidth={2} />
-          </button>
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button
+                ref={menuTriggerRef}
+                type="button"
+                title={t('messageMoreActions')}
+                aria-label={t('messageMoreActions')}
+                className={actionButtonClass}
+              >
+                <MoreHorizontal size={19} strokeWidth={2} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent
+              portalContainer={targetDocument.body}
+              side={message.role === 'user' ? 'left' : 'right'}
+              align="start"
+              className="max-h-[var(--radix-dropdown-menu-content-available-height,75dvh)] overflow-y-auto overscroll-contain"
+              onCloseAutoFocus={(event) => {
+                if (isOpeningDialogRef.current) {
+                  event.preventDefault();
+                  isOpeningDialogRef.current = false;
+                }
+              }}
+            >
+              {hasRetry && !showRetryButton && (
+                <DropdownMenuItem className="min-h-10" disabled={isRetrying} onSelect={handleRetryClick}>
+                  <RefreshCw size={16} /> {retryLabel}
+                </DropdownMenuItem>
+              )}
+              {showContinueGenerationAction && (
+                <DropdownMenuItem className="min-h-10" onSelect={() => onContinueGeneration(message.id)}>
+                  <CirclePlay size={16} /> {t('continueGenerationTitle')}
+                </DropdownMenuItem>
+              )}
+              {message.role !== 'error' && (
+                <DropdownMenuItem
+                  className="min-h-10"
+                  onSelect={() => onEditMessage(message.id, message.role === 'user' ? 'resend' : 'update')}
+                >
+                  <Pencil size={16} /> {t(message.role === 'user' ? 'editMessageRegenerate' : 'edit')}
+                </DropdownMenuItem>
+              )}
+              {message.role === 'model' && (
+                <DropdownMenuItem className="min-h-10" onSelect={() => onForkMessage(message.id)}>
+                  <IconBranch size={16} /> {t('forkMessageTitle')}
+                </DropdownMenuItem>
+              )}
+              {canExport && (
+                <DropdownMenuItem
+                  className="min-h-10"
+                  onSelect={() => {
+                    isOpeningDialogRef.current = true;
+                    setIsExportOpen(true);
+                  }}
+                >
+                  <Download size={16} /> {t('export')}
+                </DropdownMenuItem>
+              )}
+              {message.role !== 'error' && <DropdownMenuSeparator />}
+              <DropdownMenuItem
+                className="min-h-10"
+                variant="danger"
+                onSelect={() => {
+                  isOpeningDialogRef.current = true;
+                  onDeleteMessage(message.id, menuTriggerRef.current);
+                }}
+              >
+                <Trash2 size={16} /> {t('delete')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
       </div>
+
+      {isExportOpen && canExport && (
+        <MessageExportDialog
+          message={message}
+          sessionTitle={sessionTitle}
+          messageIndex={messageIndex}
+          themeId={themeId}
+          returnFocusRef={menuTriggerRef}
+          onClose={() => setIsExportOpen(false)}
+        />
+      )}
     </div>
   );
 };

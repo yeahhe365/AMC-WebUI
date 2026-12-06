@@ -14,11 +14,20 @@ import { useSidebarEdgeScroll } from './useSidebarEdgeScroll';
 import { SessionListGroup } from './SessionListGroup';
 import { SidebarGroupSortDnd } from './SidebarGroupSortDnd';
 import { SidebarCollapsedRail } from './SidebarCollapsedRail';
-import { SidebarDisplayModeToggle } from './SidebarDisplayModeToggle';
 import { SidebarItemContext, type SidebarItemContextValue } from './SidebarItemContext';
+import {
+  HISTORY_SIDEBAR_DEFAULT_WIDTH_PX,
+  HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX,
+  HISTORY_SIDEBAR_ID,
+} from '@/constants/layout';
+import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
+import { useWindowContext } from '@/contexts/WindowContext';
+import { SIDEBAR_SECONDARY_ACTION_CLASS } from './sidebarStyles';
 
 interface HistorySidebarProps {
   isOpen: boolean;
+  isDrawer?: boolean;
+  isDocked?: boolean;
   onToggle: () => void;
   onAutoClose: () => void;
   sessions: SavedChatSession[];
@@ -55,10 +64,13 @@ interface HistorySidebarProps {
 
 export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const { t } = useI18n();
+  const { document: targetDocument, window: targetWindow } = useWindowContext();
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
   const {
     isOpen,
+    isDrawer = false,
+    isDocked = true,
     onToggle,
     onAutoClose,
     sessions,
@@ -105,6 +117,8 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
 
   const {
     searchQuery,
+    searchMatches,
+    searchPending,
     setSearchQuery,
     isSearching,
     setIsSearching,
@@ -123,6 +137,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     menuRef,
     editInputRef,
     searchInputRef,
+    filteredSessions,
     sessionsByGroupId,
     sortedGroups,
     categorizedUngroupedSessions,
@@ -131,7 +146,6 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     handleStartEdit,
     handleRenameConfirm,
     handleRenameKeyDown,
-    toggleMenu,
     handleDragOver,
     handleDrop,
     handleMainDragLeave,
@@ -165,9 +179,43 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const ungroupedSessions = sessionsByGroupId.get(null) || [];
   const pinnedUngrouped = ungroupedSessions.filter((session) => session.isPinned);
   const { categories, categoryOrder } = categorizedUngroupedSessions;
+  const trimmedSearchQuery = searchQuery.trim();
+  const hasSearchQuery = Boolean(trimmedSearchQuery);
+  const searchSelectionToReveal = React.useRef<string | null>(null);
+
+  const handleHistorySessionSelect = (sessionId: string) => {
+    searchSelectionToReveal.current = hasSearchQuery ? sessionId : null;
+    if (hasSearchQuery) {
+      if (displayMode === 'group') {
+        const groupId = filteredSessions.find((session) => session.id === sessionId)?.groupId;
+        const group = groups.find((candidate) => candidate.id === groupId);
+        if (group?.isExpanded === false) onToggleGroupExpansion(group.id);
+      }
+      setIsSearching(false);
+      setSearchQuery('');
+    }
+    handleSessionSelect(sessionId);
+  };
+
+  const revealSearchSelection = React.useCallback(
+    (row: HTMLLIElement | null) => {
+      const sessionId = searchSelectionToReveal.current;
+      if (!row || !sessionId || !isOpen || hasSearchQuery || row.dataset.rowKey !== `session:${sessionId}`) return;
+      row.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      searchSelectionToReveal.current = null;
+    },
+    [hasSearchQuery, isOpen],
+  );
+
+  React.useLayoutEffect(() => {
+    if (trimmedSearchQuery && scrollContainerRef.current) {
+      scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [scrollContainerRef, trimmedSearchQuery]);
 
   const sessionItemSharedProps: SidebarItemContextValue = {
     activeSessionId,
+    showCurrentSession: activeView === 'chat',
     editingItem,
     activeMenu,
     loadingSessionIds,
@@ -176,7 +224,8 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     groups,
     editInputRef,
     menuRef,
-    onSelectSession: handleSessionSelect,
+    onSelectSession: handleHistorySessionSelect,
+    revealSearchSelection,
     onTogglePinSession,
     onDeleteSession,
     onDuplicateSession,
@@ -187,7 +236,6 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     handleRenameConfirm,
     handleRenameKeyDown,
     setEditingItem,
-    toggleMenu,
     setActiveMenu,
     setDragOverId,
     draggingSessionId,
@@ -198,47 +246,40 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     onSessionDragOver: handleSessionDragOver,
     onSessionDropIndicatorClear: handleSessionDropIndicatorClear,
     onReorderSession,
-    disableNativeDrag: displayMode === 'time',
+    disableNativeDrag: displayMode === 'time' || hasSearchQuery,
     scrollContainerRef,
     searchQuery,
+    searchMatches,
   };
 
   const [listParentRef] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
   const expandedPaneRef = React.useRef<HTMLDivElement>(null);
   const collapsedRailRef = React.useRef<HTMLDivElement>(null);
+  const closeDrawerRef = React.useRef<HTMLButtonElement>(null);
+  const expandToggleRef = React.useRef<HTMLButtonElement>(null);
+  const transferToggleFocus = React.useRef(false);
+
+  const handleToggleClick = (event: React.MouseEvent) => {
+    transferToggleFocus.current = event.detail === 0 && targetWindow.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX;
+    onToggle();
+  };
 
   React.useLayoutEffect(() => {
-    if (!isOpen && expandedPaneRef.current?.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement)?.blur?.();
-    } else if (isOpen && collapsedRailRef.current?.contains(document.activeElement)) {
-      (document.activeElement as HTMLElement)?.blur?.();
+    const departingView = isOpen ? collapsedRailRef.current : expandedPaneRef.current;
+    const activeElement = targetDocument.activeElement as HTMLElement | null;
+    if (departingView?.contains(activeElement)) {
+      activeElement?.blur();
     }
-  }, [isOpen]);
-
-  React.useEffect(() => {
-    const pane = expandedPaneRef.current as (HTMLDivElement & { inert?: boolean }) | null;
-    const rail = collapsedRailRef.current as (HTMLDivElement & { inert?: boolean }) | null;
-
-    if (pane) {
-      if (isOpen) {
-        pane.inert = false;
-        pane.removeAttribute('inert');
-      } else {
-        pane.inert = true;
-        pane.setAttribute('inert', '');
-      }
+    expandedPaneRef.current?.toggleAttribute('inert', !isOpen);
+    collapsedRailRef.current?.toggleAttribute('inert', isOpen);
+    if (transferToggleFocus.current) {
+      transferToggleFocus.current = false;
+      const nextToggle = isOpen ? closeDrawerRef.current : expandToggleRef.current;
+      nextToggle?.focus({ preventScroll: true });
     }
+  }, [isOpen, targetDocument]);
 
-    if (rail) {
-      if (!isOpen) {
-        rail.inert = false;
-        rail.removeAttribute('inert');
-      } else {
-        rail.inert = true;
-        rail.setAttribute('inert', '');
-      }
-    }
-  }, [isOpen]);
+  useFocusTrap(expandedPaneRef, isDrawer, { initialFocusRef: closeDrawerRef, onEscape: onToggle });
 
   // P1: Freeze layout width during collapse so children never wrap/reflow mid-slide
   const lastWideWidth = React.useRef(sidebarWidth);
@@ -292,6 +333,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
 
   return (
     <aside
+      id={HISTORY_SIDEBAR_ID}
       ref={sidebarRootRef}
       data-history-sidebar-root="true"
       onPointerEnter={() => {
@@ -301,14 +343,15 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
       onPointerLeave={() => {
         armLinger();
       }}
-      className={`h-full flex flex-col bg-[var(--theme-bg-secondary)] flex-shrink-0
+      className={`h-full w-[min(var(--sidebar-default-width),calc(100vw-2.5rem))] flex flex-col bg-[var(--theme-bg-secondary)] flex-shrink-0
                  duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${isResizingSidebar ? 'transition-none' : 'transition-transform lg:transition-[width]'} transform-gpu
                  absolute lg:relative top-0 left-0 z-50
                  overflow-hidden
-                 ${isOpen ? 'w-64 lg:w-(--sidebar-expanded-width) translate-x-0' : 'w-64 lg:w-[52.2px] -translate-x-full lg:translate-x-0'}
+                 ${isOpen ? 'lg:w-(--sidebar-expanded-width) translate-x-0' : 'lg:w-14 -translate-x-full lg:translate-x-0'}
                  border-r border-[var(--theme-border-primary)]`}
       style={
         {
+          '--sidebar-default-width': `${HISTORY_SIDEBAR_DEFAULT_WIDTH_PX}px`,
           '--sidebar-expanded-width': `${lastWideWidth.current}px`,
           '--sidebar-scrollbar-thumb':
             pointerInsideSidebar || isResizingSidebar ? 'var(--theme-scrollbar-thumb)' : 'transparent',
@@ -320,15 +363,20 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
       <div
         ref={expandedPaneRef}
         data-history-sidebar-expanded-pane="true"
+        role={isDrawer ? 'dialog' : undefined}
+        aria-modal={isDrawer || undefined}
+        aria-label={isDrawer ? t('historyTitle') : undefined}
         aria-hidden={!isOpen}
-        className={`w-64 lg:w-(--sidebar-expanded-width) h-full flex flex-col shrink-0 lg:absolute lg:inset-0 transition-opacity duration-200 ${
+        tabIndex={isDrawer ? -1 : undefined}
+        className={`w-full lg:w-(--sidebar-expanded-width) h-full flex flex-col shrink-0 lg:absolute lg:inset-0 transition-opacity duration-200 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-100 pointer-events-none lg:opacity-0'
         }`}
       >
         <SidebarItemContext.Provider value={sessionItemSharedProps}>
           <SidebarHeader
             isOpen={isOpen}
-            onToggle={onToggle}
+            onToggle={handleToggleClick}
+            toggleRef={closeDrawerRef}
             themeId={themeId}
             brandHref={brandHref}
             onBrandClick={onBrandClick}
@@ -346,21 +394,30 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
             searchChatsShortcut={searchChatsShortcut}
             activeSessionId={activeSessionId}
             searchOnExpand={searchOnExpand}
+            displayMode={displayMode}
+            onDisplayModeChange={onDisplayModeChange}
           />
           <div
             ref={scrollContainerRef}
-            className="flex-grow overflow-y-auto quiet-scrollbar custom-scrollbar p-2 cursor-ew-resize"
+            className="min-h-0 flex-1 cursor-ew-resize overflow-y-auto overscroll-contain px-3 pt-1.5 pb-2 quiet-scrollbar custom-scrollbar"
             onClick={handleEmptySpaceClick}
             onDragOver={handleScrollContainerDragOver}
             onDrop={stopEdgeScroll}
             onDragLeave={stopEdgeScroll}
             onDragEnd={stopEdgeScroll}
           >
-            {onDisplayModeChange && sessions.length > 0 && (
-              <SidebarDisplayModeToggle displayMode={displayMode} onDisplayModeChange={onDisplayModeChange} />
-            )}
-            {sessions.length === 0 && !searchQuery ? (
-              <p className="p-4 text-xs sm:text-sm text-center font-medium text-[var(--theme-text-primary)] cursor-auto">
+            {hasSearchQuery ? (
+              filteredSessions.length > 0 ? (
+                <div className="cursor-auto">
+                  <SessionListGroup sessions={filteredSessions} />
+                </div>
+              ) : (
+                <p role="status" className="cursor-auto px-2.5 py-4 text-[13px] text-[var(--theme-text-secondary)]">
+                  {t(searchPending ? 'historySearching' : 'historySearchNoResults')}
+                </p>
+              )
+            ) : sessions.length === 0 && (displayMode === 'time' || groups.length === 0) ? (
+              <p className="cursor-auto px-2.5 py-4 text-[13px] text-[var(--theme-text-secondary)]">
                 {t('historyEmpty')}
               </p>
             ) : displayMode === 'time' ? (
@@ -426,12 +483,9 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
               </div>
             )}
           </div>
-          <div className="p-3">
-            <button
-              onClick={onOpenSettingsModal}
-              className="w-full flex items-center gap-3 px-3 py-2.5 text-sm font-medium text-[var(--theme-text-primary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded-xl transition-all duration-150 group active:scale-[0.98]"
-            >
-              <Settings size={20} strokeWidth={2.2} className="text-[var(--theme-text-primary)] transition-colors" />
+          <div className="mx-3 shrink-0 py-2">
+            <button type="button" onClick={onOpenSettingsModal} className={SIDEBAR_SECONDARY_ACTION_CLASS}>
+              <Settings size={16} strokeWidth={1.9} className="shrink-0" />
               <span>{t('settingsTitle')}</span>
             </button>
           </div>
@@ -441,13 +495,15 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
       <div
         ref={collapsedRailRef}
         aria-hidden={isOpen}
-        className={`hidden lg:flex absolute inset-0 flex-col items-center py-4 h-full gap-[0.56rem] w-full min-w-[52.2px] cursor-ew-resize hover:bg-[var(--theme-bg-tertiary)]/30 transition-colors transition-opacity duration-200 ${
+        className={`hidden lg:flex absolute inset-0 flex-col items-center pt-2 pb-2 h-full gap-2 w-full min-w-14 cursor-ew-resize transition-opacity duration-200 ${
           isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
         }`}
         onClick={onToggle}
       >
         <SidebarCollapsedRail
-          onToggle={onToggle}
+          onToggle={handleToggleClick}
+          toggleRef={expandToggleRef}
+          isVisible={isDocked && !isOpen}
           onNewChat={onNewChat}
           newChatShortcut={newChatShortcut}
           brandHref={brandHref}

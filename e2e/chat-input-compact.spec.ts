@@ -85,6 +85,42 @@ test('compact: empty collapse, growth, expand corner and clear flow', async ({ p
 test.describe('touch composer', () => {
   test.use({ hasTouch: true, isMobile: true, viewport: { width: 540, height: 795 } });
 
+  test('lists the available reasoning levels inside portrait and landscape viewports', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 680 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
+    await page.goto('/');
+
+    const trigger = page.getByRole('button', { name: /^思考强度/ });
+    const menu = page.getByRole('menu', { name: '思考强度' });
+    await trigger.tap();
+    await expect(menu.getByRole('menuitemradio')).toHaveText(['低', '中', '高默认', '极高']);
+    await expect(menu.getByRole('menuitemradio', { name: /高 默认/ })).toBeChecked();
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    const lowest = menu.getByRole('menuitemradio', { name: '低', exact: true });
+    expect((await lowest.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    const highest = menu.getByRole('menuitemradio', { name: '极高', exact: true });
+    await highest.tap();
+    await expect(trigger).toHaveAccessibleName('思考强度 · 极高');
+    await expect(menu).toBeHidden();
+    await expect
+      .poll(async () => {
+        const [left, right] = await Promise.all([
+          page.getByTestId('chat-input-actions-left').boundingBox(),
+          page.getByTestId('chat-input-actions-right').boundingBox(),
+        ]);
+        return left && right ? Math.abs(left.y - right.y) : null;
+      })
+      .toBe(0);
+
+    await page.setViewportSize({ width: 667, height: 320 });
+    await trigger.tap();
+    await expect(menu).toBeInViewport({ ratio: 0.99 });
+    await expect(highest).toBeChecked();
+    await menu.getByRole('menuitemradio', { name: /高 默认/ }).tap();
+    await expect(trigger).toHaveAccessibleName('思考强度 · 高');
+  });
+
   test('keeps chat actions on one row and makes overflowing shortcuts tappable', async ({ page }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
@@ -121,6 +157,123 @@ test.describe('touch composer', () => {
     await expect(page.getByTestId('clear-input-button')).toBeVisible();
     await expect(page.getByTestId('paste-button')).toBeVisible();
   });
+
+  test('keeps five enabled tools compact and configurable on a narrow touch viewport', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 720 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
+    await page.goto('/');
+
+    const trigger = page.getByRole('button', { name: '工具', exact: true });
+    const menu = page.getByRole('menu', { name: '工具', exact: true });
+    const toolNames = ['联网', '地图搜索', '代码执行', 'URL 上下文', '保留思维链'];
+    for (const name of toolNames) {
+      await trigger.tap();
+      await menu.getByRole('menuitemcheckbox', { name, exact: true }).tap();
+      await expect(menu).toBeHidden();
+    }
+
+    await expect(trigger).toHaveText('5');
+    await expect(trigger).toHaveAccessibleDescription('已启用 5 项');
+    await expect(page.getByRole('button', { name: '关闭地图搜索', exact: true })).toBeHidden();
+    await expect
+      .poll(async () => {
+        const [left, right] = await Promise.all([
+          page.getByTestId('chat-input-actions-left').boundingBox(),
+          page.getByTestId('chat-input-actions-right').boundingBox(),
+        ]);
+        return left && right ? Math.abs(left.y - right.y) : null;
+      })
+      .toBe(0);
+
+    await trigger.tap();
+    for (const name of toolNames) {
+      await expect(menu.getByRole('menuitemcheckbox', { name, exact: true })).toBeChecked();
+    }
+    await menu.getByRole('menuitem', { name: '配置地图位置', exact: true }).tap();
+    const mapsDialog = page.getByRole('dialog', { name: '地图位置感知' });
+    await expect(mapsDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(mapsDialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await trigger.tap();
+    await menu.getByRole('menuitem', { name: '配置 URL 上下文', exact: true }).tap();
+    const urlDialog = page.getByRole('dialog', { name: 'URL 上下文助手' });
+    await expect(urlDialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(urlDialog).toBeHidden();
+    await expect(trigger).toBeFocused();
+
+    await trigger.tap();
+    await menu.getByRole('menuitemcheckbox', { name: 'URL 上下文', exact: true }).tap();
+    await expect(trigger).toHaveAccessibleDescription('已启用 4 项');
+  });
+
+  test('keeps common attachment actions in view when a touch device rotates', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript(() => {
+      if (navigator.mediaDevices)
+        Object.defineProperty(navigator.mediaDevices, 'getDisplayMedia', { value: undefined });
+    });
+    await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
+    await page.goto('/');
+    const trigger = page.getByRole('button', { name: '附加文件菜单' });
+    const menu = page.getByRole('menu', { name: '附加文件菜单' });
+    for (const viewport of [
+      { width: 390, height: 844 },
+      { width: 844, height: 390 },
+      { width: 667, height: 320 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await trigger.tap();
+      await expect(menu).toBeInViewport({ ratio: 0.99 });
+      await expect(menu.getByRole('menuitem').first()).toHaveText('从设备上传');
+      for (const name of ['从设备上传', '从资料库添加', '拍照', '图库']) {
+        await expect(menu.getByRole('menuitem', { name, exact: true })).toBeInViewport({ ratio: 0.99 });
+      }
+      await expect(menu.getByRole('menuitem', { name: '屏幕截图', exact: true })).toHaveCount(0);
+      await page.keyboard.press('End');
+      const last = menu.getByRole('menuitem', { name: '创建文本文件', exact: true });
+      await expect(last).toBeFocused();
+      await expect(last).toBeInViewport({ ratio: 0.99 });
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      await expect(trigger).toBeFocused();
+    }
+  });
+});
+
+test('selects reasoning effort with the keyboard and wheel while keeping the chat draft', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await seedAppState(page, { appSettings: { language: 'en', modelId: 'gemini-4-hydrogen' } });
+  await page.goto('/');
+
+  const composer = page.getByRole('textbox', { name: 'Chat message input' });
+  const trigger = page.getByRole('button', { name: /^Reasoning effort/ });
+  const menu = page.getByRole('menu', { name: 'Reasoning effort' });
+  await composer.fill('Draft text');
+  await trigger.press('Enter');
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('m');
+  const medium = menu.getByRole('menuitemradio', { name: 'Medium', exact: true });
+  await expect(medium).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(menu).toBeHidden();
+  await expect(trigger).toHaveAccessibleName('Reasoning effort · Medium');
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await expect(medium).toBeChecked();
+  await medium.hover();
+  await page.mouse.wheel(0, -55);
+  await expect(menu.getByRole('menuitemradio', { name: /High Default/ })).toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(trigger).toHaveAccessibleName('Reasoning effort · High');
+  await expect(trigger).toBeFocused();
+  await expect(composer).toHaveValue('Draft text');
 });
 
 test('shows the desktop shortcut arrow on hover and keyboard focus', async ({ page }) => {

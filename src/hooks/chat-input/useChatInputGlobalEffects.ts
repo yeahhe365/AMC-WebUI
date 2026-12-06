@@ -147,7 +147,8 @@ export const useChatInputGlobalEffects = ({
 
   useEffect(() => {
     const handleGlobalPaste = async (event: ClipboardEvent) => {
-      if (isAnyModalOpen) {
+      const textarea = textareaRef.current;
+      if (isAnyModalOpen || event.defaultPrevented || !textarea || textarea.closest('[inert]')) {
         return;
       }
 
@@ -167,11 +168,6 @@ export const useChatInputGlobalEffects = ({
       event.preventDefault();
       event.stopPropagation();
 
-      const textarea = textareaRef.current;
-      if (!textarea) {
-        return;
-      }
-
       textarea.focus();
       setTimeout(() => {
         const textLength = textarea.value.length;
@@ -186,7 +182,8 @@ export const useChatInputGlobalEffects = ({
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
-      if (isAnyModalOpen) {
+      const textarea = textareaRef.current;
+      if (isAnyModalOpen || event.defaultPrevented || !textarea || textarea.closest('[inert]')) {
         return;
       }
 
@@ -198,12 +195,12 @@ export const useChatInputGlobalEffects = ({
       const isInput = isEditableElement(target);
 
       if (isShortcutPressed(event, 'input.clearDraft', appSettings)) {
-        if (isInput && target !== textareaRef.current) {
+        if (isInput && target !== textarea) {
           return;
         }
         event.preventDefault();
         setInputText('');
-        textareaRef.current?.focus();
+        textarea.focus();
         return;
       }
 
@@ -211,12 +208,8 @@ export const useChatInputGlobalEffects = ({
         return;
       }
 
-      if (event.key.length !== 1) {
-        return;
-      }
-
-      const textarea = textareaRef.current;
-      if (!textarea) {
+      // Space activates focused buttons and scrolls unfocused content.
+      if (event.key.length !== 1 || event.key === ' ') {
         return;
       }
 

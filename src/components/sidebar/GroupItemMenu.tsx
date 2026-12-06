@@ -1,4 +1,4 @@
-import React, { type RefObject } from 'react';
+import React, { useRef, type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { MessageSquarePlus, SquarePen, Trash2, Eraser } from 'lucide-react';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/shared/DropdownMenu';
@@ -21,6 +21,7 @@ export const GroupItemMenu: React.FC<GroupItemMenuProps> = ({
   hasSessions = true,
 }) => {
   const { t } = useI18n();
+  const isStartingEdit = useRef(false);
 
   return (
     <DropdownMenuContent
@@ -29,23 +30,35 @@ export const GroupItemMenu: React.FC<GroupItemMenuProps> = ({
       sideOffset={4}
       className="w-48 p-1"
       onClick={(event) => event.stopPropagation()}
+      onCloseAutoFocus={(event) => {
+        if (isStartingEdit.current) {
+          event.preventDefault();
+          isStartingEdit.current = false;
+        }
+      }}
     >
-      <DropdownMenuItem onClick={onNewChat} className="rounded-lg">
+      <DropdownMenuItem onClick={onNewChat} className="[@media(hover:none)]:min-h-10">
         <MessageSquarePlus size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         <span className="truncate">{t('historyNewChatInGroup')}</span>
       </DropdownMenuItem>
-      <DropdownMenuItem onClick={onStartEdit} className="rounded-lg">
+      <DropdownMenuItem
+        onClick={() => {
+          isStartingEdit.current = true;
+          onStartEdit();
+        }}
+        className="[@media(hover:none)]:min-h-10"
+      >
         <SquarePen size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         <span>{t('edit')}</span>
       </DropdownMenuItem>
       {onClear && (
-        <DropdownMenuItem onClick={onClear} disabled={!hasSessions} className="rounded-lg">
+        <DropdownMenuItem onClick={onClear} disabled={!hasSessions} className="[@media(hover:none)]:min-h-10">
           <Eraser size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
           <span className="truncate">{t('historyClearGroup')}</span>
         </DropdownMenuItem>
       )}
       <DropdownMenuSeparator className="my-1 -mx-1 h-px bg-[var(--theme-border-secondary)]" />
-      <DropdownMenuItem onClick={onDelete} variant="danger" className="rounded-lg">
+      <DropdownMenuItem onClick={onDelete} variant="danger" className="[@media(hover:none)]:min-h-10">
         <Trash2 size={14} className="shrink-0" />
         <span>{t('delete')}</span>
       </DropdownMenuItem>

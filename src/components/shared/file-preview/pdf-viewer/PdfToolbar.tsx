@@ -4,6 +4,8 @@ import { ToolbarButton, ToolbarDivider } from '@/components/shared/file-preview/
 import { Tooltip } from '@/components/shared/Tooltip';
 import { useI18n } from '@/contexts/I18nContext';
 
+const toolbarButtonClass = 'size-9 shrink-0';
+
 interface PdfToolbarProps {
   currentPage: number;
   numPages: number | null;
@@ -70,18 +72,30 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
   if (!numPages || numPages <= 0) return null;
 
   return (
-    <div className="flex-shrink-0 w-full bg-[#101113] border-t border-white/10 px-3 sm:px-4 py-2 flex items-center justify-between sm:justify-center gap-1.5 sm:gap-3 z-30 select-none">
-      <Tooltip text={`${t('pdfToggleThumbnails')} (T)`} asChild>
-        <ToolbarButton onClick={onToggleSidebar} active={showSidebar} title={t('pdfToggleThumbnails')}>
-          <PanelLeft size={18} />
-        </ToolbarButton>
-      </Tooltip>
+    <div
+      data-pdf-toolbar=""
+      className="z-30 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 bg-[#101113] px-2 py-1.5 select-none sm:gap-x-4"
+    >
+      <div className="flex items-center gap-0.5 sm:gap-1">
+        <Tooltip text={`${t('pdfToggleThumbnails')} (T)`} asChild>
+          <ToolbarButton
+            onClick={onToggleSidebar}
+            active={showSidebar}
+            title={t('pdfToggleThumbnails')}
+            className={toolbarButtonClass}
+          >
+            <PanelLeft size={18} />
+          </ToolbarButton>
+        </Tooltip>
+        <ToolbarDivider />
 
-      <ToolbarDivider />
-
-      <div className="flex items-center gap-1">
         <Tooltip text={`${t('pdfPreviousPage')} (← / K)`} asChild>
-          <ToolbarButton onClick={onPrevPage} disabled={currentPage <= 1} title={t('pdfPreviousPage')}>
+          <ToolbarButton
+            onClick={onPrevPage}
+            disabled={currentPage <= 1}
+            title={t('pdfPreviousPage')}
+            className={toolbarButtonClass}
+          >
             <ChevronLeft size={18} />
           </ToolbarButton>
         </Tooltip>
@@ -90,6 +104,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
           <input
             ref={inputRef}
             type="text"
+            inputMode="numeric"
             value={pageInput}
             onChange={(event) => handlePageInputChange(event.target.value)}
             onFocus={handlePageInputFocus}
@@ -102,17 +117,25 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
         </div>
 
         <Tooltip text={`${t('pdfNextPage')} (→ / J)`} asChild>
-          <ToolbarButton onClick={onNextPage} disabled={currentPage >= numPages} title={t('pdfNextPage')}>
+          <ToolbarButton
+            onClick={onNextPage}
+            disabled={currentPage >= numPages}
+            title={t('pdfNextPage')}
+            className={toolbarButtonClass}
+          >
             <ChevronRight size={18} />
           </ToolbarButton>
         </Tooltip>
       </div>
 
-      <ToolbarDivider />
-
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-0.5 sm:gap-1">
         <Tooltip text={`${t('filePreviewZoomOut')} (-)`} asChild>
-          <ToolbarButton onClick={onZoomOut} disabled={scale <= 0.4} title={t('filePreviewZoomOut')}>
+          <ToolbarButton
+            onClick={onZoomOut}
+            disabled={scale <= 0.4}
+            title={t('filePreviewZoomOut')}
+            className={toolbarButtonClass}
+          >
             <ZoomOut size={18} />
           </ToolbarButton>
         </Tooltip>
@@ -132,19 +155,22 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
           </button>
         </Tooltip>
         <Tooltip text={`${t('filePreviewZoomIn')} (+)`} asChild>
-          <ToolbarButton onClick={onZoomIn} disabled={scale >= 3.0} title={t('filePreviewZoomIn')}>
+          <ToolbarButton
+            onClick={onZoomIn}
+            disabled={scale >= 3.0}
+            title={t('filePreviewZoomIn')}
+            className={toolbarButtonClass}
+          >
             <ZoomIn size={18} />
           </ToolbarButton>
         </Tooltip>
+        <ToolbarDivider />
+        <Tooltip text={`${t('pdfRotate')} (R)`} asChild>
+          <ToolbarButton onClick={onRotate} title={t('pdfRotate')} className={toolbarButtonClass}>
+            <RotateCw size={18} />
+          </ToolbarButton>
+        </Tooltip>
       </div>
-
-      <ToolbarDivider />
-
-      <Tooltip text={`${t('pdfRotate')} (R)`} asChild>
-        <ToolbarButton onClick={onRotate} title={t('pdfRotate')}>
-          <RotateCw size={18} />
-        </ToolbarButton>
-      </Tooltip>
     </div>
   );
 };

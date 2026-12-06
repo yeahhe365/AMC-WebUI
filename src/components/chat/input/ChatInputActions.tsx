@@ -153,7 +153,7 @@ const ChatInputActionsComponent: React.FC = () => {
     <div
       ref={rootRef}
       data-testid="chat-input-actions-root"
-      className={`flex w-full flex-wrap items-center justify-between ${COMPOSER_CLUSTER_SEPARATION_CLASS} overflow-visible`}
+      className={`@container/composer flex w-full flex-wrap items-center justify-between ${COMPOSER_CLUSTER_SEPARATION_CLASS} overflow-visible`}
     >
       <div
         ref={leftActionsRef}

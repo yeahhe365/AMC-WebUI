@@ -47,7 +47,7 @@ interface DataManagementSectionProps {
   onImportScenarios: (file: File) => void;
   onExportScenarios: () => void;
   onImportProviders?: (file: File) => void;
-  onExportProviders?: () => void;
+  onExportProviders?: (includeApiKeys: boolean) => void;
   onReset: () => void;
   settings: AppSettings;
   onUpdate: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
@@ -60,15 +60,17 @@ const ActionRow: React.FC<{
   icon?: React.ReactNode;
   className?: string;
 }> = ({ label, children, description, icon, className }) => (
-  <div className={`flex items-center justify-between gap-3 py-3 ${className || ''}`}>
-    <div className="flex min-w-0 items-center gap-3">
+  <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 ${className || ''}`}>
+    <div className="flex min-w-[min(100%,8rem)] flex-1 items-start gap-2.5">
       {icon && <div className="flex-shrink-0 text-[var(--theme-text-secondary)]">{icon}</div>}
       <div className="flex min-w-0 flex-col">
         <span className="text-sm font-medium text-[var(--theme-text-primary)]">{label}</span>
-        {description && <p className="text-xs mt-0.5 text-[var(--theme-text-secondary)]">{description}</p>}
+        {description && (
+          <p className="mt-0.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">{description}</p>
+        )}
       </div>
     </div>
-    <div className="flex flex-shrink-0 flex-wrap items-center justify-end gap-2">{children}</div>
+    <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">{children}</div>
   </div>
 );
 
@@ -118,18 +120,18 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
     refresh: refreshAppDataSize,
   } = useAppDataSize();
 
-  const handleExportProviders = useCallback(() => {
+  const handleExportProviders = (includeApiKeys: boolean) => {
     if (onExportProviders) {
-      onExportProviders();
+      onExportProviders(includeApiKeys);
     } else {
       const connections = settings.thirdPartyApi?.connections ?? [];
       if (connections.length === 0) {
         toastWarning(t('thirdPartyExportEmpty'));
         return;
       }
-      exportProvidersBackupFile(connections, { includeApiKeys: true });
+      exportProvidersBackupFile(connections, { includeApiKeys });
     }
-  }, [onExportProviders, settings.thirdPartyApi, t]);
+  };
 
   const handleImportProviders = useCallback(
     async (file: File) => {
@@ -185,7 +187,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
       icon: <Network size={16} strokeWidth={1.5} />,
       importRef: providersImportRef,
       onImport: handleImportProviders,
-      onExport: handleExportProviders,
+      onExport: () => handleExportProviders(false),
     },
     {
       key: 'history',
@@ -213,7 +215,8 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
             <div key={key} data-settings-item={`data-${key}`}>
               <ActionRow label={label} icon={icon}>
                 <button type="button" onClick={onExport} className={SETTINGS_OUTLINE_BUTTON_CLASS}>
-                  <Download size={12} strokeWidth={1.5} /> {t('export')}
+                  <Download size={12} strokeWidth={1.5} />{' '}
+                  {t(key === 'providers' ? 'settingsExportSafeProviders' : 'export')}
                 </button>
                 <button
                   type="button"
@@ -222,6 +225,15 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
                 >
                   <Upload size={12} strokeWidth={1.5} /> {t('import')}
                 </button>
+                {key === 'providers' && (
+                  <button
+                    type="button"
+                    onClick={() => handleExportProviders(true)}
+                    className={SETTINGS_OUTLINE_BUTTON_CLASS}
+                  >
+                    {t('settingsExportFullProviders')}
+                  </button>
+                )}
                 <input
                   type="file"
                   ref={importRef}
@@ -259,7 +271,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
             </ActionRow>
           </div>
           <div data-settings-item="data-logs">
-            <ActionRow label={t('settingsViewLogsAndUsage')}>
+            <ActionRow label={t('settingsViewLogsAndUsage')} description={t('settingsClearLogsScope')}>
               <button
                 type="button"
                 onClick={() => onOpenLogViewer({ initialTab: 'usage', initialUsageTab: 'overview' })}
@@ -300,25 +312,40 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
 
         <div className="divide-y divide-[var(--theme-border-secondary)]/40">
           <div data-settings-item="data-reset">
-            <ActionRow label={t('settingsReset')}>
-              <button type="button" onClick={onReset} className={SETTINGS_OUTLINE_BUTTON_CLASS}>
-                <RefreshCw size={12} strokeWidth={1.5} /> {t('settingsReset')}
+            <ActionRow label={t('settingsReset')} description={t('settingsResetScope')}>
+              <button
+                type="button"
+                onClick={onReset}
+                aria-label={t('settingsReset')}
+                className={SETTINGS_OUTLINE_BUTTON_CLASS}
+              >
+                <RefreshCw size={12} strokeWidth={1.5} /> {t('settingsResetAction')}
               </button>
             </ActionRow>
           </div>
 
           <div data-settings-item="data-clear-history">
-            <ActionRow label={t('settingsClearHistory')}>
-              <button type="button" onClick={onClearHistory} className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}>
-                <Trash2 size={12} strokeWidth={1.5} /> {t('settingsClearHistory')}
+            <ActionRow label={t('settingsClearHistory')} description={t('settingsClearHistoryScope')}>
+              <button
+                type="button"
+                onClick={onClearHistory}
+                aria-label={t('settingsClearHistory')}
+                className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}
+              >
+                <Trash2 size={12} strokeWidth={1.5} /> {t('delete')}
               </button>
             </ActionRow>
           </div>
 
           <div data-settings-item="data-clear-cache">
-            <ActionRow label={t('settingsClearCache')}>
-              <button type="button" onClick={onClearCache} className={SETTINGS_DANGER_SOLID_BUTTON_CLASS}>
-                <Database size={12} strokeWidth={1.5} /> {t('settingsClearCache')}
+            <ActionRow label={t('settingsClearCache')} description={t('settingsClearCacheScope')}>
+              <button
+                type="button"
+                onClick={onClearCache}
+                aria-label={t('settingsClearCache')}
+                className={SETTINGS_DANGER_SOLID_BUTTON_CLASS}
+              >
+                <Database size={12} strokeWidth={1.5} /> {t('delete')}
               </button>
             </ActionRow>
           </div>

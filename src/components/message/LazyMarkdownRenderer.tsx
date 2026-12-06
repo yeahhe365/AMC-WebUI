@@ -52,7 +52,9 @@ export const LazyMarkdownRenderer: React.FC<LazyMarkdownRendererProps> = ({
 
   const fallback =
     fallbackMode === 'raw' ? (
-      <div className="whitespace-pre-wrap break-words text-[var(--theme-text-secondary)]">{content}</div>
+      <div data-export-pending="true" className="whitespace-pre-wrap break-words text-[var(--theme-text-secondary)]">
+        {content}
+      </div>
     ) : null;
 
   if (chosenRendererRef.current === 'standard') {

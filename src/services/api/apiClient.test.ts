@@ -120,6 +120,31 @@ describe('getConfiguredApiClient', () => {
     });
   });
 
+  it('authenticates the Docker proxy with the settings currently shown in the form', async () => {
+    window.__AMC_RUNTIME_CONFIG__ = { useApiProxy: true, apiProxyUrl: '/api/gemini' };
+
+    await getConfiguredApiClient('key', undefined, {
+      settings: {
+        useCustomApiConfig: true,
+        useApiProxy: true,
+        apiProxyUrl: 'https://upstream.example.com/v1beta',
+        serverAccessPassword: ' fixture-token ',
+      },
+    });
+
+    expect(dbService.getAppSettings).not.toHaveBeenCalled();
+    expect(GoogleGenAI).toHaveBeenCalledWith({
+      apiKey: 'key',
+      httpOptions: {
+        baseUrl: 'http://localhost/api/gemini',
+        headers: {
+          'x-gemini-upstream-base-url': 'https://upstream.example.com',
+          'x-access-token': 'fixture-token',
+        },
+      },
+    });
+  });
+
   it('skips proxy when useApiProxy is false', async () => {
     vi.mocked(dbService.getAppSettings).mockResolvedValue({
       useCustomApiConfig: true,
@@ -143,6 +168,7 @@ describe('getConfiguredApiClient', () => {
       useCustomApiConfig: true,
       useApiProxy: true,
       apiProxyUrl: 'https://proxy.example.com',
+      serverAccessPassword: 'fixture-token',
     } as StoredAppSettings);
     await getConfiguredApiClient('key', undefined, { directGoogleApi: true });
     expect(GoogleGenAI).toHaveBeenCalledWith(
@@ -152,6 +178,7 @@ describe('getConfiguredApiClient', () => {
     );
     const callArgs = vi.mocked(GoogleGenAI).mock.calls[0][0] as MockGoogleGenAIConfig;
     expect(callArgs.httpOptions?.baseUrl).toBeUndefined();
+    expect(callArgs.httpOptions).toBeUndefined();
   });
 });
 

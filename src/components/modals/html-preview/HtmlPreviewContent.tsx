@@ -93,6 +93,7 @@ export const HtmlPreviewContent: React.FC<HtmlPreviewContentProps> = ({
       ref={iframeRef}
       srcDoc={srcDoc}
       title={t('htmlPreviewIframeTitle')}
+      tabIndex={0}
       className={`border-none shadow-sm origin-top-left flex-1 w-full ${isUnrestricted ? 'bg-white' : 'bg-[var(--theme-bg-primary)]'}`}
       style={{
         width: `${100 / scale}%`,

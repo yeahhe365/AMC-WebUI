@@ -10,7 +10,7 @@ export const Command = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <CommandPrimitive
     ref={ref}
-    className={`flex h-full w-full flex-col overflow-hidden rounded-2xl bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] ${className}`}
+    className={`flex h-full min-h-0 w-full flex-col overflow-hidden rounded-2xl bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] ${className}`}
     {...props}
   />
 ));
@@ -27,7 +27,7 @@ export const CommandDialog: React.FC<CommandDialogProps> = ({ children, classNam
     <Dialog {...props}>
       <DialogContent
         showCloseButton={false}
-        className={`overflow-hidden p-0 shadow-2xl border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] max-w-xl sm:rounded-2xl ${className}`}
+        className={`flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col overflow-hidden border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-0! shadow-2xl sm:rounded-2xl ${className}`}
       >
         <Command
           className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:text-[var(--theme-text-tertiary)] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-1.5 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4"
@@ -44,7 +44,10 @@ export const CommandInput = React.forwardRef<
   React.ElementRef<typeof CommandPrimitive.Input>,
   React.ComponentPropsWithoutRef<typeof CommandPrimitive.Input>
 >(({ className = '', ...props }, ref) => (
-  <div className="flex items-center border-b border-[var(--theme-border-secondary)] px-3.5" cmdk-input-wrapper="">
+  <div
+    className="flex shrink-0 items-center border-b border-[var(--theme-border-secondary)] px-3.5"
+    cmdk-input-wrapper=""
+  >
     <Search className="mr-2.5 h-4 w-4 shrink-0 text-[var(--theme-text-tertiary)]" />
     <CommandPrimitive.Input
       ref={ref}
@@ -61,7 +64,7 @@ export const CommandList = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <CommandPrimitive.List
     ref={ref}
-    className={`max-h-[340px] overflow-y-auto overflow-x-hidden p-1.5 custom-scrollbar ${className}`}
+    className={`min-h-0 max-h-[340px] overflow-y-auto overflow-x-hidden overscroll-contain p-1.5 custom-scrollbar ${className}`}
     {...props}
   />
 ));

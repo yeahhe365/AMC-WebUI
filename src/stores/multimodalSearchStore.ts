@@ -13,6 +13,10 @@ import {
 } from '@/services/embedding/multimodalSearchEngine';
 import { getStoredEmbeddingCount, getStoredIndexStats } from '@/services/embedding/multimodalIndexStore';
 import { autoIndexingQueue } from '@/services/embedding/autoIndexingQueue';
+import { getErrorMessage } from '@/utils/errorMessage';
+
+export type MultimodalSearchError = 'multimodalSearchRequestFailed' | 'multimodalSearchKeyRejected';
+export type MultimodalIndexError = 'multimodalSearchIndexFailed' | 'multimodalSearchKeyRejected';
 
 export interface MultimodalSearchState {
   isOpen: boolean;
@@ -21,13 +25,15 @@ export interface MultimodalSearchState {
   searchImagePreviewUrl: string | null;
   categoryFilter: MultimodalMediaCategory | 'all';
   isSearching: boolean;
+  hasSearched: boolean;
   isIndexing: boolean;
   isAutoIndexEnabled: boolean;
   indexedCount: number;
   indexProgress: MultimodalIndexProgress | null;
   results: MultimodalSearchResult[];
   selectedResult: MultimodalSearchResult | null;
-  searchError: string | null;
+  searchError: MultimodalSearchError | null;
+  indexError: MultimodalIndexError | null;
   cachedQueryText: string | null;
   cachedImageBlob: Blob | null;
   cachedQueryEmbedding: number[] | null;
@@ -48,24 +54,50 @@ export interface MultimodalSearchActions {
   reset: () => void;
 }
 
-const initialState: MultimodalSearchState = {
-  isOpen: false,
-  searchQuery: '',
-  searchImage: null,
-  searchImagePreviewUrl: null,
-  categoryFilter: 'all',
-  isSearching: false,
-  isIndexing: false,
-  isAutoIndexEnabled: false,
-  indexedCount: 0,
-  indexProgress: null,
-  results: [],
+const emptyResults = {
+  results: [] as MultimodalSearchResult[],
   selectedResult: null,
+  isSearching: false,
+  hasSearched: false,
   searchError: null,
+};
+
+const emptyEmbeddingCache = {
   cachedQueryText: null,
   cachedImageBlob: null,
   cachedQueryEmbedding: null,
 };
+
+const emptySearch = {
+  ...emptyResults,
+  ...emptyEmbeddingCache,
+  searchQuery: '',
+  searchImage: null,
+  searchImagePreviewUrl: null,
+};
+
+const initialState: MultimodalSearchState = {
+  ...emptySearch,
+  isOpen: false,
+  categoryFilter: 'all',
+  isIndexing: false,
+  isAutoIndexEnabled: false,
+  indexedCount: 0,
+  indexProgress: null,
+  indexError: null,
+};
+
+// Searches can finish after the input changed or a new dialog opened.
+let searchVersion = 0;
+
+const revokeImagePreview = (url: string | null) => {
+  if (url?.startsWith('blob:')) URL.revokeObjectURL?.(url);
+};
+
+const isCredentialError = (error: unknown): boolean =>
+  /api[_ ]key[_ ]invalid|invalid api key|api key (?:is (?:invalid|required|expired)|not (?:valid|configured)|expired)|unauthenticated/i.test(
+    getErrorMessage(error),
+  );
 
 export const useMultimodalSearchStore = create<MultimodalSearchState & MultimodalSearchActions>()(
   persist(
@@ -73,10 +105,13 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
       ...initialState,
 
       openModal: (initialQuery = '') => {
+        searchVersion++;
+        revokeImagePreview(get().searchImagePreviewUrl);
         set({
+          ...emptySearch,
           isOpen: true,
           searchQuery: initialQuery,
-          searchError: null,
+          indexError: null,
         });
         void get().refreshIndexStats();
         if (initialQuery.trim()) {
@@ -85,60 +120,35 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
       },
 
       closeModal: () => {
-        const { searchImagePreviewUrl } = get();
-        if (searchImagePreviewUrl?.startsWith('blob:')) {
-          try {
-            URL.revokeObjectURL(searchImagePreviewUrl);
-          } catch {
-            // ignore
-          }
-        }
+        searchVersion++;
+        revokeImagePreview(get().searchImagePreviewUrl);
         set({
+          ...emptySearch,
           isOpen: false,
-          searchImage: null,
-          searchImagePreviewUrl: null,
-          cachedImageBlob: null,
-          cachedQueryEmbedding: null,
-          searchError: null,
+          indexError: null,
         });
       },
 
       setSearchQuery: (query) => {
-        set({ searchQuery: query });
+        if (query === get().searchQuery) return;
+        searchVersion++;
+        set({ ...emptyResults, searchQuery: query });
       },
 
       setSearchImage: (blob, previewUrl = null) => {
-        const prevUrl = get().searchImagePreviewUrl;
-        if (prevUrl && prevUrl.startsWith('blob:') && prevUrl !== previewUrl) {
-          try {
-            URL.revokeObjectURL(prevUrl);
-          } catch {
-            // ignore
-          }
-        }
+        const { searchImage, searchImagePreviewUrl } = get();
+        if (searchImage === blob && searchImagePreviewUrl === previewUrl) return;
+        if (searchImagePreviewUrl !== previewUrl) revokeImagePreview(searchImagePreviewUrl);
+        searchVersion++;
         set({
+          ...emptyResults,
+          ...emptyEmbeddingCache,
           searchImage: blob,
           searchImagePreviewUrl: previewUrl,
-          searchError: null,
         });
       },
 
-      clearSearchImage: () => {
-        const { searchImagePreviewUrl } = get();
-        if (searchImagePreviewUrl?.startsWith('blob:')) {
-          try {
-            URL.revokeObjectURL(searchImagePreviewUrl);
-          } catch {
-            // ignore
-          }
-        }
-        set({
-          searchImage: null,
-          searchImagePreviewUrl: null,
-          cachedImageBlob: null,
-          cachedQueryEmbedding: null,
-        });
-      },
+      clearSearchImage: () => get().setSearchImage(null),
 
       setCategoryFilter: (category) => {
         set({ categoryFilter: category });
@@ -149,33 +159,25 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
       },
 
       executeSearch: async () => {
+        const version = ++searchVersion;
         const { searchQuery, searchImage, categoryFilter, cachedQueryText, cachedImageBlob, cachedQueryEmbedding } =
           get();
         const trimmedQuery = searchQuery.trim();
         if (!trimmedQuery && !searchImage) {
-          set({
-            results: [],
-            searchError: null,
-            cachedQueryText: null,
-            cachedImageBlob: null,
-            cachedQueryEmbedding: null,
-          });
+          set({ ...emptyResults, ...emptyEmbeddingCache });
           return;
         }
+
+        set({ ...emptyResults, isSearching: true, hasSearched: true });
 
         let count = get().indexedCount;
         if (count === 0) {
           count = await getStoredEmbeddingCount().catch(() => 0);
-          if (count > 0) {
-            set({ indexedCount: count });
-          }
+          if (version !== searchVersion) return;
+          set({ indexedCount: count });
         }
         if (count === 0) {
-          set({
-            results: [],
-            isSearching: false,
-            searchError: null,
-          });
+          set({ isSearching: false });
           return;
         }
 
@@ -186,8 +188,6 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
           cachedQueryEmbedding.length > 0;
 
         const embeddingToUse = isSameQuery ? cachedQueryEmbedding : undefined;
-
-        set({ isSearching: true, searchError: null });
 
         try {
           let response: { results: MultimodalSearchResult[]; queryEmbedding: number[] };
@@ -207,6 +207,8 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
               cachedQueryEmbedding: embeddingToUse,
             });
           }
+          if (version !== searchVersion) return;
+
           set({
             results: response.results,
             isSearching: false,
@@ -214,16 +216,19 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
             cachedImageBlob: searchImage,
             cachedQueryEmbedding: response.queryEmbedding,
           });
-        } catch (error: any) {
+        } catch (error) {
+          if (version !== searchVersion) return;
+
           set({
             isSearching: false,
-            searchError: error?.message || 'Search failed. Please verify your Gemini API key.',
+            searchError: isCredentialError(error) ? 'multimodalSearchKeyRejected' : 'multimodalSearchRequestFailed',
           });
         }
       },
 
       triggerIndexing: async (options = {}) => {
-        set({ isIndexing: true, searchError: null });
+        if (get().isIndexing) return;
+        set({ isIndexing: true, indexError: null });
         try {
           await indexAllHistoricalItems((progress) => {
             set({ indexProgress: progress });
@@ -233,10 +238,10 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
             isIndexing: false,
             indexedCount: count,
           });
-        } catch (error: any) {
+        } catch (error) {
           set({
             isIndexing: false,
-            searchError: error?.message || 'Indexing failed.',
+            indexError: isCredentialError(error) ? 'multimodalSearchKeyRejected' : 'multimodalSearchIndexFailed',
           });
         }
       },
@@ -271,13 +276,8 @@ export const useMultimodalSearchStore = create<MultimodalSearchState & Multimoda
 
       reset: () => {
         const { searchImagePreviewUrl, isAutoIndexEnabled } = get();
-        if (searchImagePreviewUrl?.startsWith('blob:')) {
-          try {
-            URL.revokeObjectURL(searchImagePreviewUrl);
-          } catch {
-            // ignore
-          }
-        }
+        searchVersion++;
+        revokeImagePreview(searchImagePreviewUrl);
         set({ ...initialState, isAutoIndexEnabled });
       },
     }),

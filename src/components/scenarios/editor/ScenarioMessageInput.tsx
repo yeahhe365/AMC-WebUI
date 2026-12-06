@@ -37,8 +37,8 @@ export const ScenarioMessageInput: React.FC<ScenarioMessageInputProps> = ({
   };
 
   return (
-    <div className="flex-shrink-0 p-3 sm:p-4 bg-[var(--theme-bg-secondary)]/45 border-t border-[var(--theme-border-secondary)]">
-      <div className="flex items-center gap-3 mb-3">
+    <div className="shrink-0 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/45 p-3 sm:p-4 [@media(max-height:480px)]:p-2.5">
+      <div className="mb-3 flex flex-wrap items-center gap-2.5 [@media(max-height:480px)]:mb-1.5">
         <span className="text-xs font-bold text-[var(--theme-text-tertiary)] uppercase tracking-wider">
           {t('scenariosEditorAddMessageAs')}
         </span>
@@ -65,18 +65,20 @@ export const ScenarioMessageInput: React.FC<ScenarioMessageInputProps> = ({
           onChange={(event) => setContent(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={t('scenariosEditorContentPlaceholder')}
-          className="w-full p-4 pr-14 bg-[var(--theme-bg-input)] border border-[var(--theme-border-secondary)] rounded-xl focus:outline-none focus:ring-2 focus:ring-[var(--theme-border-focus)] focus:border-transparent text-sm text-[var(--theme-text-primary)] placeholder-[var(--theme-text-tertiary)] resize-none transition-colors"
+          className="block w-full resize-none rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] p-4 pr-14 text-sm text-[var(--theme-text-primary)] transition-colors placeholder:text-[var(--theme-text-tertiary)] focus:border-transparent focus:ring-2 focus:ring-[var(--theme-border-focus)] focus:outline-none [@media(max-height:480px)]:py-2"
           rows={2}
         />
         <button
+          type="button"
           onClick={onAdd}
+          aria-label={t('add')}
           disabled={!content.trim()}
           className="absolute right-2 bottom-2 p-2 bg-[var(--theme-bg-accent)] hover:bg-[var(--theme-bg-accent-hover)] text-[var(--theme-text-accent)] rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
         >
           <Send size={18} strokeWidth={2.5} />
         </button>
       </div>
-      <div className="text-xs text-[var(--theme-text-tertiary)] mt-2 text-center font-medium opacity-60">
+      <div className="mt-2 text-center text-xs font-medium text-[var(--theme-text-tertiary)] [@media(max-height:480px)]:hidden">
         {saveConfirmShortcut} {t('add')}
       </div>
     </div>

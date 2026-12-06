@@ -31,7 +31,7 @@ export const getServerAuthHeaders = (passwordOverride?: string | null): Record<s
 export const verifyServerAccessPassword = async (
   password: string,
   customBaseUrl?: string,
-): Promise<{ ok: boolean; message?: string }> => {
+): Promise<{ ok: boolean; authRequired?: boolean; message?: string }> => {
   const trimmed = password.trim();
   if (!trimmed) {
     return { ok: false, message: 'Password cannot be empty' };
@@ -42,6 +42,7 @@ export const verifyServerAccessPassword = async (
     const response = await fetch(url, {
       method: 'GET',
       headers: getServerAuthHeaders(trimmed),
+      cache: 'no-store',
       // The server answers with the access cookie on success. A browser cannot
       // put a header on a WebSocket handshake, so this cookie is what lets a
       // Live API connection authenticate on deployments without the Docker WS
@@ -49,7 +50,11 @@ export const verifyServerAccessPassword = async (
       credentials: 'include',
     });
     if (response.status === 200) {
-      return { ok: true };
+      const data = (await response.json()) as { ok?: boolean; authRequired?: boolean } | null;
+      if (data?.ok === true && typeof data.authRequired === 'boolean') {
+        return { ok: true, authRequired: data.authRequired };
+      }
+      return { ok: false, message: 'Unexpected response from the verification endpoint' };
     }
     if (response.status === 401) {
       return { ok: false, message: 'Invalid access password' };

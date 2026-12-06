@@ -31,7 +31,7 @@ describe('VirtualMcpServerCard', () => {
 
   const t = (k: string) => k;
 
-  it('renders server header and tools count', async () => {
+  it('keeps the collapsed row focused on its name, description, and enable switch', () => {
     render(
       <VirtualMcpServerCard
         server={dummyServer}
@@ -44,8 +44,9 @@ describe('VirtualMcpServerCard', () => {
     );
 
     expect(screen.getByText('AMC Provider Manager')).toBeInTheDocument();
-    expect(screen.getByText(/settingsMcpVirtualBadge/)).toBeInTheDocument();
-    expect(screen.getByText(/settingsMcpStatusConnected/)).toBeInTheDocument();
+    expect(screen.queryByText('settingsMcpVirtualBadge')).not.toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Toggle AMC Provider Manager' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.queryByTestId('virtual-mcp-copy-id-amc_provider_manager')).not.toBeInTheDocument();
   });
 
   it('renders tools list and allows toggling schema when expanded', async () => {

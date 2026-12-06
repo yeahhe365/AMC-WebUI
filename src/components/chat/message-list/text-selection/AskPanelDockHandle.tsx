@@ -2,19 +2,15 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { AskPanelDockSide } from '@/utils/text-selection/askPanelDocking';
-import {
-  DOCK_HANDLE_HEIGHT,
-  DOCK_HANDLE_WIDTH,
-  PANEL_Z_INDEX,
-  VIEWPORT_PADDING,
-  type PanelSize,
-} from './useAskPanelFloating';
+import { PANEL_Z_INDEX, type Viewport } from './useAskPanelFloating';
+
+const DOCK_HANDLE_HEIGHT = 56;
+const DOCK_HANDLE_WIDTH = 22;
 
 export interface AskPanelDockHandleProps {
   docked: AskPanelDockSide;
-  dockedTop: number;
-  size: PanelSize;
-  targetWindow: Window;
+  panelCenterY: number;
+  viewport: Viewport;
   targetDocument: Document;
   isLoading: boolean;
   error: string | null;
@@ -25,9 +21,8 @@ export interface AskPanelDockHandleProps {
 
 export const AskPanelDockHandle: React.FC<AskPanelDockHandleProps> = ({
   docked,
-  dockedTop,
-  size,
-  targetWindow,
+  panelCenterY,
+  viewport,
   targetDocument,
   isLoading,
   error,
@@ -35,15 +30,9 @@ export const AskPanelDockHandle: React.FC<AskPanelDockHandleProps> = ({
   onClose,
   t,
 }) => {
-  const handleTop = Math.round(
-    Math.max(
-      VIEWPORT_PADDING,
-      Math.min(
-        dockedTop + size.height / 2 - DOCK_HANDLE_HEIGHT / 2,
-        targetWindow.innerHeight - DOCK_HANDLE_HEIGHT - VIEWPORT_PADDING,
-      ),
-    ),
-  );
+  const width = Math.min(DOCK_HANDLE_WIDTH, viewport.width);
+  const height = Math.min(DOCK_HANDLE_HEIGHT, viewport.height);
+  const top = Math.max(viewport.top, Math.min(panelCenterY - height / 2, viewport.top + viewport.height - height));
   const isRight = docked === 'right';
 
   return createPortal(
@@ -51,10 +40,11 @@ export const AskPanelDockHandle: React.FC<AskPanelDockHandleProps> = ({
       type="button"
       className={`fixed ${PANEL_Z_INDEX} flex items-center justify-center border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] shadow-[0_6px_20px_rgba(0,0,0,0.18)] backdrop-blur-xl transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]`}
       style={{
-        top: handleTop,
-        width: DOCK_HANDLE_WIDTH,
-        height: DOCK_HANDLE_HEIGHT,
-        ...(isRight ? { right: 0, borderRadius: '10px 0 0 10px' } : { left: 0, borderRadius: '0 10px 10px 0' }),
+        top,
+        width,
+        height,
+        left: isRight ? viewport.left + viewport.width - width : viewport.left,
+        borderRadius: isRight ? '10px 0 0 10px' : '0 10px 10px 0',
       }}
       onMouseEnter={() => expandFromDock()}
       onFocus={() => expandFromDock(true)}

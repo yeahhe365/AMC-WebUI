@@ -29,6 +29,7 @@ const ChatInputContent: React.FC = () => {
         }}
         isHelpModalOpen={modalsState.isHelpModalOpen}
         onHelpModalClose={() => modalsState.setIsHelpModalOpen(false)}
+        helpReturnFocusRef={inputState.textareaRef}
         allCommandsForHelp={slashCommandState.allCommandsForHelp}
         isProcessingFile={chatInput.isProcessingFile}
         isLoading={chatInput.isLoading}

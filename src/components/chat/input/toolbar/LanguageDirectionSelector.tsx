@@ -1,8 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { Languages, Volume2, Search } from 'lucide-react';
+import { Languages, Volume2, Search, ChevronDown } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { LIVE_TRANSLATE_TARGET_LANGUAGE_CODES, liveTranslateLanguageLabel } from '@/constants/translationOptions';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/shared/Popover';
 
 /**
  * Live Translate 模式的目标语言选择器（替代普通 Live 模式的 voice 选择器）。
@@ -46,57 +47,68 @@ export const LanguageDirectionSelector: React.FC = () => {
     <div className="relative flex items-center gap-2">
       <Languages size={14} className="text-purple-500 flex-shrink-0" />
 
-      <button
-        type="button"
-        onClick={() => setOpen((prevOpen) => !prevOpen)}
-        className="flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-medium mb-2 bg-[var(--theme-bg-secondary)] text-[var(--theme-text-primary)] border border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-secondary)]/70 transition-colors duration-200"
-        title={currentLabel}
+      <Popover
+        open={open}
+        onOpenChange={(nextOpen) => {
+          setOpen(nextOpen);
+          if (!nextOpen) setQuery('');
+        }}
       >
-        <span className="max-w-[120px] truncate">{currentLabel}</span>
-      </button>
-
-      {open && (
-        <>
-          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
-          <div className="absolute bottom-full mb-2 left-0 z-50 w-56 max-h-[300px] flex flex-col bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] rounded-lg shadow-xl overflow-hidden">
-            <div className="flex items-center gap-2 px-3 py-2 border-b border-[var(--theme-border-secondary)]">
-              <Search size={14} className="text-[var(--theme-text-tertiary)] flex-shrink-0" />
-              <input
-                type="text"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder={t('search')}
-                className="flex-1 bg-transparent text-xs text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)]"
-                autoFocus
-              />
-            </div>
-            <div className="overflow-y-auto flex-1">
-              {filtered.length === 0 && (
-                <div className="px-3 py-3 text-xs text-[var(--theme-text-tertiary)]">{t('commandPaletteEmpty')}</div>
-              )}
-              {filtered.map((option) => (
-                <button
-                  key={option.code}
-                  type="button"
-                  onClick={() => {
-                    setAppSettings((prev) => ({ ...prev, liveTranslateTargetLanguageCode: option.code }));
-                    setOpen(false);
-                    setQuery('');
-                  }}
-                  className={`w-full text-left px-3 py-1.5 text-xs flex items-center justify-between gap-2 transition-colors duration-100 ${
-                    option.code === targetLanguageCode
-                      ? 'bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)]'
-                      : 'text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-secondary)]'
-                  }`}
-                >
-                  <span className="truncate">{option.label}</span>
-                  <span className="text-[var(--theme-text-tertiary)] text-xs flex-shrink-0">{option.code}</span>
-                </button>
-              ))}
-            </div>
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className="mb-2 flex min-h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-2 text-xs font-medium text-[var(--theme-text-primary)] transition-colors hover:bg-[var(--theme-bg-secondary)]/70 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+            title={currentLabel}
+          >
+            <span className="max-w-[120px] truncate">{currentLabel}</span>
+            <ChevronDown size={13} className="shrink-0 text-[var(--theme-text-secondary)]" />
+          </button>
+        </PopoverTrigger>
+        <PopoverContent
+          aria-label={t('liveTranslateTargetLanguage')}
+          align="start"
+          side="top"
+          sideOffset={6}
+          className="flex max-h-[min(300px,var(--radix-popover-content-available-height))] w-60 max-w-[var(--radix-popover-content-available-width)] flex-col overflow-hidden p-0!"
+        >
+          <div className="flex shrink-0 items-center gap-2 border-b border-[var(--theme-border-secondary)] px-3 py-2">
+            <Search size={14} className="text-[var(--theme-text-tertiary)] flex-shrink-0" />
+            <input
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder={t('search')}
+              aria-label={t('search')}
+              className="min-w-0 flex-1 bg-transparent text-sm text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)]"
+            />
           </div>
-        </>
-      )}
+          <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-1">
+            {filtered.length === 0 && (
+              <div className="px-3 py-3 text-xs text-[var(--theme-text-tertiary)]">{t('commandPaletteEmpty')}</div>
+            )}
+            {filtered.map((option) => (
+              <button
+                key={option.code}
+                type="button"
+                onClick={() => {
+                  setAppSettings((prev) => ({ ...prev, liveTranslateTargetLanguageCode: option.code }));
+                  setOpen(false);
+                  setQuery('');
+                }}
+                aria-pressed={option.code === targetLanguageCode}
+                className={`flex min-h-8 w-full cursor-pointer items-center justify-between gap-2 rounded-md px-2.5 py-1.5 text-left text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
+                  option.code === targetLanguageCode
+                    ? 'bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)]'
+                    : 'text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-secondary)]'
+                }`}
+              >
+                <span className="truncate">{option.label}</span>
+                <span className="text-[var(--theme-text-tertiary)] text-xs flex-shrink-0">{option.code}</span>
+              </button>
+            ))}
+          </div>
+        </PopoverContent>
+      </Popover>
 
       <button
         type="button"

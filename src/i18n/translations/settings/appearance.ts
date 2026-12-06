@@ -717,5 +717,23 @@ const appearanceSettings = {
     fr: 'Affiche un compteur de jetons compact sous chaque message du modèle. Survolez ou focalisez pour voir le détail entrée / cache / outil / raisonnement, ou cliquez pour copier.',
     de: 'Zeigt unter jeder Modellnachricht eine kompakte Token-Anzahl. Hover oder Fokus für die Aufschlüsselung Eingabe / Cache / Tool / Reasoning, Klick zum Kopieren.',
   },
+  settingsFullAppearancePreview: {
+    en: 'Full preview',
+    zh: '完整预览',
+    ja: '全体プレビュー',
+    de: 'Vollständige Vorschau',
+    ko: '전체 미리보기',
+    es: 'Vista previa completa',
+    fr: 'Aperçu complet',
+  },
+  settingsReadingPreviewSample: {
+    en: 'Adjust the font and size to see how a reply will read.',
+    zh: '调整字体和字号，看看回复读起来是什么样子。',
+    ja: 'フォントと文字サイズを調整し、返信の読みやすさを確認できます。',
+    de: 'Schriftart und Größe ändern, um eine Beispielantwort zu lesen.',
+    ko: '글꼴과 크기를 바꾸어 답변이 어떻게 보이는지 확인하세요.',
+    es: 'Ajusta la fuente y el tamaño para ver cómo se leerá una respuesta.',
+    fr: 'Réglez la police et la taille pour voir à quoi ressemblera une réponse.',
+  },
 };
 export default appearanceSettings;

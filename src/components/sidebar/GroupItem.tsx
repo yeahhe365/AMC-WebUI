@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, type RefObject } from 'react';
-import { ChevronDown, ChevronUp, GripVertical, MoreHorizontal } from 'lucide-react';
+import { ChevronDown, ChevronRight, ChevronUp, Folder, FolderOpen, GripVertical, MoreHorizontal } from 'lucide-react';
 import { type ChatGroup, type SavedChatSession } from '@/types';
 import { GroupItemMenu } from './GroupItemMenu';
 import { DropdownMenu, DropdownMenuTrigger } from '@/components/shared/DropdownMenu';
@@ -8,6 +8,7 @@ import { LimitedSessionList } from './LimitedSessionList';
 import { GROUP_DRAG_TYPE, isGroupDrag, isSessionDrag } from './sidebarDragTypes';
 import { useI18n } from '@/contexts/I18nContext';
 import { interpolate } from '@/i18n/interpolate';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import type { SessionItemPassedProps } from './sidebarTypes';
 
 import { useSidebarItemContext } from './SidebarItemContext';
@@ -34,7 +35,7 @@ export interface GroupItemProps {
   groupDropIndicator?: { id: string; position: 'before' | 'after' } | null;
   sessionDropIndicator?: { id: string; position: 'before' | 'after'; willPin?: boolean } | null;
   isDragging?: boolean;
-  dndListeners?: Record<string, unknown>;
+  dragHandleProps?: React.ComponentPropsWithRef<'button'>;
   isSortableDragging?: boolean;
   onSessionDragOver?: (event: React.DragEvent, sessionId: string) => void;
   onSessionDropIndicatorClear?: () => void;
@@ -58,7 +59,6 @@ export interface GroupItemProps {
   setActiveMenu?: (id: string | null) => void;
   setEditingItem?: (item: { type: 'session' | 'group'; id: string; title: string } | null) => void;
   setDragOverId?: (id: string | null) => void;
-  toggleMenu?: (event: React.MouseEvent, id: string) => void;
   handleRenameConfirm?: () => void;
   handleRenameKeyDown?: (event: React.KeyboardEvent<HTMLInputElement>) => void;
   draggingSessionId?: string | null;
@@ -92,7 +92,6 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
     editInputRef = props.editInputRef ?? context?.editInputRef ?? FALLBACK_INPUT_REF,
     handleRenameConfirm = context?.handleRenameConfirm ?? (() => {}),
     handleRenameKeyDown = context?.handleRenameKeyDown ?? (() => {}),
-    toggleMenu = context?.toggleMenu ?? (() => {}),
     activeMenu = context?.activeMenu ?? null,
     menuRef = props.menuRef ?? context?.menuRef ?? FALLBACK_MENU_REF,
     setActiveMenu = context?.setActiveMenu ?? (() => {}),
@@ -166,7 +165,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
   const isDraggingThisGroup = draggingGroupId === group.id || !!props.isSortableDragging;
   const showGroupBefore = groupDropIndicator?.id === group.id && groupDropIndicator.position === 'before';
   const showGroupAfter = groupDropIndicator?.id === group.id && groupDropIndicator.position === 'after';
-  const dndListeners = props.dndListeners;
+  const { dragHandleProps } = props;
 
   const handleGroupDragStartInternal = (event: React.DragEvent) => {
     event.dataTransfer.setData(GROUP_DRAG_TYPE, group.id);
@@ -225,7 +224,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
     setDragOverId(group.id);
   };
 
-  const isSortableGroup = !!dndListeners;
+  const isSortableGroup = !!dragHandleProps;
   return (
     <div
       draggable={!isSortableGroup && !!onReorderGroups}
@@ -271,11 +270,11 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
         }}
       >
         <summary
-          className={`list-none flex items-center justify-between px-2 py-2 rounded-lg cursor-pointer transition-colors duration-150 ${
+          className={`group flex min-h-8 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-10 ${
             dragOverId === group.id
               ? 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
               : 'hover:bg-[var(--theme-bg-tertiary)]'
-          } group`}
+          }`}
           onClick={(event) => {
             if (event.detail > 1) {
               // 双击由 onDoubleClick 处理，跳过展开切换
@@ -289,24 +288,21 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
             handleGroupStartEdit(group);
           }}
         >
-          <div className="flex items-center gap-2 min-w-0">
-            {onReorderGroups && (
-              <span
-                {...(dndListeners as React.HTMLAttributes<HTMLSpanElement>)}
-                className="cursor-grab active:cursor-grabbing p-0.5 -ml-0.5 text-[var(--theme-text-tertiary)] opacity-0 group-hover:opacity-60 hover:opacity-100 transition-opacity shrink-0 touch-none"
-                title={t('historyGroupReorderHint')}
-                aria-hidden="true"
-              >
-                <GripVertical size={12} />
+          <div className="flex min-w-0 flex-1 items-center gap-2">
+            <span
+              className="grid size-4 shrink-0 place-items-center text-[var(--theme-text-secondary)]"
+              aria-hidden="true"
+            >
+              <span className="[@media(hover:hover)]:group-hover:hidden [@media(hover:hover)]:group-focus-visible:hidden">
+                <Folder size={16} strokeWidth={1.7} className="group-open/details:hidden" />
+                <FolderOpen size={16} strokeWidth={1.7} className="hidden group-open/details:block" />
               </span>
-            )}
-            <ChevronDown
-              size={16}
-              className={`text-[var(--theme-text-primary)] transition-transform duration-200 flex-shrink-0 ${
-                dragOverId === group.id ? 'text-[var(--theme-text-link)] scale-110' : 'group-open/details:rotate-180'
-              }`}
-              strokeWidth={2.2}
-            />
+              <ChevronRight
+                size={15}
+                strokeWidth={1.8}
+                className="hidden group-open/details:rotate-90 [@media(hover:hover)]:group-hover:block [@media(hover:hover)]:group-focus-visible:block"
+              />
+            </span>
             {editingItem?.type === 'group' && editingItem.id === group.id ? (
               <InlineRenameInput
                 editInputRef={editInputRef}
@@ -319,10 +315,15 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
               />
             ) : (
               <>
-                <span className="font-semibold text-sm truncate text-[var(--theme-text-primary)]">{group.title}</span>
+                <span className="min-w-0 truncate text-sm font-medium text-[var(--theme-text-primary)] [@media(hover:none)]:line-clamp-2 [@media(hover:none)]:whitespace-normal [@media(hover:none)]:wrap-anywhere">
+                  {group.title}
+                </span>
                 {sessions.length > 0 && dragOverId !== group.id && (
-                  <span className="text-xs text-[var(--theme-text-tertiary)] tabular-nums shrink-0">
-                    {interpolate(t('historyGroupCount'), { count: sessions.length })}
+                  <span
+                    className="shrink-0 text-[11px] tabular-nums text-[var(--theme-text-tertiary)] [@media(hover:none)]:sr-only"
+                    title={interpolate(t('historyGroupCount'), { count: sessions.length })}
+                  >
+                    {sessions.length}
                   </span>
                 )}
                 {dragOverId === group.id && (
@@ -334,16 +335,27 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
               </>
             )}
           </div>
+          {onReorderGroups && (
+            <button
+              type="button"
+              {...dragHandleProps}
+              onClick={(event) => event.stopPropagation()}
+              className={`grid size-5 shrink-0 cursor-grab touch-none place-items-center rounded-md text-[var(--theme-text-tertiary)] transition-opacity active:cursor-grabbing [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+              title={t('historyGroupReorderHint')}
+              aria-label={t('historyGroupReorderHint')}
+            >
+              <GripVertical size={12} aria-hidden="true" />
+            </button>
+          )}
           <DropdownMenu open={activeMenu === group.id} onOpenChange={(open) => setActiveMenu(open ? group.id : null)}>
             <DropdownMenuTrigger asChild>
               <button
-                onClick={(event) => {
-                  event.stopPropagation();
-                  toggleMenu(event, group.id);
-                }}
-                className="p-1 rounded-full text-[var(--theme-text-primary)] opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto transition-opacity"
+                type="button"
+                aria-label={t('historyGroupOptions')}
+                onClick={(event) => event.stopPropagation()}
+                className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)] hover:text-[var(--theme-text-primary)] data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-9 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
               >
-                <MoreHorizontal size={16} strokeWidth={2.2} />
+                <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             {activeMenu === group.id && (
@@ -377,7 +389,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
         <LimitedSessionList
           sessions={visibleSessions}
           sessionItemProps={props.sessionItemProps}
-          className="pl-1 pb-1"
+          className="pl-6 pb-1 [@media(hover:none)]:pl-4"
           isDragging={!!isDragging || !!props.draggingSessionId || !!context?.draggingSessionId || !!draggingGroupId}
         />
         {hiddenCount > 0 && (

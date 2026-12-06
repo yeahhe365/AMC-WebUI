@@ -1,18 +1,11 @@
 import { act } from 'react';
 import { renderWithProviders, setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { MessageActions } from './MessageActions';
 import type { ChatMessage } from '@/types';
 import { useChatStore } from '@/stores/chatStore';
-
-vi.mock('./buttons/ExportMessageButton', () => ({
-  ExportMessageButton: ({ className }: { className?: string }) => (
-    <button type="button" className={className} aria-label="Export">
-      Export
-    </button>
-  ),
-}));
 
 vi.mock('./buttons/MessageCopyButton', () => ({
   MessageCopyButton: ({ className }: { className?: string }) => (
@@ -62,43 +55,20 @@ describe('MessageActions', () => {
     expect(renderer.container.querySelector('[aria-label="Read message aloud"]')).not.toBeInTheDocument();
   });
 
-  it('shows the action column by default without relying on hover', () => {
-    // Desktop resolution
-    window.innerWidth = 1280;
-
+  it('shows only copy and the overflow trigger directly on a completed reply', () => {
     act(() => {
       renderMessageActions();
     });
 
-    const actions = renderer.container.querySelector('.message-actions');
-    expect(actions?.className).toContain('opacity-100');
-    expect(actions?.className).not.toContain('opacity-0');
-    expect(actions?.className).toContain('pointer-events-auto');
-    expect(actions?.className).not.toContain('group-hover:opacity-100');
-
-    // Mobile resolution
-    window.innerWidth = 390;
-
-    act(() => {
-      renderMessageActions();
-    });
-
-    const mobileActions = renderer.container.querySelector('.message-actions');
-    expect(mobileActions?.className).toContain('opacity-100');
-    expect(mobileActions?.className).not.toContain('opacity-0');
-    expect(mobileActions?.className).toContain('pointer-events-auto');
+    const actions = within(renderer.container.querySelector<HTMLElement>('.message-actions')!);
+    expect(actions.getAllByRole('button')).toHaveLength(2);
+    expect(actions.getByRole('button', { name: 'Copy' })).toBeVisible();
+    const more = actions.getByRole('button', { name: 'More message actions' });
+    expect(more).toBeVisible();
+    expect(more.className).not.toContain('scale');
   });
 
-  it('keeps compact message action buttons free of scale transforms', () => {
-    act(() => {
-      renderMessageActions();
-    });
-
-    const deleteButton = renderer.container.querySelector('button[aria-label="Delete"]');
-    expect(deleteButton?.className).not.toContain('scale');
-  });
-
-  it('keeps generation actions in the message overflow menu without a Live Artifacts visualization item', () => {
+  it('keeps generation and management actions in the overflow menu', () => {
     const handleContinueGeneration = vi.fn();
     const handleForkMessage = vi.fn();
 
@@ -109,56 +79,25 @@ describe('MessageActions', () => {
       });
     });
 
-    expect(renderer.container.querySelector('[aria-label="Continue Generating"]')).not.toBeInTheDocument();
-    expect(renderer.container.querySelector('[aria-label="Visualize with Live Artifacts"]')).not.toBeInTheDocument();
+    const more = screen.getByRole('button', { name: 'More message actions' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    const menu = screen.getByRole('menu');
+    const actions = within(menu);
+    const forkItem = actions.getByRole('menuitem', { name: 'Fork from here' });
+    expect(forkItem.querySelector('svg')).toHaveAttribute('viewBox', '0 0 16 16');
+    expect(actions.queryByRole('menuitem', { name: 'Visualize with Live Artifacts' })).not.toBeInTheDocument();
+    expect(actions.getByRole('menuitem', { name: 'Retry' })).toBeVisible();
+    expect(actions.getByRole('menuitem', { name: 'Export' })).toBeVisible();
+    expect(actions.getByRole('menuitem', { name: 'Delete' })).toBeVisible();
 
-    const moreButton = renderer.container.querySelector<HTMLButtonElement>('[aria-label="More message actions"]');
-    expect(moreButton).toBeInTheDocument();
-    expect(moreButton?.getAttribute('aria-expanded')).toBe('false');
-
-    act(() => {
-      moreButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(moreButton?.getAttribute('aria-expanded')).toBe('true');
-    const menu = renderer.container.querySelector('[role="menu"]');
-    expect(menu).toBeInTheDocument();
-
-    const continueItem = renderer.container.querySelector<HTMLButtonElement>(
-      '[role="menuitem"][aria-label="Continue Generating"]',
-    );
-    const liveArtifactsItem = renderer.container.querySelector<HTMLButtonElement>(
-      '[role="menuitem"][aria-label="Visualize with Live Artifacts"]',
-    );
-    const forkItem = renderer.container.querySelector<HTMLButtonElement>(
-      '[role="menuitem"][aria-label="Fork from here"]',
-    );
-    expect(continueItem).toBeInTheDocument();
-    expect(liveArtifactsItem).not.toBeInTheDocument();
-    expect(forkItem).toBeInTheDocument();
-    const forkIcon = forkItem?.querySelector('svg');
-    expect(forkIcon?.getAttribute('viewBox')).toBe('0 0 16 16');
-
-    act(() => {
-      forkItem?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
+    fireEvent.click(forkItem);
     expect(handleForkMessage).toHaveBeenCalledWith('message-1');
-    expect(renderer.container.querySelector('[role="menu"]')).not.toBeInTheDocument();
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
-    act(() => {
-      moreButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    const reopenedContinueItem = renderer.container.querySelector<HTMLButtonElement>(
-      '[role="menuitem"][aria-label="Continue Generating"]',
-    );
-
-    act(() => {
-      reopenedContinueItem?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
+    fireEvent.click(more);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Continue Generating' }));
     expect(handleContinueGeneration).toHaveBeenCalledWith('message-1');
-    expect(renderer.container.querySelector('[role="menu"]')).not.toBeInTheDocument();
   });
 
   it('listens for overflow menu dismissal in the provided document', () => {
@@ -190,19 +129,13 @@ describe('MessageActions', () => {
       },
     );
 
-    const moreButton = pipRenderer.container.querySelector<HTMLButtonElement>('[aria-label="More message actions"]');
+    const more = pipRenderer.getByRole('button', { name: 'More message actions' });
+    fireEvent.click(more);
+    const menu = pipRenderer.getByRole('menu');
+    expect(menu.ownerDocument).toBe(pipDocument);
 
-    act(() => {
-      moreButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(pipRenderer.container.querySelector('[role="menu"]')).toBeInTheDocument();
-
-    act(() => {
-      pipDocument.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    });
-
-    expect(pipRenderer.container.querySelector('[role="menu"]')).not.toBeInTheDocument();
+    fireEvent.keyDown(menu, { key: 'Escape' });
+    expect(pipRenderer.queryByRole('menu')).not.toBeInTheDocument();
     iframe.remove();
   });
 
@@ -283,16 +216,11 @@ describe('MessageActions', () => {
         },
       });
     });
-    const moreButton = renderer.container.querySelector<HTMLButtonElement>('[aria-label="More message actions"]');
-    expect(moreButton).toBeInTheDocument();
-    act(() => {
-      moreButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(
-      renderer.container.querySelector('[role="menuitem"][aria-label="Continue Generating"]'),
-    ).not.toBeInTheDocument();
+    const more = screen.getByRole('button', { name: 'More message actions' });
+    fireEvent.click(more);
+    expect(screen.queryByRole('menuitem', { name: 'Continue Generating' })).not.toBeInTheDocument();
+    fireEvent.keyDown(screen.getByRole('menu'), { key: 'Escape' });
 
-    // 2. Image generation model
     act(() => {
       useChatStore.setState({
         activeSessionId: 'sess-img',
@@ -307,19 +235,11 @@ describe('MessageActions', () => {
           } as any,
         ],
       });
-      renderMessageActions({
-        message: {
-          ...message,
-          content: 'Generated image',
-        },
-      });
+      renderMessageActions({ message: { ...message, content: 'Generated image' } });
     });
-    const moreBtn2 = renderer.container.querySelector<HTMLButtonElement>('[aria-label="More message actions"]');
-    act(() => {
-      moreBtn2?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-    expect(
-      renderer.container.querySelector('[role="menuitem"][aria-label="Continue Generating"]'),
-    ).not.toBeInTheDocument();
+
+    fireEvent.click(more);
+    expect(screen.getByRole('menu')).toBeVisible();
+    expect(screen.queryByRole('menuitem', { name: 'Continue Generating' })).not.toBeInTheDocument();
   });
 });

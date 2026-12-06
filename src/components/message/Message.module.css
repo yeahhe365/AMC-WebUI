@@ -1,0 +1,60 @@
+@container transcript (width < 44rem) {
+  .layout {
+    --message-content-column: 2;
+    --message-avatar-column: 1;
+    display: grid;
+    grid-template-columns: 2.25rem minmax(0, 1fr);
+    row-gap: 0;
+    column-gap: 0.5rem;
+  }
+
+  .layout:not([data-grouped]) {
+    margin-top: 0.75rem;
+  }
+
+  .layout[data-user] {
+    --message-content-column: 1;
+    --message-avatar-column: 2;
+    grid-template-columns: minmax(0, 1fr) 2.25rem;
+  }
+
+  .bubble {
+    grid-column: var(--message-content-column);
+    grid-row: 1;
+    min-width: 0;
+    max-width: 100%;
+    margin-inline-start: 0;
+  }
+
+  .layout[data-user] .bubble {
+    justify-self: end;
+    max-width: calc(100% - 1rem);
+    padding-block: 0.625rem;
+  }
+
+  .bubble :global(.markdown-body) > :last-child > p:last-child {
+    margin-block-end: 0 !important;
+  }
+
+  .actionRail {
+    display: contents;
+  }
+
+  .avatar {
+    grid-column: var(--message-avatar-column);
+    grid-row: 1;
+    height: 2.25rem;
+  }
+
+  .quickActions {
+    grid-column: var(--message-content-column);
+    grid-row: 2;
+    flex-direction: row;
+    justify-self: start;
+    margin-top: 0;
+  }
+
+  .layout[data-user] .quickActions {
+    justify-self: end;
+  }
+}

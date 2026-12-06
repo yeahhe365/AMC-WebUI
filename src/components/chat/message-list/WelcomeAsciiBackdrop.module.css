@@ -1,0 +1,17 @@
+.backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+  color: var(--theme-text-link);
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+@media (prefers-reduced-motion: reduce), (forced-colors: active) {
+  .backdrop {
+    display: none;
+  }
+}

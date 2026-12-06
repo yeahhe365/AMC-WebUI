@@ -3,8 +3,22 @@ import { createManagedObjectUrl, releaseManagedObjectUrlsByOwner } from '@/servi
 import { deleteKeyValue, getKeyValue, setKeyValue } from './indexedDbAccess';
 
 const DRAFT_FILES_KEY_PREFIX = 'draft_files:';
+type DraftAttachmentListener = (sessionId: string, name: string | null) => void;
+const draftAttachmentListeners = new Set<DraftAttachmentListener>();
 
 export const getDraftFilesKey = (sessionId: string): string => `${DRAFT_FILES_KEY_PREFIX}${sessionId}`;
+
+export const subscribeToDraftAttachmentChanges = (listener: DraftAttachmentListener) => {
+  draftAttachmentListeners.add(listener);
+  return () => {
+    draftAttachmentListeners.delete(listener);
+  };
+};
+
+export const getDraftAttachmentName = async (sessionId: string): Promise<string | null> => {
+  const files = await getKeyValue<UploadedFile[]>(getDraftFilesKey(sessionId));
+  return Array.isArray(files) ? (files[0]?.name ?? null) : null;
+};
 
 export const sanitizeDraftFileForStorage = (file: UploadedFile): UploadedFile => {
   const sanitized: UploadedFile = {
@@ -117,6 +131,7 @@ export const saveDraftFiles = async (sessionId: string, files: UploadedFile[]): 
 
   const sanitized = files.map(sanitizeDraftFileForStorage);
   await setKeyValue(getDraftFilesKey(sessionId), sanitized);
+  for (const listener of draftAttachmentListeners) listener(sessionId, sanitized[0].name);
 };
 
 export const getDraftFiles = async (sessionId: string): Promise<UploadedFile[]> => {
@@ -139,4 +154,5 @@ export const deleteDraftFiles = async (sessionId: string): Promise<void> => {
 
   releaseManagedObjectUrlsByOwner(`draft:${sessionId}`);
   await deleteKeyValue(getDraftFilesKey(sessionId));
+  for (const listener of draftAttachmentListeners) listener(sessionId, null);
 };

@@ -7,11 +7,13 @@ import { getExtensionFromMimeType } from '@/utils/file/fileMime';
 import { CATEGORY_STYLES, getResolutionColor } from '@/utils/file/fileDisplayStyles';
 import { formatFileSize } from '@/utils/file/fileSize';
 import { formatDisplayFileName } from '@/utils/file/fileName';
+import { FileNameLabel } from '@/components/shared/FileNameLabel';
 import { getFileCardMeta } from '@/components/shared/file-preview/fileCardMeta';
 import { useI18n } from '@/contexts/I18nContext';
 import { FileThumbnail } from '@/components/chat/input/files/FileThumbnail';
 import { interpolate } from '@/i18n/interpolate';
 import { isYoutubeUrl } from '@/utils/file/youtubeUrl';
+import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 
 interface FileDisplayProps {
   file: UploadedFile;
@@ -27,6 +29,9 @@ const COPIED_STATE_DURATION_MS = 2000;
 const MIN_DISPLAY_EXTENSION_LENGTH = 2;
 const MAX_DISPLAY_EXTENSION_LENGTH = 4;
 const MAX_MIME_SUBTYPE_DISPLAY_LENGTH = 8;
+const REVEAL_FILE_ACTIONS_CLASS =
+  '[@media(hover:hover)_and_(pointer:fine)]:opacity-0 [@media(hover:hover)_and_(pointer:fine)]:pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto';
+const FILE_ACTION_BUTTON_CLASS = `grid size-9 place-items-center rounded-lg text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] pointer-fine:size-7 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`;
 
 const getFileExtensionLabel = (name: string): string | undefined => {
   if (!name.includes('.')) return undefined;
@@ -184,7 +189,7 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
           </button>
         )}
         {isFromMessageList && (
-          <div className="absolute top-2 right-2 flex gap-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-opacity">
+          <div className={`absolute top-2 right-2 flex gap-1 transition-opacity ${REVEAL_FILE_ACTIONS_CLASS}`}>
             {canConfigure ? (
               <button
                 type="button"
@@ -243,9 +248,9 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
   return (
     <div
       onClick={handleClick}
-      className={`flex items-center gap-3 p-2.5 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] hover:bg-[var(--theme-bg-tertiary)]/50 transition-all shadow-sm hover:shadow min-w-0 w-full max-w-full sm:max-w-md relative group ${file.error ? 'border-[var(--theme-bg-danger)]/50' : ''} ${isClickable ? 'cursor-pointer' : ''}`}
+      className={`flex items-center gap-2 p-2 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] hover:bg-[var(--theme-bg-tertiary)]/50 transition-colors min-w-0 w-full max-w-full sm:max-w-md sm:gap-3 sm:p-2.5 relative group ${file.error ? 'border-[var(--theme-bg-danger)]/50' : ''} ${isClickable ? 'cursor-pointer' : ''}`}
     >
-      <div className="w-12 h-12 rounded-lg overflow-hidden border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] flex-shrink-0 relative">
+      <div className="size-9 rounded-lg overflow-hidden bg-[var(--theme-bg-primary)] flex-shrink-0 relative sm:size-11">
         <FileThumbnail file={file} Icon={Icon} colorClass={colorClass} bgClass={bgClass} />
         {(isUploading || isProcessing) && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/35 backdrop-blur-[1px]">
@@ -255,12 +260,10 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
       </div>
 
       <div className="flex-grow min-w-0">
-        <p
-          className="text-sm font-medium text-[var(--theme-text-primary)] line-clamp-2 break-all leading-snug"
-          title={file.name}
-        >
-          {formatDisplayFileName(file.name)}
-        </p>
+        <FileNameLabel
+          name={formatDisplayFileName(file.name)}
+          className="text-sm font-medium leading-snug text-[var(--theme-text-primary)]"
+        />
         <div className="flex items-center gap-1.5 text-xs text-[var(--theme-text-tertiary)]">
           {isUploading ? (
             <span className="text-[var(--theme-text-link)] font-medium">
@@ -316,7 +319,9 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-1 flex-shrink-0">
+      <div
+        className={`flex shrink-0 items-center gap-0.5 transition-opacity ${isUploading ? '' : REVEAL_FILE_ACTIONS_CLASS}`}
+      >
         {isUploading && file.abortController && (
           <button
             type="button"
@@ -337,7 +342,7 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
               }
             }}
             title={t('selectedFileConfigureFile')}
-            className="p-1.5 rounded-lg hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto"
+            className={FILE_ACTION_BUTTON_CLASS}
           >
             <ConfigIcon size={16} strokeWidth={2} />
           </button>
@@ -348,7 +353,7 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
             type="button"
             onClick={handleDownloadFile}
             title={t('filePreviewDownloadFile')}
-            className="p-1.5 rounded-lg hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto"
+            className={FILE_ACTION_BUTTON_CLASS}
           >
             <Download size={16} strokeWidth={2} />
           </button>
@@ -359,7 +364,7 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
             type="button"
             onClick={handleCopyId}
             title={idCopied ? t('copied') : t('selectedFileCopyFileId')}
-            className={`p-1.5 rounded-lg hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] transition-colors opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus:opacity-100 focus:pointer-events-auto ${idCopied ? 'text-[var(--theme-text-success)]' : ''}`}
+            className={`${FILE_ACTION_BUTTON_CLASS} ${idCopied ? '!text-[var(--theme-text-success)]' : ''}`}
           >
             {idCopied ? <Check size={16} strokeWidth={2} /> : <Copy size={16} strokeWidth={2} />}
           </button>

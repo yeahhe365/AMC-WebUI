@@ -15,7 +15,10 @@ interface ModalProps {
   ariaLabel?: string;
   ariaLabelledBy?: string;
   noPadding?: boolean;
+  closeOnEscape?: boolean;
+  containFrameFocus?: boolean;
   initialFocusRef?: RefObject<HTMLElement | null>;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   role?: 'dialog' | 'alertdialog';
 }
 
@@ -32,7 +35,10 @@ export const Modal: React.FC<ModalProps> = ({
   ariaLabel,
   ariaLabelledBy,
   noPadding = false,
+  closeOnEscape = true,
+  containFrameFocus = false,
   initialFocusRef,
+  returnFocusRef,
   role = 'dialog',
 }) => {
   const [isActuallyOpen, setIsActuallyOpen] = useState(isOpen);
@@ -48,43 +54,50 @@ export const Modal: React.FC<ModalProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen) {
+    const modalNode = modalContentRef.current;
+    if (!isOpen || !modalNode) {
       return undefined;
     }
 
-    previouslyFocusedElementRef.current = targetDocument.activeElement as HTMLElement | null;
+    const activeElement = targetDocument.activeElement as HTMLElement | null;
+    if (returnFocusRef?.current || !modalNode.contains(activeElement)) {
+      previouslyFocusedElementRef.current = returnFocusRef?.current ?? activeElement;
+    }
 
     const focusTarget = () => {
       if (initialFocusRef?.current) {
-        initialFocusRef.current.focus();
-        return;
-      }
-
-      const modalNode = modalContentRef.current;
-      if (!modalNode) {
+        initialFocusRef.current.focus({ preventScroll: true });
         return;
       }
 
       const [firstFocusable] = getFocusableElements(modalNode);
-      (firstFocusable ?? modalNode).focus();
+      (firstFocusable ?? modalNode).focus({ preventScroll: true });
     };
 
     focusTarget();
-    window.requestAnimationFrame(focusTarget);
+    const targetWindow = targetDocument.defaultView;
+    const focusFrame = targetWindow?.requestAnimationFrame(() => {
+      if (!modalNode.contains(targetDocument.activeElement)) focusTarget();
+    });
 
     return () => {
+      if (focusFrame !== undefined) targetWindow?.cancelAnimationFrame(focusFrame);
       const previousElement = previouslyFocusedElementRef.current;
-      if (previousElement?.isConnected) {
-        previousElement.focus();
-        window.requestAnimationFrame(() => {
-          if (previousElement.isConnected) {
-            previousElement.focus();
-          }
-        });
-      }
-      previouslyFocusedElementRef.current = null;
+      if (!previousElement?.isConnected) return;
+      const restoreFocus = () => {
+        const focused = targetDocument.activeElement;
+        if (
+          previousElement.isConnected &&
+          !previousElement.closest('[inert]') &&
+          (focused === targetDocument.body || modalNode.contains(focused))
+        ) {
+          previousElement.focus({ preventScroll: true });
+        }
+      };
+      restoreFocus();
+      targetWindow?.requestAnimationFrame(restoreFocus);
     };
-  }, [isOpen, targetDocument, initialFocusRef]);
+  }, [isOpen, targetDocument, initialFocusRef, returnFocusRef]);
 
   useEffect(() => {
     const modalNode = modalContentRef.current;
@@ -121,7 +134,8 @@ export const Modal: React.FC<ModalProps> = ({
         return;
       }
 
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && closeOnEscape && !event.isComposing) {
+        event.preventDefault();
         onClose();
         return;
       }
@@ -160,7 +174,7 @@ export const Modal: React.FC<ModalProps> = ({
     return () => {
       targetDocument.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isOpen, onClose, targetDocument]);
+  }, [closeOnEscape, isOpen, onClose, targetDocument]);
 
   useEffect(() => {
     const backdropNode = backdropRef.current;
@@ -216,7 +230,7 @@ export const Modal: React.FC<ModalProps> = ({
     }
   };
 
-  if (!isActuallyOpen) {
+  if (!isOpen && !isActuallyOpen) {
     return null;
   }
 
@@ -238,6 +252,18 @@ export const Modal: React.FC<ModalProps> = ({
         onClick={(event) => event.stopPropagation()}
       >
         {children}
+        {containFrameFocus && (
+          // Tab from inside an iframe doesn't dispatch a key event to the modal document.
+          <span
+            className="sr-only"
+            tabIndex={0}
+            data-focus-guard
+            onFocus={() => {
+              const modalNode = modalContentRef.current;
+              if (modalNode) (getFocusableElements(modalNode)[0] ?? modalNode).focus({ preventScroll: true });
+            }}
+          />
+        )}
       </div>
     </div>,
     targetDocument.body,

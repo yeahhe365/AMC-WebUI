@@ -1,4 +1,13 @@
-import React, { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, {
+  type CSSProperties,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { createPortal } from 'react-dom';
 
 import { useI18n } from '@/contexts/I18nContext';
@@ -6,10 +15,12 @@ import { useWindowContext } from '@/contexts/WindowContext';
 import { IconHistory } from '@/components/icons';
 import { useChatStore } from '@/stores/chatStore';
 import type { SavedChatSession } from '@/types';
-import { SIDEBAR_ICON_BUTTON_CLASS } from './sidebarStyles';
+import { SIDEBAR_DRAFT_LABEL_CLASS, SIDEBAR_ICON_BUTTON_CLASS } from './sidebarStyles';
+import { useSidebarDraftPreview } from './useSidebarDraftPreview';
 import { interpolate } from '@/i18n/interpolate';
 
 interface CollapsedRecentChatsButtonProps {
+  enabled?: boolean;
   sessions: SavedChatSession[];
   activeSessionId: string | null;
   onSelectSession: (sessionId: string) => void;
@@ -21,9 +32,27 @@ const PANEL_MARGIN = 16;
 const MAX_RECENT_ITEMS = 8;
 const CLOSE_DELAY_MS = 120;
 
-type PopoverOpenMode = 'hover' | 'focus' | 'click';
+type PopoverOpenMode = 'hover' | 'click';
+
+const RecentChatTitle = ({ session }: { session: SavedChatSession }) => {
+  const { t } = useI18n();
+  const isBlank = session.blank ?? (session.title === 'New Chat' && !session.messages.length);
+  const draftPreview = useSidebarDraftPreview(isBlank ? session.id : null);
+  const title =
+    session.title === 'New Chat' ? (draftPreview ?? t(isBlank ? 'historyBlankChatTitle' : 'newChat')) : session.title;
+
+  return (
+    <span className="flex min-w-0 items-center">
+      <span className="truncate" title={title}>
+        {title}
+      </span>
+      {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
+    </span>
+  );
+};
 
 export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProps> = ({
+  enabled = true,
   sessions,
   activeSessionId,
   onSelectSession,
@@ -33,6 +62,8 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
   const completedCount = useChatStore((state) => Object.keys(state.completedSessions).length);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
+  const panelId = useId();
+  const focusPanelOnOpen = useRef(false);
   const closeTimerRef = useRef<number | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [openMode, setOpenMode] = useState<PopoverOpenMode | null>(null);
@@ -56,6 +87,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
 
   const closePopover = useCallback(() => {
     clearCloseTimer();
+    focusPanelOnOpen.current = false;
     setIsOpen(false);
     setOpenMode(null);
   }, [clearCloseTimer]);
@@ -85,6 +117,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
 
   const openPopover = useCallback(
     (mode: PopoverOpenMode) => {
+      if (!enabled) return;
       clearCloseTimer();
       setPanelPosition(computePanelPosition());
       setIsOpen(true);
@@ -96,7 +129,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
         return mode;
       });
     },
-    [clearCloseTimer, computePanelPosition],
+    [clearCloseTimer, computePanelPosition, enabled],
   );
 
   const scheduleClose = useCallback(() => {
@@ -114,6 +147,17 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
   }, [clearCloseTimer, openMode, targetWindow]);
 
   useEffect(() => () => clearCloseTimer(), [clearCloseTimer]);
+
+  useEffect(() => {
+    if (!enabled) closePopover();
+  }, [closePopover, enabled]);
+
+  useLayoutEffect(() => {
+    if (openMode === 'click' && focusPanelOnOpen.current) {
+      focusPanelOnOpen.current = false;
+      panelRef.current?.focus({ preventScroll: true });
+    }
+  }, [openMode]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -151,6 +195,9 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
 
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
+        if (panelRef.current?.contains(targetDocument.activeElement)) {
+          buttonRef.current?.focus({ preventScroll: true });
+        }
         closePopover();
       }
     };
@@ -178,6 +225,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
               closePopover();
               return;
             }
+            focusPanelOnOpen.current = event.detail === 0;
             openPopover('click');
           }}
           onMouseEnter={() => {
@@ -193,27 +241,14 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
               scheduleClose();
             }
           }}
-          onFocus={() => openPopover('focus')}
-          onBlur={(event) => {
-            const nextFocusTarget = event.relatedTarget as Node | null;
-            if (
-              nextFocusTarget &&
-              ((buttonRef.current && buttonRef.current.contains(nextFocusTarget)) ||
-                (panelRef.current && panelRef.current.contains(nextFocusTarget)))
-            ) {
-              return;
-            }
-            if (openMode === 'focus') {
-              scheduleClose();
-            }
-          }}
-          className={SIDEBAR_ICON_BUTTON_CLASS}
+          className={`${SIDEBAR_ICON_BUTTON_CLASS} cursor-pointer`}
           title={t('historyRecentChats')}
           aria-label={t('historyRecentChats')}
           aria-haspopup="dialog"
-          aria-expanded={isOpen}
+          aria-expanded={enabled && isOpen}
+          aria-controls={enabled && isOpen ? panelId : undefined}
         >
-          <IconHistory size={20} strokeWidth={2} />
+          <IconHistory size={18} strokeWidth={1.8} aria-hidden="true" />
         </button>
 
         {completedCount > 0 && (
@@ -227,12 +262,15 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
         )}
       </div>
 
-      {isOpen &&
+      {enabled &&
+        isOpen &&
         createPortal(
           <div
             ref={panelRef}
+            id={panelId}
+            tabIndex={-1}
             style={panelPosition}
-            className="overflow-hidden rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-premium"
+            className="overflow-hidden rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-premium outline-none"
             onMouseEnter={() => {
               if (openMode === 'click') {
                 clearCloseTimer();
@@ -255,28 +293,23 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
             </div>
             <div className="max-h-[min(420px,calc(100vh-120px))] overflow-y-auto py-1 custom-scrollbar">
               {recentSessions.length > 0 ? (
-                recentSessions.map((session) => {
-                  const displayTitle = session.title === 'New Chat' ? t('newChat') : session.title;
-                  return (
-                    <a
-                      key={session.id}
-                      href={`/chat/${session.id}`}
-                      onClick={(event) => {
-                        if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
-                          event.preventDefault();
-                          event.stopPropagation();
-                          onSelectSession(session.id);
-                          closePopover();
-                        }
-                      }}
-                      className="block px-4 py-2.5 text-sm text-[var(--theme-text-primary)] no-underline hover:bg-[var(--theme-bg-tertiary)] focus:bg-[var(--theme-bg-tertiary)] focus:outline-none"
-                    >
-                      <span className="block truncate" title={displayTitle}>
-                        {displayTitle}
-                      </span>
-                    </a>
-                  );
-                })
+                recentSessions.map((session) => (
+                  <a
+                    key={session.id}
+                    href={`/chat/${session.id}`}
+                    onClick={(event) => {
+                      if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onSelectSession(session.id);
+                        closePopover();
+                      }
+                    }}
+                    className="block px-4 py-2.5 text-sm text-[var(--theme-text-primary)] no-underline hover:bg-[var(--theme-bg-tertiary)] focus:bg-[var(--theme-bg-tertiary)] focus:outline-none"
+                  >
+                    <RecentChatTitle session={session} />
+                  </a>
+                ))
               ) : (
                 <p className="px-4 py-3 text-sm font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
               )}

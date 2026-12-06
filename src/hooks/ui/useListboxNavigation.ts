@@ -3,6 +3,7 @@ import { useRef, useState, type KeyboardEvent, type RefObject } from 'react';
 export type ListboxMoveDirection = 1 | -1;
 
 export interface UseListboxNavigationOptions {
+  initiallyOpen?: boolean;
   /**
    * Compute the highlighted index right before the listbox opens.
    * Runs while the listbox is still closed, matching the original
@@ -45,10 +46,10 @@ export interface UseListboxNavigationResult {
  * injected so both call sites keep their exact original behavior.
  */
 export const useListboxNavigation = (options: UseListboxNavigationOptions): UseListboxNavigationResult => {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(-1);
-  const isOpenRef = useRef(false);
-  const activeIndexRef = useRef(-1);
+  const [isOpen, setIsOpen] = useState(options.initiallyOpen ?? false);
+  const [activeIndex, setActiveIndex] = useState(() => (isOpen ? options.getInitialActiveIndex() : -1));
+  const isOpenRef = useRef(isOpen);
+  const activeIndexRef = useRef(activeIndex);
 
   const setOpenState = (nextIsOpen: boolean) => {
     isOpenRef.current = nextIsOpen;

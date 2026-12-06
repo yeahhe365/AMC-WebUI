@@ -1,7 +1,12 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useSettingsUiStore, type SettingsTab } from '@/stores/settingsUiStore';
 import { SETTINGS_SEARCH_RESULTS_ID, settingsSearchOptionId } from '@/constants/settingsSearchCatalog';
-import { searchSettingsCatalog, type SettingsSearchResult } from '@/utils/settingsSearch';
+import {
+  getAvailableSettingsSearchCatalog,
+  searchSettingsCatalog,
+  type SettingsSearchResult,
+} from '@/utils/settingsSearch';
+import type { AppSettings } from '@/types';
 import { isEditableElement } from '@/utils/chat-input/focus';
 import { ANCHOR_SCROLL_LOCK_MS } from '@/hooks/settings/useSettingsLogic';
 
@@ -30,7 +35,9 @@ const SETTINGS_FOCUS_HIGHLIGHT_CLASSES = [
 
 interface UseSettingsModalSearchProps {
   isOpen: boolean;
+  isCompact: boolean;
   activeTab: SettingsTab;
+  settings: AppSettings;
   setActiveTab: (tab: SettingsTab) => void;
   scrollContainerRef: RefObject<HTMLDivElement | null>;
   beginAnchorScroll: () => void;
@@ -40,7 +47,9 @@ interface UseSettingsModalSearchProps {
 
 export const useSettingsModalSearch = ({
   isOpen,
+  isCompact,
   activeTab,
+  settings,
   setActiveTab,
   scrollContainerRef,
   beginAnchorScroll,
@@ -50,11 +59,18 @@ export const useSettingsModalSearch = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [pendingFocusId, setPendingFocusId] = useState<string | null>(null);
   const [searchSelectedIndex, setSearchSelectedIndex] = useState(0);
-  const searchInputRef = useRef<HTMLInputElement>(null);
+  const [compactSearchRequested, setCompactSearchRequested] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const activeTabRef = useRef<HTMLButtonElement>(null);
+  const wasSearchingRef = useRef(false);
 
   const isSearching = searchQuery.trim().length > 0;
-  const searchResults = useMemo(() => searchSettingsCatalog(searchQuery, t), [searchQuery, t]);
+  const isCompactSearchOpen = isCompact && (compactSearchRequested || isSearching);
+  const searchResults = useMemo(
+    () => (isSearching ? searchSettingsCatalog(searchQuery, t, getAvailableSettingsSearchCatalog(settings)) : []),
+    [isSearching, searchQuery, settings, t],
+  );
   const clampedSearchSelectedIndex = Math.min(searchSelectedIndex, Math.max(searchResults.length - 1, 0));
   const activeSearchOptionId = searchResults.length > 0 ? settingsSearchOptionId(clampedSearchSelectedIndex) : null;
 
@@ -66,16 +82,56 @@ export const useSettingsModalSearch = ({
     if (!isOpen) {
       setSearchQuery('');
       setPendingFocusId(null);
+      setCompactSearchRequested(false);
     }
   }, [isOpen]);
 
   const handleTabChange = useCallback(
     (tab: SettingsTab) => {
+      setPendingFocusId(null);
       setSearchQuery('');
+      setCompactSearchRequested(false);
       setActiveTab(tab);
     },
     [setActiveTab],
   );
+
+  const handleSearchChange = useCallback((query: string) => {
+    setPendingFocusId(null);
+    setSearchQuery(query);
+  }, []);
+
+  const handleOpenSearch = useCallback(() => {
+    if (isCompact && !searchInputRef.current) {
+      setCompactSearchRequested(true);
+      return;
+    }
+    searchInputRef.current?.focus();
+    searchInputRef.current?.select();
+  }, [isCompact]);
+
+  const handleCloseSearch = useCallback(() => {
+    setSearchQuery('');
+    setCompactSearchRequested(false);
+    if (isCompact) {
+      window.requestAnimationFrame(() => searchButtonRef.current?.focus());
+    } else {
+      searchInputRef.current?.focus();
+    }
+  }, [isCompact]);
+
+  useEffect(() => {
+    if (isCompactSearchOpen) searchInputRef.current?.focus();
+  }, [isCompactSearchOpen]);
+
+  useLayoutEffect(() => {
+    const wasSearching = wasSearchingRef.current;
+    wasSearchingRef.current = isSearching;
+    const container = scrollContainerRef.current;
+    if (wasSearching && !isSearching && !pendingFocusId && isOpen && container && activeTab !== 'providers') {
+      container.scrollTop = useSettingsUiStore.getState().scrollPositions[activeTab] ?? 0;
+    }
+  }, [activeTab, isOpen, isSearching, pendingFocusId, scrollContainerRef]);
 
   const handleSelectSearchResult = useCallback(
     (result: SettingsSearchResult) => {
@@ -84,6 +140,7 @@ export const useSettingsModalSearch = ({
       }
       setPendingFocusId(result.id);
       setSearchQuery('');
+      setCompactSearchRequested(false);
       setActiveTab(result.tab);
     },
     [setActiveTab],
@@ -95,8 +152,14 @@ export const useSettingsModalSearch = ({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.isComposing) return;
+      const searchControl = searchInputRef.current ?? searchButtonRef.current;
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.closest('[role="dialog"]') !== searchControl?.closest('[role="dialog"]')
+      )
+        return;
 
-      if (isSearching && searchResults.length > 0) {
+      if (isSearching && document.activeElement === searchInputRef.current && searchResults.length > 0) {
         if (event.key === 'ArrowDown') {
           event.preventDefault();
           setSearchSelectedIndex((prev) => (prev + 1) % searchResults.length);
@@ -119,27 +182,30 @@ export const useSettingsModalSearch = ({
 
       if (event.key !== '/' || (event.target instanceof HTMLElement && isEditableElement(event.target))) return;
       event.preventDefault();
-      searchInputRef.current?.focus();
-      searchInputRef.current?.select();
+      handleOpenSearch();
     };
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [clampedSearchSelectedIndex, handleSelectSearchResult, isOpen, isSearching, searchResults]);
+  }, [clampedSearchSelectedIndex, handleOpenSearch, handleSelectSearchResult, isOpen, isSearching, searchResults]);
 
   useEffect(() => {
-    if (!isOpen || !isSearching) return undefined;
+    if (!isOpen || (!isSearching && !isCompactSearchOpen)) return undefined;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'Escape' || event.isComposing) return;
+      if (event.target instanceof HTMLElement) {
+        const dialog = event.target.closest('[role="dialog"]');
+        if (dialog && dialog !== searchInputRef.current?.closest('[role="dialog"]')) return;
+      }
       event.preventDefault();
       event.stopPropagation();
-      setSearchQuery('');
+      handleCloseSearch();
     };
 
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [isOpen, isSearching]);
+  }, [handleCloseSearch, isCompactSearchOpen, isOpen, isSearching]);
 
   useEffect(() => {
     if (!pendingFocusId || isSearching || !isOpen) {
@@ -148,6 +214,8 @@ export const useSettingsModalSearch = ({
 
     let highlightTimer: number | undefined;
     let scrollSaveTimer: number | undefined;
+    let highlightedTarget: HTMLElement | null = null;
+    let addedClasses: string[] = [];
     beginAnchorScroll();
     const frame = window.requestAnimationFrame(() => {
       const container = scrollContainerRef.current;
@@ -160,22 +228,33 @@ export const useSettingsModalSearch = ({
         `[data-settings-item="${CSS.escape(pendingFocusId)}"]`,
       ) as HTMLElement | null;
 
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        target.classList.add(...SETTINGS_FOCUS_HIGHLIGHT_CLASSES);
-        highlightTimer = window.setTimeout(() => {
-          target.classList.remove(...SETTINGS_FOCUS_HIGHLIGHT_CLASSES);
-        }, 1600);
-        scrollSaveTimer = window.setTimeout(() => {
-          saveActiveScrollPosition();
-        }, ANCHOR_SCROLL_LOCK_MS);
+      if (!target) {
+        activeTabRef.current?.focus({ preventScroll: true });
+        setPendingFocusId(null);
+        return;
       }
 
-      setPendingFocusId(null);
+      for (
+        let disclosure = target.closest('details');
+        disclosure;
+        disclosure = disclosure.parentElement?.closest('details') ?? null
+      ) {
+        disclosure.open = true;
+      }
+      const focusTarget = target instanceof HTMLDetailsElement ? (target.querySelector('summary') ?? target) : target;
+      if (focusTarget.tabIndex < 0 && !focusTarget.hasAttribute('tabindex')) focusTarget.tabIndex = -1;
+      focusTarget.focus({ preventScroll: true });
+      target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      highlightedTarget = target;
+      addedClasses = SETTINGS_FOCUS_HIGHLIGHT_CLASSES.filter((className) => !target.classList.contains(className));
+      target.classList.add(...addedClasses);
+      scrollSaveTimer = window.setTimeout(saveActiveScrollPosition, ANCHOR_SCROLL_LOCK_MS);
+      highlightTimer = window.setTimeout(() => setPendingFocusId(null), 1_600);
     });
 
     return () => {
       window.cancelAnimationFrame(frame);
+      highlightedTarget?.classList.remove(...addedClasses);
       if (highlightTimer !== undefined) {
         window.clearTimeout(highlightTimer);
       }
@@ -187,13 +266,18 @@ export const useSettingsModalSearch = ({
 
   return {
     searchQuery,
-    setSearchQuery,
+    setSearchQuery: handleSearchChange,
     isSearching,
     searchResults,
     clampedSearchSelectedIndex,
     activeSearchOptionId,
     searchInputRef,
+    searchButtonRef,
+    isCompactSearchOpen,
+    handleOpenSearch,
+    handleCloseSearch,
     activeTabRef,
+    pendingFocusId,
     handleTabChange,
     handleSelectSearchResult,
     searchResultsId: SETTINGS_SEARCH_RESULTS_ID,

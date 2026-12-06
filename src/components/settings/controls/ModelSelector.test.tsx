@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { describe, expect, it, vi } from 'vitest';
 import { setupStoreStateReset } from '@/test/stores/reset';
@@ -54,14 +54,14 @@ describe('ModelSelector', () => {
       fireEvent.click(button!);
     });
 
-    expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).not.toBeNull();
-    expect(renderer.container.querySelector('[data-testid="settings-model-list-container"]')).not.toBeNull();
+    expect(screen.getByTestId('settings-model-dropdown')).toBeInTheDocument();
+    expect(screen.getByTestId('settings-model-list-container')).toBeInTheDocument();
 
     act(() => {
       fireEvent.click(button!);
     });
 
-    expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).toBeNull();
+    expect(screen.queryByTestId('settings-model-dropdown')).toBeNull();
   });
 
   it('selects a model from the dropdown, calls onSelectModel, and closes the dropdown', () => {
@@ -82,9 +82,7 @@ describe('ModelSelector', () => {
       fireEvent.click(renderer.container.querySelector('[data-testid="settings-change-model-button"]')!);
     });
 
-    const option = renderer.container.querySelector(
-      '[data-testid="settings-model-option-gemini-native:gemma-4-31b-it"]',
-    );
+    const option = screen.getByTestId('settings-model-option-gemini-native:gemma-4-31b-it');
     expect(option).not.toBeNull();
 
     act(() => {
@@ -92,10 +90,36 @@ describe('ModelSelector', () => {
     });
 
     expect(onSelectModel).toHaveBeenCalledWith('gemma-4-31b-it', undefined);
-    expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).toBeNull();
+    expect(screen.queryByTestId('settings-model-dropdown')).toBeNull();
   });
 
-  it('closes the dropdown when clicking outside', () => {
+  it('moves focus to search from the keyboard and restores the trigger after selecting', async () => {
+    const onSelectModel = vi.fn();
+    act(() => {
+      renderer.root.render(
+        <ModelSelector
+          availableModels={mockModels}
+          selectedModelId="gemini-3-flash-preview"
+          onSelectModel={onSelectModel}
+          setAvailableModels={vi.fn()}
+        />,
+      );
+    });
+    const trigger = screen.getByTestId('settings-change-model-button');
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const search = screen.getByRole('combobox');
+    expect(search).toHaveFocus();
+    fireEvent.change(search, { target: { value: 'gemma' } });
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    expect(search).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
+    fireEvent.keyDown(search, { key: 'Enter' });
+
+    expect(onSelectModel).toHaveBeenCalledWith('gemma-4-31b-it', undefined);
+    await vi.waitFor(() => expect(trigger).toHaveFocus());
+  });
+
+  it('closes the dropdown when clicking outside', async () => {
     act(() => {
       renderer.root.render(
         <div>
@@ -116,13 +140,18 @@ describe('ModelSelector', () => {
       fireEvent.click(renderer.container.querySelector('[data-testid="settings-change-model-button"]')!);
     });
 
-    expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).not.toBeNull();
+    expect(screen.getByTestId('settings-model-dropdown')).toBeInTheDocument();
 
-    act(() => {
-      fireEvent.mouseDown(renderer.container.querySelector('[data-testid="outside-element"]')!);
+    // Radix registers its outside pointer listener after the opening click.
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+      const outside = screen.getByTestId('outside-element');
+      fireEvent.pointerDown(outside, { pointerType: 'mouse', button: 0 });
+      outside.focus();
+      fireEvent.click(outside);
     });
 
-    expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).toBeNull();
+    await vi.waitFor(() => expect(screen.queryByTestId('settings-model-dropdown')).toBeNull());
   });
 
   it('switches to editor mode when edit model list is clicked', () => {

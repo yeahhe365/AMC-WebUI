@@ -44,7 +44,14 @@ export const StandardActionsView: React.FC<StandardActionsViewProps> = ({
     <div className="flex items-center">
       {onAsk && (
         <>
-          <button onMouseDown={onAsk} className={askButtonClass} title={askLabel} aria-label={askLabel}>
+          <button
+            type="button"
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={onAsk}
+            className={askButtonClass}
+            title={askLabel}
+            aria-label={askLabel}
+          >
             <Sparkles size={14} className="text-[var(--theme-text-link)]" />
             <span>{askLabel}</span>
           </button>

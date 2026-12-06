@@ -55,10 +55,10 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      contentClassName="w-full max-w-2xl bg-[var(--theme-bg-primary)] rounded-xl shadow-2xl flex flex-col overflow-hidden border border-[var(--theme-border-primary)] max-h-[85vh]"
-      noPadding
+      ariaLabel={t('tokenModalTitle')}
+      contentClassName="flex max-h-[min(88dvh,calc(100dvh-1rem))] w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-2xl"
     >
-      <div className="flex items-center justify-between px-5 py-4 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/50">
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/50 px-4 py-2.5 sm:px-5">
         <h2 className="text-lg font-semibold text-[var(--theme-text-primary)] flex items-center gap-2">
           <Calculator size={20} className="text-[var(--theme-text-tertiary)]" />
           {t('tokenModalTitle')}
@@ -82,57 +82,53 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
               <span className="hidden sm:inline font-medium text-[11px]">{t('tokenModalDedicatedKeyBadge')}</span>
             )}
           </button>
-          <button onClick={onClose} className={MODAL_CLOSE_BUTTON_CLASS}>
+          <button type="button" onClick={onClose} aria-label={t('close')} className={MODAL_CLOSE_BUTTON_CLASS}>
             <X size={20} />
           </button>
         </div>
       </div>
 
-      <div className="flex-grow flex flex-col min-h-0 overflow-y-auto custom-scrollbar p-5 space-y-5">
+      <div className="relative z-10 shrink-0 space-y-1 px-4 pt-2.5 sm:px-5">
+        <p className="text-xs font-semibold text-[var(--theme-text-secondary)]">{t('tokenModalModel')}</p>
+        <ModelPicker
+          compact
+          models={availableModels}
+          selectedId={selectedModelId}
+          onSelect={handleModelSelect}
+          dropdownClassName="w-full"
+          dropdownMaxHeight={320}
+          renderTrigger={({ isOpen, setIsOpen, selectedModel, listboxId, activeDescendantId }) => (
+            <button
+              type="button"
+              onClick={() => setIsOpen(!isOpen)}
+              className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] px-3 py-1.5 text-sm text-[var(--theme-text-primary)] outline-none transition-colors hover:border-[var(--theme-border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
+              aria-label={`${t('tokenModalModel')} · ${displayModelName}`}
+              aria-haspopup="listbox"
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? listboxId : undefined}
+              aria-activedescendant={isOpen ? activeDescendantId : undefined}
+            >
+              <div className="flex min-w-0 items-center gap-2.5 text-left">
+                <span className="shrink-0">{getModelIcon(selectedModel)}</span>
+                <span className="truncate">{displayModelName}</span>
+              </div>
+              <ChevronDown
+                size={16}
+                className={`flex-shrink-0 text-[var(--theme-text-tertiary)] transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                strokeWidth={1.75}
+              />
+            </button>
+          )}
+        />
+      </div>
+
+      <div className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto px-4 pt-3 pb-4 sm:px-5">
         <TokenCountApiKeyConfig
           isOpen={isApiKeyConfigOpen}
           apiKey={dedicatedApiKey}
           onSave={handleSaveDedicatedApiKey}
           hasDedicatedKey={hasDedicatedApiKey}
         />
-        <div className="space-y-2">
-          <label className="text-xs font-bold uppercase text-[var(--theme-text-tertiary)] tracking-wider">
-            {t('tokenModalModel')}
-          </label>
-          <ModelPicker
-            models={availableModels}
-            selectedId={selectedModelId}
-            onSelect={handleModelSelect}
-            dropdownClassName="w-full max-h-60"
-            dropdownMaxHeight={240}
-            renderTrigger={({ isOpen, setIsOpen, selectedModel, listboxId, activeDescendantId }) => (
-              <button
-                type="button"
-                onClick={() => setIsOpen(!isOpen)}
-                className="w-full flex items-center justify-between gap-3 px-3 py-2.5 bg-[var(--theme-bg-input)] border border-[var(--theme-border-secondary)] rounded-lg text-sm text-[var(--theme-text-primary)] hover:border-[var(--theme-border-focus)] transition-colors focus:ring-2 focus:ring-[var(--theme-border-focus)] outline-none"
-                aria-haspopup="listbox"
-                aria-expanded={isOpen}
-                aria-controls={isOpen ? listboxId : undefined}
-                aria-activedescendant={isOpen ? activeDescendantId : undefined}
-              >
-                <div className="flex items-start gap-2.5 min-w-0 text-left">
-                  <div className="mt-0.5 flex-shrink-0">{getModelIcon(selectedModel)}</div>
-                  <div className="min-w-0">
-                    <div className="truncate">{displayModelName}</div>
-                    <div className="text-xs text-[var(--theme-text-tertiary)] font-mono truncate">
-                      {selectedModelId}
-                    </div>
-                  </div>
-                </div>
-                <ChevronDown
-                  size={16}
-                  className={`flex-shrink-0 text-[var(--theme-text-tertiary)] transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                  strokeWidth={1.75}
-                />
-              </button>
-            )}
-          />
-        </div>
 
         <TokenCountInput
           text={text}

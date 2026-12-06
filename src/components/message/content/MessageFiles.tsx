@@ -105,9 +105,18 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
             ))}
           </div>
         ) : (
-          <div className="flex flex-row gap-2 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar md:custom-scrollbar">
+          <div
+            className={
+              isStripImageView
+                ? 'flex flex-row gap-2 overflow-x-auto pb-2 -mx-1 px-1 no-scrollbar md:custom-scrollbar'
+                : 'min-w-0 max-w-full'
+            }
+          >
             {imageFiles.map((file) => (
-              <div key={file.id} className={isStripImageView ? 'flex-shrink-0 h-40 w-40 sm:w-48' : 'flex-shrink-0'}>
+              <div
+                key={file.id}
+                className={isStripImageView ? 'flex-shrink-0 h-40 w-40 sm:w-48' : 'w-fit min-w-0 max-w-full'}
+              >
                 <FileDisplay
                   file={file}
                   onFileClick={onImageClick}
@@ -123,7 +132,7 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
 
       {documentFiles.length > 0 && (
         <div
-          className={`grid grid-flow-col gap-2 ${showDocScroll ? 'overflow-x-auto pb-2' : ''} -mx-1 px-1 no-scrollbar md:custom-scrollbar w-fit max-w-full`}
+          className={`grid min-w-0 w-full gap-2 sm:w-fit ${showDocScroll ? 'sm:overflow-x-auto sm:pb-2' : ''} max-w-full sm:grid-flow-col md:custom-scrollbar`}
           style={{
             // Limit to 4 rows max, or fewer if not enough files to fill 4 rows
             gridTemplateRows: `repeat(${Math.min(documentFiles.length, 4)}, min-content)`,

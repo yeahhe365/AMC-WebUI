@@ -140,6 +140,7 @@ const BASE_DEFAULT_APP_SETTINGS: Omit<AppSettings, 'thirdPartyApi'> = {
   isSystemAudioRecordingEnabled: false,
   mcpServers: [],
   customShortcuts: {},
+  disabledShortcutIds: [],
   tabModelCycleIds: undefined,
   liveTranslateTargetLanguageCode: 'en',
   liveTranslateEchoTargetLanguage: false,

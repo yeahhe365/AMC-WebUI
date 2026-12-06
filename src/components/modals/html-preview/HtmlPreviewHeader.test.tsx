@@ -36,7 +36,7 @@ describe('HtmlPreviewHeader', () => {
     expect((screenshotButton as HTMLButtonElement).disabled).toBe(true);
   });
 
-  it('keeps the preview toolbar 20 percent shorter than the previous 56px height', () => {
+  it('allows the preview toolbar to wrap on phones while keeping a compact desktop row', () => {
     act(() => {
       renderer.root.render(
         <HtmlPreviewHeader
@@ -58,7 +58,8 @@ describe('HtmlPreviewHeader', () => {
       );
     });
 
-    expect(renderer.container.querySelector('header')?.className).toContain('h-[45px]');
+    const header = renderer.container.querySelector('header');
+    expect(header).toHaveClass('flex-wrap', 'sm:flex-nowrap', 'sm:min-h-[45px]');
   });
 
   it('labels unrestricted demos distinctly from Live Artifact previews', () => {

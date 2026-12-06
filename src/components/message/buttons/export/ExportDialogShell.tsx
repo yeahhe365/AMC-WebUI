@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { type RefObject } from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/shared/Modal';
 import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
@@ -15,6 +15,7 @@ interface ExportDialogShellProps {
   isBusy: boolean;
   busyTitle: string;
   busyHint: string;
+  returnFocusRef?: RefObject<HTMLElement | null>;
   children: React.ReactNode;
 }
 
@@ -27,6 +28,7 @@ export const ExportDialogShell: React.FC<ExportDialogShellProps> = ({
   isBusy,
   busyTitle,
   busyHint,
+  returnFocusRef,
   children,
 }) => (
   <Modal
@@ -36,6 +38,7 @@ export const ExportDialogShell: React.FC<ExportDialogShellProps> = ({
     }}
     noPadding
     ariaLabelledBy={titleId}
+    returnFocusRef={returnFocusRef}
     contentClassName={EXPORT_DIALOG_CONTENT_CLASS}
   >
     <div className="flex items-center justify-between border-b border-[var(--theme-border-secondary)]/60 px-3.5 py-2.5">

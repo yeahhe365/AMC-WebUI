@@ -1,5 +1,7 @@
 import React from 'react';
 import type { ModelOption, ThirdPartyApiProtocol } from '@/types';
+import { Modal } from '@/components/shared/Modal';
+import { useI18n } from '@/contexts/I18nContext';
 import { useModelConfigLogic } from './model-config/useModelConfigLogic';
 import { ModelConfigHeader } from './model-config/ModelConfigHeader';
 import { ModelConfigInfoTab } from './model-config/ModelConfigInfoTab';
@@ -23,6 +25,7 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
   onClose,
   onSave,
 }) => {
+  const { t } = useI18n();
   const logic = useModelConfigLogic({
     model,
     protocol,
@@ -34,75 +37,70 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
   if (!isOpen || !model) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-      <div
-        className="w-full max-w-lg rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-5 shadow-2xl space-y-4 max-h-[90vh] flex flex-col"
-        role="dialog"
-        aria-modal="true"
-      >
-        <ModelConfigHeader
-          modelId={model.id}
-          modelName={model.name}
-          name={logic.name}
-          id={logic.id}
-          activeTab={logic.activeTab}
-          setActiveTab={logic.setActiveTab}
-          onClose={onClose}
-        />
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabel={t('settingsModelConfigTitle')}
+      contentClassName="flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col gap-3 rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5"
+    >
+      <ModelConfigHeader
+        modelId={model.id}
+        modelName={model.name}
+        name={logic.name}
+        id={logic.id}
+        activeTab={logic.activeTab}
+        setActiveTab={logic.setActiveTab}
+        onClose={onClose}
+      />
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 space-y-4">
-          {logic.activeTab === 'info' ? (
-            <ModelConfigInfoTab
-              name={logic.name}
-              setName={logic.setName}
-              id={logic.id}
-              setId={logic.setId}
-              copiedId={logic.copiedId}
-              handleCopyId={logic.handleCopyId}
-              isPinned={logic.isPinned}
-              setIsPinned={logic.setIsPinned}
-              contextWindow={logic.contextWindow}
-              setContextWindow={logic.setContextWindow}
-              capabilities={logic.capabilities}
-              toggleCapability={logic.toggleCapability}
-            />
-          ) : (
-            <ModelConfigParametersTab
-              temperature={logic.temperature}
-              setTemperature={logic.setTemperature}
-              topP={logic.topP}
-              setTopP={logic.setTopP}
-              maxOutputTokens={logic.maxOutputTokens}
-              setMaxOutputTokens={logic.setMaxOutputTokens}
-              topK={logic.topK}
-              setTopK={logic.setTopK}
-              presencePenalty={logic.presencePenalty}
-              setPresencePenalty={logic.setPresencePenalty}
-              frequencyPenalty={logic.frequencyPenalty}
-              setFrequencyPenalty={logic.setFrequencyPenalty}
-              stopSequencesStr={logic.stopSequencesStr}
-              setStopSequencesStr={logic.setStopSequencesStr}
-              seed={logic.seed}
-              setSeed={logic.setSeed}
-              reasoningEffort={logic.reasoningEffort}
-              setReasoningEffort={logic.setReasoningEffort}
-              thinkingBudget={logic.thinkingBudget}
-              setThinkingBudget={logic.setThinkingBudget}
-              thinkingLevel={logic.thinkingLevel}
-              setThinkingLevel={logic.setThinkingLevel}
-              isOpenAI={logic.isOpenAI}
-              isGemini={logic.isGemini}
-              isGemini3={logic.isGemini3}
-            />
-          )}
-        </div>
-
-        <ModelConfigFooter
-          onResetParameters={logic.handleResetParameters}
-          onClose={onClose}
-          onSave={logic.handleSave}
-        />
+      <div className="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+        {logic.activeTab === 'info' ? (
+          <ModelConfigInfoTab
+            name={logic.name}
+            setName={logic.setName}
+            id={logic.id}
+            setId={logic.setId}
+            copiedId={logic.copiedId}
+            handleCopyId={logic.handleCopyId}
+            isPinned={logic.isPinned}
+            setIsPinned={logic.setIsPinned}
+            contextWindow={logic.contextWindow}
+            setContextWindow={logic.setContextWindow}
+            capabilities={logic.capabilities}
+            toggleCapability={logic.toggleCapability}
+          />
+        ) : (
+          <ModelConfigParametersTab
+            temperature={logic.temperature}
+            setTemperature={logic.setTemperature}
+            topP={logic.topP}
+            setTopP={logic.setTopP}
+            maxOutputTokens={logic.maxOutputTokens}
+            setMaxOutputTokens={logic.setMaxOutputTokens}
+            topK={logic.topK}
+            setTopK={logic.setTopK}
+            presencePenalty={logic.presencePenalty}
+            setPresencePenalty={logic.setPresencePenalty}
+            frequencyPenalty={logic.frequencyPenalty}
+            setFrequencyPenalty={logic.setFrequencyPenalty}
+            stopSequencesStr={logic.stopSequencesStr}
+            setStopSequencesStr={logic.setStopSequencesStr}
+            seed={logic.seed}
+            setSeed={logic.setSeed}
+            reasoningEffort={logic.reasoningEffort}
+            setReasoningEffort={logic.setReasoningEffort}
+            thinkingBudget={logic.thinkingBudget}
+            setThinkingBudget={logic.setThinkingBudget}
+            thinkingLevel={logic.thinkingLevel}
+            setThinkingLevel={logic.setThinkingLevel}
+            isOpenAI={logic.isOpenAI}
+            isGemini={logic.isGemini}
+            isGemini3={logic.isGemini3}
+          />
+        )}
       </div>
-    </div>
+
+      <ModelConfigFooter onResetParameters={logic.handleResetParameters} onClose={onClose} onSave={logic.handleSave} />
+    </Modal>
   );
 };

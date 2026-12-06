@@ -22,7 +22,7 @@ describe('ApiConnectionTester', () => {
 
   it('renders test connection button in idle state', () => {
     renderTester();
-    expect(renderer.container.textContent).toContain('Test Connection');
+    expect(renderer.container.textContent).toContain('Test Gemini Request');
   });
 
   it('shows success message with latency and grade badge when connection succeeds', () => {
@@ -50,6 +50,16 @@ describe('ApiConnectionTester', () => {
     expect(renderer.container.textContent).toContain('401 Unauthorized');
     expect(renderer.container.textContent).toContain('Diagnostic tip:');
     expect(renderer.container.textContent).toContain('API Key is invalid or expired');
+  });
+
+  it('shows a structured API error in plain text with expandable details', () => {
+    const testMessage = JSON.stringify({ error: { code: 401, message: 'Server rejected the access password' } });
+    renderTester({ testStatus: 'error', testMessage });
+
+    const details = renderer.container.querySelector('details');
+    expect(details).not.toHaveAttribute('open');
+    expect(details?.previousElementSibling?.textContent).toBe('Server rejected the access password');
+    expect(details?.querySelector('pre')?.textContent).toBe(testMessage);
   });
 
   it('renders test model select dropdown when models provided', () => {

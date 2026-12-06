@@ -17,6 +17,7 @@ import { CATEGORY_STYLES, getResolutionColor } from '@/utils/file/fileDisplaySty
 import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
 import { formatFileSize } from '@/utils/file/fileSize';
 import { formatDisplayFileName } from '@/utils/file/fileName';
+import { FileNameLabel } from '@/components/shared/FileNameLabel';
 import { isTextFile } from '@/utils/file/fileTypeClassification';
 import { getFileCardMeta } from '@/components/shared/file-preview/fileCardMeta';
 import { useI18n } from '@/contexts/I18nContext';
@@ -164,9 +165,11 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
         </div>
 
         <div className="mt-1.5 px-0.5 text-left w-full min-h-[3rem] flex flex-col justify-start">
-          <p className="text-xs font-medium text-[var(--theme-text-primary)] truncate leading-tight" title={file.name}>
-            {formatDisplayFileName(file.name)}
-          </p>
+          <FileNameLabel
+            name={formatDisplayFileName(file.name)}
+            title={file.name}
+            className="text-xs font-medium leading-tight text-[var(--theme-text-primary)]"
+          />
           <p
             className={`text-xs truncate leading-tight mt-0.5 flex items-center gap-1 ${isFailed ? 'text-[var(--theme-text-danger)] font-medium' : 'text-[var(--theme-text-tertiary)]'}`}
             title={isFailed ? file.error : undefined}

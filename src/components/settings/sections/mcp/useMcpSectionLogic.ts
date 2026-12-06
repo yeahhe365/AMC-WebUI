@@ -12,7 +12,7 @@ import {
   getVirtualMcpServerDisplayDescription,
 } from '@/utils/mcp/virtualMcpLocalization';
 import { useVirtualMcpStore } from '@/stores/mcp/virtualMcpStore';
-import { createMcpServer, type CapabilityTestState, type ServerFilter } from './mcpSectionShared';
+import { type CapabilityTestState, type ServerFilter, type ServerTransportFilter } from './mcpSectionShared';
 
 interface UseMcpSectionLogicProps {
   settings: AppSettings;
@@ -22,14 +22,11 @@ interface UseMcpSectionLogicProps {
 const matchesFilter = (filter: ServerFilter, server: McpServerConfig): boolean => {
   if (filter === 'enabled' && !server.enabled) return false;
   if (filter === 'disabled' && server.enabled) return false;
-  if (filter === 'http' && server.transport !== 'http') return false;
-  if (filter === 'sse' && server.transport !== 'sse') return false;
-  if (filter === 'stdio' && server.transport !== 'stdio') return false;
   return true;
 };
 
-const matchKeywords = (searchQuery: string, server: McpServerConfig) => {
-  if (!searchQuery.trim()) return true;
+const matchKeywords = (searchTokens: string[], server: McpServerConfig) => {
+  if (searchTokens.length === 0) return true;
   const serverExtra = server as McpServerConfig & { description?: unknown; provider?: unknown; tags?: unknown };
   const extra = [serverExtra.description, serverExtra.provider, serverExtra.tags]
     .flat()
@@ -37,12 +34,10 @@ const matchKeywords = (searchQuery: string, server: McpServerConfig) => {
     .join(' ');
   const haystack =
     `${server.name} ${server.id} ${server.transport} ${server.url ?? ''} ${server.command ?? ''} ${extra}`.toLowerCase();
-  return searchQuery
-    .toLowerCase()
-    .split(/\s+/)
-    .filter(Boolean)
-    .every((token) => haystack.includes(token));
+  return searchTokens.every((token) => haystack.includes(token));
 };
+
+const getSearchTokens = (query: string) => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
 export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicProps) => {
   const { t } = useI18n();
@@ -50,6 +45,7 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
   const servers = useMemo(() => settings.mcpServers ?? [], [settings.mcpServers]);
 
   const [filter, setFilter] = useState<ServerFilter>('all');
+  const [transportFilter, setTransportFilter] = useState<ServerTransportFilter>('all');
   const [search, setSearch] = useState('');
   const [schemaToolNames, setSchemaToolNames] = useState<Set<string>>(new Set());
   const [pendingTrustTarget, setPendingTrustTarget] = useState<{
@@ -76,7 +72,7 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
     setExpandedCards((prev) => (prev.has(key) ? prev : new Set(prev).add(key)));
   }, []);
 
-  const deferredSearch = useDeferredValue(search);
+  const searchTokens = useMemo(() => getSearchTokens(search), [search]);
   const [sortOrder, setSortOrder] = useState<string[]>(() => servers.map((server) => server.id));
   const serverIdsKey = servers.map((server) => server.id).join(',');
 
@@ -88,7 +84,12 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
     });
   }, [serverIdsKey]); // eslint-disable-line react-hooks/exhaustive-deps -- realign only when the server id set changes
 
-  const filtered = servers.filter((server) => matchesFilter(filter, server) && matchKeywords(deferredSearch, server));
+  const filtered = servers.filter(
+    (server) =>
+      matchesFilter(filter, server) &&
+      (transportFilter === 'all' || server.transport === transportFilter) &&
+      matchKeywords(searchTokens, server),
+  );
   const filteredAndSorted = [...filtered].sort(
     (serverA, serverB) => sortOrder.indexOf(serverA.id) - sortOrder.indexOf(serverB.id),
   );
@@ -107,19 +108,14 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
       const isEnabled = isVirtualServerEnabled(virtualServer.id);
       if (filter === 'enabled' && !isEnabled) return false;
       if (filter === 'disabled' && isEnabled) return false;
-      if (filter === 'http' || filter === 'sse') return false;
-      if (!deferredSearch.trim()) return true;
+      if (searchTokens.length === 0) return true;
       const displayName = getVirtualMcpServerDisplayName(virtualServer, t);
       const displayDesc = getVirtualMcpServerDisplayDescription(virtualServer, t);
       const haystack =
         `${virtualServer.name} ${virtualServer.id} ${virtualServer.description} ${displayName} ${displayDesc}`.toLowerCase();
-      return deferredSearch
-        .toLowerCase()
-        .split(/\s+/)
-        .filter(Boolean)
-        .every((token) => haystack.includes(token));
+      return searchTokens.every((token) => haystack.includes(token));
     },
-    [deferredSearch, filter, isVirtualServerEnabled, t],
+    [searchTokens, filter, isVirtualServerEnabled, t],
   );
 
   const filteredVirtualServers = virtualServers.filter(filterVirtualServer);
@@ -206,12 +202,16 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
     [cardKeys, servers, updateServers],
   );
 
-  const addServer = useCallback(() => {
+  const addServer = (server: McpServerConfig) => {
     const key = createCardKey();
-    updateServers([...servers, createMcpServer(t('settingsMcpNewServer'))]);
-    setCardKeys((keys) => [...keys, key]);
+    if (filter === 'enabled') setFilter('all');
+    if (transportFilter !== 'all' && transportFilter !== server.transport) setTransportFilter(server.transport);
+    if (!matchKeywords(searchTokens, server)) setSearch('');
+    setCardKeys((keys) => [key, ...keys]);
+    setSortOrder((ids) => [server.id, ...ids]);
     expandCard(key);
-  }, [createCardKey, expandCard, servers, t, updateServers]);
+    updateServers([server, ...servers]);
+  };
 
   const [importJson, setImportJson] = useState('');
   const [importError, setImportError] = useState<string | null>(null);
@@ -330,6 +330,7 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
 
   const handleClearFilters = useCallback(() => {
     setFilter('all');
+    setTransportFilter('all');
     setSearch('');
   }, []);
 
@@ -358,6 +359,8 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
     servers,
     filter,
     setFilter,
+    transportFilter,
+    setTransportFilter,
     search,
     setSearch,
     filteredAndSorted,

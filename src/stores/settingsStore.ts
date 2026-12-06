@@ -14,6 +14,7 @@ import { migrateLegacyAutoOpenHtmlPreview, migrateLegacyOpenAICompatibleInput } 
 import { type ConcreteThemeId } from '@/utils/theme/themeMode';
 import { resolveUpdaterOrValue, type UpdaterOrValue } from './stateUpdaters';
 import { getChatSyncChannel } from '@/stores/sync/chatSyncChannel';
+import { useProviderUiStore } from './providerUiStore';
 
 const LEGACY_DEFAULT_TRANSCRIPTION_MODEL_ID = 'gemini-3-flash-preview';
 
@@ -247,6 +248,27 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set) =>
     getSettingsChannel()?.postMessage({ type: 'SETTINGS_UPDATED' });
   },
 }));
+
+useSettingsStore.subscribe(({ appSettings }, { appSettings: previous }) => {
+  if (appSettings.thirdPartyApi === previous.thirdPartyApi) return;
+
+  const connections = new Map(appSettings.thirdPartyApi.connections.map((connection) => [connection.id, connection]));
+  for (const prior of previous.thirdPartyApi.connections) {
+    const next = connections.get(prior.id);
+    if (
+      !next ||
+      next.baseUrl !== prior.baseUrl ||
+      next.apiKey !== prior.apiKey ||
+      next.authOptional !== prior.authOptional ||
+      next.protocol !== prior.protocol ||
+      next.templateId !== prior.templateId ||
+      Object.keys(next.extraHeaders).length !== Object.keys(prior.extraHeaders).length ||
+      Object.entries(next.extraHeaders).some(([name, value]) => value !== prior.extraHeaders[name])
+    ) {
+      useProviderUiStore.getState().invalidateConnectionProbes(prior.id);
+    }
+  }
+});
 
 if (typeof BroadcastChannel !== 'undefined') {
   const channel = getSettingsChannel();

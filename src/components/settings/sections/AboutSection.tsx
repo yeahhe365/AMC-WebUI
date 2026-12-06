@@ -3,11 +3,14 @@ import React, { useEffect, useState } from 'react';
 
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
-import { logService } from '@/services/logService';
+import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { isDarkThemeId } from '@/utils/theme/themeMode';
 
 import packageJson from '../../../../package.json';
+
+const GITHUB_REPOSITORY = 'https://github.com/yeahhe365/AMC-WebUI';
+const GITHUB_API = 'https://api.github.com/repos/yeahhe365/AMC-WebUI';
 
 const compareVersions = (versionA: string, versionB: string): number => {
   const partsA = versionA.replace(/^v/, '').split('.').map(Number);
@@ -28,71 +31,52 @@ export const AboutSection: React.FC = () => {
   const themeId = useSettingsStore((state) => state.currentTheme.id);
   const currentVersion = packageJson.version;
   const [stars, setStars] = useState<number | null>(null);
-  const [latestVersion, setLatestVersion] = useState<string | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasReleaseData, setHasReleaseData] = useState(false);
+  const [latestVersion, setLatestVersion] = useState<string | null>();
+  const isLoading = latestVersion === undefined;
 
   useEffect(() => {
-    let isCancelled = false;
+    let isActive = true;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 8_000);
 
-    const fetchData = async () => {
+    const fetchGithub = async (path: string) => {
+      const response = await fetch(`${GITHUB_API}${path}`, { signal: controller.signal });
+      return response.ok ? await response.json() : null;
+    };
+
+    const loadStars = async () => {
       try {
-        const [repoRes, releaseRes] = await Promise.allSettled([
-          fetch('https://api.github.com/repos/yeahhe365/AMC-WebUI'),
-          fetch('https://api.github.com/repos/yeahhe365/AMC-WebUI/releases/latest'),
-        ]);
-
-        if (isCancelled) {
-          return;
-        }
-
-        if (repoRes.status === 'fulfilled' && repoRes.value.ok) {
-          const repoData = await repoRes.value.json();
-          if (typeof repoData.stargazers_count === 'number') {
-            setStars(repoData.stargazers_count);
-          } else {
-            setStars(null);
-          }
-        }
-
-        if (releaseRes.status === 'fulfilled' && releaseRes.value.ok) {
-          const releaseData = await releaseRes.value.json();
-          if (typeof releaseData.tag_name === 'string' && releaseData.tag_name.length > 0) {
-            setLatestVersion(releaseData.tag_name);
-            setHasReleaseData(true);
-          } else {
-            setLatestVersion(null);
-            setHasReleaseData(false);
-          }
-        } else {
-          setHasReleaseData(false);
-        }
-      } catch (releaseError) {
-        if (!isCancelled) {
-          logService.error('Failed to fetch about info', releaseError);
-          setHasReleaseData(false);
-        }
-      } finally {
-        if (!isCancelled) {
-          setIsLoading(false);
-        }
+        const data = await fetchGithub('');
+        if (isActive && typeof data?.stargazers_count === 'number') setStars(data.stargazers_count);
+      } catch {
+        // The repository link is available independently of the star count.
       }
     };
 
-    fetchData();
+    const loadRelease = async () => {
+      let nextVersion: string | null = null;
+      try {
+        const data = await fetchGithub('/releases/latest');
+        if (typeof data?.tag_name === 'string' && /^v?\d+\.\d+(?:\.\d+)?$/.test(data.tag_name)) {
+          nextVersion = data.tag_name;
+        }
+      } finally {
+        if (isActive) setLatestVersion(nextVersion);
+      }
+    };
 
+    void Promise.allSettled([loadStars(), loadRelease()]).then(() => window.clearTimeout(timeoutId));
     return () => {
-      isCancelled = true;
+      isActive = false;
+      window.clearTimeout(timeoutId);
+      controller.abort();
     };
   }, []);
 
   const comparison = latestVersion ? compareVersions(latestVersion, currentVersion) : 0;
   const isUpdateAvailable = comparison === 1;
   const isBeta = comparison === -1;
-  const isReleaseStatusUnavailable = !isLoading && !hasReleaseData;
-  const statusSeparator = language === 'zh' ? '：' : ': ';
-  const versionTooltip =
-    isUpdateAvailable && latestVersion ? `${t('aboutUpdateAvailable')}${statusSeparator}${latestVersion}` : undefined;
+  const isReleaseStatusUnavailable = latestVersion === null;
 
   const getStatusColor = () => {
     if (isLoading) return 'bg-[var(--theme-text-info)]';
@@ -106,60 +90,70 @@ export const AboutSection: React.FC = () => {
     if (isLoading) return t('aboutVersionChecking');
     if (isUpdateAvailable) return t('aboutUpdateAvailable');
     if (isBeta) return t('aboutBeta');
-    if (isReleaseStatusUnavailable) return t('aboutUnavailable');
+    if (isReleaseStatusUnavailable) return t('aboutReleaseCheckFailed');
     return t('aboutLatestVersion');
   };
 
-  const starCountLabel = stars !== null ? stars.toLocaleString() : t(isLoading ? 'loading' : 'aboutUnavailable');
-
   return (
-    <div data-settings-item="about-root" className="flex min-h-full flex-col items-center px-4 py-6 text-center">
-      <img
-        src={isDarkThemeId(themeId) ? '/app-logo-dark.png' : '/app-logo.png'}
-        alt={t('aboutLogoAlt')}
-        className="h-auto w-24 sm:w-28"
-      />
+    <div data-settings-item="about-root" className={`${SETTINGS_SECTION_CARD_CLASS} max-w-xl space-y-4`}>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-2.5">
+        <img
+          src={isDarkThemeId(themeId) ? '/app-logo-dark.png' : '/app-logo.png'}
+          alt={t('aboutLogoAlt')}
+          className="h-auto w-20 shrink-0 sm:w-24"
+        />
+        <div>
+          <div className="text-xs font-medium text-[var(--theme-text-secondary)]">{t('aboutInstalledVersion')}</div>
+          <div className="mt-0.5 font-mono text-xl font-semibold tabular-nums text-[var(--theme-text-primary)]">
+            v{currentVersion}
+          </div>
+        </div>
+      </div>
 
-      <a
-        href="https://github.com/yeahhe365/AMC-WebUI/releases"
-        target="_blank"
-        rel="noopener noreferrer"
-        title={versionTooltip}
-        className="mt-4 inline-flex items-center gap-2 rounded-lg px-2 py-1 text-sm transition-colors hover:bg-[var(--theme-bg-tertiary)]/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
-      >
-        <span className="font-mono tabular-nums text-[var(--theme-text-primary)]">v{currentVersion}</span>
-        <span className={`h-1.5 w-1.5 rounded-full ${getStatusColor()}`} />
-        <span className="text-xs text-[var(--theme-text-secondary)]">
-          {getStatusText()}
-          {isUpdateAvailable && latestVersion ? ` (${latestVersion})` : null}
-        </span>
-        <ExternalLink size={12} className="text-[var(--theme-text-secondary)]" />
-      </a>
+      <p className="text-sm leading-relaxed text-[var(--theme-text-secondary)]">{t('aboutDescription')}</p>
 
-      <p className="mt-3 max-w-md text-sm leading-6 text-[var(--theme-text-secondary)]">{t('aboutDescription')}</p>
-
-      <div className="mt-5 flex w-full flex-col items-stretch justify-center gap-2 sm:w-auto sm:flex-row sm:items-center">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--theme-border-secondary)]/55 pt-3">
+        <p role="status" className="flex items-center gap-2 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+          <span className={`size-1.5 shrink-0 rounded-full ${getStatusColor()}`} aria-hidden="true" />
+          <span>
+            {getStatusText()}
+            {isUpdateAvailable && latestVersion ? ` (${latestVersion})` : null}
+          </span>
+        </p>
         <a
-          href="https://github.com/yeahhe365/AMC-WebUI"
+          href={`${GITHUB_REPOSITORY}/releases`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={SETTINGS_OUTLINE_BUTTON_CLASS}
+        >
+          {t('aboutReleasesLink')}
+          <ExternalLink size={13} aria-hidden="true" />
+        </a>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <a
+          href={GITHUB_REPOSITORY}
           target="_blank"
           rel="noopener noreferrer"
           data-settings-item="about-github"
-          className={`${SETTINGS_OUTLINE_BUTTON_CLASS} w-full sm:w-auto`}
+          className={SETTINGS_OUTLINE_BUTTON_CLASS}
         >
-          <Github size={16} />
+          <Github size={15} aria-hidden="true" />
           <span>{t('aboutViewOnGithub')}</span>
         </a>
-
-        <a
-          href="https://github.com/yeahhe365/AMC-WebUI/stargazers"
-          target="_blank"
-          rel="noopener noreferrer"
-          className={`${SETTINGS_OUTLINE_BUTTON_CLASS} w-full sm:w-auto`}
-        >
-          <Star size={16} className="text-[var(--theme-text-secondary)]" />
-          <span className="tabular-nums">{starCountLabel}</span>
-          <span>{t('aboutStarsLabel')}</span>
-        </a>
+        {stars !== null && (
+          <a
+            href={`${GITHUB_REPOSITORY}/stargazers`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={SETTINGS_OUTLINE_BUTTON_CLASS}
+          >
+            <Star size={15} aria-hidden="true" />
+            <span className="tabular-nums">{stars.toLocaleString(language)}</span>
+            <span>{t('aboutStarsLabel')}</span>
+          </a>
+        )}
       </div>
     </div>
   );

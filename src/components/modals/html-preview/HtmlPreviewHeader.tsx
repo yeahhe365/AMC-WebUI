@@ -78,12 +78,12 @@ export const HtmlPreviewHeader: React.FC<HtmlPreviewHeaderProps> = ({
   const iconBtnClass = `${ICON_BUTTON_CLASS} ${FOCUS_VISIBLE_RING_SECONDARY_OFFSET_CLASS} disabled:opacity-30 disabled:cursor-not-allowed`;
 
   return (
-    <header className="h-[45px] px-3 sm:px-4 flex items-center justify-between gap-2 sm:gap-4 bg-[var(--theme-bg-primary)] border-b border-[var(--theme-border-secondary)] z-10 select-none">
-      <div className="flex items-center gap-2.5 min-w-0 overflow-hidden">
+    <header className="z-10 flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-2.5 py-1.5 select-none sm:min-h-[45px] sm:flex-nowrap sm:px-4 sm:py-0">
+      <div className="flex min-w-0 basis-full items-center gap-2.5 sm:basis-auto">
         <div className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-[var(--theme-bg-tertiary)]/45 text-[var(--theme-text-tertiary)]">
           <IconHtml5 size={20} />
         </div>
-        <div className="flex flex-col min-w-0 max-w-[120px] xs:max-w-[160px] sm:max-w-[200px] md:max-w-[280px] lg:max-w-[420px] xl:max-w-[560px]">
+        <div className="flex min-w-0 flex-col">
           <h2
             id="html-preview-modal-title"
             className="text-sm font-semibold text-[var(--theme-text-primary)] truncate"
@@ -93,41 +93,43 @@ export const HtmlPreviewHeader: React.FC<HtmlPreviewHeaderProps> = ({
           </h2>
           <span className="text-xs text-[var(--theme-text-tertiary)] truncate">{subtitle}</span>
         </div>
-
-        {onViewModeChange && (
-          <div className="flex items-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/50 p-0.5 shrink-0 ml-1">
-            <button
-              type="button"
-              onClick={() => onViewModeChange('preview')}
-              className={`flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md transition-colors ${
-                viewMode === 'preview'
-                  ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-2xs font-semibold'
-                  : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)]'
-              }`}
-              title={t('htmlPreviewTabPreview')}
-            >
-              <Eye size={13} />
-              <span className="hidden xs:inline">{t('htmlPreviewTabPreview')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => onViewModeChange('code')}
-              className={`flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-md transition-colors ${
-                viewMode === 'code'
-                  ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-2xs font-semibold'
-                  : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)]'
-              }`}
-              title={t('htmlPreviewTabCode')}
-            >
-              <Code2 size={13} />
-              <span className="hidden xs:inline">{t('htmlPreviewTabCode')}</span>
-            </button>
-          </div>
-        )}
       </div>
 
+      {onViewModeChange && (
+        <div className="flex shrink-0 items-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/50 p-0.5">
+          <button
+            type="button"
+            onClick={() => onViewModeChange('preview')}
+            className={`flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors sm:h-6 ${FOCUS_VISIBLE_RING_SECONDARY_OFFSET_CLASS} ${
+              viewMode === 'preview'
+                ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-2xs font-semibold'
+                : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)]'
+            }`}
+            title={t('htmlPreviewTabPreview')}
+            aria-pressed={viewMode === 'preview'}
+          >
+            <Eye size={13} />
+            <span className="hidden xs:inline">{t('htmlPreviewTabPreview')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onViewModeChange('code')}
+            className={`flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap transition-colors sm:h-6 ${FOCUS_VISIBLE_RING_SECONDARY_OFFSET_CLASS} ${
+              viewMode === 'code'
+                ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-2xs font-semibold'
+                : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)]'
+            }`}
+            title={t('htmlPreviewTabCode')}
+            aria-pressed={viewMode === 'code'}
+          >
+            <Code2 size={13} />
+            <span className="hidden xs:inline">{t('htmlPreviewTabCode')}</span>
+          </button>
+        </div>
+      )}
+
       {viewMode === 'preview' && onDeviceModeChange && (
-        <div className="hidden md:flex items-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/40 p-0.5 shrink-0">
+        <div className="hidden shrink-0 items-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/40 p-0.5 md:mx-auto md:flex">
           <button
             type="button"
             onClick={() => onDeviceModeChange('desktop')}
@@ -167,7 +169,7 @@ export const HtmlPreviewHeader: React.FC<HtmlPreviewHeaderProps> = ({
         </div>
       )}
 
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="ml-auto flex shrink-0 items-center gap-1">
         {viewMode === 'preview' && diagnosticCount > 0 && onToggleDiagnostics && (
           <button
             type="button"

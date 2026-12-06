@@ -54,6 +54,19 @@ describe('MultimodalSearchModal', () => {
     expect(useMultimodalSearchStore.getState().isOpen).toBe(false);
   });
 
+  it('shows a credential error separately from a search with no matches', async () => {
+    useMultimodalSearchStore.setState({
+      isOpen: true,
+      hasSearched: true,
+      searchQuery: 'diagram',
+      searchError: 'multimodalSearchKeyRejected',
+    });
+    await renderModal();
+
+    expect(document.querySelector('[role="alert"]')?.textContent).toContain('Check the Gemini API key');
+    expect(document.body.textContent).not.toContain('No matching media found');
+  });
+
   it('renders auto-index toggle and toggles isAutoIndexEnabled when clicked', async () => {
     useMultimodalSearchStore.setState({ isOpen: true });
     await renderModal();
@@ -208,19 +221,20 @@ describe('MultimodalSearchModal', () => {
 
     await renderModal();
 
-    const checkboxes = document.querySelectorAll<HTMLButtonElement>('button[aria-label="Select all"]');
-    expect(checkboxes.length).toBe(2);
+    const firstItem = document.querySelector<HTMLButtonElement>('button[aria-label="Select image1.png"]');
+    const secondItem = document.querySelector<HTMLButtonElement>('button[aria-label="Select doc2.pdf"]');
+    expect(firstItem).not.toBeNull();
+    expect(secondItem).not.toBeNull();
 
     await act(async () => {
-      checkboxes[0].click();
+      firstItem?.click();
     });
     await renderModal();
 
     expect(document.body.textContent).toContain('1 item(s) selected');
 
-    const nextCheckboxes = document.querySelectorAll<HTMLButtonElement>('button[aria-label="Select all"]');
     await act(async () => {
-      nextCheckboxes[0].click();
+      secondItem?.click();
     });
     await renderModal();
 
@@ -275,13 +289,15 @@ describe('MultimodalSearchModal', () => {
     await renderModal();
 
     // Select first item to show bottom bar
-    const checkboxes = document.querySelectorAll<HTMLButtonElement>('button[aria-label="Select all"]');
+    const firstItem = document.querySelector<HTMLButtonElement>('button[aria-label="Select image1.png"]');
+    expect(firstItem).not.toBeNull();
     await act(async () => {
-      checkboxes[0].click();
+      firstItem?.click();
     });
     await renderModal();
 
     expect(document.body.textContent).toContain('1 item(s) selected');
+    expect(firstItem?.getAttribute('aria-pressed')).toBe('true');
 
     // Click "Select all" in bottom bar
     const selectAllBtn = Array.from(document.querySelectorAll<HTMLButtonElement>('button')).find(

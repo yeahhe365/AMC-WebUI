@@ -20,22 +20,21 @@ export const UnconfiguredPresetsList: React.FC<UnconfiguredPresetsListProps> = (
 
   return (
     <div className="space-y-1 pt-1 border-t border-[var(--theme-border-secondary)]/30">
-      <div className="flex items-center justify-between px-2 py-0.5">
-        <span className="text-[10px] font-semibold tracking-wider text-[var(--theme-text-secondary)]/60 uppercase">
-          {t('thirdPartyTabPresets') || '预设服务商'}
-        </span>
-        <span className="text-[10px] text-[var(--theme-text-secondary)]/50 font-mono">({filteredPresets.length})</span>
-      </div>
+      <h3 className="px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]">
+        {t('thirdPartyTabPresets')}
+      </h3>
 
       {filteredPresets.map((preset) => {
         const presetKey = `preset:${preset.id}`;
         const isSelected = selectedConnectionId === presetKey;
         return (
-          <div
+          <button
+            type="button"
             key={preset.id}
             data-testid={`preset-item-${preset.id}`}
             onClick={() => onSelectConnection(presetKey)}
-            className={`group relative flex items-center justify-between gap-2.5 px-2.5 py-2 rounded-xl cursor-pointer select-none transition-all ${
+            aria-pressed={isSelected}
+            className={`relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
               isSelected
                 ? 'bg-[var(--theme-bg-secondary)] shadow-xs ring-1 ring-[var(--theme-border-focus)]/40 font-medium'
                 : 'hover:bg-[var(--theme-bg-secondary)]/50'
@@ -44,12 +43,7 @@ export const UnconfiguredPresetsList: React.FC<UnconfiguredPresetsListProps> = (
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <ProviderAvatar name={preset.name} templateId={preset.id} size={26} />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm truncate text-[var(--theme-text-primary)]">{preset.name}</span>
-                  <span className="px-1.5 py-0.2 text-[9px] font-medium rounded-full bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-secondary)]/50 shrink-0">
-                    {t('thirdPartyPresetBadge') || '预设'}
-                  </span>
-                </div>
+                <span className="block truncate text-sm text-[var(--theme-text-primary)]">{preset.name}</span>
                 {preset.description && (
                   <div className="text-[10px] text-[var(--theme-text-secondary)]/70 truncate mt-0.5">
                     {preset.description}
@@ -57,11 +51,7 @@ export const UnconfiguredPresetsList: React.FC<UnconfiguredPresetsListProps> = (
                 )}
               </div>
             </div>
-            <span
-              className="w-2 h-2 rounded-full bg-[var(--theme-border-secondary)] opacity-30 shrink-0"
-              title={t('disabled')}
-            />
-          </div>
+          </button>
         );
       })}
     </div>

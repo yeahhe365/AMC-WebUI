@@ -187,7 +187,7 @@ describe('FileDisplay', () => {
     expect(renderer.container.querySelector('.animate-spin')).not.toBeNull();
   });
 
-  it('allows document file cards to expand and wraps long filenames across two lines with line-clamp-2', () => {
+  it('retains the end of long filenames and exposes the full name', () => {
     act(() => {
       renderer.root.render(
         <FileDisplay
@@ -208,9 +208,9 @@ describe('FileDisplay', () => {
     expect(card).toHaveClass('min-w-0');
     expect(card).toHaveClass('sm:max-w-md');
 
-    const titleEl = renderer.container.querySelector('p');
-    expect(titleEl).toHaveClass('line-clamp-2');
-    expect(titleEl).toHaveClass('break-all');
-    expect(titleEl?.getAttribute('title')).toBe('2 X 上的 るな生意気すぎても結局これw httpst.colsY6YwgApx X.mp4');
+    const fileName = '2 X 上的 るな生意気すぎても結局これw httpst.colsY6YwgApx X.mp4';
+    const titleEl = renderer.container.querySelector(`[title="${fileName}"]`);
+    expect(titleEl?.querySelector('.sr-only')).toHaveTextContent(fileName);
+    expect(titleEl?.lastElementChild?.textContent).toBe('px X.mp4');
   });
 });

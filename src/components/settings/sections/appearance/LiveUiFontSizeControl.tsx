@@ -9,11 +9,7 @@ import {
   LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN,
   clampLiveArtifactsCustomFontSize,
 } from '@/utils/live-ui/liveUiFontSize';
-import {
-  SETTINGS_SECTION_CARD_CLASS,
-  SETTINGS_SECTION_LABEL_CLASS,
-  SETTINGS_VALUE_BADGE_CLASS,
-} from '@/constants/designTokens';
+import { SETTINGS_SECTION_LABEL_CLASS, SETTINGS_VALUE_BADGE_CLASS } from '@/constants/designTokens';
 
 export interface LiveUiFontSizeControlProps {
   settings: AppSettings;
@@ -25,7 +21,7 @@ export const LiveUiFontSizeControl: React.FC<LiveUiFontSizeControlProps> = ({ se
   const customFontSize = clampLiveArtifactsCustomFontSize(settings.liveArtifactsCustomFontSize ?? 16);
 
   return (
-    <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-3`} data-settings-item="interface-live-artifacts-font">
+    <div className="space-y-2.5 pt-3" data-settings-item="interface-live-artifacts-font">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <label

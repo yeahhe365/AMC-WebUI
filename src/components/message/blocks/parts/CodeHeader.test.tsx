@@ -37,7 +37,7 @@ describe('CodeHeader', () => {
     expect(header?.className.split(/\s+/)).toContain('z-10');
     expect(header?.className.split(/\s+/)).not.toContain('z-30');
     expect(header?.className.split(/\s+/)).toContain('select-none');
-    expect(header?.className.split(/\s+/)).toContain('py-0');
+    expect(header?.className.split(/\s+/)).toContain('flex-wrap');
     expect(toolbar).not.toBeNull();
     expect(toolbar?.className.split(/\s+/)).toContain('gap-0.5');
     expect(toolbar?.className).not.toContain('border');
@@ -49,10 +49,7 @@ describe('CodeHeader', () => {
     expect(renderer.container.querySelector('[title="Copy content"]')).not.toBeNull();
     expect(renderer.container.querySelector('[title="Expand"]')).not.toBeNull();
     expect((renderer.container.querySelector('[title="Copy content"]') as HTMLElement | null)?.className).toContain(
-      '!min-h-10',
-    );
-    expect((renderer.container.querySelector('[title="Copy content"]') as HTMLElement | null)?.className).toContain(
-      '!min-w-10',
+      'size-10',
     );
     expect(renderer.container.querySelector('[title="Copy content"] svg')?.getAttribute('width')).toBe('16');
     expect(renderer.container.querySelector('[title="Copy content"] svg')?.getAttribute('height')).toBe('16');
@@ -79,7 +76,7 @@ describe('CodeHeader', () => {
     const toolbar = renderer.container.querySelector('[data-code-header-toolbar]') as HTMLElement | null;
     expect(toolbar).not.toBeNull();
     expect(toolbar?.className).not.toContain('sm:opacity-0');
-    expect(toolbar?.className).toContain('opacity-90');
+    expect(toolbar?.className).not.toContain('opacity-0');
   });
 
   it('shows the upgraded TSX language badge inside the header', () => {

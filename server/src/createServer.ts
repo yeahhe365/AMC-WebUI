@@ -20,7 +20,6 @@ import { OPENAI_PROXY_PREFIX, proxyThirdPartyRequest, type ThirdPartyProxyConfig
 import { timingSafePasswordEqual } from './security/passwordSecurity.js';
 import {
   ACCESS_COOKIE_NAME,
-  buildAccessCookieClearHeader,
   buildAccessCookieHeader,
   readCookieValue,
   timingSafeCookieEqual,
@@ -77,11 +76,7 @@ interface ResolvedServerConfig
   thirdPartyRoutes: Record<string, ThirdPartyProxyRoute>;
 }
 
-function isAuthorized(request: http.IncomingMessage, accessPassword?: string): boolean {
-  if (!accessPassword) {
-    return true;
-  }
-
+function hasValidAccessHeader(request: http.IncomingMessage, accessPassword: string): boolean {
   const rawAuth = request.headers['authorization'];
   const authHeader = Array.isArray(rawAuth) ? rawAuth[0] : rawAuth;
   if (authHeader && typeof authHeader === 'string') {
@@ -96,7 +91,11 @@ function isAuthorized(request: http.IncomingMessage, accessPassword?: string): b
 
   const rawToken = request.headers['x-access-token'];
   const customToken = Array.isArray(rawToken) ? rawToken[0] : rawToken;
-  if (typeof customToken === 'string' && timingSafePasswordEqual(customToken.trim(), accessPassword)) {
+  return typeof customToken === 'string' && timingSafePasswordEqual(customToken.trim(), accessPassword);
+}
+
+function isAuthorized(request: http.IncomingMessage, accessPassword?: string): boolean {
+  if (!accessPassword || hasValidAccessHeader(request, accessPassword)) {
     return true;
   }
 
@@ -105,11 +104,7 @@ function isAuthorized(request: http.IncomingMessage, accessPassword?: string): b
   // works for deployments without the Docker WS bridge.
   const rawCookie = request.headers.cookie;
   const cookieHeader = Array.isArray(rawCookie) ? rawCookie[0] : rawCookie;
-  if (timingSafeCookieEqual(readCookieValue(cookieHeader, ACCESS_COOKIE_NAME), accessPassword)) {
-    return true;
-  }
-
-  return false;
+  return timingSafeCookieEqual(readCookieValue(cookieHeader, ACCESS_COOKIE_NAME), accessPassword);
 }
 
 /** Whether the request's Origin names a different host than the one that was called. */
@@ -201,29 +196,25 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
       }
 
       if (path === '/api/auth/verify') {
-        const authorized = isAuthorized(request, resolvedConfig.accessPassword);
-        const secure = isSecureRequest(request);
-        // A cross-site frontend needs SameSite=None to have the cookie ride a
-        // WS upgrade; same-site deployments keep the stricter Lax.
-        const crossSite = isCrossSiteRequest(request);
-        // Issue (or clear) the cookie session here: this is the only successful
-        // credential handshake the browser can complete, and the WS upgrade
-        // cannot carry a header.
-        const cookieHeaders = authorized
-          ? [buildAccessCookieHeader(resolvedConfig.accessPassword, { secure, crossSite })].filter(
-              (value): value is string => value !== null,
-            )
-          : [];
-        const clearCookies = !authorized && request.headers.cookie;
+        const { accessPassword } = resolvedConfig;
+        const authorized = !accessPassword || hasValidAccessHeader(request, accessPassword);
+        // Live WebSocket upgrades can reuse the cookie issued by a successful verification.
+        const cookie = authorized
+          ? buildAccessCookieHeader(accessPassword, {
+              secure: isSecureRequest(request),
+              crossSite: isCrossSiteRequest(request),
+            })
+          : null;
+        response.setHeader('cache-control', 'no-store');
         sendJson(
           request,
           response,
           authorized ? 200 : 401,
           authorized
-            ? { ok: true, authRequired: Boolean(resolvedConfig.accessPassword) }
+            ? { ok: true, authRequired: Boolean(accessPassword) }
             : { error: 'Unauthorized', message: 'Invalid or missing server access password' },
           resolvedConfig.allowedOrigins,
-          [...cookieHeaders, ...(clearCookies ? [buildAccessCookieClearHeader({ secure, crossSite })] : [])],
+          cookie ? [cookie] : [],
         );
         return;
       }

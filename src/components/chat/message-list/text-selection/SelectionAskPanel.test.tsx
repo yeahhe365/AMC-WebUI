@@ -70,6 +70,29 @@ describe('SelectionAskPanel edge docking', () => {
     });
   };
 
+  it('fits the visual viewport while the keyboard is open and restores the preferred size afterward', async () => {
+    const viewport = Object.assign(new EventTarget(), { width: 320, height: 200, offsetLeft: 24, offsetTop: 180 });
+    vi.stubGlobal('visualViewport', viewport);
+    try {
+      await renderPanel();
+
+      const dialog = document.querySelector<HTMLElement>('[role="dialog"]')!;
+      expect(dialog.style.width).toBe('296px');
+      expect(dialog.style.height).toBe('176px');
+      expect(dialog.style.left).toBe('36px');
+      expect(dialog.style.top).toBe('192px');
+
+      act(() => {
+        Object.assign(viewport, { width: 900, height: 700, offsetLeft: 0, offsetTop: 0 });
+        viewport.dispatchEvent(new Event('resize'));
+      });
+      expect(dialog.style.width).toBe('560px');
+      expect(dialog.style.height).toBe('420px');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('collapses into an edge handle when dragged near the right edge, expands on hover', async () => {
     await renderPanel();
 
@@ -85,7 +108,7 @@ describe('SelectionAskPanel edge docking', () => {
     expect(document.querySelector('[role="dialog"]')).toBeNull();
     const handle = document.querySelector<HTMLButtonElement>('button[aria-label="Ask"]');
     expect(handle).not.toBeNull();
-    expect(handle?.style.right).toBe('0px');
+    expect(Number.parseFloat(handle!.style.left) + Number.parseFloat(handle!.style.width)).toBe(window.innerWidth);
 
     // 悬停把手 → 展开并停靠到右缘内侧
     await act(async () => {

@@ -24,6 +24,7 @@ const interfaceEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsTabInterface',
   },
   { id: 'interface-font-size', tab: 'interface', labelKey: 'settingsFontSize', groupKey: 'settingsTabInterface' },
+  { id: 'interface-live-preview', tab: 'interface', labelKey: 'settingsLivePreviewTitle' },
   {
     id: 'interface-live-artifacts-font',
     tab: 'interface',
@@ -221,6 +222,12 @@ const modelsEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsTabModels',
   },
   {
+    id: 'models-advanced-mode',
+    tab: 'models',
+    labelKey: 'settingsAdvancedMode',
+    descriptionKey: 'settingsAdvancedGenerationHint',
+  },
+  {
     id: 'models-temperature',
     tab: 'models',
     labelKey: 'settingsTemperature',
@@ -339,17 +346,16 @@ const geminiEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsTabGemini',
   },
   {
+    id: 'api-connection-test',
+    tab: 'gemini',
+    labelKey: 'apiConfigTestConnection',
+    descriptionKey: 'settingsApiTestModel',
+  },
+  {
     id: 'server-access-password',
     tab: 'gemini',
     labelKey: 'settingsServerAccessPassword',
     descriptionKey: 'settingsServerAccessPasswordHelp',
-    groupKey: 'settingsTabGemini',
-  },
-  {
-    id: 'api-provider',
-    tab: 'gemini',
-    labelKey: 'settingsTabProviders',
-    descriptionKey: 'apiThirdPartyRedirectDesc',
     groupKey: 'settingsTabGemini',
   },
   {

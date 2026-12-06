@@ -146,10 +146,12 @@ export const ConsoleTab: React.FC<ConsoleTabProps> = ({
 
       {filteredLogs.length === 0 ? (
         <div className="flex-grow overflow-y-auto overflow-x-hidden custom-scrollbar bg-[var(--theme-bg-primary)]">
-          <div className="flex flex-col items-center justify-center h-full text-[var(--theme-text-tertiary)] opacity-50">
-            <Terminal size={48} className="mb-2" />
-            <p>{t('logViewerNoLogs')}</p>
-            {loggingDisabled && <p className="mt-2 text-xs opacity-80">{t('logViewerLoggingDisabledHint')}</p>}
+          <div className="flex min-h-full flex-col items-center justify-center px-4 py-6 text-center">
+            <Terminal size={48} className="mb-2 shrink-0 text-[var(--theme-text-tertiary)] opacity-60" />
+            <p className="text-sm font-medium text-[var(--theme-text-primary)]">{t('logViewerNoLogs')}</p>
+            {loggingDisabled && (
+              <p className="mt-2 text-xs text-[var(--theme-text-secondary)]">{t('logViewerLoggingDisabledHint')}</p>
+            )}
           </div>
         </div>
       ) : (

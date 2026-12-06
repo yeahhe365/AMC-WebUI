@@ -100,20 +100,28 @@ describe('MessageList scroll configuration', () => {
     expect(virtuosoPropsSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         increaseViewportBy: { bottom: 800, top: 1200 },
+        minOverscanItemCount: { top: 2, bottom: 1 },
         atBottomThreshold: 40,
         computeItemKey: expect.any(Function),
-        followOutput: expect.any(Function),
+        followOutput: false,
       }),
     );
 
     const props = virtuosoPropsSpy.mock.calls[0]?.[0] as VirtuosoMockProps<ChatMessage> & {
       className?: string;
-      followOutput?: (isAtBottom: boolean) => false | 'auto';
     };
     expect(props.computeItemKey?.(0, messages[0])).toBe('message-1');
-    expect(props.followOutput?.(true)).toBe('auto');
-    expect(props.followOutput?.(false)).toBe(false);
     expect(props.className).toContain('chat-message-list-scroller');
+  });
+
+  it('follows new output at the bottom while the active conversation is generating', () => {
+    const value = createProviderValue();
+    value.input.isLoading = true;
+    ({ unmount } = renderWithChatAreaProviders(<MessageList />, { value }));
+
+    const { followOutput } = virtuosoPropsSpy.mock.calls.at(-1)![0];
+    expect(followOutput(true)).toBe('auto');
+    expect(followOutput(false)).toBe(false);
   });
 
   it('keeps Virtuoso structural props stable across unrelated rerenders', () => {

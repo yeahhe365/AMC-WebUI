@@ -2,6 +2,8 @@ export const MOBILE_BREAKPOINT_PX = 640;
 export const DESKTOP_BREAKPOINT_PX = 768;
 /** Matches the lg breakpoint used to dock the history sidebar. */
 export const HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX = 1024;
+export const HISTORY_SIDEBAR_DEFAULT_WIDTH_PX = 280;
+export const HISTORY_SIDEBAR_ID = 'history-sidebar';
 export const NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX = 1536;
 export const CHAT_INPUT_TEXTAREA_SELECTOR = 'textarea[data-chat-input-textarea="true"]';
 /** Sidebar root, used to keep programmatic focus (e.g. after loading a session) out of an in-progress rename. */

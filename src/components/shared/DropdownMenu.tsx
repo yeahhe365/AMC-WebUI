@@ -3,6 +3,11 @@ import * as DropdownMenuPrimitive from '@radix-ui/react-dropdown-menu';
 import { ChevronRight } from 'lucide-react';
 
 export const DropdownMenu = DropdownMenuPrimitive.Root;
+export const DropdownMenuLabel = DropdownMenuPrimitive.Label;
+export const DropdownMenuCheckboxItem = DropdownMenuPrimitive.CheckboxItem;
+export const DropdownMenuRadioGroup = DropdownMenuPrimitive.RadioGroup;
+export const DropdownMenuRadioItem = DropdownMenuPrimitive.RadioItem;
+export const DropdownMenuItemIndicator = DropdownMenuPrimitive.ItemIndicator;
 
 export const DropdownMenuTrigger = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Trigger>,
@@ -79,12 +84,13 @@ DropdownMenuSubContent.displayName = DropdownMenuPrimitive.SubContent.displayNam
 
 export interface DropdownMenuContentProps extends React.ComponentPropsWithoutRef<typeof DropdownMenuPrimitive.Content> {
   portalled?: boolean;
+  portalContainer?: HTMLElement;
 }
 
 export const DropdownMenuContent = React.forwardRef<
   React.ElementRef<typeof DropdownMenuPrimitive.Content>,
   DropdownMenuContentProps
->(({ className = '', sideOffset = 4, portalled = true, ...props }, ref) => {
+>(({ className = '', sideOffset = 4, portalled = true, portalContainer, ...props }, ref) => {
   const content = (
     <DropdownMenuPrimitive.Content
       ref={ref}
@@ -95,7 +101,11 @@ export const DropdownMenuContent = React.forwardRef<
     />
   );
 
-  return portalled ? <DropdownMenuPrimitive.Portal>{content}</DropdownMenuPrimitive.Portal> : content;
+  return portalled ? (
+    <DropdownMenuPrimitive.Portal container={portalContainer}>{content}</DropdownMenuPrimitive.Portal>
+  ) : (
+    content
+  );
 });
 DropdownMenuContent.displayName = DropdownMenuPrimitive.Content.displayName;
 

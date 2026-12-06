@@ -1,11 +1,11 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { getErrorMessage } from '@/utils/errorMessage';
 import { ChevronDown, ChevronRight, Cloud } from 'lucide-react';
 import type { AppSettings } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { DEFAULT_LIVE_ARTIFACTS_MODEL_ID } from '@/constants/modelConfiguration';
 import { CONNECTION_TEST_MODELS } from '@/constants/settingsModelOptions';
-import { getClient } from '@/services/api/apiClient';
+import { getConfiguredApiClient } from '@/services/api/apiClient';
 import {
   isServerManagedApiEnabledForProxyRequests,
   parseApiKeys,
@@ -19,6 +19,7 @@ import { ServerAccessPasswordInput } from './api-config/ServerAccessPasswordInpu
 import { useSettingsUiStore } from '@/stores/settingsUiStore';
 import { useProviderUiStore } from '@/stores/providerUiStore';
 import { getLatencyGrade } from '@/utils/third-party/thirdPartyDiagnostics';
+import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 
 interface ApiConfigSectionProps {
   useCustomApiConfig: boolean;
@@ -61,11 +62,16 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
   const testLatencyMs = isTesting ? null : (geminiTestResult?.latencyMs ?? null);
   const testGrade = isTesting ? null : (geminiTestResult?.grade ?? null);
 
-  const [allowOverflow, setAllowOverflow] = useState(useCustomApiConfig);
-  const overflowTimerRef = useRef<number | null>(null);
-  const viteEnv = (import.meta as ImportMeta & { env?: { VITE_GEMINI_API_KEY?: string } }).env;
-
-  const hasEnvKey = !!viteEnv?.VITE_GEMINI_API_KEY;
+  const testRevision = useRef(0);
+  useEffect(
+    () => () => {
+      testRevision.current += 1;
+    },
+    [],
+  );
+  const envKey = import.meta.env.VITE_GEMINI_API_KEY || null;
+  const configuredKey = useCustomApiConfig ? apiKey : envKey;
+  const firstConfiguredKey = parseApiKeys(configuredKey)[0];
   const canUseServerManagedTestKey = isServerManagedApiEnabledForProxyRequests({
     serverManagedApi,
     useCustomApiConfig,
@@ -73,106 +79,24 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
     apiProxyUrl,
   });
 
-  const [showDedicatedLiveKey, setShowDedicatedLiveKey] = useState(() =>
-    Boolean(settings.liveApiKey && settings.liveApiKey.trim().length > 0),
-  );
-
-  useEffect(() => {
-    if (settings.liveApiKey && settings.liveApiKey.trim().length > 0) {
-      setShowDedicatedLiveKey(true);
-    }
-  }, [settings.liveApiKey]);
-
-  const [showDedicatedEmbeddingKey, setShowDedicatedEmbeddingKey] = useState(() =>
-    Boolean(settings.embeddingApiKey && settings.embeddingApiKey.trim().length > 0),
-  );
-
-  useEffect(() => {
-    if (settings.embeddingApiKey && settings.embeddingApiKey.trim().length > 0) {
-      setShowDedicatedEmbeddingKey(true);
-    }
-  }, [settings.embeddingApiKey]);
-
-  useEffect(() => {
-    return () => {
-      if (overflowTimerRef.current !== null) {
-        window.clearTimeout(overflowTimerRef.current);
-      }
-    };
-  }, []);
-
-  const handleUseCustomApiConfigChange = (value: boolean) => {
-    if (overflowTimerRef.current !== null) {
-      window.clearTimeout(overflowTimerRef.current);
-      overflowTimerRef.current = null;
-    }
-
-    setUseCustomApiConfig(value);
-
-    if (value) {
-      setAllowOverflow(false);
-      overflowTimerRef.current = window.setTimeout(() => {
-        setAllowOverflow(true);
-        overflowTimerRef.current = null;
-      }, 300);
-      return;
-    }
-
-    setAllowOverflow(false);
+  const clearTestResult = () => {
+    testRevision.current += 1;
+    setIsTesting(false);
+    setGeminiTestResult(null);
   };
 
   const handleTestConnection = async () => {
-    const resolveKeyToTest = (): string | null => {
-      if (apiKey) return apiKey;
-      if (!useCustomApiConfig && hasEnvKey) {
-        return viteEnv?.VITE_GEMINI_API_KEY || null;
-      }
-      if (canUseServerManagedTestKey) return SERVER_MANAGED_API_KEY;
-      return null;
-    };
+    const firstKey = firstConfiguredKey || (canUseServerManagedTestKey ? SERVER_MANAGED_API_KEY : null);
+    if (!firstKey) return;
 
-    const keyToTest = resolveKeyToTest();
-
-    if (!keyToTest && useCustomApiConfig && !canUseServerManagedTestKey) {
-      setGeminiTestResult({
-        status: 'error',
-        latencyMs: null,
-        grade: 'error',
-        message: t('apiConfigNoKeyProvided'),
-      });
-      return;
-    }
-
-    if (!keyToTest) {
-      setGeminiTestResult({
-        status: 'error',
-        latencyMs: null,
-        grade: 'error',
-        message: t('apiConfigNoKeyAvailable'),
-      });
-      return;
-    }
-
-    const keys = parseApiKeys(keyToTest);
-    const firstKey = keys[0];
-
-    if (!firstKey) {
-      setGeminiTestResult({
-        status: 'error',
-        latencyMs: null,
-        grade: 'error',
-        message: t('apiConfigInvalidKeyFormat'),
-      });
-      return;
-    }
-
-    const effectiveUrl = useCustomApiConfig && useApiProxy && apiProxyUrl ? apiProxyUrl : null;
-
+    const revision = ++testRevision.current;
     setIsTesting(true);
 
     const startTime = performance.now();
     try {
-      const ai = await getClient(firstKey, effectiveUrl);
+      const ai = await getConfiguredApiClient(firstKey, undefined, {
+        settings: { useCustomApiConfig, useApiProxy, apiProxyUrl, serverAccessPassword: settings.serverAccessPassword },
+      });
 
       await ai.models.generateContent({
         model: testModelId || DEFAULT_LIVE_ARTIFACTS_MODEL_ID,
@@ -180,14 +104,21 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
       });
 
       const latency = Math.round(performance.now() - startTime);
-      const isServerManagedAuth = !apiKey?.trim() && canUseServerManagedTestKey;
+      if (revision !== testRevision.current) return;
+      const successMessage =
+        firstKey === SERVER_MANAGED_API_KEY
+          ? 'apiConfigTestSuccessServerManaged'
+          : useCustomApiConfig
+            ? 'apiConfigTestSuccessCustomKey'
+            : 'apiConfigEnvActiveBadge';
       setGeminiTestResult({
         status: 'success',
         latencyMs: latency,
         grade: getLatencyGrade(latency, true),
-        message: isServerManagedAuth ? t('apiConfigTestSuccessServerManaged') : t('apiConfigTestSuccessCustomKey'),
+        message: t(successMessage),
       });
     } catch (testConnectionError) {
+      if (revision !== testRevision.current) return;
       const latency = Math.round(performance.now() - startTime);
       setGeminiTestResult({
         status: 'error',
@@ -196,173 +127,132 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
         message: getErrorMessage(testConnectionError),
       });
     } finally {
-      setIsTesting(false);
+      if (revision === testRevision.current) setIsTesting(false);
     }
   };
 
+  const detailsSummaryClass =
+    'flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]/50 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] [&::-webkit-details-marker]:hidden';
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-3 pb-4" data-settings-item="api-config">
+    <div className="space-y-4">
+      <section data-settings-item="api-config" className={`${SETTINGS_SECTION_CARD_CLASS} space-y-3`}>
         <ApiConfigToggle
           useCustomApiConfig={useCustomApiConfig}
-          setUseCustomApiConfig={handleUseCustomApiConfigChange}
-          hasEnvKey={hasEnvKey}
-          serverManagedApi={serverManagedApi}
-          hasCustomKey={Boolean(apiKey && apiKey.trim())}
+          setUseCustomApiConfig={(enabled) => {
+            clearTestResult();
+            setUseCustomApiConfig(enabled);
+          }}
+          hasEnvKey={Boolean(envKey)}
+          serverManagedApi={canUseServerManagedTestKey}
+          hasCustomKey={Boolean(firstConfiguredKey && useCustomApiConfig)}
         />
+
+        {useCustomApiConfig && (
+          <ApiKeyInput
+            inputId="gemini-api-key-input"
+            apiKey={apiKey}
+            serverManagedApi={canUseServerManagedTestKey}
+            setApiKey={(nextApiKey) => {
+              clearTestResult();
+              setApiKey(nextApiKey);
+            }}
+          />
+        )}
 
         <div
-          className={`transition-all duration-300 ease-in-out ${useCustomApiConfig ? 'opacity-100 max-h-[1000px] pt-4' : 'opacity-50 max-h-0'} ${allowOverflow ? 'overflow-visible' : 'overflow-hidden'}`}
+          data-settings-item="api-connection-test"
+          className="border-t border-[var(--theme-border-secondary)]/50 pt-2"
         >
-          <div className="space-y-5">
-            <ApiKeyInput
-              inputId="gemini-api-key-input"
-              apiKey={apiKey}
-              serverManagedApi={canUseServerManagedTestKey}
-              setApiKey={(nextApiKey) => {
-                setApiKey(nextApiKey);
-                setGeminiTestResult(null);
-              }}
-            />
-
-            <ApiProxySettings
-              useApiProxy={useApiProxy}
-              setUseApiProxy={(nextUseApiProxy) => {
-                setUseApiProxy(nextUseApiProxy);
-                setGeminiTestResult(null);
-              }}
-              apiProxyUrl={apiProxyUrl}
-              setApiProxyUrl={(nextApiProxyUrl) => {
-                setApiProxyUrl(nextApiProxyUrl);
-                setGeminiTestResult(null);
-              }}
-            />
-
-            <div className="pt-1">
-              <button
-                type="button"
-                aria-expanded={showDedicatedLiveKey}
-                onClick={() => setShowDedicatedLiveKey((prev) => !prev)}
-                className="inline-flex items-start gap-1.5 py-1 text-left text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer select-none"
-              >
-                {showDedicatedLiveKey ? (
-                  <ChevronDown size={14} className="shrink-0" />
-                ) : (
-                  <ChevronRight size={14} className="shrink-0" />
-                )}
-                <span>
-                  <span className="font-medium">{t('settingsLiveApiKey')}</span>
-                  {settings.liveApiKey ? (
-                    <span className="ml-1.5 inline-block size-1.5 rounded-full bg-emerald-500" />
-                  ) : (
-                    <span className="mt-0.5 block leading-relaxed text-[var(--theme-text-tertiary)]">
-                      {t('settingsLiveDefaultKeyNotice')}
-                    </span>
-                  )}
-                </span>
-              </button>
-
-              {showDedicatedLiveKey && (
-                <div className="mt-2.5 pl-3.5 border-l-2 border-[var(--theme-border-secondary)]/40 space-y-2">
-                  <ApiKeyInput
-                    inputId="live-api-key-input"
-                    label={t('settingsLiveApiKey')}
-                    apiKey={settings.liveApiKey ?? null}
-                    setApiKey={(nextKey) => onUpdate('liveApiKey', nextKey)}
-                    placeholder={t('settingsLiveApiKeyPlaceholder')}
-                    helpText={t('settingsLiveApiKeyHelp')}
-                  />
-                  {settings.liveApiKey && (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => onUpdate('liveApiKey', null)}
-                        className="text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-danger)] transition-colors hover:underline"
-                      >
-                        {t('delete')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="pt-1">
-              <button
-                type="button"
-                aria-expanded={showDedicatedEmbeddingKey}
-                onClick={() => setShowDedicatedEmbeddingKey((prev) => !prev)}
-                className="inline-flex items-start gap-1.5 py-1 text-left text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer select-none"
-              >
-                {showDedicatedEmbeddingKey ? (
-                  <ChevronDown size={14} className="shrink-0" />
-                ) : (
-                  <ChevronRight size={14} className="shrink-0" />
-                )}
-                <span>
-                  <span className="font-medium">{t('settingsEmbeddingApiKey')}</span>
-                  {settings.embeddingApiKey ? (
-                    <span className="ml-1.5 inline-block size-1.5 rounded-full bg-emerald-500" />
-                  ) : (
-                    <span className="mt-0.5 block leading-relaxed text-[var(--theme-text-tertiary)]">
-                      {t('settingsEmbeddingDefaultKeyNotice')}
-                    </span>
-                  )}
-                </span>
-              </button>
-
-              {showDedicatedEmbeddingKey && (
-                <div className="mt-2.5 pl-3.5 border-l-2 border-[var(--theme-border-secondary)]/40 space-y-2">
-                  <ApiKeyInput
-                    inputId="embedding-api-key-input"
-                    label={t('settingsEmbeddingApiKey')}
-                    apiKey={settings.embeddingApiKey ?? null}
-                    setApiKey={(nextKey) => onUpdate('embeddingApiKey', nextKey)}
-                    placeholder={t('settingsEmbeddingApiKeyPlaceholder')}
-                    helpText={t('settingsEmbeddingApiKeyHelp')}
-                  />
-                  {settings.embeddingApiKey && (
-                    <div className="flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => onUpdate('embeddingApiKey', null)}
-                        className="text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-danger)] transition-colors hover:underline"
-                      >
-                        {t('delete')}
-                      </button>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <ApiConnectionTester
-              onTest={handleTestConnection}
-              testStatus={testStatus}
-              testMessage={testMessage}
-              latencyMs={testLatencyMs}
-              latencyGrade={testGrade}
-              isTestDisabled={
-                testStatus === 'testing' || (!apiKey && useCustomApiConfig && !canUseServerManagedTestKey)
-              }
-              availableModels={CONNECTION_TEST_MODELS}
-              testModelId={testModelId}
-              onModelChange={setTestModelId}
-            />
-          </div>
+          <ApiConnectionTester
+            onTest={handleTestConnection}
+            testStatus={testStatus}
+            testMessage={testMessage}
+            latencyMs={testLatencyMs}
+            latencyGrade={testGrade}
+            isTestDisabled={isTesting || (!firstConfiguredKey && !canUseServerManagedTestKey)}
+            availableModels={CONNECTION_TEST_MODELS}
+            testModelId={testModelId}
+            onModelChange={(nextModel) => {
+              clearTestResult();
+              setTestModelId(nextModel);
+            }}
+          />
         </div>
-      </div>
 
-      <div
-        className="rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-surface-secondary)]/50 p-4 transition-all duration-200"
-        data-settings-item="server-access-password"
-      >
-        <ServerAccessPasswordInput
-          serverAccessPassword={settings.serverAccessPassword ?? null}
-          onUpdate={(val) => onUpdate('serverAccessPassword', val)}
-          apiProxyUrl={apiProxyUrl}
-        />
-      </div>
+        <div className="divide-y divide-[var(--theme-border-secondary)]/50 border-t border-[var(--theme-border-secondary)]/50 pt-1">
+          <details className="group/request" data-settings-item={useCustomApiConfig ? undefined : 'api-proxy'}>
+            <summary className={detailsSummaryClass}>
+              <ChevronRight
+                size={15}
+                className="shrink-0 text-[var(--theme-text-secondary)] group-open/request:rotate-90"
+                aria-hidden="true"
+              />
+              {t('apiConfigRequestSettings')}
+            </summary>
+            <div className="space-y-4 px-2 pb-3 pt-1">
+              {useCustomApiConfig ? (
+                <ApiProxySettings
+                  useApiProxy={useApiProxy}
+                  setUseApiProxy={(enabled) => {
+                    clearTestResult();
+                    setUseApiProxy(enabled);
+                  }}
+                  apiProxyUrl={apiProxyUrl}
+                  setApiProxyUrl={(url) => {
+                    clearTestResult();
+                    setApiProxyUrl(url);
+                  }}
+                />
+              ) : (
+                <p className="text-xs text-[var(--theme-text-secondary)]">{t('apiConfigEnableCustomForProxy')}</p>
+              )}
+              <div data-settings-item="server-access-password">
+                <ServerAccessPasswordInput
+                  serverAccessPassword={settings.serverAccessPassword ?? null}
+                  onUpdate={(val) => {
+                    clearTestResult();
+                    onUpdate('serverAccessPassword', val);
+                  }}
+                  apiProxyUrl={useCustomApiConfig && useApiProxy ? apiProxyUrl : null}
+                />
+              </div>
+            </div>
+          </details>
+          {useCustomApiConfig && (
+            <details className="group/keys">
+              <summary className={detailsSummaryClass}>
+                <ChevronDown
+                  size={15}
+                  className="shrink-0 -rotate-90 text-[var(--theme-text-secondary)] group-open/keys:rotate-0"
+                  aria-hidden="true"
+                />
+                {t('apiConfigDedicatedKeys')}
+              </summary>
+              <div className="space-y-4 px-2 pb-3 pt-1">
+                <ApiKeyInput
+                  inputId="live-api-key-input"
+                  label={t('settingsLiveApiKey')}
+                  apiKey={settings.liveApiKey ?? null}
+                  setApiKey={(nextKey) => onUpdate('liveApiKey', nextKey)}
+                  placeholder={t('settingsLiveApiKeyPlaceholder')}
+                  helpText={t('settingsLiveApiKeyHelp')}
+                  clearable
+                />
+                <ApiKeyInput
+                  inputId="embedding-api-key-input"
+                  label={t('settingsEmbeddingApiKey')}
+                  apiKey={settings.embeddingApiKey ?? null}
+                  setApiKey={(nextKey) => onUpdate('embeddingApiKey', nextKey)}
+                  placeholder={t('settingsEmbeddingApiKeyPlaceholder')}
+                  helpText={t('settingsEmbeddingApiKeyHelp')}
+                  clearable
+                />
+              </div>
+            </details>
+          )}
+        </div>
+      </section>
 
       <div
         className={

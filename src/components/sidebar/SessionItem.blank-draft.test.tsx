@@ -27,7 +27,7 @@ describe('SessionItem blank draft placeholder', () => {
     });
   });
 
-  it('hides relative time and action buttons, applies pr-2, and disables rename on blank session', () => {
+  it('labels blank sessions and hides their timestamp, actions, and rename entry', () => {
     const handleStartEdit = vi.fn();
     const session = makeBlankSession();
 
@@ -42,11 +42,8 @@ describe('SessionItem blank draft placeholder', () => {
     expect(renderer.container.querySelector('button[title="Pin"]')).toBeNull();
     expect(renderer.container.querySelector('button[title="More options"]')).toBeNull();
 
-    // 3. Link padding is pr-2, not pr-14
     const link = renderer.container.querySelector('a');
-    expect(link).not.toBeNull();
-    expect(link?.className).toContain('pr-2');
-    expect(link?.className).not.toContain('pr-14');
+    expect(link?.textContent).toBe('Empty chat');
 
     // 4. Double click does NOT trigger rename
     if (link) {
@@ -55,7 +52,7 @@ describe('SessionItem blank draft placeholder', () => {
     expect(handleStartEdit).not.toHaveBeenCalled();
   });
 
-  it('activates relative time, hover actions, pr-14 padding, and rename once a message is sent', () => {
+  it('restores the default title, relative time, actions, and rename once a message is sent', () => {
     const handleStartEdit = vi.fn();
     const session = makeBlankSession('active-blank');
 
@@ -84,10 +81,8 @@ describe('SessionItem blank draft placeholder', () => {
     expect(renderer.container.querySelector('button[title="Pin"]')).not.toBeNull();
     expect(renderer.container.querySelector('button[title="Session options"]')).not.toBeNull();
 
-    // 3. Link padding is pr-14
     const link = renderer.container.querySelector('a');
-    expect(link).not.toBeNull();
-    expect(link?.className).toContain('pr-14');
+    expect(link?.textContent).toBe('New Chat');
 
     // 4. Double click triggers rename
     if (link) {

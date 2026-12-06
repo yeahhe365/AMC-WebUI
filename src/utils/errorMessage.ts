@@ -37,11 +37,7 @@ export const toError = (error: unknown, fallbackMessage?: string): Error => {
  * falling back to the raw body, then to a status-only summary. Used by every
  * provider API client + the MCP client — keep the fallback ladder intact.
  */
-export const readResponseErrorMessage = async (response: Response, fallbackLabel: string): Promise<string> => {
-  const text = await response.text();
-  if (!text) {
-    return `${fallbackLabel} failed with status ${response.status}`;
-  }
+export const extractApiErrorMessage = (text: string): string => {
   const parsed = safeJsonParse<{ error?: { message?: string } | string } | null>(text, null);
   if (parsed && typeof parsed === 'object') {
     const error = parsed.error;
@@ -49,4 +45,9 @@ export const readResponseErrorMessage = async (response: Response, fallbackLabel
     if (error && typeof error.message === 'string') return error.message;
   }
   return text;
+};
+
+export const readResponseErrorMessage = async (response: Response, fallbackLabel: string): Promise<string> => {
+  const text = await response.text();
+  return text ? extractApiErrorMessage(text) : `${fallbackLabel} failed with status ${response.status}`;
 };

@@ -27,7 +27,7 @@ describe('ApiConfigToggle', () => {
     expect(setUseCustomApiConfig).toHaveBeenCalledWith(true);
   });
 
-  it('shows server active badge and description when serverManagedApi is enabled', () => {
+  it('shows the server key source separately from the custom switch', () => {
     act(() => {
       renderer.root.render(
         <ApiConfigToggle
@@ -40,10 +40,10 @@ describe('ApiConfigToggle', () => {
     });
 
     expect(renderer.container.textContent).toContain('Server Key Active');
-    expect(renderer.container.textContent).toContain('Using server-managed global API key');
+    expect(renderer.container.querySelector('[role="switch"]')?.textContent).not.toContain('Server Key Active');
   });
 
-  it('shows custom settings enabled notice when serverManagedApi is active without custom key', () => {
+  it('shows the server key source when custom settings have no browser key', () => {
     act(() => {
       renderer.root.render(
         <ApiConfigToggle
@@ -57,12 +57,9 @@ describe('ApiConfigToggle', () => {
     });
 
     expect(renderer.container.textContent).toContain('Server Key Active');
-    expect(renderer.container.textContent).toContain(
-      'Custom settings enabled. No custom key entered; defaulting to server-managed key via proxy.',
-    );
   });
 
-  it('hides active server badge and shows override text when custom key is provided', () => {
+  it('identifies the browser key when it overrides the server key', () => {
     act(() => {
       renderer.root.render(
         <ApiConfigToggle
@@ -76,6 +73,6 @@ describe('ApiConfigToggle', () => {
     });
 
     expect(renderer.container.textContent).not.toContain('Server Key Active');
-    expect(renderer.container.textContent).toContain('Overriding the environment API key.');
+    expect(renderer.container.textContent).toContain('Browser API key');
   });
 });

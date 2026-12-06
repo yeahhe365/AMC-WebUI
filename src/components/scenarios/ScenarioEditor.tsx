@@ -115,11 +115,11 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({ initialScenario,
           readOnly={readOnly}
         />
 
-        <div className="flex-1 flex flex-col min-w-0 bg-[var(--theme-bg-primary)]">
+        <div className="custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--theme-bg-primary)]">
           <button
             type="button"
             onClick={() => setIsSystemPromptExpanded(true)}
-            className="md:hidden flex items-center gap-2 mx-4 mt-3 px-3 py-2 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] text-xs font-semibold text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
+            className="mx-4 mt-3 flex shrink-0 items-center gap-2 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 py-2 text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] md:hidden [@media(max-height:480px)]:hidden"
           >
             <ScrollText size={14} />
             <span>{t('scenariosSystemPromptLabel')}</span>

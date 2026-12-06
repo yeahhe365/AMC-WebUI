@@ -79,6 +79,7 @@ export const createAppSettings = (overrides: Partial<AppSettings> = {}): AppSett
   isSystemAudioRecordingEnabled: false,
   mcpServers: [],
   customShortcuts: {},
+  disabledShortcutIds: [],
   liveTranslateTargetLanguageCode: 'en',
   liveTranslateEchoTargetLanguage: false,
   thirdPartyApi: createDefaultThirdPartyApiSettings(),

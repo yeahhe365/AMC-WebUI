@@ -12,8 +12,14 @@ import {
   X,
 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 
-export type ModelCapabilityTab = 'all' | 'text' | 'vision' | 'thinking' | 'image' | 'embedding' | 'audio' | 'free';
+export type ModelCapabilityTab =
+  'all' | 'text' | 'vision' | 'thinking' | 'image' | 'embedding' | 'audio' | 'music' | 'free';
+
+const TOOLBAR_TARGET_CLASS = `grid size-10 shrink-0 cursor-pointer place-items-center rounded-lg transition-colors [@media(pointer:fine)]:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`;
+const TOOLBAR_IDLE_CLASS =
+  'text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]';
 
 interface CapabilityTabDef {
   id: ModelCapabilityTab;
@@ -28,6 +34,7 @@ const CAPABILITY_TABS: CapabilityTabDef[] = [
   { id: 'image', labelKey: 'thirdPartyCapabilityImage' },
   { id: 'embedding', labelKey: 'thirdPartyCapabilityEmbedding' },
   { id: 'audio', labelKey: 'thirdPartyCapabilityAudio' },
+  { id: 'music', labelKey: 'thirdPartyCapabilityMusic' },
   { id: 'free', labelKey: 'thirdPartyCapabilityFree' },
 ];
 
@@ -80,15 +87,16 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-1 whitespace-nowrap">
           <span className="text-sm font-semibold text-[var(--theme-text-primary)]">
             {t('thirdPartyModelsLabel') || 'Models'}
           </span>
           <button
             type="button"
             onClick={onToggleCollapseAll}
-            className="p-1 rounded-md text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
+            className={`${TOOLBAR_TARGET_CLASS} ${TOOLBAR_IDLE_CLASS}`}
+            aria-label={t('thirdPartyToggleCollapseAll')}
             title={t('thirdPartyToggleCollapseAll') || 'Toggle collapse all'}
           >
             <ChevronsUpDown size={14} />
@@ -96,10 +104,12 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
           <button
             type="button"
             onClick={onToggleSearchOpen}
-            className={`p-1 rounded-md transition-colors ${
+            aria-label={t('thirdPartySearchModels')}
+            aria-expanded={isSearchOpen}
+            className={`${TOOLBAR_TARGET_CLASS} ${
               isSearchOpen || searchQuery
                 ? 'text-[var(--theme-border-focus)] bg-[var(--theme-border-focus)]/10'
-                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
+                : TOOLBAR_IDLE_CLASS
             }`}
             title={t('thirdPartySearchModels') || 'Search models'}
           >
@@ -108,10 +118,12 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
           <button
             type="button"
             onClick={onToggleBatchMode}
-            className={`p-1 rounded-md transition-colors ${
+            aria-label={t('thirdPartyBatchManage')}
+            aria-pressed={isBatchMode}
+            className={`${TOOLBAR_TARGET_CLASS} ${
               isBatchMode || hasSelectedBatch
                 ? 'text-[var(--theme-border-focus)] bg-[var(--theme-border-focus)]/10'
-                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
+                : TOOLBAR_IDLE_CLASS
             }`}
             title={t('thirdPartyBatchManage') || 'Batch management'}
           >
@@ -119,7 +131,7 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5 whitespace-nowrap">
           {isCheckingBatch ? (
             <div className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs font-medium text-amber-600 dark:text-amber-400">
               <Loader2 size={13} className="animate-spin" />
@@ -143,7 +155,7 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
               type="button"
               onClick={onProbeAll}
               disabled={modelsCount === 0}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/50 hover:bg-[var(--theme-bg-tertiary)] text-xs font-medium text-[var(--theme-text-primary)] transition-all cursor-pointer disabled:opacity-50 shadow-xs"
+              className={`flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/50 px-2.5 text-xs font-medium text-[var(--theme-text-primary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] disabled:opacity-50 [@media(pointer:fine)]:min-h-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
               title={t('thirdPartyProbeAllTooltip') || 'Test all models'}
             >
               <Activity size={13} className="text-emerald-500" />
@@ -173,7 +185,8 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
               type="button"
               onClick={onResetDefaultModels}
               disabled={isCheckingBatch}
-              className="p-1.5 rounded-xl border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/50 hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-all cursor-pointer shadow-xs disabled:opacity-50"
+              className={`${TOOLBAR_TARGET_CLASS} ${TOOLBAR_IDLE_CLASS} border border-[var(--theme-border-secondary)]/70 disabled:opacity-50`}
+              aria-label={t('thirdPartyResetDefaultModelsTooltip')}
               title={t('thirdPartyResetDefaultModelsTooltip') || '恢复官方预设模型列表'}
             >
               <RotateCcw size={14} />
@@ -183,7 +196,8 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
           <button
             type="button"
             onClick={onOpenAddModel}
-            className="p-1.5 rounded-xl border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/50 hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)] transition-all cursor-pointer shadow-xs"
+            className={`${TOOLBAR_TARGET_CLASS} ${TOOLBAR_IDLE_CLASS} border border-[var(--theme-border-secondary)]/70`}
+            aria-label={t('thirdPartyManualAddModel')}
             title={t('thirdPartyManualAddModel') || 'Add model manually'}
           >
             <Plus size={14} />
@@ -192,8 +206,10 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
       </div>
 
       {modelsCount > 0 && (
-        <div className="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 text-xs select-none">
-          {CAPABILITY_TABS.filter((tab) => tab.id === 'all' || (capabilityCounts[tab.id] ?? 0) > 0).map((tab) => {
+        <div className="flex flex-wrap items-center gap-1.5 text-xs select-none">
+          {CAPABILITY_TABS.filter(
+            (tab) => tab.id === 'all' || tab.id === activeCapabilityTab || capabilityCounts[tab.id] > 0,
+          ).map((tab) => {
             const isActive = activeCapabilityTab === tab.id;
             const count = capabilityCounts[tab.id] ?? 0;
             return (
@@ -201,17 +217,18 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
                 key={tab.id}
                 type="button"
                 onClick={() => onSelectCapabilityTab(tab.id)}
-                className={`flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer whitespace-nowrap ${
+                aria-pressed={isActive}
+                className={`flex min-h-9 cursor-pointer items-center gap-1 rounded-lg border px-1.5 text-xs font-medium whitespace-nowrap transition-colors @min-[28rem]/model-catalog:gap-1.5 @min-[28rem]/model-catalog:px-2.5 [@media(pointer:fine)]:min-h-8 ${FOCUS_VISIBLE_RING_INSET_CLASS} ${
                   isActive
-                    ? 'bg-[var(--theme-border-focus)] text-white shadow-xs'
-                    : 'bg-[var(--theme-bg-secondary)]/60 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-secondary)]/30'
+                    ? 'border-[var(--theme-border-focus)]/35 bg-[var(--theme-bg-accent)]/12 text-[var(--theme-text-primary)]'
+                    : 'border-[var(--theme-border-secondary)]/60 bg-[var(--theme-bg-secondary)]/60 text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-secondary)] hover:text-[var(--theme-text-primary)]'
                 }`}
               >
                 <span>{t(tab.labelKey) || tab.id}</span>
                 <span
-                  className={`px-1.5 py-0.2 rounded-full text-[10px] ${
+                  className={`rounded-full px-1 py-0.2 text-[10px] tabular-nums @min-[28rem]/model-catalog:px-1.5 ${
                     isActive
-                      ? 'bg-white/20 text-white font-semibold'
+                      ? 'bg-[var(--theme-bg-accent)]/12 font-semibold'
                       : 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)]/80'
                   }`}
                 >

@@ -1,17 +1,31 @@
-/* The rail is a fixed/absolute positioned overlay along the right side of the message list */
+.transcript {
+  --turn-rail-gutter: 44px;
+  container: transcript / inline-size;
+}
+
+.messageRow {
+  max-width: var(--chat-content-width);
+}
+
+@container transcript (width > 640px) {
+  .messageRowWithRail {
+    max-width: min(var(--chat-content-width), calc(100% - 2 * var(--turn-rail-gutter)));
+  }
+}
+
 .slot {
   position: absolute;
-  top: 0;
-  right: 0;
-  bottom: 0;
-  left: 0;
+  inset: 0 0 min(100%, var(--chat-input-height, 0px));
   z-index: 30;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-inline-end: 12px;
+  padding-block: min(32px, 4vh);
   pointer-events: none;
-  container-type: inline-size;
 }
 
 .frame {
-  --turn-rail-band: calc(100% - var(--chat-input-height, 0px));
   --turn-preview-height: 100px;
 
   /* DeepSeek-Harness Light Design Tokens */
@@ -25,16 +39,14 @@
   --turn-preview-shadow:
     0 0 0 0.5px rgba(0, 0, 0, 0.16), 0 3px 8px 0 rgba(0, 0, 0, 0.03), 0 0 16px 0 rgba(0, 0, 0, 0.02);
 
-  position: absolute;
-  top: calc(var(--turn-rail-band) / 2);
-  right: 12px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
   width: 28px;
-  /* Fixed-pitch marks never compress: a ladder taller than the band scrolls inside this frame */
-  max-height: min(max(0px, calc(var(--turn-rail-band) - 64px)), 420px);
+  max-height: min(100%, 420px);
   contain: layout;
   cursor: pointer;
   pointer-events: auto;
-  transform: translateY(-50%);
 }
 
 /* DeepSeek-Harness Dark Design Tokens */
@@ -55,7 +67,7 @@
    the transcript, and gradient fades over the ends that can still scroll. */
 .scroller {
   position: relative;
-  max-height: inherit;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-width: none;
@@ -225,15 +237,17 @@
   }
 }
 
-@container (max-width: 640px) {
-  .frame {
-    display: none;
-  }
+.jumpToLatest {
+  display: none;
 }
 
-@media (max-width: 640px) {
-  .frame {
+@container transcript (max-width: 640px) {
+  .slot {
     display: none;
+  }
+
+  .jumpToLatest {
+    display: inline-flex;
   }
 }
 

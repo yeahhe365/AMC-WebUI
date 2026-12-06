@@ -18,11 +18,7 @@ export const SessionListGroup: React.FC<SessionListGroupProps> = ({
 }) => {
   return (
     <div>
-      {title && (
-        <div className="px-3 pt-4 pb-1 text-xs font-semibold tracking-wide text-[var(--theme-text-primary)]">
-          {title}
-        </div>
-      )}
+      {title && <div className="px-2.5 pt-3 pb-1 text-xs font-medium text-[var(--theme-text-secondary)]">{title}</div>}
       <LimitedSessionList sessions={sessions} sessionItemProps={sessionItemProps} isDragging={isDragging} />
     </div>
   );

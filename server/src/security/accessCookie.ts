@@ -78,14 +78,6 @@ export const buildAccessCookieHeader = (
   return attributes.join('; ');
 };
 
-export const buildAccessCookieClearHeader = (options: AccessCookieOptions): string => {
-  const attributes = [`${ACCESS_COOKIE_NAME}=`, 'Path=/', 'HttpOnly', sameSiteAttribute(options), 'Max-Age=0'];
-  if (options.secure) {
-    attributes.push('Secure');
-  }
-  return attributes.join('; ');
-};
-
 /** Reads one cookie value out of a raw `Cookie` header. */
 export const readCookieValue = (cookieHeader: string | undefined, name: string): string | undefined => {
   if (!cookieHeader) {

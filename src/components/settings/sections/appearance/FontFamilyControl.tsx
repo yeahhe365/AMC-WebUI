@@ -2,7 +2,7 @@ import React from 'react';
 import { Info, Type } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { AppSettings } from '@/types';
-import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
+import { SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 import { Tooltip } from '@/components/shared/Tooltip';
 
 export interface FontFamilyControlProps {
@@ -15,7 +15,7 @@ export const FontFamilyControl: React.FC<FontFamilyControlProps> = ({ settings, 
   const currentFont = settings.readingFontFamily ?? 'sans';
 
   return (
-    <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-3`} data-settings-item="interface-reading-font">
+    <div className="space-y-2 pb-3" data-settings-item="interface-reading-font">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <label className={`${SETTINGS_SECTION_LABEL_CLASS} flex items-center gap-2`}>

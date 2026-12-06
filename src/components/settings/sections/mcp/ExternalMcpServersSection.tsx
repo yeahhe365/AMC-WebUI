@@ -1,14 +1,17 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { SearchX, Server } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { McpServerConfig } from '@/types';
 import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
-import type { CapabilityTestState } from './mcpSectionShared';
+import { Select } from '@/components/shared/Select';
+import type { CapabilityTestState, ServerTransportFilter } from './mcpSectionShared';
 import { McpServerCard } from './McpServerCard';
 
 interface ExternalMcpServersSectionProps {
   servers: McpServerConfig[];
+  transportFilter: ServerTransportFilter;
+  onChangeTransport: (transport: ServerTransportFilter) => void;
   filteredAndSorted: McpServerConfig[];
   sortOrder: string[];
   cardKeys: string[];
@@ -18,6 +21,7 @@ interface ExternalMcpServersSectionProps {
   toolQueries: Record<string, string>;
   deferredToolQueries: Record<string, string>;
   schemaToolNames: Set<string>;
+  focusServerId: string | null;
   onClearFilters: () => void;
   onToggleExpanded: (cardKey: string) => void;
   onToggleEnabled: (server: McpServerConfig, index: number, cardKey: string, enabled: boolean) => void;
@@ -32,6 +36,8 @@ interface ExternalMcpServersSectionProps {
 
 export const ExternalMcpServersSection: React.FC<ExternalMcpServersSectionProps> = ({
   servers,
+  transportFilter,
+  onChangeTransport,
   filteredAndSorted,
   sortOrder,
   cardKeys,
@@ -41,6 +47,7 @@ export const ExternalMcpServersSection: React.FC<ExternalMcpServersSectionProps>
   toolQueries,
   deferredToolQueries,
   schemaToolNames,
+  focusServerId,
   onClearFilters,
   onToggleExpanded,
   onToggleEnabled,
@@ -53,16 +60,45 @@ export const ExternalMcpServersSection: React.FC<ExternalMcpServersSectionProps>
   onToggleSchemaTool,
 }) => {
   const { t } = useI18n();
+  const focusButtonRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedServerId = useRef<string | null>(null);
+  const canFocusServer = focusServerId !== null && filteredAndSorted.some((server) => server.id === focusServerId);
+
+  useEffect(() => {
+    const button = focusButtonRef.current;
+    const view = button?.ownerDocument.defaultView;
+    if (!canFocusServer || focusServerId === lastFocusedServerId.current || !button || !view) return;
+
+    const frame = view.requestAnimationFrame(() => {
+      lastFocusedServerId.current = focusServerId;
+      button.focus({ preventScroll: true });
+      button.scrollIntoView?.({ block: 'center', inline: 'nearest' });
+    });
+    return () => view.cancelAnimationFrame(frame);
+  }, [canFocusServer, focusServerId]);
 
   return (
-    <div className="space-y-3">
-      {servers.length > 0 && (
-        <div className="flex items-center justify-between">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
-            {t('settingsMcpExternalSectionTitle')}
-          </span>
-        </div>
-      )}
+    <section className="space-y-3" aria-labelledby="mcp-external-servers-title">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 id="mcp-external-servers-title" className="text-sm font-semibold text-[var(--theme-text-primary)]">
+          {t('settingsMcpExternalSectionTitle')}
+        </h3>
+        {servers.length > 0 && (
+          <Select
+            id="mcp-filter-select"
+            label={t('settingsMcpTransportFilter')}
+            hideLabel
+            size="compact"
+            value={transportFilter}
+            onChange={(event) => onChangeTransport(event.target.value as ServerTransportFilter)}
+          >
+            <option value="all">{t('settingsMcpAllTransports')}</option>
+            <option value="http">{t('settingsMcpFilterHttp')}</option>
+            <option value="sse">{t('settingsMcpFilterSse')}</option>
+            <option value="stdio">{t('settingsMcpFilterStdio')}</option>
+          </Select>
+        )}
+      </div>
 
       {servers.length === 0 ? (
         <div
@@ -107,6 +143,7 @@ export const ExternalMcpServersSection: React.FC<ExternalMcpServersSectionProps>
                 toolQuery={toolQueries[stateKey] ?? ''}
                 deferredToolQuery={deferredToolQueries[stateKey] ?? ''}
                 schemaToolNames={schemaToolNames}
+                expandButtonRef={server.id === focusServerId ? focusButtonRef : undefined}
                 onToggleExpanded={() => onToggleExpanded(stateKey)}
                 onToggleEnabled={(enabled) => onToggleEnabled(server, index, stateKey, enabled)}
                 onRemove={() => onRemove(index)}
@@ -122,6 +159,6 @@ export const ExternalMcpServersSection: React.FC<ExternalMcpServersSectionProps>
           })}
         </div>
       )}
-    </div>
+    </section>
   );
 };

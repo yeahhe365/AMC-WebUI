@@ -1,6 +1,7 @@
 import React from 'react';
 import { Check, Eye } from 'lucide-react';
 import { LibraryItemThumbnail } from '@/components/library/LibraryItemThumbnail';
+import { FileNameLabel } from '@/components/shared/FileNameLabel';
 import { formatFileSize } from '@/utils/file/fileSize';
 import type { LibraryItem } from '@/types';
 
@@ -61,10 +62,7 @@ export const LibraryPickerGrid: React.FC<LibraryPickerGridProps> = ({
                 <Check size={12} strokeWidth={3} />
               </div>
 
-              <div
-                className="absolute top-2 right-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity bg-black/60 backdrop-blur-xs p-1 rounded-xl z-10"
-                onClick={(event) => event.stopPropagation()}
-              >
+              <div className="absolute top-1.5 right-1.5 z-10" onClick={(event) => event.stopPropagation()}>
                 <button
                   type="button"
                   onClick={(event) => {
@@ -73,17 +71,15 @@ export const LibraryPickerGrid: React.FC<LibraryPickerGridProps> = ({
                   }}
                   title={t('libraryPreview')}
                   aria-label={t('libraryPreview')}
-                  className="p-1 rounded-lg text-white/80 hover:text-white hover:bg-white/20 transition-colors cursor-pointer"
+                  className="flex size-9 cursor-pointer items-center justify-center rounded-lg bg-black/65 text-white transition-colors hover:bg-black/80"
                 >
-                  <Eye size={13} strokeWidth={2} />
+                  <Eye size={16} strokeWidth={2} />
                 </button>
               </div>
             </div>
 
             <div className="p-2.5 flex flex-col gap-1 flex-1 justify-between bg-[var(--theme-bg-secondary)]/40">
-              <div className="text-xs font-medium text-[var(--theme-text-primary)] truncate" title={item.name}>
-                {item.name}
-              </div>
+              <FileNameLabel name={item.name} className="text-xs font-medium text-[var(--theme-text-primary)]" />
               <div className="flex items-center justify-between text-[11px] text-[var(--theme-text-tertiary)]">
                 {ext ? (
                   <span className="px-1.5 py-0.5 rounded bg-[var(--theme-bg-tertiary)] font-mono text-[10px] font-semibold uppercase">

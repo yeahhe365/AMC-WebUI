@@ -12,15 +12,13 @@ const RADIUS_CLASS = {
   md: 'rounded-lg',
   /** 12px — cards, header icon buttons */
   lg: 'rounded-xl',
-  /** 16px — message bubbles, large cards */
+  /** 16px — composer shell, message bubbles, large cards */
   xl: 'rounded-2xl',
-  /** 20px — chat composer shell (CherryStudio) */
-  pill: 'rounded-[20px]',
   full: 'rounded-full',
 } as const;
 
 /** Composer outer shell (non-fullscreen). */
-export const COMPOSER_SHELL_RADIUS_CLASS = RADIUS_CLASS.pill;
+export const COMPOSER_SHELL_RADIUS_CLASS = RADIUS_CLASS.xl;
 
 /** Shared geometry + focus treatment for suggestion chips. Mobile keeps a
  *  taller body (py-2.5) than desktop so touch targets stay comfortable. */
@@ -65,6 +63,9 @@ export const TOOLBAR_TOGGLE_ACTIVE_CLASS = `${TOOLBAR_CONTROL_HEIGHT_CLASS} inli
 /** Soft card wrapping a settings subsection. */
 export const SETTINGS_SECTION_CARD_CLASS =
   'rounded-xl border border-[var(--theme-border-secondary)]/60 bg-[var(--theme-bg-secondary)]/35 p-4';
+
+export const SETTINGS_ERROR_NOTICE_CLASS =
+  'rounded-lg border border-[var(--theme-text-danger)]/25 bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-primary)]';
 
 /** Uppercase section label used across settings. */
 export const SETTINGS_SECTION_LABEL_CLASS =

@@ -25,7 +25,7 @@ describe('HistorySidebar resize functionality', () => {
     expect(handle).not.toBeNull();
     expect(handle?.getAttribute('role')).toBe('separator');
     expect(handle?.getAttribute('aria-orientation')).toBe('vertical');
-    expect(handle?.getAttribute('aria-valuenow')).toBe('259');
+    expect(handle?.getAttribute('aria-valuenow')).toBe('280');
   });
 
   it('does not render desktop resize handle when sidebar is closed', async () => {
@@ -49,14 +49,14 @@ describe('HistorySidebar resize functionality', () => {
       fireEvent.keyDown(handle!, { key: 'ArrowRight' });
     });
 
-    expect(handle?.getAttribute('aria-valuenow')).toBe('269');
-    expect(localStorage.getItem('amc-history-sidebar-width')).toBe('269');
+    expect(handle?.getAttribute('aria-valuenow')).toBe('290');
+    expect(localStorage.getItem('amc-history-sidebar-width')).toBe('290');
 
     act(() => {
       fireEvent.keyDown(handle!, { key: 'ArrowLeft' });
     });
 
-    expect(handle?.getAttribute('aria-valuenow')).toBe('259');
+    expect(handle?.getAttribute('aria-valuenow')).toBe('280');
   });
 
   it('resets to default width on double click', async () => {
@@ -73,7 +73,7 @@ describe('HistorySidebar resize functionality', () => {
       fireEvent.doubleClick(handle!);
     });
 
-    expect(handle?.getAttribute('aria-valuenow')).toBe('259');
+    expect(handle?.getAttribute('aria-valuenow')).toBe('280');
     expect(localStorage.getItem('amc-history-sidebar-width')).toBeNull();
   });
 });

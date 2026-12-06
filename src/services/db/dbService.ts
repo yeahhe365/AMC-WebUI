@@ -38,7 +38,13 @@ import {
   getDeletedLibraryFileIds,
   addDeletedLibraryFileIds,
 } from './libraryRecords';
-import { deleteDraftFiles, getDraftFiles, saveDraftFiles } from './draftFileRecords';
+import {
+  deleteDraftFiles,
+  getDraftAttachmentName,
+  getDraftFiles,
+  saveDraftFiles,
+  subscribeToDraftAttachmentChanges,
+} from './draftFileRecords';
 import { cleanupOrphanFiles } from './orphanFileCleanup';
 
 export type {
@@ -105,6 +111,8 @@ export const dbService = {
   clearApiUsage,
 
   saveDraftFiles,
+  getDraftAttachmentName,
+  subscribeToDraftAttachmentChanges,
   getDraftFiles,
   deleteDraftFiles,
 

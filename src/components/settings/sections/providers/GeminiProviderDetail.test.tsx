@@ -60,7 +60,7 @@ describe('GeminiProviderDetail', () => {
     const configButtons = screen.getAllByTitle(/model configuration|settingsmodelconfigtitle/i);
     fireEvent.click(configButtons[0]);
 
-    const paramTab = screen.getByRole('tab', { name: /params|generation|reasoning/i });
+    const paramTab = screen.getByRole('tab', { name: /parameters|参数/i });
     fireEvent.click(paramTab);
 
     expect(screen.getByText(/Thinking Budget Tokens|思考预算/i)).toBeInTheDocument();

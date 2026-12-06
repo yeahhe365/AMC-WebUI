@@ -11,9 +11,8 @@ import React, {
   type RefObject,
 } from 'react';
 import { GEMINI_PROVIDER_ID, type ModelOption, type ChatProviderId } from '@/types';
-import { Search } from 'lucide-react';
 import { useClickOutside } from '@/hooks/ui/useClickOutside';
-import { useListboxNavigation } from '@/hooks/ui/useListboxNavigation';
+import { useModelPickerNavigation } from '@/hooks/ui/useModelPickerNavigation';
 import {
   buildChatModelPickerSections,
   buildModelCatalog,
@@ -21,10 +20,10 @@ import {
   filterModelCatalog,
   type ModelCatalogEntry,
 } from '@/utils/model/modelCatalog';
-import { SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
 import { getModelIcon } from './ModelIcon';
 import { ModelCatalogList } from './ModelCatalogList';
 import { ModelDetailCard } from './ModelDetailCard';
+import { ModelPickerSearchInput } from './ModelPickerSearchInput';
 
 interface ModelPickerProps {
   models: ModelOption[];
@@ -34,7 +33,7 @@ interface ModelPickerProps {
 
   renderTrigger: (props: {
     isOpen: boolean;
-    setIsOpen: (v: boolean) => void;
+    setIsOpen: (open: boolean, focusSearch?: boolean) => void;
     selectedModel: ModelOption | undefined;
     ref: RefObject<HTMLDivElement>;
     listboxId: string;
@@ -64,6 +63,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   const listRef = useRef<HTMLDivElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const focusSearchOnOpen = useRef(false);
   const [query, setQuery] = useState('');
   const [dropdownPosition, setDropdownPosition] = useState({
     offset: 0,
@@ -101,48 +101,22 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     return compact ? buildChatModelPickerSections(entries) : buildModelCatalogSections(entries);
   }, [catalog, compact, query]);
   const visibleEntries = useMemo(() => sections.flatMap((section) => section.entries), [sections]);
-  const selectableIndexes = visibleEntries
-    .map((entry, index) => (entry.model.unavailable ? -1 : index))
-    .filter((index) => index >= 0);
-  const firstSelectableIndex = selectableIndexes[0] ?? -1;
-  const selectedIndex = visibleEntries.findIndex((entry) => entry.model === selectedModel);
-  const getInitialActiveIndex = () => (selectedIndex >= 0 ? selectedIndex : firstSelectableIndex);
-
-  const navigation = useListboxNavigation({
-    getInitialActiveIndex,
-    getRelativeActiveIndex: (currentIndex, directionStep) => {
-      if (selectableIndexes.length === 0) {
-        return -1;
-      }
-
-      const positionInSelectable = selectableIndexes.indexOf(currentIndex);
-      const nextPosition =
-        positionInSelectable === -1
-          ? directionStep === 1
-            ? 0
-            : selectableIndexes.length - 1
-          : (positionInSelectable + directionStep + selectableIndexes.length) % selectableIndexes.length;
-      return selectableIndexes[nextPosition];
-    },
-    getFirstActiveIndex: () => firstSelectableIndex,
-    getLastActiveIndex: () => selectableIndexes.at(-1) ?? -1,
-    onSelectActiveIndex: (index) => {
-      const entry = visibleEntries[index === -1 ? firstSelectableIndex : index];
-      if (entry) {
-        handleSelectModel(entry);
-      }
-    },
-  });
+  const navigation = useModelPickerNavigation(
+    visibleEntries,
+    (entry) => entry.model === selectedModel,
+    handleSelectModel,
+  );
 
   const { isOpen, activeIndex } = navigation;
 
+  useLayoutEffect(() => {
+    if (!isOpen || !focusSearchOnOpen.current) return;
+    focusSearchOnOpen.current = false;
+    searchRef.current?.focus({ preventScroll: true });
+  }, [isOpen]);
+
   useEffect(() => {
-    if (!isOpen) {
-      setHoveredEntry(null);
-      setQuery('');
-      return;
-    }
-    if (!compact) updateBottomFade();
+    if (isOpen && !compact) updateBottomFade();
   }, [compact, isOpen, sections, updateBottomFade]);
 
   useLayoutEffect(() => {
@@ -216,16 +190,23 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     }
   };
 
-  const handleSelectModel = (entry: ModelCatalogEntry) => {
+  const closePicker = () => {
+    focusSearchOnOpen.current = false;
+    setQuery('');
+    setHoveredEntry(null);
+    navigation.close();
+  };
+
+  function handleSelectModel(entry: ModelCatalogEntry) {
     if (entry.model.unavailable) {
       return;
     }
     focusCompactTrigger();
     onSelect(entry.id, entry.model.providerId);
-    navigation.close();
-  };
+    closePicker();
+  }
 
-  useClickOutside(containerRef, () => navigation.close(), isOpen);
+  useClickOutside(containerRef, closePicker, isOpen);
 
   const activeEntry = activeIndex >= 0 ? visibleEntries[activeIndex] : undefined;
   const detailModel = hoveredEntry?.model || activeEntry?.model || selectedModel;
@@ -251,11 +232,20 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     const isSearchTarget = event.target === searchRef.current;
     if (isSearchTarget && !['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(event.key)) return;
 
+    if (event.key === 'Escape' && navigation.isOpenRef.current) {
+      event.preventDefault();
+      closePicker();
+      if (isSearchTarget) focusCompactTrigger();
+      return;
+    }
     if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
       setHoveredEntry(null);
     }
+    const wasOpen = navigation.isOpenRef.current;
     navigation.handleKeyDown(event);
-    if (isSearchTarget && event.key === 'Escape') focusCompactTrigger();
+    if (compact && !wasOpen && navigation.isOpenRef.current) {
+      focusSearchOnOpen.current = true;
+    }
   };
 
   return (
@@ -264,12 +254,16 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
       ref={containerRef}
       onKeyDown={handleKeyDown}
       onBlur={(event) => {
-        if (compact && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) navigation.close();
+        if (compact && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closePicker();
       }}
     >
       {renderTrigger({
         isOpen,
-        setIsOpen: (nextIsOpen) => (nextIsOpen ? navigation.open() : navigation.close()),
+        setIsOpen: (nextIsOpen, focusSearch = false) => {
+          focusSearchOnOpen.current = compact && nextIsOpen && focusSearch;
+          if (nextIsOpen) navigation.open();
+          else closePicker();
+        },
         selectedModel,
         ref: containerRef,
         listboxId,
@@ -297,34 +291,18 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
           ) : (
             <>
               {compact && effectiveModels.length > 1 && (
-                <div className="relative shrink-0 border-b border-[var(--theme-border-primary)] p-2">
-                  <Search
-                    size={15}
-                    className="pointer-events-none absolute left-5 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]"
-                    aria-hidden="true"
-                  />
-                  <input
-                    ref={searchRef}
-                    type="text"
-                    role="combobox"
-                    className={`${SETTINGS_SEARCH_INPUT_CLASS} max-sm:text-base`}
-                    placeholder={t('modelPickerSearch')}
-                    aria-label={t('modelPickerSearch')}
-                    aria-expanded="true"
-                    aria-autocomplete="list"
-                    aria-controls={listboxId}
-                    aria-activedescendant={activeDescendantId}
-                    autoComplete="off"
-                    spellCheck={false}
-                    value={query}
-                    onChange={(event) => {
-                      setQuery(event.currentTarget.value);
-                      setHoveredEntry(null);
-                      navigation.setActiveIndex(-1);
-                      if (listRef.current) listRef.current.scrollTop = 0;
-                    }}
-                  />
-                </div>
+                <ModelPickerSearchInput
+                  inputRef={searchRef}
+                  listboxId={listboxId}
+                  activeDescendantId={activeDescendantId}
+                  value={query}
+                  onChange={(nextQuery) => {
+                    setQuery(nextQuery);
+                    setHoveredEntry(null);
+                    navigation.setActiveIndex(-1);
+                    if (listRef.current) listRef.current.scrollTop = 0;
+                  }}
+                />
               )}
               <div
                 id={listboxId}

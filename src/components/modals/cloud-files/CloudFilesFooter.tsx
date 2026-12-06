@@ -19,8 +19,8 @@ export const CloudFilesFooter: React.FC<CloudFilesFooterProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="flex items-center justify-between px-5 py-3.5 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/40 flex-shrink-0">
-      <div className="flex items-center gap-3">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1.5 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/40 px-3 py-2 sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
         <span className="text-xs text-[var(--theme-text-secondary)]">
           {interpolate(t('cloudFilesSelectedCount'), { count: selectedCount.toString() })}
         </span>
@@ -28,7 +28,7 @@ export const CloudFilesFooter: React.FC<CloudFilesFooterProps> = ({
           <button
             type="button"
             onClick={onOpenBatchDeleteModal}
-            className="inline-flex items-center gap-1 text-xs text-rose-500 hover:text-rose-600 font-medium cursor-pointer"
+            className="inline-flex min-h-7 cursor-pointer items-center gap-1 rounded-md px-1 text-xs font-medium text-[var(--theme-text-danger)] hover:bg-[var(--theme-text-danger)]/10 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
           >
             <Trash2 size={13} />
             <span>{interpolate(t('cloudFilesBatchDelete'), { count: selectedCount.toString() })}</span>
@@ -36,11 +36,11 @@ export const CloudFilesFooter: React.FC<CloudFilesFooterProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded-xl transition-colors border border-[var(--theme-border-secondary)] cursor-pointer"
+          className="min-h-9 cursor-pointer rounded-xl border border-[var(--theme-border-secondary)] px-3 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
         >
           {t('cancel')}
         </button>
@@ -48,7 +48,7 @@ export const CloudFilesFooter: React.FC<CloudFilesFooterProps> = ({
           type="button"
           onClick={onConfirmInsert}
           disabled={selectedCount === 0}
-          className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors shadow-xs cursor-pointer"
+          className="inline-flex min-h-9 cursor-pointer items-center rounded-xl bg-[var(--theme-bg-accent)] px-3 py-1.5 text-xs font-semibold text-[var(--theme-text-accent)] transition-colors hover:bg-[var(--theme-bg-accent-hover)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span>{interpolate(t('cloudFilesInsertSelected'), { count: selectedCount.toString() })}</span>
         </button>

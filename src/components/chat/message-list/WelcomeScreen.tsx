@@ -80,12 +80,10 @@ const WelcomeEasterEggText: React.FC<{ text: string }> = ({ text }) => {
 export const WelcomeScreen: React.FC = () => {
   const { t } = useI18n();
   return (
-    <div className="flex flex-col items-center justify-center min-h-full w-full max-w-4xl mx-auto px-4 pb-20 sm:pb-28">
-      <div className="w-full flex flex-col items-center">
-        <h1 className="text-3xl md:text-4xl font-medium text-center welcome-message-animate tracking-tight min-h-[3rem] flex items-center justify-center text-[var(--theme-text-primary)]">
-          <WelcomeEasterEggText text={t('welcomeGreeting')} />
-        </h1>
-      </div>
+    <div data-welcome-greeting="" className="mb-5 px-4 text-center sm:mb-7">
+      <h1 className="welcome-message-animate text-[1.65rem] font-medium leading-tight tracking-tight text-[var(--theme-text-primary)] sm:text-4xl">
+        <WelcomeEasterEggText text={t('welcomeGreeting')} />
+      </h1>
     </div>
   );
 };

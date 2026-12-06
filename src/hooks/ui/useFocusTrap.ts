@@ -1,4 +1,4 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, type RefObject } from 'react';
 import { useWindowContext } from '@/contexts/WindowContext';
 
 const FOCUSABLE_SELECTOR = [
@@ -7,7 +7,7 @@ const FOCUSABLE_SELECTOR = [
   'textarea:not([disabled])',
   'input:not([disabled])',
   'select:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
+  '[tabindex]:not([tabindex="-1"], [data-focus-guard])',
 ].join(',');
 
 export const getFocusableElements = (container: HTMLElement) =>
@@ -16,16 +16,37 @@ export const getFocusableElements = (container: HTMLElement) =>
     const style = win.getComputedStyle(element);
 
     return (
-      !element.closest('[inert]') &&
-      element.getAttribute('aria-hidden') !== 'true' &&
+      element.tabIndex >= 0 &&
+      !element.matches(':disabled') &&
+      !element.closest('[inert], [aria-hidden="true"], [hidden]') &&
       style.display !== 'none' &&
-      style.visibility !== 'hidden'
+      style.visibility !== 'hidden' &&
+      (element.checkVisibility?.() ?? true)
     );
   });
+
+export const cycleTabFocus = (container: HTMLElement, backwards: boolean) => {
+  const elements = getFocusableElements(container);
+  if (elements.length === 0) {
+    container.focus();
+    return;
+  }
+
+  const activeIndex = elements.findIndex((element) => element === container.ownerDocument.activeElement);
+  if (activeIndex === -1) {
+    elements[backwards ? elements.length - 1 : 0].focus();
+    return;
+  }
+
+  const step = backwards ? -1 : 1;
+  elements[(activeIndex + step + elements.length) % elements.length].focus();
+};
 
 interface UseFocusTrapOptions {
   document?: Document;
   restoreFocusTo?: HTMLElement | null;
+  initialFocusRef?: RefObject<HTMLElement | null>;
+  onEscape?: () => void;
 }
 
 /**
@@ -40,7 +61,7 @@ export const useFocusTrap = (
 ) => {
   const { document: contextDocument } = useWindowContext();
   const targetDocument = options.document ?? contextDocument;
-  const previouslyFocusedElementRef = useRef<HTMLElement | null>(null);
+  const { initialFocusRef, onEscape, restoreFocusTo } = options;
 
   useEffect(() => {
     const container = ref.current;
@@ -49,32 +70,34 @@ export const useFocusTrap = (
     }
 
     const previouslyFocusedElement = targetDocument.activeElement as HTMLElement | null;
-    previouslyFocusedElementRef.current = previouslyFocusedElement;
+    const targetWindow = targetDocument.defaultView;
 
     const focusTarget = () => {
+      if (container.contains(targetDocument.activeElement) || container.closest('[inert], [aria-hidden="true"]')) {
+        return;
+      }
       const [firstFocusable] = getFocusableElements(container);
-      (firstFocusable ?? container).focus();
+      (initialFocusRef?.current ?? firstFocusable ?? container).focus({ preventScroll: true });
     };
 
     focusTarget();
-    targetDocument.defaultView?.requestAnimationFrame(focusTarget);
+    const focusFrame = targetWindow?.requestAnimationFrame(focusTarget);
 
     return () => {
-      const restoreTarget = options.restoreFocusTo?.isConnected
-        ? options.restoreFocusTo
-        : previouslyFocusedElementRef.current;
+      if (focusFrame !== undefined) targetWindow?.cancelAnimationFrame(focusFrame);
+      const restoreTarget = restoreFocusTo?.isConnected ? restoreFocusTo : previouslyFocusedElement;
+      if (!restoreTarget?.isConnected || container.contains(restoreTarget)) return;
 
-      if (restoreTarget?.isConnected) {
-        restoreTarget.focus();
-        targetDocument.defaultView?.requestAnimationFrame(() => {
-          if (restoreTarget.isConnected) {
-            restoreTarget.focus();
-          }
-        });
-      }
-      previouslyFocusedElementRef.current = null;
+      const restoreFocus = () => {
+        const active = targetDocument.activeElement;
+        if (restoreTarget.isConnected && (active === targetDocument.body || container.contains(active))) {
+          restoreTarget.focus({ preventScroll: true });
+        }
+      };
+      restoreFocus();
+      targetWindow?.requestAnimationFrame(restoreFocus);
     };
-  }, [enabled, ref, targetDocument, options.restoreFocusTo]);
+  }, [enabled, initialFocusRef, ref, restoreFocusTo, targetDocument]);
 
   useEffect(() => {
     const container = ref.current;
@@ -83,31 +106,18 @@ export const useFocusTrap = (
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Tab') {
+      if (event.defaultPrevented || container.closest('[inert], [aria-hidden="true"]')) {
         return;
       }
-
-      const focusableElements = getFocusableElements(container);
-      if (focusableElements.length === 0) {
+      if (event.key === 'Escape' && onEscape && !event.isComposing) {
         event.preventDefault();
-        container.focus();
+        onEscape();
         return;
       }
+      if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
 
-      const firstFocusable = focusableElements[0];
-      const lastFocusable = focusableElements[focusableElements.length - 1];
-      const activeElement = targetDocument.activeElement;
-
-      if (!container.contains(activeElement)) {
-        event.preventDefault();
-        firstFocusable.focus();
-      } else if (event.shiftKey && activeElement === firstFocusable) {
-        event.preventDefault();
-        lastFocusable.focus();
-      } else if (!event.shiftKey && activeElement === lastFocusable) {
-        event.preventDefault();
-        firstFocusable.focus();
-      }
+      event.preventDefault();
+      cycleTabFocus(container, event.shiftKey);
     };
 
     targetDocument.addEventListener('keydown', handleKeyDown);
@@ -115,5 +125,5 @@ export const useFocusTrap = (
     return () => {
       targetDocument.removeEventListener('keydown', handleKeyDown);
     };
-  }, [enabled, ref, targetDocument]);
+  }, [enabled, onEscape, ref, targetDocument]);
 };

@@ -16,10 +16,12 @@ import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { buildProviderAwareModelList } from '@/utils/third-party/thirdPartyApiProviders';
 interface SettingsContentProps extends SettingsTransferProps {
   activeTab: SettingsTab;
+  initialShowProviderDetails?: boolean;
   currentSettings: AppSettings;
   currentThemeId: string;
   availableModels: ModelOption[];
   updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
+  updateSettings: (updates: Partial<AppSettings>) => void;
   handleModelChange: (modelId: string) => void;
   setAvailableModels: (models: ModelOption[]) => void;
   onClearHistory: () => void;
@@ -61,10 +63,12 @@ const hasModelId = (models: ModelOption[], modelId: string): boolean => models.s
 
 export const SettingsContent: React.FC<SettingsContentProps> = ({
   activeTab,
+  initialShowProviderDetails,
   currentSettings,
   currentThemeId,
   availableModels,
   updateSetting,
+  updateSettings,
   handleModelChange,
   setAvailableModels,
   onClearHistory,
@@ -92,12 +96,6 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
     () => buildProviderAwareModelList(currentSettings, effectiveAvailableModels),
     [currentSettings, effectiveAvailableModels],
   );
-
-  const handleBatchUpdate = (updates: Partial<AppSettings>) => {
-    (Object.entries(updates) as Array<[keyof AppSettings, AppSettings[keyof AppSettings]]>).forEach(([key, value]) => {
-      updateSetting(key, value);
-    });
-  };
 
   const handleEffectiveModelChange = (modelId: string) => {
     // The Models tab only manages the Gemini list, so picking a model here is a
@@ -130,7 +128,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
         <div className="w-full">
           <GeminiProviderDetail
             settings={currentSettings}
-            onUpdateSettings={handleBatchUpdate}
+            onUpdateSettings={updateSettings}
             onCloseModal={onCloseModal}
           />
         </div>
@@ -148,7 +146,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
             isThirdPartyMode={isThirdPartyMode}
             currentSettings={currentSettings}
             currentThemeId={currentThemeId}
-            onUpdateSettings={handleBatchUpdate}
+            onUpdateSettings={updateSettings}
             activeModelBadgeLabel={activeModelBadgeLabel}
           />
         </div>
@@ -158,8 +156,8 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
         <div className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden">
           <ProviderSettingsSection
             settings={currentSettings}
-            onUpdateSettings={handleBatchUpdate}
-            onCloseModal={onCloseModal}
+            initialShowDetail={initialShowProviderDetails}
+            onUpdateSettings={updateSettings}
           />
         </div>
       )}
@@ -203,7 +201,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
           <ShortcutsSection
             currentSettings={currentSettings}
             availableModels={shortcutAvailableModels}
-            onUpdateSettings={handleBatchUpdate}
+            onUpdateSettings={updateSettings}
           />
         </div>
       )}

@@ -11,7 +11,9 @@ import { logService } from '@/services/logService';
 import { createNewSession, rehydrateSessionFiles } from '@/utils/chat/session';
 import { dbService } from '@/services/db/dbService';
 import { useChatStore, type SetActiveSessionOptions } from '@/stores/chatStore';
+import { useChatDraftStore } from '@/stores/chatDraftStore';
 import { useUIStore } from '@/stores/uiStore';
+import { syncActiveSessionRoute } from '@/stores/sync/sessionRouteSync';
 import {
   DEFAULT_MAX_RETAINED_RUNTIME_SESSIONS,
   cleanupSessionFilePreviews,
@@ -214,7 +216,13 @@ export const useSessionLoader = ({
       setAppFileError(null);
       useChatStore.getState().invalidateFileOperations();
 
-      if (activeChat && activeChat.messages.length === 0 && !activeChat.settings.systemInstruction) {
+      const isEmptyChat = activeChat && activeChat.messages.length === 0 && !activeChat.settings.systemInstruction;
+      if (isEmptyChat && activeSessionId) {
+        useChatDraftStore.getState().hydrateLegacySessionDraft(activeSessionId);
+      }
+      const hasSessionDraft = activeSessionId && Boolean(useChatDraftStore.getState().drafts[activeSessionId]);
+
+      if (isEmptyChat && !hasSessionDraft && selectedFiles.length === 0) {
         logService.info('Already on an empty chat, reusing session.');
         userScrolledUpRef.current = false;
         const settingsForReusedChat = buildSettingsForNewChat(explicitTemplateSession ?? activeChat, {
@@ -261,10 +269,19 @@ export const useSessionLoader = ({
       const newSession = createNewSession(settingsForNewChat, [], 'New Chat', targetGroupId, 'default');
 
       recentSessionIdsRef.current = touchRecentSessionId(recentSessionIdsRef.current, newSession.id);
+      const previousUrl = globalThis.location?.href;
       setActiveMessages([]);
-      setActiveSessionId(newSession.id, { history });
-
-      updateAndPersistSessions((prev) => [newSession, ...prev]);
+      setActiveSessionId(newSession.id, { syncRoute: false });
+      const persistence = updateAndPersistSessions((prev) => [newSession, ...prev]);
+      // Publish the new URL after a reload can restore the session from IndexedDB.
+      void Promise.resolve(persistence).then(
+        () => {
+          if (useChatStore.getState().activeSessionId === newSession.id) {
+            syncActiveSessionRoute(newSession.id, globalThis.location?.href === previousUrl ? history : 'none');
+          }
+        },
+        () => undefined,
+      );
 
       setSelectedFiles([]);
 
@@ -279,6 +296,7 @@ export const useSessionLoader = ({
       setActiveSessionId,
       setActiveMessages,
       setSelectedFiles,
+      selectedFiles,
       setEditingMessageId,
       userScrolledUpRef,
       activeSessionId,

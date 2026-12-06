@@ -249,11 +249,11 @@ describe('ToolsMenu', () => {
       toolsButton?.click();
     });
 
-    const deepSearchButton = Array.from(document.querySelectorAll('button[role="menuitem"]')).find((btn) =>
-      btn.textContent?.includes('Deep Search'),
-    ) as HTMLButtonElement | undefined;
+    const deepSearchButton = Array.from(document.querySelectorAll<HTMLElement>('[role="menuitemcheckbox"]')).find(
+      (btn) => btn.textContent?.includes('Deep Search'),
+    );
 
-    expect(deepSearchButton).toBeDefined();
+    expect(deepSearchButton).toHaveAttribute('aria-checked', 'false');
 
     act(() => {
       deepSearchButton?.click();

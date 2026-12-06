@@ -379,5 +379,14 @@ const shortcutsSettings = {
     fr: 'Tout rétablir par défaut',
     de: 'Alle auf Standard zurücksetzen',
   },
+  settingsShortcutCategory: {
+    en: 'Shortcut category',
+    zh: '快捷键分类',
+    ja: 'ショートカットの分類',
+    de: 'Tastenkürzel-Kategorie',
+    ko: '단축키 분류',
+    es: 'Categoría de atajos',
+    fr: 'Catégorie de raccourcis',
+  },
 };
 export default shortcutsSettings;

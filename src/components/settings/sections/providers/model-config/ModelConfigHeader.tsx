@@ -2,6 +2,7 @@ import React from 'react';
 import { Sliders, X, Pin } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
+import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
 import type { TabType } from './useModelConfigLogic';
 
 export interface ModelConfigHeaderProps {
@@ -27,18 +28,14 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
 
   return (
     <>
-      <div className="flex items-center justify-between border-b border-[var(--theme-border-secondary)]/40 pb-3 flex-shrink-0">
+      <div className="flex shrink-0 items-center justify-between gap-3">
         <div className="flex items-center gap-2">
           <Sliders size={18} className="text-[var(--theme-border-focus)]" />
-          <h3 className="text-base font-semibold text-[var(--theme-text-primary)]">
+          <h2 className="text-base font-semibold text-[var(--theme-text-primary)]">
             {t('settingsModelConfigTitle') || t('settingsModelParameters') || 'Model Configuration'}
-          </h3>
+          </h2>
         </div>
-        <button
-          type="button"
-          onClick={onClose}
-          className="p-1 rounded-md text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
-        >
+        <button type="button" onClick={onClose} className={MODAL_CLOSE_BUTTON_CLASS} aria-label={t('close')}>
           <X size={16} />
         </button>
       </div>
@@ -52,12 +49,16 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
           className="text-[10px]"
         />
         <div className="min-w-0 flex-1">
-          <div className="font-semibold text-[var(--theme-text-primary)] truncate">{name || modelName}</div>
+          <div className="font-semibold text-[var(--theme-text-primary)] wrap-anywhere">{name || modelName}</div>
           <div className="font-mono text-[11px] opacity-75 truncate">{id || modelId}</div>
         </div>
       </div>
 
-      <div className="flex border-b border-[var(--theme-border-secondary)]/30 text-xs font-medium flex-shrink-0">
+      <div
+        role="tablist"
+        aria-label={t('settingsModelConfigTitle')}
+        className="flex shrink-0 border-b border-[var(--theme-border-secondary)]/40 text-sm font-medium"
+      >
         <button
           type="button"
           role="tab"
@@ -70,7 +71,7 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
           }`}
         >
           <Pin size={13} />
-          <span>{t('settingsModelConfigTabInfo') || 'Info & Capabilities'}</span>
+          <span>{t('settingsModelConfigTabInfo')}</span>
         </button>
         <button
           type="button"
@@ -84,7 +85,7 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
           }`}
         >
           <Sliders size={13} />
-          <span>{t('settingsModelConfigTabParams') || 'Generation & Reasoning'}</span>
+          <span>{t('settingsModelConfigTabParams')}</span>
         </button>
       </div>
     </>

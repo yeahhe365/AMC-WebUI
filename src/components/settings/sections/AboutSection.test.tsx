@@ -50,10 +50,12 @@ describe('AboutSection', () => {
     expect(renderer.container.textContent).toContain('在 GitHub 上查看');
   });
 
-  it('keeps the star card visible when GitHub data is unavailable', async () => {
+  it('shows the installed version and reports update failure when GitHub is unavailable', async () => {
     await renderAboutSection();
 
-    expect(renderer.container.textContent).toContain('不可用');
+    expect(renderer.container.querySelector('[role="status"]')).toHaveTextContent('暂时无法从 GitHub 检查更新。');
+    expect(renderer.container.textContent).toContain(`v${packageVersion}`);
+    expect(renderer.container.querySelector('a[href$="/stargazers"]')).toBeNull();
   });
 
   it('renders the about panel logo from the PNG asset', async () => {
@@ -108,7 +110,7 @@ describe('AboutSection', () => {
     expect(releaseLink?.getAttribute('title')).toBeNull();
   });
 
-  it('uses a localized update tooltip when a newer release exists', async () => {
+  it('shows the new version directly in the localized update status', async () => {
     fetchMock
       .mockResolvedValueOnce({
         ok: true,
@@ -121,9 +123,7 @@ describe('AboutSection', () => {
 
     await renderAboutSection();
 
-    const releaseLink = renderer.container.querySelector('a[href="https://github.com/yeahhe365/AMC-WebUI/releases"]');
-
-    expect(releaseLink?.getAttribute('title')).toBe(`有新版本：${nextPatchVersion}`);
+    expect(renderer.container.querySelector('[role="status"]')).toHaveTextContent(`有新版本 (${nextPatchVersion})`);
   });
 
   it('uses quiet settings actions instead of lifted marketplace chrome', async () => {

@@ -172,7 +172,7 @@ describe('CloudFilesModal', () => {
     });
 
     const inputs = Array.from(document.body.querySelectorAll('input'));
-    const directInput = inputs.find((i) => i.placeholder?.includes('files/'));
+    const directInput = inputs.find((i) => i.getAttribute('aria-label') === '文件 ID 或 GCS 链接');
     expect(directInput).toBeDefined();
 
     await act(async () => {

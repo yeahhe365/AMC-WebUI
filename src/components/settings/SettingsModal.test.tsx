@@ -50,15 +50,11 @@ describe('SettingsModal', () => {
     localStorage.clear();
   });
 
-  it('renders the active desktop section title inside the scrollable content area', async () => {
+  it('renders the active desktop section title above the scrollable content', async () => {
     await renderSettingsModal();
 
-    const fixedDesktopTitle = document.querySelector('main > header h2');
-    const scrollingDesktopTitle = document.querySelector('main > div h2');
-
-    expect(fixedDesktopTitle).toBeNull();
-    expect(scrollingDesktopTitle?.textContent).toBe('Google Gemini');
-    expect(document.body.textContent).toContain('Test Connection');
+    expect(document.querySelector('main > header h2')?.textContent).toBe('Google Gemini');
+    expect(document.body.textContent).toContain('Test Gemini Request');
   });
 
   it('opens the settings surface without any enter animation class', async () => {
@@ -138,7 +134,7 @@ describe('SettingsModal', () => {
     });
 
     expect(document.body.textContent).not.toContain('Current Chat');
-    expect(document.body.textContent).not.toContain('New Chat Defaults');
+    expect(document.querySelector('h3')?.textContent).toBe('New Chat Defaults');
     expect(document.querySelector('[data-testid="settings-default-model-name"]')?.textContent).toBe('Default Model');
 
     await act(async () => {
@@ -187,7 +183,7 @@ describe('SettingsModal', () => {
     expect(document.body.textContent).toContain('Render Mermaid Diagrams');
     expect(document.querySelector('[data-settings-item="interface-mermaid"]')).not.toBeNull();
   });
-  it('shows a search results title on mobile while searching', async () => {
+  it('shows the search results title in the shared header', async () => {
     await ensureFeatureTranslations('settings');
     await renderSettingsModal();
 
@@ -200,8 +196,7 @@ describe('SettingsModal', () => {
 
     const title = document.querySelector('main h2');
     expect(title?.textContent).toBe('Search Results');
-    // Visible on mobile too while searching (normally the title is desktop-only).
-    expect(title?.className).not.toContain('hidden');
+    expect(title?.closest('header')?.className).not.toContain('hidden');
   });
 
   it('does not select a search result while an IME composition is confirming', async () => {
@@ -210,19 +205,20 @@ describe('SettingsModal', () => {
 
     const searchInput = document.querySelector<HTMLInputElement>('input[aria-label="Search settings"]');
     await act(async () => {
+      searchInput?.focus();
       fireEvent.change(searchInput!, { target: { value: 'mermaid' } });
     });
 
     // Enter confirming a pinyin composition must not pick a result.
     await act(async () => {
-      fireEvent.keyDown(window, { key: 'Enter', isComposing: true });
+      fireEvent.keyDown(searchInput!, { key: 'Enter', isComposing: true });
     });
 
     expect(searchInput?.value).toBe('mermaid');
     expect(document.querySelector('[data-settings-item="interface-mermaid"]')).toBeNull();
 
     await act(async () => {
-      fireEvent.keyDown(window, { key: 'Enter' });
+      fireEvent.keyDown(searchInput!, { key: 'Enter' });
     });
 
     expect(document.querySelector('[data-settings-item="interface-mermaid"]')).not.toBeNull();
@@ -255,7 +251,7 @@ describe('SettingsModal', () => {
       fireEvent.change(searchInput!, { target: { value: 'theme' } });
     });
 
-    const status = document.querySelector('[data-settings-search-status]');
+    const status = document.querySelector('[data-settings-search-count]');
     expect(status?.getAttribute('role')).toBe('status');
   });
 
@@ -273,59 +269,6 @@ describe('SettingsModal', () => {
     expect(searchInput?.getAttribute('aria-expanded')).toBe('true');
     expect(searchInput?.getAttribute('aria-controls')).toBe('settings-search-results');
     expect(searchInput?.getAttribute('aria-activedescendant')).toBe('settings-search-option-0');
-  });
-
-  it('keeps one mobile gutter across all sidebar rows', async () => {
-    await renderSettingsModal();
-
-    const aside = document.querySelector('aside');
-    expect(aside).not.toBeNull();
-    const rows = [aside?.children[0], aside?.children[1], aside?.querySelector('nav'), aside?.lastElementChild];
-    // The footer row pads all four sides, so `p-3` is the same gutter as `px-3`.
-    const gutterOf = (row: Element | null | undefined) => {
-      const classes = (row as HTMLElement | null)?.className.split(' ') ?? [];
-      return classes.find((cls) => /^p[xy]?-\d+$/.test(cls))?.replace(/^p-/, 'px-');
-    };
-    const gutters = rows.map(gutterOf);
-    expect(gutters[0]).toBe('px-3');
-    expect(new Set(gutters).size).toBe(1);
-  });
-
-  it('moves the mobile match count inline and hides the sidebar status while searching', async () => {
-    await ensureFeatureTranslations('settings');
-    await renderSettingsModal();
-
-    const searchInput = document.querySelector<HTMLInputElement>('input[aria-label="Search settings"]');
-    await act(async () => {
-      fireEvent.change(searchInput!, { target: { value: 'theme' } });
-    });
-
-    // Sidebar status (count + Esc hint) is desktop-only; touch devices lack Esc.
-    const status = document.querySelector('[data-settings-search-status]');
-    expect(status?.className.split(' ')).toContain('hidden');
-    expect(status?.className.split(' ')).toContain('md:flex');
-
-    // Mobile gets the count inline next to the results title instead.
-    const count = document.querySelector('[data-settings-search-count]');
-    expect(count?.className.split(' ')).toContain('md:hidden');
-    expect(count?.textContent).toMatch(/\d/);
-  });
-
-  it('hides the advanced-mode footer on mobile while searching', async () => {
-    await ensureFeatureTranslations('settings');
-    await renderSettingsModal();
-
-    const searchInput = document.querySelector<HTMLInputElement>('input[aria-label="Search settings"]');
-    await act(async () => {
-      fireEvent.change(searchInput!, { target: { value: 'theme' } });
-    });
-
-    const advancedButton = Array.from(document.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Advanced Mode'),
-    );
-    const footerRow = advancedButton?.closest('div.flex-shrink-0');
-    expect(footerRow?.className.split(' ')).toContain('hidden');
-    expect(footerRow?.className.split(' ')).toContain('md:block');
   });
 
   it('auto-enables advanced mode when selecting an advanced parameter search result', async () => {
@@ -358,8 +301,8 @@ describe('SettingsModal', () => {
     await ensureFeatureTranslations('settings');
     await renderSettingsModal();
 
-    const scrollingDesktopTitle = document.querySelector('main > div h2');
-    expect(scrollingDesktopTitle?.textContent).toBe('Third-Party Providers');
+    const desktopTitle = document.querySelector('main > header h2');
+    expect(desktopTitle?.textContent).toBe('Third-Party Providers');
 
     const closeButton = document.querySelector('main button[aria-label="Close"]');
     expect(closeButton).not.toBeNull();

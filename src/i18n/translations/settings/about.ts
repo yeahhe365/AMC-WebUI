@@ -73,5 +73,32 @@ const aboutSettings = {
     fr: 'Vérification de la version',
     de: 'Version wird geprüft',
   },
+  aboutInstalledVersion: {
+    en: 'Installed version',
+    zh: '当前版本',
+    ja: 'インストール済みのバージョン',
+    de: 'Installierte Version',
+    ko: '설치된 버전',
+    es: 'Versión instalada',
+    fr: 'Version installée',
+  },
+  aboutReleaseCheckFailed: {
+    en: 'Could not check for updates on GitHub.',
+    zh: '暂时无法从 GitHub 检查更新。',
+    ja: 'GitHub で更新を確認できませんでした。',
+    de: 'Updates konnten auf GitHub nicht geprüft werden.',
+    ko: 'GitHub에서 업데이트를 확인할 수 없습니다.',
+    es: 'No se pudieron comprobar las actualizaciones en GitHub.',
+    fr: 'Impossible de vérifier les mises à jour sur GitHub.',
+  },
+  aboutReleasesLink: {
+    en: 'Release history',
+    zh: '版本记录',
+    ja: 'リリース履歴',
+    de: 'Versionsverlauf',
+    ko: '릴리스 내역',
+    es: 'Historial de versiones',
+    fr: 'Historique des versions',
+  },
 };
 export default aboutSettings;

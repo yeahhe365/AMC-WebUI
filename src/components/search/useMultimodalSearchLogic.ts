@@ -42,6 +42,7 @@ export function useMultimodalSearchLogic() {
   const categoryFilter = useMultimodalSearchStore((state) => state.categoryFilter);
   const setCategoryFilter = useMultimodalSearchStore((state) => state.setCategoryFilter);
   const isSearching = useMultimodalSearchStore((state) => state.isSearching);
+  const hasSearched = useMultimodalSearchStore((state) => state.hasSearched);
   const isIndexing = useMultimodalSearchStore((state) => state.isIndexing);
   const isAutoIndexEnabled = useMultimodalSearchStore((state) => state.isAutoIndexEnabled);
   const setIsAutoIndexEnabled = useMultimodalSearchStore((state) => state.setIsAutoIndexEnabled);
@@ -49,6 +50,7 @@ export function useMultimodalSearchLogic() {
   const indexProgress = useMultimodalSearchStore((state) => state.indexProgress);
   const results = useMultimodalSearchStore((state) => state.results);
   const searchError = useMultimodalSearchStore((state) => state.searchError);
+  const indexError = useMultimodalSearchStore((state) => state.indexError);
   const executeSearch = useMultimodalSearchStore((state) => state.executeSearch);
   const triggerIndexing = useMultimodalSearchStore((state) => state.triggerIndexing);
 
@@ -67,11 +69,9 @@ export function useMultimodalSearchLogic() {
   }, [results, isOpen]);
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => {
-        searchInputRef.current?.focus();
-      }, 50);
-    }
+    if (!isOpen) return;
+    const timer = window.setTimeout(() => searchInputRef.current?.focus(), 50);
+    return () => window.clearTimeout(timer);
   }, [isOpen]);
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
@@ -89,6 +89,11 @@ export function useMultimodalSearchLogic() {
       event.target.value = '';
       void executeSearch();
     }
+  };
+
+  const handleClearSearchImage = () => {
+    clearSearchImage();
+    if (searchQuery.trim()) void executeSearch();
   };
 
   const handleDragOver = (event: DragEvent) => {
@@ -214,10 +219,11 @@ export function useMultimodalSearchLogic() {
     setSearchQuery,
     searchImagePreviewUrl,
     setSearchImage,
-    clearSearchImage,
+    clearSearchImage: handleClearSearchImage,
     categoryFilter,
     setCategoryFilter,
     isSearching,
+    hasSearched,
     isIndexing,
     isAutoIndexEnabled,
     setIsAutoIndexEnabled,
@@ -225,6 +231,7 @@ export function useMultimodalSearchLogic() {
     indexProgress,
     results,
     searchError,
+    indexError,
     executeSearch,
     triggerIndexing,
     fileInputRef: fileInputRef as RefObject<HTMLInputElement>,

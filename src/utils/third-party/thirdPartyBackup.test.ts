@@ -42,27 +42,29 @@ describe('thirdPartyBackup', () => {
   });
 
   describe('createProvidersBackupPayload', () => {
-    it('creates a full backup payload preserving API keys by default', () => {
-      const payload = createProvidersBackupPayload([sampleConnection, sampleOllama]);
+    it('preserves API keys and custom headers in an explicit full backup', () => {
+      const payload = createProvidersBackupPayload([sampleConnection, sampleOllama], { includeApiKeys: true });
 
       expect(payload.type).toBe('AllModelChat-Providers');
       expect(payload.version).toBe(1);
       expect(typeof payload.exportedAt).toBe('string');
       expect(payload.connections[0].apiKey).toBe('sk-secret-12345');
+      expect(payload.connections[0].extraHeaders).toEqual(sampleConnection.extraHeaders);
       expect(payload.connections[1].apiKey).toBeNull();
     });
 
-    it('redacts API keys when includeApiKeys is false', () => {
-      const payload = createProvidersBackupPayload([sampleConnection, sampleOllama], { includeApiKeys: false });
+    it('redacts API keys and arbitrary header values by default', () => {
+      const payload = createProvidersBackupPayload([sampleConnection, sampleOllama]);
 
       expect(payload.connections[0].apiKey).toBe(REDACTED_SECRET_SENTINEL);
+      expect(payload.connections[0].extraHeaders).toEqual({ 'X-Custom': REDACTED_SECRET_SENTINEL });
       expect(payload.connections[1].apiKey).toBeNull();
     });
   });
 
   describe('parseProvidersBackupText', () => {
     it('parses standard AllModelChat-Providers payload', () => {
-      const json = JSON.stringify(createProvidersBackupPayload([sampleConnection]));
+      const json = JSON.stringify(createProvidersBackupPayload([sampleConnection], { includeApiKeys: true }));
       const result = parseProvidersBackupText(json);
 
       expect(result.validCount).toBe(1);
@@ -166,6 +168,22 @@ describe('thirdPartyBackup', () => {
       const result = applyImportedProviders(existing, [updatedWithKey], 'merge');
       expect(result[0].apiKey).toBe('sk-new-key-67890');
     });
+
+    it('restores matching redacted headers on merge and discards placeholders on a fresh import', () => {
+      const backup = createProvidersBackupPayload([sampleConnection]);
+      const { connections } = parseProvidersBackupText(JSON.stringify(backup));
+      const existing = { ...sampleConnection, extraHeaders: { 'x-custom': 'local-header' } };
+
+      expect(applyImportedProviders([existing], connections)[0]).toMatchObject({
+        apiKey: sampleConnection.apiKey,
+        extraHeaders: { 'X-Custom': 'local-header' },
+      });
+      expect(applyImportedProviders([], connections)[0]).toMatchObject({ apiKey: null, extraHeaders: {} });
+      expect(applyImportedProviders([existing], connections, 'overwrite')[0]).toMatchObject({
+        apiKey: null,
+        extraHeaders: {},
+      });
+    });
   });
 
   describe('exportProvidersBackupFile', () => {
@@ -183,7 +201,7 @@ describe('thirdPartyBackup', () => {
     it('triggers download with shared filename suffix when sanitized', () => {
       const triggerSpy = vi.spyOn(exportCore, 'triggerDownload').mockImplementation(() => {});
 
-      exportProvidersBackupFile([sampleConnection], { includeApiKeys: false });
+      exportProvidersBackupFile([sampleConnection]);
 
       expect(triggerSpy).toHaveBeenCalledTimes(1);
       const filename = triggerSpy.mock.calls[0][1];

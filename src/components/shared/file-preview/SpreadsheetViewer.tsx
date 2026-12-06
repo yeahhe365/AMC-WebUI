@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState, useCallback, forwardRef } from 'react';
+import React, { useEffect, useId, useMemo, useState, useCallback, forwardRef } from 'react';
 import { TableVirtuoso, type TableComponents } from 'react-virtuoso';
 import type { UploadedFile } from '@/types';
 import * as XLSX from 'xlsx';
@@ -17,6 +17,7 @@ import {
   ArrowDown,
   Copy,
   Check,
+  ChevronDown,
 } from 'lucide-react';
 
 interface SpreadsheetViewerProps {
@@ -34,6 +35,7 @@ const parseNumericCell = (value: unknown): number => {
 
 export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) => {
   const { t } = useI18n();
+  const sheetPickerId = useId();
   const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
   const [activeSheetName, setActiveSheetName] = useState<string>('');
   const [isLoading, setIsLoading] = useState(true);
@@ -283,7 +285,7 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
   }, [maxCols, sortCol, sortAsc, headerRow, handleSort, t]);
 
   const itemContent = useCallback(
-    (rowIdx: number, row: (string | number | boolean | null)[]) => {
+    (rowIdx: number, row: (string | number | boolean | null)[] | undefined) => {
       const actualRowNumber = rowIdx + 2;
       return (
         <>
@@ -292,7 +294,7 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
           </td>
 
           {Array.from({ length: maxCols }).map((_, colIdx) => {
-            const cellVal = row[colIdx];
+            const cellVal = row?.[colIdx];
             return (
               <td
                 key={colIdx}
@@ -327,51 +329,71 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
     );
   }
 
+  const sheetCountLabel = interpolate(t('spreadsheetSheetCount'), { count: workbook.SheetNames.length });
+
   return (
-    <div className="w-full h-full flex flex-col bg-[var(--theme-bg-primary)] select-text">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/70 backdrop-blur-sm z-20 flex-shrink-0">
-        <div className="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 no-scrollbar md:custom-scrollbar">
-          <Table size={15} className="text-[var(--theme-text-tertiary)] shrink-0 mr-1" />
-          {workbook.SheetNames.map((sheetName) => (
-            <button
-              key={sheetName}
-              type="button"
-              onClick={() => {
-                setActiveSheetName(sheetName);
-                setSearchQuery('');
-                setSortCol(null);
-              }}
-              className={`px-3 py-1.5 text-xs font-medium rounded-lg transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
-                activeSheetName === sheetName
-                  ? 'bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)] shadow-sm font-semibold'
-                  : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-secondary)]'
-              }`}
+    <div className="@container/spreadsheet flex h-full w-full min-w-0 flex-col bg-[var(--theme-bg-primary)] select-text">
+      <div className="z-20 flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/70 px-3 py-2.5 backdrop-blur-sm @min-[41rem]/spreadsheet:px-4">
+        <div className="flex w-full min-w-0 items-center gap-2 @min-[41rem]/spreadsheet:w-auto @min-[41rem]/spreadsheet:flex-1">
+          <Table size={15} className="shrink-0 text-[var(--theme-text-secondary)]" />
+          {workbook.SheetNames.length > 1 ? (
+            <>
+              <label
+                htmlFor={sheetPickerId}
+                className="shrink-0 text-xs font-medium text-[var(--theme-text-secondary)]"
+              >
+                {sheetCountLabel}
+              </label>
+              <div className="relative min-w-0 flex-1 @min-[41rem]/spreadsheet:max-w-80">
+                <select
+                  id={sheetPickerId}
+                  value={activeSheetName}
+                  title={activeSheetName}
+                  onChange={(event) => {
+                    setActiveSheetName(event.target.value);
+                    setSearchQuery('');
+                    setSortCol(null);
+                  }}
+                  className="block h-9 w-full cursor-pointer appearance-none truncate rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-2.5 pr-8 text-xs font-medium text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+                >
+                  {workbook.SheetNames.map((sheetName) => (
+                    <option key={sheetName} value={sheetName}>
+                      {sheetName}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  size={15}
+                  className="pointer-events-none absolute top-1/2 right-2.5 -translate-y-1/2 text-[var(--theme-text-secondary)]"
+                />
+              </div>
+            </>
+          ) : (
+            <span
+              className="min-w-0 truncate text-xs font-medium text-[var(--theme-text-primary)]"
+              title={activeSheetName}
             >
-              <span
-                className={`w-1.5 h-1.5 rounded-full ${
-                  activeSheetName === sheetName ? 'bg-current' : 'bg-transparent'
-                }`}
-              />
-              {sheetName}
-            </button>
-          ))}
+              {activeSheetName}
+            </span>
+          )}
         </div>
 
-        <div className="flex items-center gap-2.5 sm:gap-3 ml-auto">
-          <span className="text-xs text-[var(--theme-text-tertiary)] font-mono whitespace-nowrap hidden sm:inline">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5 @min-[41rem]/spreadsheet:flex-none">
+          <span className="hidden whitespace-nowrap font-mono text-xs text-[var(--theme-text-tertiary)] @min-[50rem]/spreadsheet:inline">
             {searchQuery.trim()
               ? interpolate(t('spreadsheetMatchedRows'), { count: filteredBodyRows.length, total: bodyRows.length })
               : interpolate(t('spreadsheetDimensions'), { rows: bodyRows.length, cols: maxCols })}
           </span>
 
-          <div className="relative flex items-center">
+          <div className="relative flex min-w-0 flex-1 items-center @min-[41rem]/spreadsheet:w-44">
             <Search size={14} className="absolute left-2.5 text-[var(--theme-text-tertiary)] pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
               placeholder={t('spreadsheetSearchPlaceholder')}
-              className="pl-8 pr-7 py-1 text-xs rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] text-[var(--theme-text-primary)] placeholder-[var(--theme-text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-border-focus)] w-32 sm:w-48 transition-all"
+              aria-label={t('spreadsheetSearchPlaceholder')}
+              className="h-9 w-full min-w-0 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] pl-8 pr-7 text-xs text-[var(--theme-text-primary)] transition-all placeholder:text-[var(--theme-text-tertiary)] focus:outline-none focus:ring-1 focus:ring-[var(--theme-border-focus)]"
             />
             {searchQuery && (
               <button
@@ -388,11 +410,13 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
           <button
             type="button"
             onClick={handleCopyAsCsv}
-            className="px-2.5 py-1 text-xs rounded-lg border border-[var(--theme-border-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-secondary)] transition-all flex items-center gap-1.5 whitespace-nowrap cursor-pointer"
+            className="flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--theme-border-secondary)] px-2.5 text-xs text-[var(--theme-text-secondary)] transition-colors select-none hover:bg-[var(--theme-bg-secondary)]"
             title={t('exportToCSV')}
           >
             {isCopiedCsv ? <Check size={13} className="text-green-500" /> : <Copy size={13} />}
-            <span className="hidden sm:inline">{isCopiedCsv ? t('spreadsheetCopied') : t('spreadsheetCopyCsv')}</span>
+            <span className="hidden @min-[41rem]/spreadsheet:inline">
+              {isCopiedCsv ? t('spreadsheetCopied') : t('spreadsheetCopyCsv')}
+            </span>
           </button>
         </div>
       </div>
@@ -417,6 +441,7 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
           </div>
         ) : (
           <TableVirtuoso
+            key={activeSheetName}
             style={{ height: '100%', width: '100%' }}
             className="custom-scrollbar"
             data={filteredBodyRows}

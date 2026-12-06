@@ -1,12 +1,12 @@
 import React from 'react';
+import { HISTORY_SIDEBAR_DEFAULT_WIDTH_PX } from '@/constants/layout';
 
-const DEFAULT_SIDEBAR_WIDTH = 259;
 export const MIN_SIDEBAR_WIDTH = 220;
 export const MAX_SIDEBAR_WIDTH = 520;
 const SIDEBAR_STORAGE_KEY = 'amc-history-sidebar-width';
 
 const getInitialSidebarWidth = (): number => {
-  if (typeof window === 'undefined') return DEFAULT_SIDEBAR_WIDTH;
+  if (typeof window === 'undefined') return HISTORY_SIDEBAR_DEFAULT_WIDTH_PX;
   try {
     const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
     if (saved) {
@@ -18,7 +18,7 @@ const getInitialSidebarWidth = (): number => {
   } catch {
     // Ignore storage errors
   }
-  return DEFAULT_SIDEBAR_WIDTH;
+  return HISTORY_SIDEBAR_DEFAULT_WIDTH_PX;
 };
 
 export function useSidebarResize() {
@@ -55,7 +55,7 @@ export function useSidebarResize() {
   }, []);
 
   const resetSidebarWidth = React.useCallback(() => {
-    setSidebarWidth(DEFAULT_SIDEBAR_WIDTH);
+    setSidebarWidth(HISTORY_SIDEBAR_DEFAULT_WIDTH_PX);
     try {
       localStorage.removeItem(SIDEBAR_STORAGE_KEY);
     } catch {

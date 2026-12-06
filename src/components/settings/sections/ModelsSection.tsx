@@ -6,6 +6,7 @@ import { GenerationSection } from './GenerationSection';
 import { LanguageVoiceSection } from './LanguageVoiceSection';
 import { SelectionAskModelSection } from './SelectionAskModelSection';
 import type { SettingsUpdateHandler } from '@/components/settings/settingsTypes';
+import { useI18n } from '@/contexts/I18nContext';
 
 interface ModelsSectionProps {
   modelId: string;
@@ -35,6 +36,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
   onUpdateSettings,
   activeModelBadgeLabel,
 }) => {
+  const { t } = useI18n();
   const updateSetting: SettingsUpdateHandler = (key, value) => {
     onUpdateSettings({ [key]: value } as Partial<AppSettings>);
   };
@@ -49,6 +51,12 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
   return (
     <div className="max-w-3xl mx-auto space-y-5">
       <div data-settings-item="models-primary" className="space-y-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('settingsScopeDefaults')}</h3>
+          <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+            {t('settingsGenerationDefaultScope')}
+          </p>
+        </div>
         <ModelSelector
           availableModels={availableModels}
           selectedModelId={modelId}

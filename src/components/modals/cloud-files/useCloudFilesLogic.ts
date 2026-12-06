@@ -185,6 +185,7 @@ export function useCloudFilesLogic({
   }, [totalBytesUsed]);
 
   const filteredFiles = useMemo(() => {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
     return files.filter((file) => {
       const mime = file.mimeType ?? '';
       let matchCategory = true;
@@ -203,8 +204,7 @@ export function useCloudFilesLogic({
 
       if (!matchCategory) return false;
 
-      if (!searchQuery.trim()) return true;
-      const normalizedQuery = searchQuery.toLowerCase();
+      if (!normalizedQuery) return true;
       const displayName = (file.displayName ?? '').toLowerCase();
       const name = (file.name ?? '').toLowerCase();
       return displayName.includes(normalizedQuery) || name.includes(normalizedQuery);

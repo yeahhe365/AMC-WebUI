@@ -42,7 +42,7 @@ describe('SpreadsheetViewer', () => {
     };
   };
 
-  it('renders spreadsheet with sheet tabs, rows, and full-height layout', async () => {
+  it('renders a sheet picker that changes the displayed rows', async () => {
     const file = createSampleWorkbookFile();
 
     await act(async () => {
@@ -55,9 +55,9 @@ describe('SpreadsheetViewer', () => {
     expect(outerContainer.className).toContain('h-full');
     expect(outerContainer.className).not.toContain('pt-20');
 
-    // Verify sheet tabs exist
-    expect(renderer.container.textContent).toContain('Models');
-    expect(renderer.container.textContent).toContain('Users');
+    const sheetPicker = renderer.container.querySelector('select')!;
+    expect([...sheetPicker.options].map(({ value }) => value)).toEqual(['Models', 'Users']);
+    expect(sheetPicker.value).toBe('Models');
 
     // Verify header and body cells
     expect(renderer.container.textContent).toContain('Model');
@@ -65,6 +65,14 @@ describe('SpreadsheetViewer', () => {
     expect(renderer.container.textContent).toContain('gemini-2.5-pro');
     expect(renderer.container.textContent).toContain('claude-3-7-sonnet');
     expect(renderer.container.textContent).toContain('gpt-4o');
+
+    await act(async () => {
+      sheetPicker.value = 'Users';
+      sheetPicker.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+    expect(renderer.container.textContent).toContain('Active Users');
+    expect(renderer.container.textContent).toContain('8000');
+    expect(renderer.container.textContent).not.toContain('gemini-2.5-pro');
   });
 
   it('filters rows when searching', async () => {

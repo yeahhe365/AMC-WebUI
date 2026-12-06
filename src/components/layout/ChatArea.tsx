@@ -2,6 +2,8 @@ import React, { useMemo, useRef } from 'react';
 import { Header } from '@/components/header/Header';
 import { LegacyGeminiMigration } from '@/components/header/LegacyGeminiMigration';
 import { MessageList } from '@/components/chat/message-list/MessageList';
+import { WelcomeAsciiBackdrop } from '@/components/chat/message-list/WelcomeAsciiBackdrop';
+import { WelcomeScreen } from '@/components/chat/message-list/WelcomeScreen';
 import { ChatInput } from '@/components/chat/input/ChatInput';
 import { ChatWidthControls } from '@/components/chat/width/ChatWidthControls';
 import { DragDropOverlay } from '@/components/chat/overlays/DragDropOverlay';
@@ -59,6 +61,7 @@ export const ChatArea: React.FC = () => {
   return (
     <div
       ref={chatAreaRef}
+      data-chat-pane=""
       className="flex flex-col flex-grow min-w-0 h-full overflow-hidden relative chat-bg-enhancement"
       style={{ '--chat-content-width': `${CHAT_CONTENT_DEFAULT_WIDTH_PX}px` } as React.CSSProperties}
       onDragEnter={handleAppDragEnter}
@@ -105,17 +108,28 @@ export const ChatArea: React.FC = () => {
 
       <ChatWidthControls containerRef={chatAreaRef} enabled={hasActiveMessages && !isPipActive} />
 
-      <div ref={chatInputContainerRef} className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none">
+      <div
+        data-chat-composer-scroll={hasActiveMessages ? undefined : ''}
+        className={
+          hasActiveMessages
+            ? 'pointer-events-none absolute inset-x-0 bottom-0 z-30'
+            : 'relative isolate z-30 flex min-h-0 flex-1 overflow-y-auto bg-[var(--theme-bg-primary)]'
+        }
+      >
+        {!hasActiveMessages && <WelcomeAsciiBackdrop />}
         <div
-          className={`pointer-events-auto mx-auto w-full ${
-            isPipActive
-              ? ''
-              : hasActiveMessages
-                ? `${CHAT_CONTENT_WIDTH_CLASS} lg:pl-[54px]`
-                : CHAT_INPUT_MAX_WIDTH_CLASS
+          className={`mx-auto w-full min-w-0 ${
+            hasActiveMessages
+              ? isPipActive
+                ? ''
+                : `${CHAT_CONTENT_WIDTH_CLASS} lg:pl-[54px]`
+              : `my-auto shrink-0 pt-6 pb-8 sm:pt-8 sm:pb-16 ${CHAT_INPUT_MAX_WIDTH_CLASS}`
           }`}
         >
-          <ChatInput />
+          {!hasActiveMessages && <WelcomeScreen />}
+          <div ref={chatInputContainerRef} className="pointer-events-auto">
+            <ChatInput />
+          </div>
         </div>
       </div>
     </div>

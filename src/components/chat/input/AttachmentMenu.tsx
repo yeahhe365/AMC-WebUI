@@ -13,14 +13,15 @@ import {
   IconYoutube,
 } from '@/components/icons';
 import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
-import { MENU_ITEM_BUTTON_CLASS, MENU_ITEM_DEFAULT_STATE_CLASS } from '@/constants/menuClasses';
+import { COMPOSER_MENU_CLASS, MENU_ITEM_BUTTON_CLASS, MENU_ITEM_DEFAULT_STATE_CLASS } from '@/constants/menuClasses';
+import { useWindowContext } from '@/contexts/WindowContext';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
 } from '@/components/shared/DropdownMenu';
-import { useIsMobile } from '@/hooks/ui/useDevice';
+import { useHasCoarsePointer } from '@/hooks/ui/useDevice';
 import { useChatInputActionsContext } from './ChatInputContext';
 import { isGemmaModel, isMusicGenerationModel } from '@/utils/model/modelCapabilities';
 
@@ -38,7 +39,9 @@ export const AttachmentMenu: React.FC = () => {
     providerId,
   } = useChatInputActionsContext();
   const { t } = useI18n();
-  const isMobile = useIsMobile();
+  const { window: targetWindow } = useWindowContext();
+  const hasCoarsePointer = useHasCoarsePointer();
+  const canCaptureScreen = typeof targetWindow.navigator?.mediaDevices?.getDisplayMedia === 'function';
   const isAttachmentDisabled = disabled;
   const isGemma = isGemmaModel(currentModelId);
   const isGeminiNative = providerId === undefined || providerId === GEMINI_PROVIDER_ID;
@@ -51,33 +54,35 @@ export const AttachmentMenu: React.FC = () => {
     onAttachmentAction(action);
   };
 
-  // The menu opens upward (bottom anchored to the trigger button), so the most
-  // frequently used items go at the bottom, closest to the input area.
   const menuItems = [
-    { labelKey: 'attachMenuCreateText', icon: <IconFileEdit size={menuIconSize} />, action: 'text' },
+    { labelKey: 'attachMenuUpload', icon: <IconUpload size={menuIconSize} />, action: 'upload' },
+    { labelKey: 'attachMenuLibrary', icon: <Library size={menuIconSize} />, action: 'library' },
+    ...(hasCoarsePointer
+      ? ([
+          { labelKey: 'attachMenuTakePhoto', icon: <IconCamera size={menuIconSize} />, action: 'camera' },
+          { labelKey: 'attachMenuGallery', icon: <IconGallery size={menuIconSize} />, action: 'gallery' },
+        ] as const)
+      : []),
+    { labelKey: 'transcribeUploadVideo', icon: <Film size={menuIconSize} />, action: 'video' },
+    { labelKey: 'attachMenuMultimodalSearch', icon: <Layers size={menuIconSize} />, action: 'multimodal_search' },
+    { labelKey: 'attachMenuRecordAudio', icon: <IconMicrophone size={menuIconSize} />, action: 'recorder' },
     ...(isGeminiNative && canAddYouTubeVideo
       ? [{ labelKey: 'attachMenuAddByUrl', icon: <IconYoutube size={menuIconSize} />, action: 'url' } as const]
       : []),
     ...(isGeminiNative
       ? [{ labelKey: 'attachMenuAddById', icon: <IconCloud size={menuIconSize} />, action: 'id' } as const]
       : []),
-    ...(!isMobile
-      ? ([
+    ...(hasCoarsePointer
+      ? ([{ labelKey: 'attachMenuImportZip', icon: <FileArchive size={menuIconSize} />, action: 'zip' }] as const)
+      : ([
           { labelKey: 'attachMenuImportFolder', icon: <FolderOpen size={menuIconSize} />, action: 'folder' },
+        ] as const)),
+    ...(canCaptureScreen
+      ? ([
           { labelKey: 'attachMenuScreenshot', icon: <IconScreenshot size={menuIconSize} />, action: 'screenshot' },
         ] as const)
-      : ([{ labelKey: 'attachMenuImportZip', icon: <FileArchive size={menuIconSize} />, action: 'zip' }] as const)),
-    { labelKey: 'attachMenuRecordAudio', icon: <IconMicrophone size={menuIconSize} />, action: 'recorder' },
-    ...(isMobile
-      ? ([
-          { labelKey: 'attachMenuTakePhoto', icon: <IconCamera size={menuIconSize} />, action: 'camera' },
-          { labelKey: 'attachMenuGallery', icon: <IconGallery size={menuIconSize} />, action: 'gallery' },
-        ] as const)
       : []),
-    { labelKey: 'attachMenuMultimodalSearch', icon: <Layers size={menuIconSize} />, action: 'multimodal_search' },
-    { labelKey: 'attachMenuLibrary', icon: <Library size={menuIconSize} />, action: 'library' },
-    { labelKey: 'transcribeUploadVideo', icon: <Film size={menuIconSize} />, action: 'video' },
-    { labelKey: 'attachMenuUpload', icon: <IconUpload size={menuIconSize} />, action: 'upload' },
+    { labelKey: 'attachMenuCreateText', icon: <IconFileEdit size={menuIconSize} />, action: 'text' },
   ] as const;
 
   const filteredMenuItems = isTranscribeModel
@@ -124,7 +129,7 @@ export const AttachmentMenu: React.FC = () => {
           side="top"
           align="start"
           sideOffset={8}
-          className="w-60 max-h-[75vh] overflow-y-auto custom-scrollbar py-1.5 shadow-premium"
+          className={COMPOSER_MENU_CLASS}
           onCloseAutoFocus={(event) => {
             if (isItemActionTriggeredRef.current) {
               event.preventDefault();

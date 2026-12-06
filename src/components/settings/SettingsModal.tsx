@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type AppSettings, type ChatSettings, type ModelOption } from '@/types';
 import { Modal } from '@/components/shared/Modal';
+import { useResponsiveValue } from '@/hooks/ui/useDevice';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { useSettingsLogic } from '@/hooks/settings/useSettingsLogic';
 import { SettingsSidebar } from './SettingsSidebar';
@@ -53,6 +54,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   setAvailableModels,
 }) => {
   const { t } = useI18n();
+  const panelId = useId();
+  const isCompact = useResponsiveValue(true, false, 767);
   const [liveSettings, setLiveSettings] = useState(currentSettings);
 
   useEffect(() => {
@@ -84,6 +87,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     handleRequestClearCache,
     handleRequestImportHistory,
     updateSetting,
+    updateSettings,
     handleModelChange,
     tabs,
   } = useSettingsLogic({
@@ -104,13 +108,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     clampedSearchSelectedIndex,
     activeSearchOptionId,
     searchInputRef,
+    searchButtonRef,
+    isCompactSearchOpen,
+    handleOpenSearch,
+    handleCloseSearch,
     activeTabRef,
+    pendingFocusId,
     handleTabChange,
     handleSelectSearchResult,
     searchResultsId,
   } = useSettingsModalSearch({
     isOpen,
+    isCompact,
     activeTab,
+    settings: liveSettings,
     setActiveTab,
     scrollContainerRef,
     beginAnchorScroll,
@@ -118,7 +129,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     t,
   });
 
-  const activeTabLabelKey = tabs.find((tab) => tab.id === activeTab)?.labelKey;
+  const displayedTab = activeTab === 'api' ? 'gemini' : activeTab;
+  const activeTabLabelKey = tabs.find((tab) => tab.id === displayedTab)?.labelKey;
 
   if (!isOpen) return null;
 
@@ -130,7 +142,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         noPadding
         enterAnimationClassName=""
         ariaLabel={t('settingsTitle')}
-        contentClassName="w-full h-[100dvh] sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] max-w-6xl sm:rounded-xl overflow-hidden flex flex-col md:flex-row shadow-2xl bg-[var(--theme-bg-primary)] transition-all"
+        contentClassName="flex h-dvh w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl sm:h-[min(86dvh,52rem)] sm:w-[90vw] sm:rounded-2xl md:flex-row [@media(max-height:480px)]:h-dvh [@media(max-height:480px)]:w-full [@media(max-height:480px)]:rounded-none"
         initialFocusRef={activeTabRef}
       >
         <SettingsSidebar
@@ -139,11 +151,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           setActiveTab={handleTabChange}
           onClose={onClose}
           activeTabRef={activeTabRef}
+          panelId={panelId}
           searchInputRef={searchInputRef}
+          searchButtonRef={searchButtonRef}
+          isCompact={isCompact}
+          isCompactSearchOpen={isCompactSearchOpen}
+          onOpenSearch={handleOpenSearch}
+          onCloseSearch={handleCloseSearch}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
-          resultsCount={searchResults.length}
-          searchExpanded={isSearching}
+          searchExpanded={searchResults.length > 0}
           searchResultsId={searchResultsId}
           searchActiveOptionId={activeSearchOptionId}
         />
@@ -160,9 +177,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             onClose={onClose}
           />
           <div
+            key={isSearching ? 'search-results' : 'settings-content'}
             ref={scrollContainerRef}
-            onScroll={handleContentScroll}
-            className={`flex-1 ${activeTab === 'providers' && !isSearching ? 'overflow-hidden p-0 flex flex-col' : 'overflow-y-auto overflow-x-hidden custom-scrollbar px-4 py-4 sm:px-6 sm:py-6 md:px-8 md:pt-4 md:pb-8'}`}
+            onScroll={isSearching ? undefined : handleContentScroll}
+            id={isSearching ? undefined : panelId}
+            role={isSearching || isCompact ? undefined : 'tabpanel'}
+            aria-labelledby={isSearching || isCompact ? undefined : `${panelId}-${displayedTab}`}
+            className={`min-h-0 flex-1 ${activeTab === 'providers' && !isSearching ? 'flex flex-col overflow-hidden' : 'custom-scrollbar overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 md:px-7 md:py-5'}`}
           >
             {isSearching ? (
               <div className="max-w-3xl mx-auto w-full">
@@ -176,10 +197,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             ) : (
               <SettingsContent
                 activeTab={activeTab}
+                initialShowProviderDetails={pendingFocusId === 'providers-models'}
                 currentSettings={liveSettings}
                 currentThemeId={currentThemeId}
                 availableModels={availableModels}
                 updateSetting={updateSetting}
+                updateSettings={updateSettings}
                 handleModelChange={handleModelChange}
                 setAvailableModels={setAvailableModels}
                 onClearHistory={handleRequestClearHistory}

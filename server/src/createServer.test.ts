@@ -567,10 +567,21 @@ describe('createServer', () => {
         headers: { 'x-access-token': 'super-secret-password' },
       });
       expect(validHeaderVerify.status).toBe(200);
+      const cookie = validHeaderVerify.headers.get('set-cookie')?.split(';')[0];
+      expect(cookie).toMatch(/^amc_access=/);
+      expect(validHeaderVerify.headers.get('cache-control')).toBe('no-store');
+
+      const wrongPasswordWithSession = await fetch(`${started.baseUrl}/api/auth/verify`, {
+        headers: { 'x-access-token': 'wrong-pw', cookie: cookie! },
+      });
+      expect(wrongPasswordWithSession.status).toBe(401);
+      expect(wrongPasswordWithSession.headers.get('set-cookie')).toBeNull();
+      const cookieOnlyVerify = await fetch(`${started.baseUrl}/api/auth/verify`, { headers: { cookie: cookie! } });
+      expect(cookieOnlyVerify.status).toBe(401);
 
       // 6. Sensitive endpoint with valid credentials passes through
       const authedRes = await fetch(`${started.baseUrl}/api/local-clipboard-image`, {
-        headers: { authorization: 'Bearer super-secret-password' },
+        headers: { cookie: cookie! },
       });
       // Not 401 (either 404 for no image, or 200, proving auth gate passed)
       expect(authedRes.status).not.toBe(401);

@@ -34,7 +34,7 @@ export const ScenarioEditorHeader: React.FC<ScenarioEditorHeaderProps> = ({
   const ActiveCategoryIcon = activeMeta.icon;
 
   return (
-    <div className="bg-[var(--theme-bg-primary)] border-b border-[var(--theme-border-secondary)] px-3 sm:px-4 pt-3 sm:pt-3.5 pb-3 flex-shrink-0 z-10">
+    <div className="z-10 shrink-0 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-3 pt-3 pb-3 sm:px-4 sm:pt-3.5 [@media(max-height:480px)]:py-2">
       <div className="flex items-center gap-3 sm:gap-3.5">
         <label htmlFor="scenario-title-input" className="sr-only">
           {t('scenariosEditorTitleLabel')}
@@ -74,7 +74,7 @@ export const ScenarioEditorHeader: React.FC<ScenarioEditorHeaderProps> = ({
       </div>
 
       {!readOnly && (
-        <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 mt-2.5 sm:mt-3">
+        <div className="mt-2.5 flex flex-col gap-2 sm:mt-3 sm:flex-row sm:items-center sm:gap-3 [@media(max-height:480px)]:mt-1.5">
           <div className="flex items-center gap-2 min-w-0">
             <label
               htmlFor="scenario-category-select"

@@ -136,17 +136,19 @@ describe('ChatArea', () => {
 
     const input = renderer.container.querySelector('[data-testid="chat-input"]');
     const pointerLayer = input?.parentElement;
+    const widthContainer = pointerLayer?.parentElement;
 
     expect(pointerLayer?.className).toContain('pointer-events-auto');
-    expect(pointerLayer?.className).toContain('max-w-[44rem]');
-    expect(pointerLayer?.className).toContain('mx-auto');
+    expect(widthContainer?.className).toContain('max-w-[44rem]');
+    expect(widthContainer?.className).toContain('mx-auto');
   });
 
-  it('hides width handles on empty welcome page and shows them when messages exist', () => {
+  it('shows the welcome decoration for empty chats and width handles for conversations', () => {
     // 1. Empty messages -> blank welcome page -> width handles hidden
     renderChatArea();
     expect(renderer.container.querySelector('[data-width-handle="left"]')).toBeNull();
     expect(renderer.container.querySelector('[data-width-handle="right"]')).toBeNull();
+    expect(renderer.container.querySelector('[data-welcome-ascii]')).toHaveAttribute('aria-hidden', 'true');
 
     // 2. Active messages -> width handles rendered
     renderChatArea(
@@ -165,9 +167,10 @@ describe('ChatArea', () => {
     );
     expect(renderer.container.querySelector('[data-width-handle="left"]')).not.toBeNull();
     expect(renderer.container.querySelector('[data-width-handle="right"]')).not.toBeNull();
-    expect(renderer.container.querySelector('[data-testid="chat-input"]')?.parentElement?.className).toContain(
-      'max-w-(--chat-content-width)',
-    );
+    expect(renderer.container.querySelector('[data-welcome-ascii]')).toBeNull();
+    const widthContainer = renderer.container.querySelector('[data-testid="chat-input"]')?.parentElement?.parentElement;
+    expect(widthContainer?.className).toContain('max-w-(--chat-content-width)');
+    expect(widthContainer?.parentElement?.className).toContain('pointer-events-none');
   });
 
   it('does not focus the composer after a downward swipe in the chat area on mobile', () => {

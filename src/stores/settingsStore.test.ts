@@ -12,8 +12,9 @@ import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { useSettingsStore } from './settingsStore';
 import { dbService } from '@/services/db/dbService';
 import { logService } from '@/services/logService';
-import { createTheme } from '@/test/data/factories';
+import { createTheme, createThirdPartyConnection } from '@/test/data/factories';
 import type { AppSettings } from '@/types';
+import { useProviderUiStore } from './providerUiStore';
 
 const createStoredSettingsSnapshot = (overrides: Record<string, unknown>): AppSettings =>
   overrides as unknown as AppSettings;
@@ -32,6 +33,34 @@ describe('settingsStore', () => {
   });
 
   describe('setAppSettings', () => {
+    it('invalidates a provider’s connectivity and model results when its connection changes', () => {
+      const provider = createThirdPartyConnection({ id: 'provider-revision', apiKey: 'initial-key' });
+      const { setAppSettings } = useSettingsStore.getState();
+      const updateProvider = (updates: Partial<typeof provider>) =>
+        setAppSettings((previous) => ({ ...previous, thirdPartyApi: { connections: [{ ...provider, ...updates }] } }));
+      updateProvider({});
+      const ui = useProviderUiStore.getState();
+      const result = {
+        connectionId: provider.id,
+        modelId: 'test-model',
+        status: 'success',
+        grade: 'fast',
+        latencyMs: 1,
+        timestamp: 1,
+      } as const;
+      ui.setConnectionHealthResult(provider.id, result);
+      ui.setModelProbeResult(provider.id, result.modelId, result);
+      const originalRevision = ui.probeRevisionByConnection[provider.id];
+
+      updateProvider({ name: 'Renamed provider' });
+      expect(useProviderUiStore.getState().healthResultByConnection[provider.id]).toEqual(result);
+
+      updateProvider({ extraHeaders: { 'X-API-Key': 'rotated-header' } });
+      expect(useProviderUiStore.getState().healthResultByConnection[provider.id]).toBeUndefined();
+      expect(useProviderUiStore.getState().modelProbeResultsByConnection[provider.id]).toBeUndefined();
+      expect(useProviderUiStore.getState().probeRevisionByConnection[provider.id]).not.toBe(originalRevision);
+    });
+
     it('updates appSettings with new object', () => {
       useSettingsStore.getState().setAppSettings({
         ...useSettingsStore.getState().appSettings,

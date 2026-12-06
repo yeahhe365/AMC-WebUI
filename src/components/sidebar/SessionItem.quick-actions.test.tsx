@@ -99,7 +99,7 @@ describe('SessionItem quick actions and title mask', () => {
     expect(renderer.container.textContent).toContain('state persistence across');
   });
 
-  it('renders active session matching DeepSeek Harness: bg-tertiary, aria-selected=true, and no indicator pill', () => {
+  it('distinguishes the active session with a neutral fill and an accessible current link', () => {
     const session = makeSession('s-active', false);
 
     act(() => {
@@ -110,10 +110,7 @@ describe('SessionItem quick actions and title mask', () => {
     expect(li).not.toBeNull();
     expect(li?.getAttribute('aria-selected')).toBe('true');
     expect(li?.className).toContain('bg-[var(--theme-bg-tertiary)]');
-    expect(li?.className).not.toContain('bg-[var(--theme-bg-accent)]');
-
-    const indicator = renderer.container.querySelector('[data-testid="session-active-indicator"]');
-    expect(indicator).toBeNull();
+    expect(li?.querySelector('a')?.getAttribute('aria-current')).toBe('page');
 
     const titleEl = renderer.container.querySelector('.marquee-title');
     expect(titleEl?.className).toContain('font-medium');
@@ -135,6 +132,6 @@ describe('SessionItem quick actions and title mask', () => {
     expect(indicator).toBeNull();
 
     const titleEl = renderer.container.querySelector('.marquee-title');
-    expect(titleEl?.className).toContain('font-medium');
+    expect(titleEl?.className).toContain('text-[var(--theme-text-primary)]');
   });
 });

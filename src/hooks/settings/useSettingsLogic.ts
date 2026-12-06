@@ -31,6 +31,9 @@ export const ANCHOR_SCROLL_LOCK_MS = 1200;
  * flags, third-party providers, or MCP servers. */
 const SETTINGS_RESET_PRESERVED_KEYS: ReadonlyArray<keyof AppSettings> = [
   'apiKey',
+  'liveApiKey',
+  'embeddingApiKey',
+  'serverAccessPassword',
   'useCustomApiConfig',
   'serverManagedApi',
   'useApiProxy',
@@ -171,15 +174,19 @@ export const useSettingsLogic = ({
     });
   };
 
-  const updateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => {
-    if (Object.is(latestSettingsRef.current[key], value)) {
+  const updateSettings = (updates: Partial<AppSettings>) => {
+    const previous = latestSettingsRef.current;
+    if ((Object.keys(updates) as (keyof AppSettings)[]).every((key) => Object.is(previous[key], updates[key]))) {
       return;
     }
 
-    const nextSettings = { ...latestSettingsRef.current, [key]: value };
+    const nextSettings = { ...previous, ...updates };
     latestSettingsRef.current = nextSettings;
     onSave(nextSettings);
   };
+
+  const updateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
+    updateSettings({ [key]: value });
 
   const handleModelChange = (newModelId: string) => {
     const latestSettings = latestSettingsRef.current;
@@ -223,6 +230,7 @@ export const useSettingsLogic = ({
     handleRequestClearCache,
     handleRequestImportHistory,
     updateSetting,
+    updateSettings,
     handleModelChange,
     tabs,
   };

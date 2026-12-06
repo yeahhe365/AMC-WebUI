@@ -98,14 +98,15 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
         )}
       </div>
 
-      <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-        <div className="flex items-center bg-[var(--theme-bg-secondary)] p-1 rounded-xl border border-[var(--theme-border-secondary)] text-xs font-medium overflow-x-auto no-scrollbar">
+      <div className="flex max-w-full flex-wrap items-center gap-2">
+        <div className="flex max-w-full flex-wrap items-center rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] p-1 text-xs font-medium">
           {categories.map((cat) => {
             const isActive = categoryFilter === cat.key && fileTypeFilter === 'all';
             return (
               <button
                 key={cat.key}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   setCategoryFilter(cat.key);
                   setFileTypeFilter('all');
@@ -141,7 +142,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
           <PopoverContent
             align="end"
             sideOffset={8}
-            className="w-64 rounded-2xl p-2 text-xs max-h-[calc(80vh-180px)] overflow-y-auto custom-scrollbar"
+            className="max-h-[var(--radix-popover-content-available-height)] w-64 max-w-[var(--radix-popover-content-available-width)] overflow-y-auto overscroll-contain rounded-2xl p-2 text-xs custom-scrollbar"
           >
             <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider">
               {t('librarySource')}

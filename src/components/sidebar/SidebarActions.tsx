@@ -1,10 +1,12 @@
 import React, { type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
-import { Search, X, Library, Sparkles } from 'lucide-react';
-import { IconNewChat, IconNewGroup } from '@/components/icons';
+import { Search, X, Library, Plus, Sparkles } from 'lucide-react';
+import { IconNewGroup } from '@/components/icons';
 import { HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
 import { buildNewTabHref } from '@/utils/chat/lastActiveSession';
-import { SIDEBAR_ACTION_LINK_CLASS, SIDEBAR_ACTION_ROW_CLASS } from './sidebarStyles';
+import { SIDEBAR_NAV_ACTION_CLASS, SIDEBAR_TOOL_BUTTON_CLASS } from './sidebarStyles';
+import { SidebarDisplayModeToggle } from './SidebarDisplayModeToggle';
+import type { HistoryDisplayMode } from './useHistorySidebarLogic';
 import { useUIStore } from '@/stores/uiStore';
 import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
 import { isMacPlatform } from '@/utils/platform/platform';
@@ -23,6 +25,8 @@ interface SidebarActionsProps {
   /** 活跃会话 id，用于构造携带 ?from 的新标签页链接（Cmd/Ctrl+点击时继承来源会话）。 */
   activeSessionId?: string | null;
   searchOnExpand?: boolean;
+  displayMode?: HistoryDisplayMode;
+  onDisplayModeChange?: (mode: HistoryDisplayMode) => void;
 }
 
 const COMPACT_SHORTCUT_ORDER: Record<string, number> = {
@@ -57,35 +61,17 @@ const getCompactShortcutParts = (shortcut: string): string[] => {
   });
 };
 
-/**
- * Cherry Studio 借鉴：packages/ui/src/components/primitives/kbd.tsx
- * KbdGroup + Kbd 胶囊样式（bg-primary/10 / rounded-md / text-xs）改用 AMC 主题变量，
- * 悬停才显示（opacity-0 → group-hover:opacity-100）与 Cherry 的 tooltip/命令面板一致
- */
 const ShortcutHint = ({ shortcut }: { shortcut?: string }) => {
-  if (!shortcut) {
-    return null;
-  }
-
-  const parts = getCompactShortcutParts(shortcut);
+  if (!shortcut) return null;
 
   return (
-    <span
+    <kbd
       aria-hidden="true"
       data-testid="sidebar-action-shortcut"
-      title={shortcut}
-      className="ml-auto inline-flex shrink-0 items-center gap-1 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 group-focus-within:opacity-100"
+      className="ms-auto min-w-0 max-w-[40%] truncate font-sans text-[10px] text-[var(--theme-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:hidden"
     >
-      {parts.map((part, index) => (
-        <kbd
-          key={`${part}-${index}`}
-          data-testid="sidebar-shortcut-key"
-          className="pointer-events-none inline-flex h-5 min-w-5 items-center justify-center rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)] px-1 font-sans text-[11px] font-medium leading-none text-[var(--theme-text-tertiary)]"
-        >
-          {part}
-        </kbd>
-      ))}
-    </span>
+      {getCompactShortcutParts(shortcut).join(' ')}
+    </kbd>
   );
 };
 
@@ -102,13 +88,27 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
   searchChatsShortcut,
   activeSessionId,
   searchOnExpand,
+  displayMode = 'group',
+  onDisplayModeChange,
 }) => {
   const { t } = useI18n();
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
   const openMultimodalSearch = useMultimodalSearchStore((state) => state.openModal);
+  const searchButtonRef = React.useRef<HTMLButtonElement>(null);
+  const restoreSearchFocus = React.useRef(false);
+  const searchLabel = t('historySearchAria');
+  const searchTitle = searchChatsShortcut ? `${searchLabel} (${searchChatsShortcut})` : searchLabel;
+
+  React.useLayoutEffect(() => {
+    if (!isSearching && restoreSearchFocus.current) {
+      restoreSearchFocus.current = false;
+      searchButtonRef.current?.focus({ preventScroll: true });
+    }
+  }, [isSearching]);
 
   const closeSearch = () => {
+    restoreSearchFocus.current = true;
     setIsSearching(false);
     setSearchQuery('');
   };
@@ -135,90 +135,104 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
   };
 
   return (
-    <div className="px-2 pt-2 space-y-1" data-testid="sidebar-actions-stack">
-      <div>
+    <div className="shrink-0 px-3">
+      <nav className="grid gap-1 pb-2.5" aria-label={t('historyTitle')} data-testid="sidebar-actions-stack">
         <a
           href={buildNewTabHref(activeSessionId ?? null)}
           onClick={handleNewChatClick}
-          className={SIDEBAR_ACTION_LINK_CLASS}
+          className={`${SIDEBAR_NAV_ACTION_CLASS} group font-medium text-[var(--theme-text-primary)]`}
           aria-label={t('headerNewChatAria')}
         >
-          <IconNewChat size={18} className="text-[var(--theme-text-primary)]" strokeWidth={2.2} />
-          <span className="min-w-0 flex-1 truncate font-medium text-[var(--theme-text-primary)]">{t('newChat')}</span>
+          <Plus size={16} className="shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span className="min-w-0 truncate">{t('newChat')}</span>
           <ShortcutHint shortcut={newChatShortcut} />
         </a>
-      </div>
-      <div>
         <a
           href="/library"
           onClick={handleLibraryClick}
-          className={`${SIDEBAR_ACTION_ROW_CLASS} ${activeView === 'library' ? 'bg-[var(--theme-bg-tertiary)]' : ''}`}
-          aria-label={t('libraryTitle')}
+          className={`${SIDEBAR_NAV_ACTION_CLASS} text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] aria-[current=page]:bg-[var(--theme-bg-tertiary)] aria-[current=page]:text-[var(--theme-text-primary)]`}
+          aria-current={activeView === 'library' ? 'page' : undefined}
         >
-          <Library size={18} className="text-[var(--theme-text-primary)]" strokeWidth={2.2} />
-          <span className="min-w-0 flex-1 truncate font-medium text-[var(--theme-text-primary)]">
-            {t('libraryTitle')}
-          </span>
+          <Library size={16} className="shrink-0" strokeWidth={1.8} aria-hidden="true" />
+          <span className="min-w-0 truncate">{t('libraryTitle')}</span>
         </a>
-      </div>
-      <div>
+      </nav>
+      <div className="flex min-h-9 items-center [@media(hover:none)]:min-h-11">
         {isSearching ? (
-          <div className="group flex items-center gap-2 w-full text-left px-3 h-9 text-sm bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] rounded-lg shadow-sm transition-all duration-200 focus-within:border-[var(--theme-border-focus)] focus-within:ring-1 focus-within:ring-[var(--theme-border-focus)]">
+          <div className="flex min-h-8 w-full items-center gap-1 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] pr-0.5 pl-2.5 text-sm transition-colors focus-within:border-[var(--theme-border-focus)] [@media(hover:none)]:min-h-11">
             <Search
-              size={18}
-              className="text-[var(--theme-text-primary)] flex-shrink-0 transition-colors"
-              strokeWidth={2.2}
+              size={16}
+              className="mr-1 shrink-0 text-[var(--theme-text-secondary)]"
+              strokeWidth={1.8}
+              aria-hidden="true"
             />
             <input
               ref={searchInputRef}
               type="text"
-              aria-label={t('historySearchAria')}
+              aria-label={searchLabel}
               placeholder={t('historySearchPlaceholder')}
               value={searchQuery}
               onChange={(event) => setSearchQuery(event.target.value)}
-              className="w-full bg-transparent border-0 h-full py-0 text-sm focus:ring-0 outline-none text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-tertiary)]"
+              className="min-w-0 flex-1 border-0 bg-transparent py-1 text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)]"
               autoFocus={!searchOnExpand}
               onKeyDown={(event) => {
-                if (event.key === 'Escape') closeSearch();
+                if (event.key === 'Escape' && !event.nativeEvent.isComposing) {
+                  event.preventDefault();
+                  closeSearch();
+                }
               }}
             />
             <button
+              type="button"
               onClick={() => openMultimodalSearch(searchQuery)}
-              className="h-6 px-1.5 flex items-center justify-center text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] rounded-md hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer"
+              className={SIDEBAR_TOOL_BUTTON_CLASS}
               title={t('multimodalSearchButtonTooltip')}
               aria-label={t('multimodalSearchTitle')}
             >
-              <Sparkles size={14} strokeWidth={2.2} />
+              <Sparkles size={15} strokeWidth={1.8} aria-hidden="true" />
             </button>
             <button
+              type="button"
               onClick={closeSearch}
-              className="h-6 w-6 flex items-center justify-center text-[var(--theme-text-primary)] hover:text-[var(--theme-text-primary)] rounded-md hover:bg-[var(--theme-bg-tertiary)]"
+              className={SIDEBAR_TOOL_BUTTON_CLASS}
               aria-label={t('historySearchClearAria')}
+              title={t('historySearchClearAria')}
             >
-              <X size={14} strokeWidth={2.2} />
+              <X size={15} strokeWidth={1.8} aria-hidden="true" />
             </button>
           </div>
         ) : (
-          <button
-            onClick={() => setIsSearching(true)}
-            className={SIDEBAR_ACTION_ROW_CLASS}
-            aria-label={t('historySearchAria')}
-          >
-            <Search size={18} className="text-[var(--theme-text-primary)]" strokeWidth={2.2} />
-            <span className="min-w-0 flex-1 truncate font-medium text-[var(--theme-text-primary)]">
-              {t('historySearchButton')}
-            </span>
-            <ShortcutHint shortcut={searchChatsShortcut} />
-          </button>
+          <>
+            <h2 className="min-w-0 flex-1 truncate pl-2.5 text-xs font-semibold text-[var(--theme-text-secondary)]">
+              {t('historyTitle')}
+            </h2>
+            <button
+              type="button"
+              ref={searchButtonRef}
+              onClick={() => setIsSearching(true)}
+              className={SIDEBAR_TOOL_BUTTON_CLASS}
+              aria-label={searchLabel}
+              title={searchTitle}
+            >
+              <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+            {onDisplayModeChange && (
+              <SidebarDisplayModeToggle displayMode={displayMode} onDisplayModeChange={onDisplayModeChange} />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                onAddNewGroup();
+                if (displayMode === 'time') onDisplayModeChange?.('group');
+              }}
+              className={SIDEBAR_TOOL_BUTTON_CLASS}
+              aria-label={t('newGroupAria')}
+              title={t('newGroupAria')}
+            >
+              <IconNewGroup size={16} strokeWidth={1.8} aria-hidden="true" />
+            </button>
+          </>
         )}
-      </div>
-      <div>
-        <button onClick={onAddNewGroup} className={SIDEBAR_ACTION_ROW_CLASS} aria-label={t('newGroupAria')}>
-          <IconNewGroup size={18} className="text-[var(--theme-text-primary)]" strokeWidth={2.2} />
-          <span className="min-w-0 flex-1 truncate font-medium text-[var(--theme-text-primary)]">
-            {t('newGroupButton')}
-          </span>
-        </button>
       </div>
     </div>
   );

@@ -1,5 +1,6 @@
 import type { McpServerConfig } from '@/types';
 import type { McpServerCapabilities } from '@/services/api/mcpApi';
+import { generateUniqueId } from '@/utils/chat/ids';
 
 /**
  * Leaf module shared by McpSection and its card/tab children. Keeping pure
@@ -14,16 +15,19 @@ export type CapabilityTestState =
   | { status: 'success'; capabilities: McpServerCapabilities }
   | { status: 'error'; error: string };
 
-export type ServerFilter = 'all' | 'enabled' | 'disabled' | 'http' | 'sse' | 'stdio';
+export type ServerFilter = 'all' | 'enabled' | 'disabled';
+export type ServerTransportFilter = 'all' | McpServerConfig['transport'];
 
-export const createMcpServer = (name: string): McpServerConfig => ({
-  id: `mcp-${Date.now()}`,
+export const createMcpServer = (
+  name: string,
+  transport: McpServerConfig['transport'],
+  endpoint: string,
+): McpServerConfig => ({
+  id: generateUniqueId('mcp'),
   name,
   enabled: false,
-  transport: 'stdio',
-  command: '',
-  args: [],
-  env: {},
+  transport,
+  ...(transport === 'stdio' ? { command: endpoint } : { url: endpoint }),
 });
 
 export const formatLines = (items: string[] | undefined): string => (items ?? []).join('\n');

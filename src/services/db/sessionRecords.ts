@@ -15,6 +15,7 @@ import {
 import { getAll, getAllKeys, getDb, getItem, putMany, transactionToPromise, withWriteLock } from './indexedDbAccess';
 import { getDraftFilesKey } from './draftFileRecords';
 import { mapMessageFiles } from '@/utils/chat/messageVariants';
+import { extractSearchSnippet } from '@/utils/chat/searchSnippet';
 import { releaseManagedObjectUrlsByOwner } from '@/services/objectUrlManager';
 
 const getSessionFileRecords = async (sessionId: string): Promise<PersistedSessionFileRecord[]> => {
@@ -413,14 +414,18 @@ export const getAllSessionMetadata = async (): Promise<SavedChatSession[]> => {
   return [...metadata, ...recoveredSessions];
 };
 
-export const searchSessions = async (query: string): Promise<string[]> => {
+export const searchSessions = async (
+  query: string,
+  { includeTitles = true } = {},
+): Promise<Map<string, string | null>> => {
+  const results = new Map<string, string | null>();
+  const lowerQuery = query.trim().toLowerCase();
+  if (!lowerQuery) return results;
   const db = await getDb();
-  const lowerQuery = query.toLowerCase();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(SESSIONS_STORE, 'readonly');
     const store = tx.objectStore(SESSIONS_STORE);
     const request = store.openCursor();
-    const results: string[] = [];
 
     request.onsuccess = (event) => {
       const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
@@ -430,23 +435,13 @@ export const searchSessions = async (query: string): Promise<string[]> => {
       }
 
       const session = cursor.value as SavedChatSession;
-      const titleMatch = session.title?.toLowerCase().includes(lowerQuery);
-      let contentMatch = false;
-
-      if (!titleMatch && session.messages) {
-        for (const message of session.messages) {
-          if (
-            message.content?.toLowerCase().includes(lowerQuery) ||
-            message.thoughts?.toLowerCase().includes(lowerQuery)
-          ) {
-            contentMatch = true;
-            break;
-          }
-        }
-      }
-
-      if (titleMatch || contentMatch) {
-        results.push(session.id);
+      const snippet = extractSearchSnippet(session.messages, query);
+      if (
+        snippet !== null ||
+        (includeTitles && session.title?.toLowerCase().includes(lowerQuery)) ||
+        session.messages?.some((message) => message.thoughts?.toLowerCase().includes(lowerQuery))
+      ) {
+        results.set(session.id, snippet);
       }
       cursor.continue();
     };

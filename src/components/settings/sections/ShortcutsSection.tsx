@@ -1,15 +1,11 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Search, MoreHorizontal, Undo2 } from 'lucide-react';
+import { Search, MoreHorizontal } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SHORTCUT_REGISTRY, DEFAULT_SHORTCUTS } from '@/constants/shortcuts';
-import {
-  SETTINGS_SECTION_CARD_CLASS,
-  SETTINGS_SECTION_LABEL_CLASS,
-  SETTINGS_SEARCH_INPUT_CLASS,
-} from '@/constants/designTokens';
+import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
 import { FOCUS_VISIBLE_RING_BASE_CLASS } from '@/constants/focusClasses';
 import { type AppSettings, type ModelOption } from '@/types';
-import { formatShortcut } from '@/utils/platform/keyboardShortcuts';
+import { formatShortcut, getShortcutBinding } from '@/utils/platform/keyboardShortcuts';
 import { ShortcutRecorder } from './shortcuts/ShortcutRecorder';
 import { TabCycleModelsCard } from './TabCycleModelsCard';
 import { Select } from '@/components/shared/Select';
@@ -39,13 +35,6 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
 
-  const getCategoryLabel = (category: CategoryFilter): string => {
-    if (category === 'all') return t('shortcutsFilterAll');
-    if (category === 'general') return t('shortcutsGeneralTitle');
-    if (category === 'input') return t('shortcutsChatInputTitle');
-    return t('shortcutsGlobalTitle');
-  };
-
   const handleShortcutChange = useCallback(
     (id: string, newKey: string) => {
       if (!currentSettings || !onUpdateSettings) return;
@@ -55,128 +44,101 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
       } else {
         updatedShortcuts[id] = newKey;
       }
-      onUpdateSettings({ customShortcuts: updatedShortcuts });
+      const updates: Partial<AppSettings> = { customShortcuts: updatedShortcuts };
+      if (currentSettings.disabledShortcutIds?.includes(id)) {
+        updates.disabledShortcutIds = currentSettings.disabledShortcutIds.filter((disabledId) => disabledId !== id);
+      }
+      onUpdateSettings(updates);
     },
     [currentSettings, onUpdateSettings],
-  );
-
-  const handleToggleEnabled = useCallback(
-    (id: string, enabled: boolean) => {
-      if (!currentSettings || !onUpdateSettings) return;
-      const defaultKey = DEFAULT_SHORTCUTS[id] ?? '';
-      if (enabled) {
-        // Re-enable: restore default if currently empty
-        const current = currentSettings.customShortcuts?.[id];
-        if (!current) handleShortcutChange(id, defaultKey);
-      } else {
-        handleShortcutChange(id, '');
-      }
-    },
-    [currentSettings, onUpdateSettings, handleShortcutChange],
-  );
-
-  const handleResetSingle = useCallback(
-    (id: string) => {
-      handleShortcutChange(id, DEFAULT_SHORTCUTS[id] ?? '');
-    },
-    [handleShortcutChange],
   );
 
   const handleResetAll = useCallback(() => {
     if (!currentSettings || !onUpdateSettings) return;
-    onUpdateSettings({ customShortcuts: {} });
+    onUpdateSettings({ customShortcuts: {}, disabledShortcutIds: [] });
   }, [currentSettings, onUpdateSettings]);
 
   // Build filtered list — search by label or shortcut display, plus category
-  const allItems = SHORTCUT_REGISTRY;
   const filteredItems = useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
-    return allItems.filter((item) => {
+    return SHORTCUT_REGISTRY.filter((item) => {
       if (activeCategory !== 'all' && item.category !== activeCategory) return false;
       if (!query) return true;
       const label = t(item.labelKey);
-      const customKey = currentSettings?.customShortcuts?.[item.id];
-      const effectiveKey = customKey !== undefined ? customKey : item.defaultKey;
-      const display = effectiveKey ? formatShortcut(effectiveKey).join(' ').toLowerCase() : '';
+      const display = formatShortcut(getShortcutBinding(item.id, currentSettings)).join(' ').toLowerCase();
       return label.toLowerCase().includes(query) || display.includes(query);
     });
-  }, [allItems, activeCategory, searchQuery, currentSettings?.customShortcuts, t]);
-
-  const countByCategory = useMemo(() => {
-    const categoryCounts: Record<string, number> = { all: allItems.length };
-    for (const category of ['general', 'input', 'global'] as const) {
-      categoryCounts[category] = allItems.filter((item) => item.category === category).length;
-    }
-    return categoryCounts;
-  }, [allItems]);
+  }, [activeCategory, searchQuery, currentSettings, t]);
 
   // Keep TabCycleModelsCard visible only when its shortcut is visible
   const showTabCycleCard = filteredItems.some((item) => item.id === 'input.cycleModels');
 
-  const handleToggleVisible = useCallback(
-    (enabled: boolean) => {
-      if (!currentSettings || !onUpdateSettings) return;
-      const visibleIds = filteredItems.map((item) => item.id);
-      const updated = { ...currentSettings.customShortcuts };
-      for (const id of visibleIds) {
-        updated[id] = enabled ? (DEFAULT_SHORTCUTS[id] ?? '') : '';
-        if (enabled && updated[id] === DEFAULT_SHORTCUTS[id]) delete updated[id];
+  const handleToggleShortcuts = (ids: string[], enabled: boolean) => {
+    if (!currentSettings || !onUpdateSettings) return;
+    const disabled = new Set(currentSettings.disabledShortcutIds);
+    const previousDisabledCount = disabled.size;
+    const bindings = { ...currentSettings.customShortcuts };
+    const updates: Partial<AppSettings> = {};
+    for (const id of ids) {
+      if (enabled) {
+        disabled.delete(id);
+        // Earlier versions stored disabled shortcuts as empty bindings.
+        if (bindings[id] === '' && DEFAULT_SHORTCUTS[id]) {
+          delete bindings[id];
+          updates.customShortcuts = bindings;
+        }
+      } else if (getShortcutBinding(id, currentSettings)) {
+        disabled.add(id);
       }
-      onUpdateSettings({ customShortcuts: updated });
-    },
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- filteredItems is derived from search state; intentionally omit to avoid stale closure on bulk toggle
-    [currentSettings, onUpdateSettings],
-  );
+    }
+    if (disabled.size !== previousDisabledCount) updates.disabledShortcutIds = [...disabled];
+    if (updates.customShortcuts || updates.disabledShortcutIds) onUpdateSettings(updates);
+  };
 
   if (!currentSettings || !onUpdateSettings) {
     return <div className="p-4 text-center text-[var(--theme-text-secondary)]">{t('shortcutsUnavailable')}</div>;
   }
 
   return (
-    <div className="space-y-3">
-      <div className={`${SETTINGS_SECTION_CARD_CLASS} p-3 flex items-center justify-between gap-3`}>
-        <div className="flex shrink-0 items-baseline gap-2">
-          <h4 className={SETTINGS_SECTION_LABEL_CLASS}>{t('shortcutsPageTitle')}</h4>
-          <span className="text-xs font-normal tabular-nums text-[var(--theme-text-secondary)]">
-            {filteredItems.length}/{allItems.length}
-          </span>
+    <div className="@container/shortcuts space-y-3">
+      <div className={`${SETTINGS_SECTION_CARD_CLASS} flex flex-wrap items-center gap-2 p-3`}>
+        <div className="relative min-w-[min(100%,10rem)] flex-1">
+          <Search
+            size={16}
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]"
+          />
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
+            placeholder={t('shortcutsSearchPlaceholder')}
+            aria-label={t('shortcutsSearchPlaceholder')}
+            autoComplete="off"
+            spellCheck={false}
+            className={SETTINGS_SEARCH_INPUT_CLASS}
+          />
         </div>
-        <div className="flex min-w-0 flex-1 items-center justify-end gap-2">
-          <div className="relative w-full max-w-[220px]">
-            <Search
-              size={16}
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(event) => setSearchQuery(event.target.value)}
-              placeholder={t('shortcutsSearchPlaceholder')}
-              autoComplete="off"
-              spellCheck={false}
-              className={SETTINGS_SEARCH_INPUT_CLASS}
-            />
-          </div>
+        <div className="ml-auto flex min-w-0 items-center gap-1">
           <Select
-            label=""
+            label={t('settingsShortcutCategory')}
             hideLabel
             value={activeCategory}
             onChange={(event) => setActiveCategory(event.target.value as CategoryFilter)}
             size="compact"
             triggerClassName="h-10"
-            wrapperClassName="relative w-40"
+            wrapperClassName="relative w-28 @min-[32rem]/shortcuts:w-40"
             dropdownClassName="max-h-[320px]"
           >
-            <option value="all">{`${t('shortcutsFilterAll')} (${countByCategory.all})`}</option>
-            <option value="general">{`${getCategoryLabel('general')} (${countByCategory.general})`}</option>
-            <option value="input">{`${getCategoryLabel('input')} (${countByCategory.input})`}</option>
-            <option value="global">{`${getCategoryLabel('global')} (${countByCategory.global})`}</option>
+            <option value="all">{t('shortcutsFilterAll')}</option>
+            <option value="general">{t('shortcutsGeneralTitle')}</option>
+            <option value="input">{t('shortcutsChatInputTitle')}</option>
+            <option value="global">{t('shortcutsGlobalTitle')}</option>
           </Select>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className={`inline-flex h-10 w-10 items-center justify-center rounded-lg border border-transparent text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_BASE_CLASS}`}
+                className={`inline-flex h-10 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_BASE_CLASS}`}
                 aria-label={t('shortcutsMoreActionsAria')}
               >
                 <MoreHorizontal size={16} />
@@ -184,13 +146,23 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40 py-1.5 shadow-premium">
               <DropdownMenuItem
-                onClick={() => handleToggleVisible(true)}
+                onClick={() =>
+                  handleToggleShortcuts(
+                    filteredItems.map((item) => item.id),
+                    true,
+                  )
+                }
                 className="w-full px-3 py-2 text-sm text-[var(--theme-text-primary)] cursor-pointer"
               >
                 {t('shortcutsEnableAllVisible')}
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() => handleToggleVisible(false)}
+                onClick={() =>
+                  handleToggleShortcuts(
+                    filteredItems.map((item) => item.id),
+                    false,
+                  )
+                }
                 className="w-full px-3 py-2 text-sm text-[var(--theme-text-primary)] cursor-pointer"
               >
                 {t('shortcutsDisableAllVisible')}
@@ -213,44 +185,31 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
           <div className="py-10 text-center text-sm text-[var(--theme-text-secondary)]">{t('shortcutsEmpty')}</div>
         ) : (
           <div className="divide-y divide-[var(--theme-border-secondary)]/40">
-            {filteredItems.map((item, index) => {
-              const customKey = currentSettings.customShortcuts?.[item.id];
-              const effectiveKey = customKey !== undefined ? customKey : item.defaultKey;
-              const isEnabled = effectiveKey !== '';
-              const isModified = customKey !== undefined && customKey !== item.defaultKey;
-              const isLast = index === filteredItems.length - 1;
+            {filteredItems.map((item) => {
+              const binding = getShortcutBinding(item.id, currentSettings);
+              const isPaused = currentSettings.disabledShortcutIds?.includes(item.id) ?? false;
               return (
                 <React.Fragment key={item.id}>
                   <div
                     data-settings-item={`shortcut-${item.id}`}
-                    className={`grid grid-cols-[minmax(0,1fr)_14rem_2.5rem] items-center gap-3 px-4 py-2.5 ${!isEnabled ? 'opacity-60' : ''} ${!isLast ? 'border-b border-[var(--theme-border-secondary)]/40' : ''}`}
+                    className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2.5 @min-[32rem]/shortcuts:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] `}
                   >
-                    <div className="min-w-0 pr-2">
-                      <div className="truncate text-sm font-medium text-[var(--theme-text-primary)]">
-                        {t(item.labelKey)}
-                      </div>
+                    <div className="min-w-0 text-sm font-medium wrap-anywhere text-[var(--theme-text-primary)]">
+                      {t(item.labelKey)}
                     </div>
-                    <div className="flex min-h-9 items-center justify-end gap-2">
-                      {isModified && (
-                        <button
-                          onClick={() => handleResetSingle(item.id)}
-                          title={t('shortcutsResetDefault')}
-                          aria-label={t('shortcutsResetAria')}
-                          className={`p-1 rounded-md text-[var(--theme-text-secondary)] transition-colors hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] ${FOCUS_VISIBLE_RING_BASE_CLASS}`}
-                        >
-                          <Undo2 size={14} />
-                        </button>
-                      )}
+                    <div className="col-span-2 row-start-2 min-w-0 @min-[32rem]/shortcuts:col-span-1 @min-[32rem]/shortcuts:col-start-2 @min-[32rem]/shortcuts:row-start-1">
                       <ShortcutRecorder
-                        value={effectiveKey}
+                        value={binding}
+                        isPaused={isPaused}
                         defaultValue={item.defaultKey}
                         onChange={(shortcut) => handleShortcutChange(item.id, shortcut)}
                       />
                     </div>
-                    <div className="flex justify-end">
+                    <div className="col-start-2 row-start-1 flex justify-end @min-[32rem]/shortcuts:col-start-3">
                       <Toggle
-                        checked={isEnabled}
-                        onChange={(enabled) => handleToggleEnabled(item.id, enabled)}
+                        checked={Boolean(binding) && !isPaused}
+                        disabled={!binding && !item.defaultKey}
+                        onChange={(enabled) => handleToggleShortcuts([item.id], enabled)}
                         ariaLabel={t(item.labelKey)}
                       />
                     </div>

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Check, CornerDownLeft } from 'lucide-react';
+import { CornerDownLeft } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS } from '@/constants/focusClasses';
@@ -24,6 +24,7 @@ export const SendControls: React.FC = () => {
 
   const isUpdate = isEditing && editMode === 'update';
   const isStop = isLoading || isWaitingForUpload;
+  const showEditLabel = isEditing && !isStop;
   const isDisabled = !isStop && !canSend;
   const backgroundClass = isStop
     ? 'bg-[var(--theme-bg-danger)] hover:bg-[var(--theme-bg-danger-hover)] text-white !rounded-full'
@@ -35,14 +36,9 @@ export const SendControls: React.FC = () => {
   if (isStop) {
     label = isWaitingForUpload ? t('cancelPendingUploadSendAria') : t('stopGeneratingAria');
     title = isWaitingForUpload ? t('cancelPendingUploadSendTitle') : t('stopGeneratingTitle');
-  } else if (isEditing) {
-    if (isUpdate) {
-      label = t('save');
-      title = t('save');
-    } else {
-      label = t('updateMessageAria');
-      title = t('updateMessageTitle');
-    }
+  } else if (showEditLabel) {
+    label = t(isUpdate ? 'saveMessageEditsOnly' : 'editMessageRegenerate');
+    title = label;
   }
 
   const handlePrimaryClick = (event: React.MouseEvent<HTMLButtonElement>) => {
@@ -106,7 +102,7 @@ export const SendControls: React.FC = () => {
         type={isStop ? 'button' : 'submit'}
         onClick={handlePrimaryClick}
         disabled={!isStop && isDisabled}
-        className={`${CHAT_INPUT_BUTTON_CLASS} ${SEND_BUTTON_SIZE_CLASS} ${backgroundClass} disabled:opacity-40 grid place-items-center`}
+        className={`${CHAT_INPUT_BUTTON_CLASS} ${showEditLabel ? '!h-9 !w-auto !px-3 text-xs font-medium whitespace-nowrap' : SEND_BUTTON_SIZE_CLASS} ${backgroundClass} disabled:opacity-40 grid place-items-center`}
         style={{ transform: 'translateY(-2px)', transition: 'background-color 100ms ease' }}
         aria-label={label}
         title={title}
@@ -115,8 +111,8 @@ export const SendControls: React.FC = () => {
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
             <rect x="3" y="3" width="10" height="10" rx="3" fill="currentColor" />
           </svg>
-        ) : isUpdate ? (
-          <Check size={18} strokeWidth={2.5} />
+        ) : showEditLabel ? (
+          label
         ) : (
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
             <path

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Eye } from 'lucide-react';
 import { LibraryItemThumbnail } from '@/components/library/LibraryItemThumbnail';
+import { FileNameLabel } from '@/components/shared/FileNameLabel';
 import { interpolate } from '@/i18n/interpolate';
 import { formatFileSize } from '@/utils/file/fileSize';
 import { formatLibraryDate } from '@/utils/library/libraryFiles';
@@ -30,11 +31,11 @@ export const LibraryPickerList: React.FC<LibraryPickerListProps> = ({
   t,
 }) => {
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full text-left border-collapse min-w-[540px]">
+    <div className="@container/picker-list w-full min-w-0">
+      <table className="w-full table-fixed border-collapse text-left">
         <thead>
           <tr className="border-b border-[var(--theme-border-secondary)] text-xs text-[var(--theme-text-tertiary)] font-medium">
-            <th className="py-2.5 px-3 w-10 text-center">
+            <th scope="col" className="w-10 py-2.5 text-center">
               <input
                 type="checkbox"
                 checked={allFilteredSelected}
@@ -43,15 +44,28 @@ export const LibraryPickerList: React.FC<LibraryPickerListProps> = ({
                 aria-label={t('librarySelectAll')}
               />
             </th>
-            <th className="py-2.5 px-3 font-normal">{t('libraryName')}</th>
-            <th className="py-2.5 px-3 font-normal w-28">{t('libraryModifiedTime')}</th>
-            <th className="py-2.5 px-3 font-normal w-24 text-right">{t('librarySize')}</th>
-            <th className="py-2.5 px-3 font-normal w-12 text-right"></th>
+            <th scope="col" className="py-2.5 pr-2 font-normal">
+              {t('libraryName')}
+            </th>
+            <th scope="col" className="hidden w-28 px-3 py-2.5 font-normal @min-[36rem]/picker-list:table-cell">
+              {t('libraryModifiedTime')}
+            </th>
+            <th
+              scope="col"
+              className="hidden w-24 px-3 py-2.5 text-right font-normal @min-[36rem]/picker-list:table-cell"
+            >
+              {t('librarySize')}
+            </th>
+            <th scope="col" className="w-11">
+              <span className="sr-only">{t('libraryPreview')}</span>
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-[var(--theme-border-secondary)]/50 text-xs">
           {filteredItems.map((item) => {
             const isSelected = selectedIds.has(item.id);
+            const date = formatLibraryDate(item.timestamp, language);
+            const size = formatFileSize(item.size);
 
             return (
               <tr
@@ -72,7 +86,7 @@ export const LibraryPickerList: React.FC<LibraryPickerListProps> = ({
                 }`}
               >
                 <td
-                  className="py-2.5 px-3 text-center"
+                  className="py-2 text-center"
                   onClick={(event) => {
                     event.stopPropagation();
                     toggleSelectItem(item.id, event);
@@ -90,12 +104,13 @@ export const LibraryPickerList: React.FC<LibraryPickerListProps> = ({
                     className="rounded border-[var(--theme-border-secondary)] text-[var(--theme-accent)] focus:ring-[var(--theme-accent)] cursor-pointer"
                   />
                 </td>
-                <td className="py-2.5 px-3">
-                  <div className="flex items-center gap-3">
+                <td className="min-w-0 py-2 pr-2">
+                  <div className="flex min-w-0 items-center gap-2">
                     <LibraryItemThumbnail item={item} size="sm" className="w-8 h-8 rounded-lg" />
-                    <div className="truncate max-w-xs sm:max-w-md">
-                      <p className="font-medium text-[var(--theme-text-primary)] truncate" title={item.name}>
-                        {item.name}
+                    <div className="min-w-0 flex-1">
+                      <FileNameLabel name={item.name} className="font-medium text-[var(--theme-text-primary)]" />
+                      <p className="truncate text-[11px] tabular-nums text-[var(--theme-text-secondary)] @min-[36rem]/picker-list:hidden">
+                        {date} · {size}
                       </p>
                       {item.sessionTitle && (
                         <p className="text-[11px] text-[var(--theme-text-tertiary)] truncate">
@@ -105,13 +120,13 @@ export const LibraryPickerList: React.FC<LibraryPickerListProps> = ({
                     </div>
                   </div>
                 </td>
-                <td className="py-2.5 px-3 text-[var(--theme-text-tertiary)] whitespace-nowrap">
-                  {formatLibraryDate(item.timestamp, language)}
+                <td className="hidden whitespace-nowrap px-3 py-2.5 text-[var(--theme-text-secondary)] @min-[36rem]/picker-list:table-cell">
+                  {date}
                 </td>
-                <td className="py-2.5 px-3 text-[var(--theme-text-tertiary)] text-right whitespace-nowrap font-mono">
-                  {formatFileSize(item.size)}
+                <td className="hidden whitespace-nowrap px-3 py-2.5 text-right tabular-nums text-[var(--theme-text-secondary)] @min-[36rem]/picker-list:table-cell">
+                  {size}
                 </td>
-                <td className="py-2.5 px-3 text-right whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
+                <td className="py-1 text-center" onClick={(event) => event.stopPropagation()}>
                   <button
                     type="button"
                     onClick={(event) => {
@@ -120,9 +135,9 @@ export const LibraryPickerList: React.FC<LibraryPickerListProps> = ({
                     }}
                     title={t('libraryPreview')}
                     aria-label={t('libraryPreview')}
-                    className="p-1 rounded-lg text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 cursor-pointer"
+                    className="inline-flex size-10 cursor-pointer items-center justify-center rounded-lg align-middle text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]"
                   >
-                    <Eye size={14} strokeWidth={2} />
+                    <Eye size={16} strokeWidth={2} />
                   </button>
                 </td>
               </tr>

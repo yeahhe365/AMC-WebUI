@@ -1,12 +1,15 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import {
   AlertDialog,
+  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogTitle,
   AlertDialogDescription,
 } from '@/components/shared/AlertDialog';
 import { AlertTriangle, Info } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { useWindowContext } from '@/contexts/WindowContext';
+import { cycleTabFocus } from '@/hooks/ui/useFocusTrap';
 
 export interface ConfirmationModalProps {
   isOpen: boolean;
@@ -18,6 +21,7 @@ export interface ConfirmationModalProps {
   cancelLabel?: string;
   isDanger?: boolean;
   confirmOnEnter?: boolean;
+  getReturnFocusTarget?: () => HTMLElement | null;
 }
 
 export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
@@ -30,8 +34,13 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   cancelLabel,
   isDanger = false,
   confirmOnEnter = false,
+  getReturnFocusTarget,
 }) => {
   const { t } = useI18n();
+  const { document: targetDocument } = useWindowContext();
+  const cancelRef = useRef<HTMLButtonElement>(null);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const previousFocusRef = useRef<HTMLElement | null>(null);
 
   const handleConfirm = () => {
     const result = onConfirm();
@@ -45,10 +54,26 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   };
 
   const handleConfirmKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (!confirmOnEnter || event.key !== 'Enter' || event.nativeEvent.isComposing || event.repeat) return;
+    if (
+      event.defaultPrevented ||
+      !confirmOnEnter ||
+      event.key !== 'Enter' ||
+      event.nativeEvent.isComposing ||
+      event.target === cancelRef.current
+    ) {
+      return;
+    }
 
     event.preventDefault();
-    handleConfirm();
+    if (!event.repeat) handleConfirm();
+  };
+
+  const handleTabKey = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+    // Move focus before the Radix handler can wrap it a second time.
+    event.preventDefault();
+    event.stopPropagation();
+    cycleTabFocus(event.currentTarget, event.shiftKey);
   };
 
   return (
@@ -58,7 +83,26 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
         if (!open) onClose();
       }}
     >
-      <AlertDialogContent className="p-0 max-w-md" onKeyDown={handleConfirmKeyDown}>
+      <AlertDialogContent
+        className="p-0 max-w-md"
+        onKeyDown={handleConfirmKeyDown}
+        onKeyDownCapture={handleTabKey}
+        onOpenAutoFocus={(event) => {
+          previousFocusRef.current = targetDocument.activeElement as HTMLElement | null;
+          if (confirmOnEnter) {
+            event.preventDefault();
+            confirmRef.current?.focus({ preventScroll: true });
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          const previousFocus = getReturnFocusTarget?.() ?? previousFocusRef.current;
+          previousFocusRef.current = null;
+          if (previousFocus?.isConnected) {
+            event.preventDefault();
+            previousFocus.focus({ preventScroll: true });
+          }
+        }}
+      >
         <div className="p-6 flex flex-col gap-4">
           <div className="flex items-start gap-4">
             <div
@@ -86,14 +130,9 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           </div>
 
           <div className="flex justify-end gap-3 mt-4">
+            <AlertDialogCancel ref={cancelRef}>{cancelLabel ?? t('cancel')}</AlertDialogCancel>
             <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm font-medium text-[var(--theme-text-primary)] bg-[var(--theme-bg-input)] border border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] rounded-xl transition-all active:scale-[0.98] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
-            >
-              {cancelLabel ?? t('cancel')}
-            </button>
-            <button
+              ref={confirmRef}
               type="button"
               onClick={handleConfirm}
               className={`px-4 py-2 text-sm font-medium text-white rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${

@@ -75,7 +75,7 @@ describe('McpSection', () => {
     expect(within(renderer.container).getByLabelText('Name')).not.toBeNull();
   });
 
-  it('expands a newly added server automatically', async () => {
+  it('chooses HTTP, reveals and focuses the saved server through active filters', async () => {
     // Fully controlled component: use the stateful wrapper so the added
     // server feeds back into settings and actually renders a card.
     await renderStatefulMcpSection(DEFAULT_APP_SETTINGS);
@@ -85,11 +85,24 @@ describe('McpSection', () => {
     const addButton = Array.from(renderer.container.querySelectorAll('button')).find((button) =>
       button.textContent?.includes('Add Server'),
     );
+    const search = within(renderer.container).getByRole('searchbox');
+    fireEvent.change(search, { target: { value: 'other-server' } });
     await act(async () => {
       fireEvent.click(addButton!);
     });
+    const createDialog = screen.getByRole('dialog', { name: 'Add Server' });
+    expect(renderer.container.querySelector('[data-testid="mcp-card-detail-0"]')).toBeNull();
+    expect(within(createDialog).getByRole('combobox', { name: 'Transport' })).toHaveTextContent('HTTP');
+    fireEvent.change(within(createDialog).getByRole('textbox', { name: 'URL' }), {
+      target: { value: 'https://example.test/mcp' },
+    });
+    await act(async () => {
+      fireEvent.click(within(createDialog).getByRole('button', { name: 'Save' }));
+    });
 
+    expect(search).toHaveValue('');
     expect(renderer.container.querySelector('[data-testid="mcp-card-detail-0"]')).not.toBeNull();
+    await vi.waitFor(() => expect(screen.getByTestId('mcp-card-expand-0')).toHaveFocus());
   });
 
   it('updates only the edited server when multiple MCP servers share the same id', async () => {
@@ -201,10 +214,21 @@ describe('McpSection', () => {
     await act(async () => {
       fireEvent.click(addButton!);
     });
+    expect(onUpdate).not.toHaveBeenCalled();
+    const createDialog = screen.getByRole('dialog', { name: '添加服务器' });
+    fireEvent.change(within(createDialog).getByRole('textbox', { name: 'URL' }), {
+      target: { value: 'https://example.test/mcp' },
+    });
+    await act(async () => {
+      fireEvent.click(within(createDialog).getByRole('button', { name: '保存' }));
+    });
 
     expect(onUpdate).toHaveBeenCalledWith('mcpServers', [
       expect.objectContaining({
         name: '新 MCP 服务器',
+        transport: 'http',
+        url: 'https://example.test/mcp',
+        enabled: false,
       }),
     ]);
   });
@@ -858,17 +882,16 @@ describe('McpSection', () => {
 
       const getToggle = () => within(renderer.container).getByLabelText('Toggle V Test Provider');
       expect(getToggle()).toBeChecked();
-      expect(within(renderer.container).getByText('Connected')).toBeInTheDocument();
 
       await act(async () => {
         fireEvent.click(getToggle());
       });
-      expect(within(renderer.container).getByText('Disabled')).toBeInTheDocument();
+      expect(getToggle()).not.toBeChecked();
 
       await act(async () => {
         fireEvent.click(getToggle());
       });
-      expect(within(renderer.container).getByText('Connected')).toBeInTheDocument();
+      expect(getToggle()).toBeChecked();
     } finally {
       unregister();
       clearVirtualMcpServers();

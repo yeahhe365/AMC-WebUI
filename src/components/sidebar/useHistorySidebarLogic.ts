@@ -54,7 +54,6 @@ export const useHistorySidebarLogic = ({
     handleRenameConfirm,
     handleRenameCancel,
     handleRenameKeyDown,
-    toggleMenu,
   } = useSidebarRenameAndMenu({
     onRenameSession,
     onRenameGroup,
@@ -95,6 +94,8 @@ export const useHistorySidebarLogic = ({
 
   const {
     searchQuery,
+    searchMatches,
+    searchPending,
     setSearchQuery,
     isSearching,
     setIsSearching,
@@ -155,6 +156,8 @@ export const useHistorySidebarLogic = ({
 
   return {
     searchQuery,
+    searchMatches,
+    searchPending,
     setSearchQuery,
     isSearching,
     setIsSearching,
@@ -185,7 +188,6 @@ export const useHistorySidebarLogic = ({
     handleRenameConfirm,
     handleRenameCancel,
     handleRenameKeyDown,
-    toggleMenu,
     handleDragOver,
     handleDrop,
     handleMainDragLeave,

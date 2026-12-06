@@ -1,55 +1,60 @@
 import React from 'react';
-import { Library, Search, Settings } from 'lucide-react';
-import { IconNewChat, IconSidebarToggle } from '@/components/icons';
+import { Library, Plus, Search, Settings } from 'lucide-react';
+import { IconSidebarToggle } from '@/components/icons';
 import { useI18n } from '@/contexts/I18nContext';
 import { CollapsedRecentChatsButton } from './CollapsedRecentChatsButton';
 import { SIDEBAR_CLICKABLE_ICON_BUTTON_CLASS, SIDEBAR_ICON_LINK_BUTTON_CLASS } from './sidebarStyles';
 import type { SavedChatSession } from '@/types';
 
 const MiniSidebarButton: React.FC<{
-  onClick: () => void;
+  onClick: (event: React.MouseEvent) => void;
+  buttonRef?: React.Ref<HTMLButtonElement>;
   icon: React.ElementType;
   title: string;
   href?: string;
-  className?: string;
-  strokeWidth?: number;
-}> = ({ onClick, icon: Icon, title, href, className = '', strokeWidth = 2 }) => {
+  isCurrent?: boolean;
+}> = ({ onClick, buttonRef, icon: Icon, title, href, isCurrent }) => {
   if (href) {
     return (
       <a
         href={href}
         onClick={(event) => {
+          event.stopPropagation();
           if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
             event.preventDefault();
-            event.stopPropagation();
-            onClick();
+            onClick(event);
           }
         }}
-        className={[SIDEBAR_ICON_LINK_BUTTON_CLASS, className].filter(Boolean).join(' ')}
+        className={`${SIDEBAR_ICON_LINK_BUTTON_CLASS} aria-[current=page]:bg-[var(--theme-bg-tertiary)] aria-[current=page]:text-[var(--theme-text-primary)]`}
         title={title}
         aria-label={title}
+        aria-current={isCurrent ? 'page' : undefined}
       >
-        <Icon size={20} strokeWidth={strokeWidth} />
+        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
       </a>
     );
   }
   return (
     <button
+      type="button"
+      ref={buttonRef}
       onClick={(event) => {
         event.stopPropagation();
-        onClick();
+        onClick(event);
       }}
-      className={[SIDEBAR_CLICKABLE_ICON_BUTTON_CLASS, className].filter(Boolean).join(' ')}
+      className={SIDEBAR_CLICKABLE_ICON_BUTTON_CLASS}
       title={title}
       aria-label={title}
     >
-      <Icon size={20} strokeWidth={strokeWidth} />
+      <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
     </button>
   );
 };
 
 export interface SidebarCollapsedRailProps {
-  onToggle: () => void;
+  onToggle: (event: React.MouseEvent) => void;
+  toggleRef?: React.Ref<HTMLButtonElement>;
+  isVisible?: boolean;
   onNewChat: () => void;
   newChatShortcut: string;
   brandHref?: string;
@@ -65,6 +70,8 @@ export interface SidebarCollapsedRailProps {
 
 export const SidebarCollapsedRail: React.FC<SidebarCollapsedRailProps> = ({
   onToggle,
+  toggleRef,
+  isVisible = true,
   onNewChat,
   newChatShortcut,
   brandHref = '/',
@@ -84,18 +91,14 @@ export const SidebarCollapsedRail: React.FC<SidebarCollapsedRailProps> = ({
     <>
       <MiniSidebarButton
         onClick={onToggle}
+        buttonRef={toggleRef}
         icon={IconSidebarToggle}
         title={t('historySidebarOpen')}
-        className="-translate-y-1"
-        strokeWidth={2.2}
       />
-
-      <div className="w-8 h-px bg-[var(--theme-border-primary)] my-1" />
-
       <MiniSidebarButton
         href={brandHref}
         onClick={onNewChat}
-        icon={IconNewChat}
+        icon={Plus}
         title={t('newChat') + (newChatShortcut ? ` (${newChatShortcut})` : '')}
       />
       <MiniSidebarButton
@@ -103,10 +106,11 @@ export const SidebarCollapsedRail: React.FC<SidebarCollapsedRailProps> = ({
         onClick={() => setActiveView('library')}
         icon={Library}
         title={t('libraryTitle')}
-        className={activeView === 'library' ? 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)]' : ''}
+        isCurrent={activeView === 'library'}
       />
       <MiniSidebarButton onClick={onMiniSearchClick} icon={Search} title={searchTitle} />
       <CollapsedRecentChatsButton
+        enabled={isVisible}
         sessions={sessions}
         activeSessionId={activeSessionId}
         onSelectSession={onSelectSession}

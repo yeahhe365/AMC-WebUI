@@ -1,5 +1,11 @@
 import React from 'react';
 import type { AppSettings } from '@/types';
+import { SlidersHorizontal } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
+import { Toggle } from '@/components/shared/Toggle';
+import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
+import { useSettingsUiStore } from '@/stores/settingsUiStore';
+import { getGenerationSettingsVisibility } from '@/utils/model/generationSettingsVisibility';
 import { useGenerationSectionLogic } from './generation/useGenerationSectionLogic';
 import { TranscribeInfoCard } from './generation/TranscribeInfoCard';
 import { SystemPromptCard } from './generation/SystemPromptCard';
@@ -20,6 +26,8 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
   currentSettings,
   onUpdateSetting,
 }) => {
+  const { t } = useI18n();
+  const setAdvancedMode = useSettingsUiStore((state) => state.setIsAdvancedModeEnabled);
   const {
     systemInstruction,
     temperature,
@@ -36,6 +44,7 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
   const isRawModeEnabled = currentSettings.isRawModeEnabled ?? false;
   const hideThinkingInContext = currentSettings.hideThinkingInContext ?? false;
   const alwaysKeepThinkingInContext = currentSettings.alwaysKeepThinkingInContext ?? false;
+  const visibility = getGenerationSettingsVisibility(modelId, isThirdPartyMode, mediaResolution);
 
   const {
     isAdvancedModeEnabled,
@@ -51,17 +60,14 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
     handleSaveExpanded,
     handleClearPrompt,
     handleStopSequencesBlur,
-    capabilities,
-    isNativeAudio,
     isSystemPromptSet,
   } = useGenerationSectionLogic({
-    modelId,
     systemInstruction,
     stopSequences,
     onUpdateSetting,
   });
 
-  if (capabilities.isTranscribeModel || capabilities.isLiveTranscribe) {
+  if (!visibility.showGeneration) {
     return <TranscribeInfoCard />;
   }
 
@@ -82,9 +88,35 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
 
       <BasicGenerationParamsCard temperature={temperature} onUpdateSetting={onUpdateSetting} />
 
+      <div
+        className={`${SETTINGS_SECTION_CARD_CLASS} flex items-start justify-between gap-4`}
+        data-settings-item="models-advanced-mode"
+      >
+        <div className="flex min-w-0 items-start gap-2.5">
+          <SlidersHorizontal
+            size={16}
+            aria-hidden="true"
+            className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]"
+          />
+          <div className="space-y-1">
+            <label
+              htmlFor="advanced-generation-toggle"
+              className="text-sm font-medium text-[var(--theme-text-primary)]"
+            >
+              {t('settingsAdvancedMode')}
+            </label>
+            <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+              {t('settingsAdvancedGenerationHint')}
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0">
+          <Toggle id="advanced-generation-toggle" checked={isAdvancedModeEnabled} onChange={setAdvancedMode} />
+        </div>
+      </div>
+
       {isAdvancedModeEnabled && (
         <AdvancedGenerationParamsCard
-          modelId={modelId}
           isThirdPartyMode={isThirdPartyMode}
           topP={topP}
           topK={topK}
@@ -99,8 +131,7 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
           isRawModeEnabled={isRawModeEnabled}
           hideThinkingInContext={hideThinkingInContext}
           alwaysKeepThinkingInContext={alwaysKeepThinkingInContext}
-          capabilities={capabilities}
-          isNativeAudio={isNativeAudio}
+          visibility={visibility}
           onUpdateSetting={onUpdateSetting}
         />
       )}

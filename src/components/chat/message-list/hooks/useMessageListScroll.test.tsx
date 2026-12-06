@@ -126,6 +126,17 @@ describe('useMessageListScroll', () => {
     });
     expect(result.current.atBottom).toBe(false);
 
+    setElementTop(firstRenderedMessage, 72);
+    act(() => {
+      result.current.handleScroll();
+      window.dispatchEvent(new Event('pagehide'));
+    });
+    expect(readStoredScrollSnapshot('session-1')).toEqual({
+      messageId: 'message-1',
+      scrollTop: 220,
+      topOffset: -28,
+    });
+
     unmount();
   });
 
@@ -274,12 +285,12 @@ describe('useMessageListScroll', () => {
     });
 
     expect(scrollTo).not.toHaveBeenCalled();
-    expect(scrollToIndex).toHaveBeenCalledWith({ index: 90, align: 'start', offset: -32 });
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 90, align: 'start' });
 
     unmount();
   });
 
-  it('restores saved scroll anchors by message id and relative offset', () => {
+  it('seeks to the saved message before applying the offset measured in the browser', () => {
     localStorage.setItem(
       'chat_scroll_pos_session-restore',
       JSON.stringify({ messageId: 'message-3', topOffset: 18, scrollTop: 144 }),
@@ -306,7 +317,7 @@ describe('useMessageListScroll', () => {
     });
 
     expect(scrollTo).not.toHaveBeenCalled();
-    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, align: 'start', offset: -18 });
+    expect(scrollToIndex).toHaveBeenCalledWith({ index: 2, align: 'start' });
 
     unmount();
   });
@@ -337,6 +348,30 @@ describe('useMessageListScroll', () => {
     expect(scrollTo).not.toHaveBeenCalled();
     expect(scrollToIndex).toHaveBeenCalledWith({ index: 'LAST', align: 'end' });
 
+    unmount();
+  });
+
+  it('cancels the initial restore if the reader starts scrolling during its delay', () => {
+    let messages: ChatMessage[] = [];
+    const { result, rerender, unmount } = renderHook(() =>
+      useMessageListScroll({ messages, setScrollContainerRef: vi.fn(), activeSessionId: 'session-reader-intent' }),
+    );
+    const scroller = document.createElement('div');
+    stubScrollTo(scroller);
+    act(() => {
+      result.current.handleScrollerRef(scroller);
+      messages = createMessages();
+      rerender();
+    });
+    expect(result.current.isScrollRestored).toBe(false);
+
+    act(() => {
+      scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -240 }));
+      vi.advanceTimersByTime(100);
+    });
+
+    expect(result.current.isScrollRestored).toBe(true);
+    expect(scroller.scrollTo).not.toHaveBeenCalled();
     unmount();
   });
 
@@ -516,6 +551,7 @@ describe('useMessageListScroll', () => {
     Object.defineProperty(scroller, 'scrollHeight', { value: 4400, writable: true });
     act(() => {
       result.current.handleTotalListHeightChanged();
+      vi.advanceTimersByTime(900);
     });
     expect(scrollTo).toHaveBeenCalledWith({ top: 4400 });
 
@@ -527,6 +563,7 @@ describe('useMessageListScroll', () => {
     Object.defineProperty(scroller, 'scrollHeight', { value: 4600, writable: true });
     act(() => {
       result.current.handleTotalListHeightChanged();
+      vi.advanceTimersByTime(900);
     });
     expect(scrollTo).not.toHaveBeenCalled();
 
@@ -541,11 +578,13 @@ describe('useMessageListScroll', () => {
     scrollTo.mockClear();
     Object.defineProperty(scroller, 'scrollTop', { value: 2800, writable: true });
     act(() => {
+      vi.advanceTimersByTime(250);
       scroller.dispatchEvent(new Event('scroll'));
     });
     Object.defineProperty(scroller, 'scrollHeight', { value: 5000, writable: true });
     act(() => {
       result.current.handleTotalListHeightChanged();
+      vi.advanceTimersByTime(900);
     });
     expect(scrollTo).not.toHaveBeenCalled();
 

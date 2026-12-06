@@ -143,7 +143,7 @@ body {
 .quiet-scrollbar,
 .custom-scrollbar.quiet-scrollbar {
   scrollbar-width: thin;
-  scrollbar-color: var(--sidebar-scrollbar-thumb, transparent) transparent;
+  scrollbar-color: color-mix(in srgb, var(--sidebar-scrollbar-thumb, transparent) 62%, transparent) transparent;
 }
 
 @media (pointer: fine) {
@@ -160,7 +160,7 @@ body {
 
   .quiet-scrollbar::-webkit-scrollbar-thumb,
   .custom-scrollbar.quiet-scrollbar::-webkit-scrollbar-thumb {
-    background-color: var(--sidebar-scrollbar-thumb, transparent);
+    background-color: color-mix(in srgb, var(--sidebar-scrollbar-thumb, transparent) 62%, transparent);
     border-radius: 10px;
     transition: background-color 0.25s ease-out;
   }

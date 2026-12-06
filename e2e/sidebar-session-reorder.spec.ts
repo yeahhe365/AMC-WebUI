@@ -290,7 +290,8 @@ test('time view disables session dragging', async ({ page }) => {
   await page.goto('/');
   await expect(sessionLinks(page)).toHaveText(['Pinned chat', 'Newest chat', 'Middle chat', 'Oldest chat']);
 
-  await page.getByRole('button', { name: 'By time' }).click();
+  await page.getByRole('button', { name: 'History view options' }).click();
+  await page.getByRole('menuitemradio', { name: 'By time' }).click();
 
   await expect(sessionLinks(page).first()).toHaveAttribute('draggable', 'false');
   await expect(page.locator('[data-history-sidebar-root]')).toContainText('Today');

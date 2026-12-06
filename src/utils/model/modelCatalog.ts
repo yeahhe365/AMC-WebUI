@@ -29,6 +29,9 @@ export interface ModelCatalogEntry {
   searchText: string;
 }
 
+export const getSettingsModelOptionId = (prefix: string, entry: ModelCatalogEntry) =>
+  `${prefix}-${entry.model.apiMode ?? 'gemini-native'}:${entry.model.providerId ?? 'gemini-native'}:${entry.id}`;
+
 const getCategory = (model: ModelOption): ModelCatalogCategory => {
   const { id } = model;
   const capabilities = getModelCapabilities(id);

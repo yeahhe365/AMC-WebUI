@@ -1,5 +1,4 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
 import { DndContext, closestCenter } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { type ThirdPartyConnection } from '@/types';
@@ -53,7 +52,7 @@ export const ProviderList: React.FC<ProviderListProps> = ({
   });
 
   return (
-    <div className="w-full md:w-64 lg:w-72 flex flex-col h-full bg-[var(--theme-bg-secondary)]/25 border-r border-[var(--theme-border-secondary)]/40 flex-shrink-0 select-none">
+    <div className="flex h-full w-full min-w-0 flex-col bg-[var(--theme-bg-secondary)]/25 select-none">
       <ProviderListSearchAndFilter
         search={search}
         setSearch={setSearch}
@@ -62,43 +61,42 @@ export const ProviderList: React.FC<ProviderListProps> = ({
         enabledCount={enabledCount}
         allCount={allCount}
         disabledCount={disabledCount}
+        onAddConnection={onAddConnection}
       />
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-2 space-y-3">
+      <div className="custom-scrollbar min-h-0 flex-1 space-y-3 overflow-y-auto p-2">
         <div className="space-y-1">
-          <div className="flex items-center justify-between px-2 py-0.5">
-            <span className="text-[10px] font-semibold tracking-wider text-[var(--theme-text-secondary)]/60 uppercase">
-              {t('thirdPartyProvidersList')}
-            </span>
-            <span className="text-[10px] text-[var(--theme-text-secondary)]/50 font-mono">({connections.length})</span>
-          </div>
-
           {filteredConnections.length === 0 ? (
-            <div className="py-4 px-2 text-center text-xs text-[var(--theme-text-secondary)]">
+            <div className="px-2 py-1.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
               {search ? t('thirdPartyNoSearchResults') : t('thirdPartyConnectionsEmpty')}
             </div>
           ) : (
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
-              <SortableContext
-                items={filteredConnections.map((connection) => connection.id)}
-                strategy={verticalListSortingStrategy}
-              >
-                {filteredConnections.map((connection) => (
-                  <SortableProviderItem
-                    key={connection.id}
-                    connection={connection}
-                    isSelected={connection.id === selectedConnectionId}
-                    healthResult={healthResults[connection.id]}
-                    onSelect={() => onSelectConnection(connection.id)}
-                    onEdit={() => onEditConnection(connection)}
-                    onDuplicate={() => onDuplicateConnection(connection)}
-                    onDelete={() => onDeleteConnection(connection.id)}
-                    onProbe={() => onProbeConnection(connection)}
-                    t={t}
-                  />
-                ))}
-              </SortableContext>
-            </DndContext>
+            <>
+              <h3 className="px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]">
+                {t('thirdPartyProvidersList')}
+              </h3>
+              <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+                <SortableContext
+                  items={filteredConnections.map((connection) => connection.id)}
+                  strategy={verticalListSortingStrategy}
+                >
+                  {filteredConnections.map((connection) => (
+                    <SortableProviderItem
+                      key={connection.id}
+                      connection={connection}
+                      isSelected={connection.id === selectedConnectionId}
+                      healthResult={healthResults[connection.id]}
+                      onSelect={() => onSelectConnection(connection.id)}
+                      onEdit={() => onEditConnection(connection)}
+                      onDuplicate={() => onDuplicateConnection(connection)}
+                      onDelete={() => onDeleteConnection(connection.id)}
+                      onProbe={() => onProbeConnection(connection)}
+                      t={t}
+                    />
+                  ))}
+                </SortableContext>
+              </DndContext>
+            </>
           )}
         </div>
 
@@ -107,18 +105,6 @@ export const ProviderList: React.FC<ProviderListProps> = ({
           selectedConnectionId={selectedConnectionId}
           onSelectConnection={onSelectConnection}
         />
-      </div>
-
-      <div className="p-3 border-t border-[var(--theme-border-secondary)]/30 flex-shrink-0 bg-[var(--theme-bg-primary)]/40">
-        <button
-          type="button"
-          data-settings-item="providers-add"
-          onClick={onAddConnection}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl border border-dashed border-[var(--theme-border-secondary)] hover:border-[var(--theme-border-focus)] bg-[var(--theme-bg-secondary)]/50 hover:bg-[var(--theme-bg-tertiary)]/70 text-xs font-medium text-[var(--theme-text-primary)] transition-all cursor-pointer shadow-xs"
-        >
-          <Plus size={14} />
-          <span>{t('thirdPartyAddCustomConnection') || t('thirdPartyAddConnection')}</span>
-        </button>
       </div>
     </div>
   );

@@ -3,23 +3,25 @@ import { ensureFeatureTranslations } from '@/i18n/featureTranslations';
 import { getTranslator } from '@/i18n/coreTranslations';
 import { SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
 import type { SettingsSearchEntry } from '@/constants/settingsSearchCatalog';
-import type { SettingsTab } from '@/stores/settingsUiStore';
-import {
-  searchSettingsCatalog,
-  groupSettingsSearchResults,
-  SETTINGS_SEARCH_GROUP_THRESHOLD,
-  type SettingsSearchResult,
-} from './settingsSearch';
-
-const makeResult = (id: string, tab: SettingsTab): SettingsSearchResult => ({
-  id,
-  tab,
-  labelKey: id,
-  label: `${tab}-${id}`,
-  tabLabel: `TabLabel:${tab}`,
-});
+import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
+import { getAvailableSettingsSearchCatalog, searchSettingsCatalog } from './settingsSearch';
 
 describe('searchSettingsCatalog', () => {
+  it('omits generation parameters for transcription models', async () => {
+    await ensureFeatureTranslations('settings');
+    const t = getTranslator('en');
+    const transcribeCatalog = getAvailableSettingsSearchCatalog({
+      ...DEFAULT_APP_SETTINGS,
+      modelId: 'gemini-3.5-transcribe',
+    });
+    const chatCatalog = getAvailableSettingsSearchCatalog({
+      ...DEFAULT_APP_SETTINGS,
+      modelId: 'gemini-4-hydrogen',
+    });
+
+    expect(searchSettingsCatalog('Top K', t, transcribeCatalog)).toEqual([]);
+    expect(searchSettingsCatalog('Top K', t, chatCatalog).map((result) => result.id)).toContain('models-top-k');
+  });
   it('matches interface toggles by English and Chinese labels', async () => {
     await ensureFeatureTranslations('settings');
     const tEn = getTranslator('en');
@@ -91,63 +93,29 @@ describe('searchSettingsCatalog', () => {
     expect(results.some((result) => result.id === 'interface-streaming')).toBe(false);
   });
 
-  it('ranks label matches before description-only matches', () => {
+  it('prefers exact titles over title prefixes, IDs, and descriptions', () => {
     const texts: Record<string, string> = {
       'label-primary': 'Notifications',
+      'label-exact': 'Notification',
+      'label-internal': 'Preferences',
       'label-secondary': 'Sounds',
       'desc-secondary': 'notification feedback sounds',
     };
     const t = (key: string) => texts[key] ?? key;
     const catalog: SettingsSearchEntry[] = [
       { id: 'entry-secondary', tab: 'interface', labelKey: 'label-secondary', descriptionKey: 'desc-secondary' },
+      { id: 'notification-options', tab: 'interface', labelKey: 'label-internal' },
       { id: 'entry-primary', tab: 'interface', labelKey: 'label-primary' },
+      { id: 'entry-exact', tab: 'interface', labelKey: 'label-exact' },
     ];
 
     const results = searchSettingsCatalog('notification', t, catalog);
 
-    expect(results.map((result) => result.id)).toEqual(['entry-primary', 'entry-secondary']);
-  });
-});
-
-describe('groupSettingsSearchResults', () => {
-  it('returns an empty array (flat mode) at or below the threshold', () => {
-    const results = Array.from({ length: SETTINGS_SEARCH_GROUP_THRESHOLD }, (_, i) =>
-      makeResult(`flat-${i}`, 'interface'),
-    );
-
-    expect(groupSettingsSearchResults(results)).toEqual([]);
-  });
-
-  it('groups above the threshold by tab in sidebar order, preserving in-group order', () => {
-    const results: SettingsSearchResult[] = [
-      makeResult('gemini-1', 'gemini'),
-      makeResult('data-1', 'data'),
-      makeResult('models-1', 'models'),
-      makeResult('gemini-2', 'gemini'),
-      makeResult('data-2', 'data'),
-      makeResult('models-2', 'models'),
-      makeResult('gemini-3', 'gemini'),
-      makeResult('data-3', 'data'),
-      makeResult('models-3', 'models'),
-    ];
-
-    const groups = groupSettingsSearchResults(results);
-
-    // 9 results (threshold + 1) → grouped, in sidebar order (gemini → models → data).
-    expect(groups.map((group) => group.tab)).toEqual(['gemini', 'models', 'data']);
-    expect(groups.map((group) => group.results.map((r) => r.id))).toEqual([
-      ['gemini-1', 'gemini-2', 'gemini-3'],
-      ['models-1', 'models-2', 'models-3'],
-      ['data-1', 'data-2', 'data-3'],
+    expect(results.map((result) => result.id)).toEqual([
+      'entry-exact',
+      'entry-primary',
+      'entry-secondary',
+      'notification-options',
     ]);
-  });
-
-  it('preserves total result count across groups', () => {
-    const results = Array.from({ length: 12 }, (_, i) => makeResult(`m${i}`, 'mcp'));
-
-    const groups = groupSettingsSearchResults(results);
-    const total = groups.reduce((sum, group) => sum + group.results.length, 0);
-
-    expect(total).toBe(results.length);
   });
 });

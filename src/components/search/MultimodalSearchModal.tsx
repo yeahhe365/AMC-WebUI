@@ -17,14 +17,13 @@ export const MultimodalSearchModal: React.FC = () => {
     <Modal
       isOpen={logic.isOpen}
       onClose={logic.closeModal}
-      contentClassName="w-[94vw] max-w-4xl max-h-[88vh] flex flex-col rounded-2xl bg-[var(--theme-bg-primary)] border border-[var(--theme-border-primary)] shadow-2xl overflow-hidden p-0"
+      contentClassName="flex max-h-[88dvh] w-[94vw] max-w-4xl flex-col overflow-hidden rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-2xl"
       ariaLabel={t('multimodalSearchTitle')}
     >
       <MultimodalSearchHeader
         isAutoIndexEnabled={logic.isAutoIndexEnabled}
         setIsAutoIndexEnabled={logic.setIsAutoIndexEnabled}
         isIndexing={logic.isIndexing}
-        indexedCount={logic.indexedCount}
         onTriggerIndexing={logic.triggerIndexing}
         onClose={logic.closeModal}
       />
@@ -53,21 +52,20 @@ export const MultimodalSearchModal: React.FC = () => {
         indexProgress={logic.indexProgress}
         indexedCount={logic.indexedCount}
         searchError={logic.searchError}
+        indexError={logic.indexError}
         isSearching={logic.isSearching}
+        hasSearched={logic.hasSearched}
         results={logic.results}
         selectedResultIds={logic.selectedResultIds}
         isInserting={logic.isInserting}
-        searchQuery={logic.searchQuery}
-        searchImagePreviewUrl={logic.searchImagePreviewUrl}
         onToggleSelect={logic.handleToggleSelect}
         onInsertSingleItem={logic.handleInsertSingleItem}
         onDownloadItem={logic.handleDownloadItem}
         onJumpToSession={logic.handleJumpToSession}
-        onTriggerIndexing={logic.triggerIndexing}
       />
 
       <MultimodalSearchActionBar
-        selectedCount={logic.selectedResultIds.size}
+        selectedCount={logic.results.length > 0 ? logic.selectedResultIds.size : 0}
         totalResultsCount={logic.results.length}
         isInserting={logic.isInserting}
         onSelectAllToggle={logic.handleSelectAllToggle}

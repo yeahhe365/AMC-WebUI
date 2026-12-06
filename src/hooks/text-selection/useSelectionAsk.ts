@@ -103,6 +103,8 @@ export function useSelectionAsk() {
       // Minimal history, single user turn
       const history: never[] = [];
       const parts = [{ text: prompt }];
+      const abortController = new AbortController();
+      abortRef.current = abortController;
 
       // Build a lightweight config (reuse generation config but without tools)
       let requestConfig: unknown;
@@ -126,8 +128,7 @@ export function useSelectionAsk() {
         requestConfig = undefined;
       }
 
-      const abortController = new AbortController();
-      abortRef.current = abortController;
+      if (abortController.signal.aborted) return;
 
       // 回调必须确认自己仍代表当前请求：发起新 ask / 用户 cancel 后，底层流仍可能
       // 补发 onComplete/onPart（OpenAI 兼容路径 abort 早退时会直接调 onComplete），

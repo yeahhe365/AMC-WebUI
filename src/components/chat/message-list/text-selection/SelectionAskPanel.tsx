@@ -44,7 +44,7 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
     isDragging,
     isResizing,
     docked,
-    dockedTop,
+    viewport,
     handlePointerDown,
     handleResizePointerDown,
     handleResetSize,
@@ -158,15 +158,12 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
     [],
   );
 
-  if (!position) return null;
-
   if (docked) {
     return (
       <AskPanelDockHandle
         docked={docked}
-        dockedTop={dockedTop}
-        size={size}
-        targetWindow={targetWindow}
+        panelCenterY={position.top + size.height / 2}
+        viewport={viewport}
         targetDocument={targetDocument}
         isLoading={isLoading}
         error={error}
@@ -181,7 +178,7 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
     <>
       <div
         ref={panelRef}
-        className={`fixed ${PANEL_Z_INDEX} flex flex-col overflow-hidden rounded-[20px] border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)]/95 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.14)]`}
+        className={`fixed ${PANEL_Z_INDEX} flex flex-col overflow-x-hidden rounded-[20px] border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)]/95 backdrop-blur-xl shadow-[0_8px_32px_rgba(0,0,0,0.14)] ${size.height < 180 ? 'overflow-y-auto' : 'overflow-y-hidden'}`}
         style={{
           top: position.top,
           left: position.left,

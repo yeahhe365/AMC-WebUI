@@ -9,8 +9,8 @@ import type { AppSettings } from '@/types';
 import { SERVER_MANAGED_API_KEY } from '@/utils/api/apiKeySelection';
 import { ApiConfigSection } from './ApiConfigSection';
 
-const { getClientMock, generateContentMock } = vi.hoisted(() => ({
-  getClientMock: vi.fn(),
+const { getConfiguredApiClientMock, generateContentMock } = vi.hoisted(() => ({
+  getConfiguredApiClientMock: vi.fn(),
   generateContentMock: vi.fn(),
 }));
 
@@ -19,7 +19,7 @@ vi.mock('@/hooks/ui/useDevice', () => ({
 }));
 
 vi.mock('@/services/api/apiClient', () => ({
-  getClient: getClientMock,
+  getConfiguredApiClient: getConfiguredApiClientMock,
 }));
 
 describe('ApiConfigSection', () => {
@@ -57,13 +57,10 @@ describe('ApiConfigSection', () => {
     });
   };
 
-  const findButton = (label: string) =>
-    Array.from(renderer.container.querySelectorAll('button')).find((button) => button.textContent?.includes(label));
-
   beforeEach(() => {
     vi.clearAllMocks();
     generateContentMock.mockResolvedValue({});
-    getClientMock.mockReturnValue({
+    getConfiguredApiClientMock.mockReturnValue({
       models: {
         generateContent: generateContentMock,
       },
@@ -79,12 +76,13 @@ describe('ApiConfigSection', () => {
       apiProxyUrl: 'https://proxy.example.com/v1beta',
       useApiProxy: true,
       serverManagedApi: true,
+      settings: { ...settingsFixture, serverAccessPassword: 'fixture-access-password' },
     });
 
     expect(renderer.container.textContent).not.toContain('API & Connections');
 
     const testButton = Array.from(renderer.container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Test Connection'),
+      button.textContent?.includes('Test Gemini Request'),
     );
 
     expect(testButton).toBeDefined();
@@ -95,9 +93,15 @@ describe('ApiConfigSection', () => {
     });
 
     await vi.waitFor(() => {
-      expect(getClientMock).toHaveBeenCalled();
+      expect(getConfiguredApiClientMock).toHaveBeenCalled();
     });
-    expect(getClientMock).toHaveBeenCalledWith(SERVER_MANAGED_API_KEY, 'https://proxy.example.com/v1beta');
+    expect(getConfiguredApiClientMock).toHaveBeenCalledWith(SERVER_MANAGED_API_KEY, undefined, {
+      settings: expect.objectContaining({
+        useApiProxy: true,
+        apiProxyUrl: 'https://proxy.example.com/v1beta',
+        serverAccessPassword: 'fixture-access-password',
+      }),
+    });
 
     await vi.waitFor(() => {
       expect(generateContentMock).toHaveBeenCalledWith({
@@ -116,7 +120,7 @@ describe('ApiConfigSection', () => {
     await renderApiConfigSection();
 
     expect(renderer.container.textContent).not.toContain('API & Connections');
-    expect(renderer.container.textContent).toContain('Test Connection');
+    expect(renderer.container.textContent).toContain('Test Gemini Request');
     expect(renderer.container.textContent).toContain('Manage Providers');
 
     act(() => {
@@ -124,7 +128,7 @@ describe('ApiConfigSection', () => {
     });
 
     expect(renderer.container.textContent).not.toContain('API 与连接');
-    expect(renderer.container.textContent).toContain('测试连通性');
+    expect(renderer.container.textContent).toContain('测试 Gemini 请求');
     expect(renderer.container.textContent).toContain('前往服务商设置');
   });
 
@@ -146,44 +150,35 @@ describe('ApiConfigSection', () => {
     expect(useSettingsUiStore.getState().activeTab).toBe('providers');
   });
 
-  it('explains that Live uses the browser API key directly without token endpoint settings', async () => {
-    await renderApiConfigSection({
-      apiKey: 'browser-key',
-    });
+  it('groups optional Live and embedding credentials in one disclosure', async () => {
+    await renderApiConfigSection({ apiKey: 'browser-key' });
 
-    expect(renderer.container.textContent).toContain('Live API Dedicated Key (Optional)');
-    expect(renderer.container.textContent).toContain('Currently using the general Gemini API key above by default.');
-    expect(renderer.container.textContent).not.toContain('/api/live-token');
-    expect(renderer.container.textContent).not.toContain('Advanced Live Settings');
-    expect(renderer.container.querySelector('#live-token-endpoint-input')).toBeNull();
+    const live = renderer.container.querySelector('#live-api-key-input');
+    const embedding = renderer.container.querySelector('#embedding-api-key-input');
+    const disclosure = live?.closest('details');
 
-    // Clicking expands the dedicated key input
-    const toggleButton = findButton('Live API Dedicated Key');
-    expect(toggleButton).toBeDefined();
-
-    act(() => {
-      toggleButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    expect(renderer.container.querySelector('#live-api-key-input')).not.toBeNull();
+    expect(disclosure).not.toBeNull();
+    expect(disclosure).not.toHaveAttribute('open');
+    expect(embedding?.closest('details')).toBe(disclosure);
+    expect(disclosure?.querySelector('summary')?.textContent).toContain('Dedicated API keys');
+    expect(disclosure?.textContent).not.toContain('/api/live-token');
   });
 
-  it('renders dedicated Embedding API key toggle and expands input on click', async () => {
+  it('keeps the server credential in use when the custom key is empty after parsing', async () => {
     await renderApiConfigSection({
-      apiKey: 'browser-key',
+      apiKey: ' , ',
+      apiProxyUrl: '/api/gemini',
+      useApiProxy: true,
+      serverManagedApi: true,
     });
 
-    expect(renderer.container.textContent).toContain('Embedding Dedicated Key (Optional)');
-    expect(renderer.container.querySelector('#embedding-api-key-input')).toBeNull();
-
-    const toggleButton = findButton('Embedding Dedicated Key');
-    expect(toggleButton).toBeDefined();
-
-    act(() => {
-      toggleButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const button = Array.from(renderer.container.querySelectorAll('button')).find((node) =>
+      node.textContent?.includes('Test Gemini Request'),
+    );
+    await act(async () => button?.click());
+    expect(getConfiguredApiClientMock).toHaveBeenCalledWith(SERVER_MANAGED_API_KEY, undefined, {
+      settings: expect.objectContaining({ apiProxyUrl: '/api/gemini' }),
     });
-
-    expect(renderer.container.querySelector('#embedding-api-key-input')).not.toBeNull();
   });
 
   it('renders server access password section and displays configured value', async () => {

@@ -19,6 +19,8 @@ export interface ConnectionHealthProbeResult {
   diagnosticTip?: string;
 }
 
+export type ModelProbeResult = ConnectionHealthProbeResult | { status: 'skipped' };
+
 /**
  * Categorizes latency into fast (< 500ms), normal (500-1500ms), slow (>= 1500ms), or error.
  */

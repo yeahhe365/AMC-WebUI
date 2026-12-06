@@ -91,20 +91,17 @@ export const recordKeyCombination = (event: ShortcutKeyboardEvent): string | nul
   return getEventKeyCombo(event);
 };
 
+export const getShortcutBinding = (actionId: string, settings?: AppSettings): string =>
+  settings?.customShortcuts?.[actionId] ?? DEFAULT_SHORTCUTS[actionId] ?? '';
+
+const getActiveShortcut = (actionId: string, settings: AppSettings): string =>
+  settings.disabledShortcutIds?.includes(actionId) ? '' : getShortcutBinding(actionId, settings);
+
 export const isShortcutPressed = (event: ShortcutKeyboardEvent, actionId: string, settings: AppSettings): boolean => {
-  const customKey = settings.customShortcuts?.[actionId];
-  const defaultKey = DEFAULT_SHORTCUTS[actionId];
-  const targetKey = customKey !== undefined ? customKey : defaultKey;
-
-  if (!targetKey) return false;
-
-  const pressedKey = getEventKeyCombo(event);
-  return pressedKey === targetKey;
+  const targetKey = getActiveShortcut(actionId, settings);
+  return Boolean(targetKey) && getEventKeyCombo(event) === targetKey;
 };
 
 export const getShortcutDisplay = (actionId: string, settings: AppSettings): string => {
-  const customKey = settings.customShortcuts?.[actionId];
-  const key = customKey !== undefined ? customKey : DEFAULT_SHORTCUTS[actionId];
-  if (!key) return '';
-  return formatShortcut(key).join(' + ');
+  return formatShortcut(getActiveShortcut(actionId, settings)).join(' + ');
 };

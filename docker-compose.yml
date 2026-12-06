@@ -73,6 +73,8 @@ services:
       RUNTIME_PYODIDE_BASE_URL: ${RUNTIME_PYODIDE_BASE_URL:-}
     ports:
       - '${WEB_PORT:-8080}:80'
+    volumes:
+      - web_assets:/app/asset-history
     healthcheck:
       test:
         [
@@ -86,3 +88,6 @@ services:
       retries: 3
       start_period: 5s
     restart: unless-stopped
+
+volumes:
+  web_assets:

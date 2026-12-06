@@ -13,14 +13,16 @@ interface FileConfigFooterProps {
 export const FileConfigFooter: React.FC<FileConfigFooterProps> = ({ onClose, onSave, disabled = false }) => {
   const { t } = useI18n();
   return (
-    <div className="flex justify-end gap-3 pt-2">
+    <div className="flex shrink-0 flex-wrap justify-end gap-2 border-t border-[var(--theme-border-secondary)] px-4 py-2.5">
       <button
+        type="button"
         onClick={onClose}
         className={`px-4 py-2 text-sm text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] rounded-lg transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
       >
         {t('cancel')}
       </button>
       <button
+        type="button"
         onClick={onSave}
         disabled={disabled}
         aria-disabled={disabled}

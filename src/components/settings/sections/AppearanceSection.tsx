@@ -1,5 +1,8 @@
-import React from 'react';
+import React, { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
 import { type AppSettings } from '@/types';
+import { useI18n } from '@/contexts/I18nContext';
+import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { AppearanceLivePreview } from './appearance/AppearanceLivePreview';
 import { ThemeLanguageSelector } from './appearance/ThemeLanguageSelector';
 import { FontFamilyControl } from './appearance/FontFamilyControl';
@@ -13,17 +16,58 @@ interface AppearanceSectionProps {
 }
 
 export const AppearanceSection: React.FC<AppearanceSectionProps> = ({ settings, onUpdate }) => {
-  return (
-    <div className="space-y-6">
-      <AppearanceLivePreview settings={settings} />
+  const { t } = useI18n();
+  const previewId = useId();
+  const [isPreviewExpanded, setIsPreviewExpanded] = useState(false);
 
+  return (
+    <div className="@container/appearance space-y-4">
       <ThemeLanguageSelector settings={settings} onUpdate={onUpdate} />
 
-      <FontFamilyControl settings={settings} onUpdate={onUpdate} />
+      <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-4`}>
+        <div className="grid gap-4 @min-[34rem]/appearance:grid-cols-[minmax(0,1fr)_minmax(0,0.8fr)]">
+          <div className="min-w-0 divide-y divide-[var(--theme-border-secondary)]/50">
+            <FontFamilyControl settings={settings} onUpdate={onUpdate} />
+            <FontSizeControl settings={settings} onUpdate={onUpdate} />
+          </div>
 
-      <FontSizeControl settings={settings} onUpdate={onUpdate} />
-
-      <LiveUiFontSizeControl settings={settings} onUpdate={onUpdate} />
+          <div
+            data-settings-item="interface-live-preview"
+            className="flex min-w-0 flex-col justify-between gap-3 rounded-xl border border-[var(--theme-border-secondary)]/60 bg-[var(--theme-bg-primary)] p-3.5 @min-[34rem]/appearance:p-4"
+          >
+            <div className="min-w-0 space-y-2">
+              <h3 className="text-xs font-semibold text-[var(--theme-text-secondary)]">
+                {t('settingsLivePreviewTitle')}
+              </h3>
+              <p
+                className="leading-relaxed text-[var(--theme-text-primary)] wrap-anywhere"
+                style={{
+                  fontFamily: settings.readingFontFamily === 'serif' ? 'var(--app-font-serif)' : 'var(--app-font-sans)',
+                  fontSize: settings.baseFontSize || 16,
+                }}
+              >
+                {t('settingsReadingPreviewSample')}
+              </p>
+            </div>
+            <button
+              type="button"
+              aria-expanded={isPreviewExpanded}
+              aria-controls={previewId}
+              onClick={() => setIsPreviewExpanded(!isPreviewExpanded)}
+              className="flex min-h-8 items-center gap-1.5 self-start rounded-md text-left text-xs font-medium text-[var(--theme-text-link)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+            >
+              <ChevronDown size={15} aria-hidden="true" className={isPreviewExpanded ? 'rotate-180' : undefined} />
+              {t('settingsFullAppearancePreview')}
+            </button>
+          </div>
+        </div>
+        <div className="border-t border-[var(--theme-border-secondary)]/50">
+          <LiveUiFontSizeControl settings={settings} onUpdate={onUpdate} />
+        </div>
+        <div id={previewId} hidden={!isPreviewExpanded}>
+          {isPreviewExpanded && <AppearanceLivePreview settings={settings} />}
+        </div>
+      </div>
 
       <InterfaceToggles settings={settings} onUpdate={onUpdate} />
     </div>

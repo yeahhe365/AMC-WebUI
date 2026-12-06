@@ -1,23 +1,15 @@
-import { act } from 'react';
-import { fireEvent } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
-import { useSettingsUiStore, type SettingsTabDescriptor } from '@/stores/settingsUiStore';
+import { act, type ComponentProps } from 'react';
+import { fireEvent, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { setupProviderTestRenderer } from '@/test/render/providerRenderer';
 import { SETTINGS_TABS, SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
 import { SettingsSidebar } from './SettingsSidebar';
 
 describe('SettingsSidebar', () => {
-  const renderer = setupTestRenderer({ providers: { language: 'en' } });
-  const tabs: SettingsTabDescriptor[] = SETTINGS_TABS.map((id) => ({
-    id,
-    labelKey: SETTINGS_TAB_LABEL_KEYS[id],
-  }));
+  const renderer = setupProviderTestRenderer({ providers: { language: 'en' } });
+  const tabs = SETTINGS_TABS.map((id) => ({ id, labelKey: SETTINGS_TAB_LABEL_KEYS[id] }));
 
-  beforeEach(() => {
-    useSettingsUiStore.setState({ activeTab: 'models', isAdvancedModeEnabled: false, scrollPositions: {} });
-  });
-
-  const renderSidebar = async () => {
+  const renderSidebar = async (overrides: Partial<ComponentProps<typeof SettingsSidebar>> = {}) => {
     await act(async () => {
       renderer.root.render(
         <SettingsSidebar
@@ -27,60 +19,40 @@ describe('SettingsSidebar', () => {
           onClose={vi.fn()}
           searchQuery=""
           onSearchChange={vi.fn()}
+          isCompact={false}
+          isCompactSearchOpen={false}
+          onOpenSearch={vi.fn()}
+          onCloseSearch={vi.fn()}
+          {...overrides}
         />,
       );
     });
   };
 
-  it('renders the advanced mode control with the shared Toggle component', async () => {
-    await renderSidebar();
+  it('keeps navigation available while desktop search is active', async () => {
+    await renderSidebar({ searchQuery: 'theme', searchExpanded: true });
 
-    const switches = Array.from(renderer.container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]'));
-    expect(switches).toHaveLength(1);
-    expect(switches[0].getAttribute('aria-label')).toBe('Advanced Mode');
-    expect(renderer.container.querySelector('.h-4.w-7')).toBeNull();
+    const sidebar = within(renderer.container);
+    expect(sidebar.getByRole('tablist', { name: 'Settings' })).toBeInTheDocument();
+    expect(sidebar.getByRole('tab', { name: 'Appearance' })).toBeInTheDocument();
+    expect(sidebar.getByRole('combobox', { name: 'Search settings' })).toHaveValue('theme');
   });
 
-  it('toggles advanced mode through the footer control', async () => {
-    await renderSidebar();
+  it('opens and closes the single-row compact search', async () => {
+    const onOpenSearch = vi.fn();
+    const onCloseSearch = vi.fn();
+    await renderSidebar({ isCompact: true, onOpenSearch, onCloseSearch });
+    const sidebar = within(renderer.container);
+    expect(sidebar.queryByRole('combobox', { name: 'Search settings' })).toBeNull();
+    expect(sidebar.getByRole('combobox', { name: 'Settings' })).toBeInTheDocument();
 
-    const switchInput = renderer.container.querySelector<HTMLInputElement>('input[type="checkbox"]');
-    expect(switchInput).not.toBeNull();
+    fireEvent.click(sidebar.getByRole('button', { name: 'Search settings' }));
+    expect(onOpenSearch).toHaveBeenCalledOnce();
+    await renderSidebar({ isCompact: true, isCompactSearchOpen: true, onOpenSearch, onCloseSearch });
+    expect(sidebar.queryByRole('combobox', { name: 'Settings' })).toBeNull();
+    expect(sidebar.getByRole('combobox', { name: 'Search settings' })).toBeInTheDocument();
 
-    await act(async () => {
-      fireEvent.click(switchInput!);
-    });
-
-    expect(useSettingsUiStore.getState().isAdvancedModeEnabled).toBe(true);
-  });
-
-  it('collapses the tab list into a search status while searching', async () => {
-    await act(async () => {
-      renderer.root.render(
-        <SettingsSidebar
-          tabs={tabs}
-          activeTab="models"
-          setActiveTab={vi.fn()}
-          onClose={vi.fn()}
-          searchQuery="theme"
-          onSearchChange={vi.fn()}
-          resultsCount={3}
-        />,
-      );
-    });
-
-    expect(renderer.container.querySelector('[role="tablist"]')).toBeNull();
-
-    const status = renderer.container.querySelector('[data-settings-search-status]');
-    expect(status).not.toBeNull();
-    expect(status?.textContent).toContain('3 results');
-    expect(status?.textContent).toContain('Esc');
-  });
-
-  it('keeps the tab list available when not searching', async () => {
-    await renderSidebar();
-
-    expect(renderer.container.querySelector('[role="tablist"]')).not.toBeNull();
-    expect(renderer.container.querySelector('[data-settings-search-status]')).toBeNull();
+    fireEvent.click(sidebar.getByRole('button', { name: 'Close search' }));
+    expect(onCloseSearch).toHaveBeenCalledOnce();
   });
 });

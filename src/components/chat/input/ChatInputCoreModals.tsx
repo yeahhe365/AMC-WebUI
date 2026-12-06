@@ -1,4 +1,4 @@
-import React, { Suspense } from 'react';
+import React, { Suspense, type RefObject } from 'react';
 import { type CommandInfo, type UploadedFile } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
@@ -21,6 +21,7 @@ interface ChatInputCoreModalsProps {
   onCreateTextFileCancel: () => void;
   isHelpModalOpen: boolean;
   onHelpModalClose: () => void;
+  helpReturnFocusRef?: RefObject<HTMLTextAreaElement>;
   allCommandsForHelp: CommandInfo[];
   isProcessingFile: boolean;
   isLoading: boolean;
@@ -54,6 +55,7 @@ export const ChatInputCoreModals: React.FC<ChatInputCoreModalsProps> = ({
   onCreateTextFileCancel,
   isHelpModalOpen,
   onHelpModalClose,
+  helpReturnFocusRef,
   allCommandsForHelp,
   isProcessingFile,
   isLoading,
@@ -95,7 +97,12 @@ export const ChatInputCoreModals: React.FC<ChatInputCoreModalsProps> = ({
       )}
       {isHelpModalOpen && (
         <Suspense fallback={null}>
-          <LazyHelpModal isOpen={isHelpModalOpen} onClose={onHelpModalClose} commands={allCommandsForHelp} />
+          <LazyHelpModal
+            isOpen={isHelpModalOpen}
+            onClose={onHelpModalClose}
+            commands={allCommandsForHelp}
+            returnFocusRef={helpReturnFocusRef}
+          />
         </Suspense>
       )}
 

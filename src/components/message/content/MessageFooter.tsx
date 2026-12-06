@@ -42,7 +42,7 @@ export const MessageFooter: React.FC<MessageFooterProps> = ({
       {(showVariants || showMetrics) && (
         <div
           data-testid="message-bottom-bar"
-          className={`mt-2 pt-0.5 flex items-center ${showVariants ? 'justify-between' : 'justify-end'} flex-wrap gap-x-3 gap-y-1`}
+          className={`mt-2 pt-0.5 flex items-center ${showVariants ? 'justify-between' : 'justify-end'} flex-wrap gap-x-3 gap-y-1 empty:hidden`}
         >
           {showVariants && <MessageVariantSwitcher message={message} onSwitchVariant={onSwitchVariant} />}
           {showMetrics && <PerformanceMetrics message={message} hideTimer={message.isLoading} />}

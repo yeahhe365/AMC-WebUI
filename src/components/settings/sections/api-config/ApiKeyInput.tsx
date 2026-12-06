@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Check, Info } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 
@@ -12,6 +12,7 @@ interface ApiKeyInputProps {
   helpText?: string;
   inputId?: string;
   serverManagedApi?: boolean;
+  clearable?: boolean;
 }
 
 export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
@@ -23,6 +24,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
   helpText,
   inputId = 'api-key-input',
   serverManagedApi = false,
+  clearable = false,
 }) => {
   const { t } = useI18n();
   const [isFocused, setIsFocused] = useState(false);
@@ -40,12 +42,21 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
 
   return (
     <div className="space-y-1.5">
-      <label
-        htmlFor={inputId}
-        className="text-xs font-semibold uppercase tracking-wider text-[var(--theme-text-secondary)]"
-      >
-        {label || t('settingsApiKey')}
-      </label>
+      <div className="flex items-baseline justify-between gap-2">
+        <label htmlFor={inputId} className="text-xs font-medium text-[var(--theme-text-secondary)]">
+          {label || t('settingsApiKey')}
+        </label>
+        {clearable && apiKey && (
+          <button
+            type="button"
+            onClick={() => setApiKey(null)}
+            aria-label={t('clear') + ' ' + label}
+            className="shrink-0 rounded px-1 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-danger)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+          >
+            {t('clear')}
+          </button>
+        )}
+      </div>
       <div className="relative">
         <textarea
           id={inputId}
@@ -70,12 +81,9 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
           </div>
         )}
       </div>
-      <p id={helpId} className="flex gap-1.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
-        <Info size={14} className="flex-shrink-0 mt-0.5" strokeWidth={1.5} aria-hidden="true" />
-        <span className="min-w-0">
-          {serverManagedApi && <span className="block">{t('apiConfigServerManagedKeyHelp')}</span>}
-          {helpText || t('settingsApiKeyHelpText')}
-        </span>
+      <p id={helpId} className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+        {serverManagedApi && <span className="block">{t('apiConfigServerManagedKeyHelp')}</span>}
+        {helpText || t('settingsApiKeyHelpText')}
       </p>
     </div>
   );

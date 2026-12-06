@@ -2,6 +2,7 @@ import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHookWithProviders } from '@/test/render/providerRenderer';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { buildGenerationConfig } from '@/services/api/generationConfig';
 import { useSelectionAsk } from './useSelectionAsk';
 
 type CapturedStream = {
@@ -51,7 +52,7 @@ vi.mock('@/utils/api/apiKeySelection', () => ({
 }));
 
 vi.mock('@/services/api/generationConfig', () => ({
-  buildGenerationConfig: async () => ({}),
+  buildGenerationConfig: vi.fn(async () => ({})),
 }));
 
 describe('useSelectionAsk', () => {
@@ -122,6 +123,29 @@ describe('useSelectionAsk', () => {
     });
     expect(result.current.answer).toBe('');
     expect(result.current.error).toBeNull();
+  });
+
+  it('does not start a stream if the question is cancelled during request setup', async () => {
+    let releaseConfig!: () => void;
+    vi.mocked(buildGenerationConfig).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          releaseConfig = () => resolve({});
+        }),
+    );
+    const { result } = renderHookWithProviders(() => useSelectionAsk(), { language: 'en' });
+
+    act(() => {
+      void result.current.ask('selection text', 'question');
+    });
+    expect(result.current.isLoading).toBe(true);
+    await act(async () => {
+      result.current.cancel();
+      releaseConfig();
+    });
+
+    expect(streams).toHaveLength(0);
+    expect(result.current.isLoading).toBe(false);
   });
 
   it('formats prompt using active language instructions and truncates long text', async () => {

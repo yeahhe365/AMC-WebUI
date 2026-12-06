@@ -1,18 +1,82 @@
-import { useCallback, useEffect, useRef, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import type { ChatMessage } from '@/types';
+import { useWindowContext } from '@/contexts/WindowContext';
 import { readPersistentStorageItem, writePersistentStorageItem } from '@/stores/persistentStorage';
 import {
   createScrollSnapshot,
+  getRenderedMessageRows,
   getScrollStorageKey,
+  listenForScrollIntent,
   parseStoredScrollSnapshot,
   RESTORE_SCROLL_DELAY_MS,
 } from './messageScrollSnapshot';
 
+const SAVE_DELAY_MS = 300;
+const RESTORE_SETTLE_MS = 200;
+const RESTORE_TIMEOUT_MS = 2800;
+const INITIAL_BOTTOM_INDEX = { index: 'LAST', align: 'end' } as const;
+
+type ScrollTarget = { messageId: string; topOffset: number };
+
+const restoreMeasuredPosition = (
+  view: Window,
+  scroller: HTMLElement,
+  target: ScrollTarget,
+  seekMessage: () => void,
+  onComplete: () => void,
+) => {
+  const start = view.performance.now();
+  let nextSeek = start;
+  let alignedSince: number | undefined;
+  let previousMaxScrollTop: number | undefined;
+  let frame = 0;
+
+  const align = (now: number) => {
+    const anchor = getRenderedMessageRows(scroller).find((row) => row.dataset.messageId === target.messageId);
+    const bounds = anchor?.getBoundingClientRect();
+    const viewportTop = scroller.getBoundingClientRect().top;
+    const viewportHeight = scroller.clientHeight;
+    const maxScrollTop = Math.max(0, scroller.scrollHeight - viewportHeight);
+    const listResized = previousMaxScrollTop !== maxScrollTop;
+    previousMaxScrollTop = maxScrollTop;
+    // A saved reading offset needs a visible, measured row before it can be applied.
+    if (bounds && bounds.height > 0 && bounds.bottom > viewportTop && bounds.top < viewportTop + viewportHeight) {
+      const savedOffset = Math.max(1 - bounds.height, Math.min(viewportHeight - 1, target.topOffset));
+      const desiredTop = Math.max(
+        0,
+        Math.min(maxScrollTop, scroller.scrollTop + bounds.top - viewportTop - savedOffset),
+      );
+      if (Math.abs(scroller.scrollTop - desiredTop) > 1) {
+        scroller.scrollTop = desiredTop;
+        alignedSince = undefined;
+      } else if (listResized || anchor?.querySelector('[data-export-pending="true"]')) {
+        alignedSince = undefined;
+      } else {
+        alignedSince ??= now;
+      }
+    } else {
+      alignedSince = undefined;
+      if (now >= nextSeek) {
+        nextSeek = now + RESTORE_SETTLE_MS;
+        seekMessage();
+      }
+    }
+    if ((alignedSince !== undefined && now - alignedSince >= RESTORE_SETTLE_MS) || now - start >= RESTORE_TIMEOUT_MS) {
+      onComplete();
+      return;
+    }
+    frame = view.requestAnimationFrame(align);
+  };
+
+  frame = view.requestAnimationFrame(align);
+  return () => view.cancelAnimationFrame(frame);
+};
+
 interface UseMessageListScrollRestorationOptions {
   activeSessionId: string | null;
   messages: ChatMessage[];
-  scrollerRef: HTMLElement | null;
+  scrollerRef: RefObject<HTMLElement | null>;
   virtuosoRef: RefObject<VirtuosoHandle | null>;
   scrollToRealBottom: (behavior?: 'auto' | 'smooth') => void;
 }
@@ -24,103 +88,151 @@ export const useMessageListScrollRestoration = ({
   virtuosoRef,
   scrollToRealBottom,
 }: UseMessageListScrollRestorationOptions) => {
-  const scrollSaveTimeoutRef = useRef<number | null>(null);
-  const lastPersistedSnapshotJsonRef = useRef<string | null>(null);
-  const restoreTimeoutRef = useRef<number | null>(null);
+  const { document: targetDocument, window: targetWindow } = useWindowContext();
+  const pendingWriteRef = useRef<{ sessionId: string; json: string; timer: number } | null>(null);
+  const lastWrittenRef = useRef<{ sessionId: string; json: string } | null>(null);
+  const pendingRestoreRef = useRef<{ sessionId: string; dispose: () => void } | null>(null);
   const lastRestoredSessionIdRef = useRef<string | null>(null);
-  const activeSessionIdRef = useRef(activeSessionId);
+  const [restoredSessionId, setRestoredSessionId] = useState<string | null>(null);
+  const savedSnapshot = useMemo(
+    () =>
+      activeSessionId
+        ? parseStoredScrollSnapshot(readPersistentStorageItem(getScrollStorageKey(activeSessionId)))
+        : null,
+    [activeSessionId],
+  );
+  const savedAnchor =
+    savedSnapshot && typeof savedSnapshot !== 'number' && 'messageId' in savedSnapshot ? savedSnapshot : null;
+  const anchorIndex = useMemo(
+    () => (savedAnchor ? messages.findIndex((message) => message.id === savedAnchor.messageId) : -1),
+    [messages, savedAnchor],
+  );
+  const restoreAtBottom = savedSnapshot === null || (typeof savedSnapshot !== 'number' && 'atBottom' in savedSnapshot);
+
+  const flushScrollSnapshot = useCallback(() => {
+    const pending = pendingWriteRef.current;
+    if (!pending) return;
+    pendingWriteRef.current = null;
+    targetWindow.clearTimeout(pending.timer);
+    const last = lastWrittenRef.current;
+    if (last?.sessionId === pending.sessionId && last.json === pending.json) return;
+    if (writePersistentStorageItem(getScrollStorageKey(pending.sessionId), pending.json)) {
+      lastWrittenRef.current = { sessionId: pending.sessionId, json: pending.json };
+    }
+  }, [targetWindow]);
+
+  const handleScroll = useCallback(() => {
+    if (targetDocument.hidden) return;
+    const container = scrollerRef.current;
+    if (!container || !activeSessionId || lastRestoredSessionIdRef.current !== activeSessionId || !messages.length)
+      return;
+
+    const snapshot = createScrollSnapshot(container) ?? { scrollTop: Math.max(0, Math.round(container.scrollTop)) };
+    const pending = pendingWriteRef.current;
+    if (pending?.sessionId === activeSessionId) targetWindow.clearTimeout(pending.timer);
+    else if (pending) flushScrollSnapshot();
+    pendingWriteRef.current = {
+      sessionId: activeSessionId,
+      json: JSON.stringify(snapshot),
+      timer: targetWindow.setTimeout(flushScrollSnapshot, SAVE_DELAY_MS),
+    };
+  }, [activeSessionId, flushScrollSnapshot, messages.length, scrollerRef, targetDocument, targetWindow]);
 
   useEffect(() => {
-    activeSessionIdRef.current = activeSessionId;
-    lastPersistedSnapshotJsonRef.current = null;
-  }, [activeSessionId]);
+    const handleVisibilityChange = () => {
+      if (targetDocument.hidden) flushScrollSnapshot();
+    };
+    targetWindow.addEventListener('pagehide', flushScrollSnapshot);
+    targetDocument.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      targetWindow.removeEventListener('pagehide', flushScrollSnapshot);
+      targetDocument.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [flushScrollSnapshot, targetDocument, targetWindow]);
 
-  const clearRestoreTimeout = useCallback(() => {
-    if (restoreTimeoutRef.current !== null) {
-      clearTimeout(restoreTimeoutRef.current);
-      restoreTimeoutRef.current = null;
+  useEffect(() => {
+    setRestoredSessionId(null);
+    return () => {
+      pendingRestoreRef.current?.dispose();
+      pendingRestoreRef.current = null;
+      lastRestoredSessionIdRef.current = null;
+      lastWrittenRef.current = null;
+      flushScrollSnapshot();
+    };
+  }, [activeSessionId, flushScrollSnapshot]);
+
+  const cancelScrollRestoration = useCallback(() => {
+    const pending = pendingRestoreRef.current;
+    if (pending) {
+      pending.dispose();
+      pendingRestoreRef.current = null;
+      lastRestoredSessionIdRef.current = pending.sessionId;
+      setRestoredSessionId(pending.sessionId);
     }
   }, []);
 
-  const handleScroll = useCallback(() => {
-    if (document.hidden) return;
-
-    const container = scrollerRef;
-    if (!container) return;
-    if (!activeSessionId || lastRestoredSessionIdRef.current !== activeSessionId || messages.length === 0) return;
-
-    const { scrollTop } = container;
-    const snapshot = createScrollSnapshot(container) ?? { scrollTop: Math.max(0, Math.round(scrollTop)) };
-
-    const serialized = JSON.stringify(snapshot);
-    if (lastPersistedSnapshotJsonRef.current === serialized) {
+  useEffect(() => {
+    if (
+      !activeSessionId ||
+      !messages.length ||
+      pendingRestoreRef.current ||
+      lastRestoredSessionIdRef.current === activeSessionId
+    )
       return;
-    }
 
-    if (scrollSaveTimeoutRef.current) {
-      clearTimeout(scrollSaveTimeoutRef.current);
-    }
-    scrollSaveTimeoutRef.current = window.setTimeout(() => {
-      scrollSaveTimeoutRef.current = null;
-      lastPersistedSnapshotJsonRef.current = serialized;
-      writePersistentStorageItem(getScrollStorageKey(activeSessionId), serialized);
-    }, 300);
-  }, [scrollerRef, activeSessionId, messages.length]);
-
-  useEffect(() => {
-    return () => {
-      if (scrollSaveTimeoutRef.current) {
-        clearTimeout(scrollSaveTimeoutRef.current);
-      }
-      clearRestoreTimeout();
+    let stopMeasuring: (() => void) | undefined;
+    let stopListening: (() => void) | undefined;
+    const listen = (scroller: HTMLElement | null) => {
+      if (scroller && !stopListening) stopListening = listenForScrollIntent(scroller, cancelScrollRestoration);
     };
-  }, [clearRestoreTimeout]);
+    listen(scrollerRef.current);
 
-  useEffect(() => {
-    if (!activeSessionId) return;
-
-    if (lastRestoredSessionIdRef.current !== activeSessionId) {
-      if (messages.length > 0) {
-        const savedSnapshot = parseStoredScrollSnapshot(
-          readPersistentStorageItem(getScrollStorageKey(activeSessionId)),
-        );
-        const sessionIdForRestore = activeSessionId;
-        clearRestoreTimeout();
-
-        restoreTimeoutRef.current = window.setTimeout(() => {
-          restoreTimeoutRef.current = null;
-          if (activeSessionIdRef.current !== sessionIdForRestore) return;
-
-          if (typeof savedSnapshot === 'number') {
-            virtuosoRef.current?.scrollTo({ top: savedSnapshot });
-          } else if (savedSnapshot) {
-            if ('atBottom' in savedSnapshot) {
-              scrollToRealBottom();
-              lastRestoredSessionIdRef.current = sessionIdForRestore;
-              return;
-            }
-
-            const targetIndex = messages.findIndex((message) => message.id === savedSnapshot.messageId);
-            if (targetIndex >= 0) {
-              virtuosoRef.current?.scrollToIndex({
-                index: targetIndex,
-                align: 'start',
-                offset: -savedSnapshot.topOffset,
-              });
-            } else {
-              virtuosoRef.current?.scrollTo({ top: savedSnapshot.scrollTop });
-            }
-          } else {
-            scrollToRealBottom();
-          }
-          lastRestoredSessionIdRef.current = sessionIdForRestore;
-        }, RESTORE_SCROLL_DELAY_MS);
+    const timer = targetWindow.setTimeout(() => {
+      const scroller = scrollerRef.current;
+      const view = scroller?.ownerDocument.defaultView;
+      listen(scroller);
+      const seekMessage = () => virtuosoRef.current?.scrollToIndex({ index: anchorIndex, align: 'start' });
+      if (restoreAtBottom) {
+        scrollToRealBottom();
+      } else if (savedAnchor && anchorIndex >= 0 && scroller?.isConnected && view) {
+        stopMeasuring = restoreMeasuredPosition(view, scroller, savedAnchor, seekMessage, cancelScrollRestoration);
+        return;
+      } else if (anchorIndex >= 0) {
+        seekMessage();
+      } else {
+        virtuosoRef.current?.scrollTo({
+          top: typeof savedSnapshot === 'number' ? savedSnapshot : savedSnapshot.scrollTop,
+        });
       }
-    }
-  }, [activeSessionId, messages, clearRestoreTimeout, scrollToRealBottom, virtuosoRef]);
+      cancelScrollRestoration();
+    }, RESTORE_SCROLL_DELAY_MS);
+    pendingRestoreRef.current = {
+      sessionId: activeSessionId,
+      dispose: () => {
+        targetWindow.clearTimeout(timer);
+        stopMeasuring?.();
+        stopListening?.();
+      },
+    };
+  }, [
+    activeSessionId,
+    anchorIndex,
+    cancelScrollRestoration,
+    messages.length,
+    restoreAtBottom,
+    savedAnchor,
+    savedSnapshot,
+    scrollerRef,
+    scrollToRealBottom,
+    targetWindow,
+    virtuosoRef,
+  ]);
 
   return {
+    cancelScrollRestoration,
     handleScroll,
     lastRestoredSessionIdRef,
+    isScrollRestored: activeSessionId === null || activeSessionId === restoredSessionId,
+    initialTopMostItemIndex: restoreAtBottom ? INITIAL_BOTTOM_INDEX : anchorIndex >= 0 ? anchorIndex : undefined,
   };
 };

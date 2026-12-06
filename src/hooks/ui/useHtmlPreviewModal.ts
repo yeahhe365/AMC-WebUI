@@ -27,7 +27,6 @@ import { dispatchMediaSeekFromBridge } from '@/utils/media-nav/mediaNavBridgeDis
 const ZOOM_STEP = 0.1;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 3.0;
-const MODAL_EXIT_DELAY_MS = 300;
 
 interface UseHtmlPreviewModalProps {
   isOpen: boolean;
@@ -82,7 +81,6 @@ export const useHtmlPreviewModal = ({
   const storeReadingFont = useSettingsStore((state) => state.appSettings.readingFontFamily);
   const resolvedReadingFont = readingFontFamily ?? storeReadingFont ?? 'sans';
   const [isTrueFullscreen, setIsTrueFullscreen] = useState(false);
-  const [isActuallyOpen, setIsActuallyOpen] = useState(isOpen);
   const [scale, setScale] = useState(1);
   const [isScreenshotting, setIsScreenshotting] = useState(false);
   const [isPreviewReady, setIsPreviewReady] = useState(false);
@@ -116,7 +114,6 @@ export const useHtmlPreviewModal = ({
 
   useEffect(() => {
     if (isOpen) {
-      setIsActuallyOpen(true);
       setScale(1);
       setContentHeight(0);
       setIsPreviewReady(false);
@@ -124,11 +121,7 @@ export const useHtmlPreviewModal = ({
       setDiagnostics([]);
       setViewMode('preview');
       setDeviceMode('desktop');
-    } else {
-      const timer = setTimeout(() => setIsActuallyOpen(false), MODAL_EXIT_DELAY_MS);
-      return () => clearTimeout(timer);
     }
-    return undefined;
   }, [isOpen, initialTrueFullscreenRequest, htmlContent]);
 
   const handleZoomIn = useCallback(
@@ -249,26 +242,8 @@ export const useHtmlPreviewModal = ({
   }, [postClearSelection, targetWindow]);
 
   useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        if (isTrueFullscreen) {
-          // Browser handles exiting true fullscreen
-        } else {
-          if (isOpen) onClose();
-        }
-      }
-    };
-
-    if (isOpen) {
-      targetDocument.addEventListener('keydown', handleKeyDown);
-      if (initialTrueFullscreenRequest && iframeRef.current) {
-        enterTrueFullscreen();
-      }
-    }
-    return () => {
-      targetDocument.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose, initialTrueFullscreenRequest, enterTrueFullscreen, isTrueFullscreen, targetDocument, iframeRef]);
+    if (isOpen && initialTrueFullscreenRequest) void enterTrueFullscreen();
+  }, [isOpen, initialTrueFullscreenRequest, enterTrueFullscreen]);
 
   const getPreviewTitle = useCallback(() => {
     const title = t('htmlPreviewTitle');
@@ -400,7 +375,6 @@ export const useHtmlPreviewModal = ({
   }, [htmlContent, iframeRef]);
 
   return {
-    isActuallyOpen,
     isTrueFullscreen,
     isDirectFullscreenLaunch,
     scale,

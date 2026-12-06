@@ -120,7 +120,7 @@ const sanitizeCustomShortcuts = (value: unknown, fallback: Record<string, string
   return shortcuts;
 };
 
-const sanitizeTabModelCycleIds = (value: unknown, fallback: string[] | undefined): string[] | undefined => {
+const sanitizeIdList = <T extends string[] | undefined>(value: unknown, fallback: T): string[] | T => {
   if (!Array.isArray(value)) {
     return fallback;
   }
@@ -408,10 +408,15 @@ const appSettingsShape = {
     .optional()
     .transform((value) => sanitizeCustomShortcuts(value, DEFAULT_APP_SETTINGS.customShortcuts))
     .default(DEFAULT_APP_SETTINGS.customShortcuts),
+  disabledShortcutIds: z
+    .unknown()
+    .optional()
+    .transform((value) => sanitizeIdList(value, DEFAULT_APP_SETTINGS.disabledShortcutIds))
+    .default(DEFAULT_APP_SETTINGS.disabledShortcutIds),
   tabModelCycleIds: z
     .unknown()
     .optional()
-    .transform((value) => sanitizeTabModelCycleIds(value, DEFAULT_APP_SETTINGS.tabModelCycleIds)),
+    .transform((value) => sanitizeIdList(value, DEFAULT_APP_SETTINGS.tabModelCycleIds)),
   liveTranslateTargetLanguageCode: stringWithDefault(DEFAULT_APP_SETTINGS.liveTranslateTargetLanguageCode),
   liveTranslateEchoTargetLanguage: z.boolean().optional().default(DEFAULT_APP_SETTINGS.liveTranslateEchoTargetLanguage),
   selectionAskModelId: optionalStringWithDefault(DEFAULT_APP_SETTINGS.selectionAskModelId),

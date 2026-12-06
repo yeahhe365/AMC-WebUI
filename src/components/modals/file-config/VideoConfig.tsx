@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Clock, MonitorPlay, Info, CheckCircle2, RotateCcw, Zap } from 'lucide-react';
 import { interpolate } from '@/i18n/interpolate';
@@ -56,6 +56,7 @@ export const VideoConfig: React.FC<VideoConfigProps> = ({
   perFrameTokens = 70,
 }) => {
   const { t } = useI18n();
+  const fieldId = useId();
 
   const isPresetActive = (presetValue: string) => {
     const current = Number(fps.trim());
@@ -80,12 +81,16 @@ export const VideoConfig: React.FC<VideoConfigProps> = ({
       <div className="space-y-2">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase text-[var(--theme-text-tertiary)]">
+            <label
+              htmlFor={`${fieldId}-start`}
+              className="text-xs font-bold uppercase text-[var(--theme-text-tertiary)]"
+            >
               {t('videoSettingsStart')}
             </label>
             <div className="relative">
               <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]" />
               <input
+                id={`${fieldId}-start`}
                 type="text"
                 value={startOffset}
                 onChange={(event) => setStartOffset(event.target.value)}
@@ -102,12 +107,13 @@ export const VideoConfig: React.FC<VideoConfigProps> = ({
             )}
           </div>
           <div className="space-y-1.5">
-            <label className="text-xs font-bold uppercase text-[var(--theme-text-tertiary)]">
+            <label htmlFor={`${fieldId}-end`} className="text-xs font-bold uppercase text-[var(--theme-text-tertiary)]">
               {t('videoSettingsEnd')}
             </label>
             <div className="relative">
               <Clock size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]" />
               <input
+                id={`${fieldId}-end`}
                 type="text"
                 value={endOffset}
                 onChange={(event) => setEndOffset(event.target.value)}

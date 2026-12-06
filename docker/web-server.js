@@ -1,12 +1,12 @@
 // Minimal static + reverse-proxy server for the Docker web container (Dockerfile.web).
 // Serves the web container:
-//   - serves static files from /usr/share/nginx/html with SPA fallback to index.html
+//   - serves static files from /app/public with SPA fallback to index.html
 //   - proxies /api/* to http://api:3001 (path preserved, body + response streamed)
 //   - raw-socket-forwards the /api/live WebSocket upgrade to api:3001 (http.request
 //     cannot carry the WS upgrade frame, so upgrades must be bridged at the socket
 //     layer rather than proxied like a normal request)
 //   - generates /runtime-config.js at startup from RUNTIME_* env vars
-//   - immutable content-hashed assets and revalidation for stable URLs
+//   - immutable content-hashed assets, including recent builds when a history volume is configured
 // Uses only Node built-ins (http, fs, path) so no npm install is needed in the image.
 const http = require('http');
 const net = require('net');
@@ -16,12 +16,13 @@ const zlib = require('zlib');
 const { pipeline } = require('stream');
 const fs = require('fs');
 const path = require('path');
+const { HASHED_ASSET_PATH, prepareAssetHistory } = require('./asset-history.cjs');
 
 const PORT = Number(process.env.PORT || 80);
 const ROOT = path.resolve(process.env.WEB_ROOT || '/app/public');
 const API_UPSTREAM = process.env.API_UPSTREAM || 'http://api:3001';
 const LIVE_WS_PATH = '/api/live';
-const HASHED_ASSET_PATH = /^\/assets\/.*-[\w-]{8}\.[^/]+$/;
+const assetHistory = process.env.WEB_ASSET_HISTORY ? prepareAssetHistory(ROOT, process.env.WEB_ASSET_HISTORY) : [];
 
 // --- runtime-config.js generation ---
 const toBool = (value) => /^(1|true|yes|on)$/i.test(String(value || '').trim());
@@ -137,7 +138,22 @@ function proxyApi(req, res, url) {
   req.pipe(proxyReq);
 }
 
-const withinRoot = (file) => file === ROOT || file.startsWith(ROOT + path.sep);
+const withinRoot = (file, root) => file === root || file.startsWith(root + path.sep);
+
+async function findPreviousAsset(pathname) {
+  for (const root of assetHistory) {
+    const filePath = path.resolve(root, `.${pathname}`);
+    if (!withinRoot(filePath, root)) continue;
+    const stat = await fs.promises.stat(filePath).catch(() => undefined);
+    if (stat?.isFile()) return { root, filePath, stat };
+  }
+}
+
+function staticNotFound(res) {
+  res.writeHead(404, { 'cache-control': 'no-store' });
+  res.end('Not Found');
+}
+
 const compressible = (ext) =>
   ['.html', '.js', '.mjs', '.css', '.json', '.svg', '.map', '.txt', '.wasm', '.ttf'].includes(ext);
 
@@ -187,11 +203,12 @@ async function serveStatic(req, res, url) {
     return;
   }
   const resolved = path.resolve(ROOT, `.${pathname}`);
-  if (!withinRoot(resolved)) {
+  if (!withinRoot(resolved, ROOT)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
   }
+  let fileRoot = ROOT;
   let filePath = resolved;
   let stat;
   try {
@@ -201,32 +218,33 @@ async function serveStatic(req, res, url) {
       stat = await fs.promises.stat(filePath);
     }
   } catch {
-    if (path.extname(pathname) !== '') {
-      res.writeHead(404);
-      res.end('Not Found');
+    const archived = HASHED_ASSET_PATH.test(pathname) ? await findPreviousAsset(pathname) : undefined;
+    if (archived) {
+      ({ root: fileRoot, filePath, stat } = archived);
+    } else if (path.extname(pathname) !== '') {
+      staticNotFound(res);
       return;
-    }
-    filePath = path.join(ROOT, 'index.html');
-    try {
-      stat = await fs.promises.stat(filePath);
-    } catch {
-      res.writeHead(404);
-      res.end('Not Found');
-      return;
+    } else {
+      filePath = path.join(ROOT, 'index.html');
+      try {
+        stat = await fs.promises.stat(filePath);
+      } catch {
+        staticNotFound(res);
+        return;
+      }
     }
   }
   // Async metadata avoids blocking every request. Resolve symlinks too: a
   // lexical path check alone permits an in-root link to expose outside files.
   const realFile = await fs.promises.realpath(filePath);
-  const realRoot = await fs.promises.realpath(ROOT);
-  if (realFile !== realRoot && !realFile.startsWith(realRoot + path.sep)) {
+  const realRoot = await fs.promises.realpath(fileRoot);
+  if (!withinRoot(realFile, realRoot)) {
     res.writeHead(403);
     res.end('Forbidden');
     return;
   }
   if (!stat.isFile()) {
-    res.writeHead(404);
-    res.end('Not Found');
+    staticNotFound(res);
     return;
   }
   const ext = path.extname(filePath).toLowerCase();

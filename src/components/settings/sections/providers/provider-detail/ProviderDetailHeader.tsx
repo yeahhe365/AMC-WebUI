@@ -21,21 +21,19 @@ export const ProviderDetailHeader: React.FC<ProviderDetailHeaderProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="flex items-center justify-between gap-3 px-6 py-3.5 border-b border-[var(--theme-border-secondary)]/30 flex-shrink-0 bg-[var(--theme-bg-primary)]">
-      <div className="flex items-center gap-3 min-w-0">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--theme-border-secondary)]/30 bg-[var(--theme-bg-primary)] px-4 py-3.5 sm:gap-3 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
         <ProviderAvatar name={connection.name} templateId={connection.templateId} size={28} icon={connection.icon} />
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="min-w-0">
           <h2 className="text-xl font-bold text-[var(--theme-text-primary)] truncate">{connection.name}</h2>
           {connection.notes && (
-            <span className="px-2 py-0.5 text-xs font-normal rounded-lg bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-secondary)]/40 truncate max-w-[120px] shrink-0">
-              {connection.notes}
-            </span>
+            <p className="truncate text-xs text-[var(--theme-text-secondary)]">{connection.notes}</p>
           )}
         </div>
         <button
           type="button"
           onClick={onOpenEdit}
-          className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors focus:outline-none cursor-pointer"
+          className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
           title={t('thirdPartyConfigureProvider')}
         >
           <Settings size={15} />
@@ -45,7 +43,7 @@ export const ProviderDetailHeader: React.FC<ProviderDetailHeaderProps> = ({
             type="button"
             data-testid="provider-duplicate-button"
             onClick={onDuplicateConnection}
-            className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors focus:outline-none"
+            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
             title={t('thirdPartyDuplicate')}
             aria-label={t('thirdPartyDuplicate')}
           >

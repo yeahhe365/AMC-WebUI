@@ -52,7 +52,7 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
 
   return (
     <div
-      className={`px-6 py-4 flex flex-col gap-3 border-b border-[var(--theme-border-primary)] transition-colors ${
+      className={`flex shrink-0 flex-col gap-2 border-b border-[var(--theme-border-primary)] px-4 py-3 transition-colors sm:px-6 ${
         isDragOver ? 'bg-[var(--theme-bg-tertiary)]' : ''
       }`}
       onDragOver={handleDragOver}
@@ -60,7 +60,7 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
       onDrop={handleDrop}
     >
       <div className="flex items-center gap-2">
-        <div className="relative flex-1 flex items-center bg-[var(--theme-bg-tertiary)] rounded-full px-3.5 py-2 focus-within:ring-1 focus-within:ring-[var(--theme-border-focus)] transition-all">
+        <div className="relative flex min-w-0 flex-1 items-center rounded-full bg-[var(--theme-bg-tertiary)] px-3 py-2 transition-all focus-within:ring-1 focus-within:ring-[var(--theme-border-focus)]">
           <Search size={18} className="text-[var(--theme-text-tertiary)] flex-shrink-0 mr-2.5" />
           <input
             ref={searchInputRef}
@@ -69,7 +69,7 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
             onChange={(event) => setSearchQuery(event.target.value)}
             onKeyDown={handleKeyDown}
             placeholder={t('multimodalSearchPlaceholder')}
-            className="w-full bg-transparent text-sm text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-tertiary)] outline-none border-none"
+            className="min-w-0 flex-1 border-none bg-transparent text-sm text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)]"
           />
           {searchQuery && (
             <button

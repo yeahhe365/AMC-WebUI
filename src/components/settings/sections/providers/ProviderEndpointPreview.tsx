@@ -1,5 +1,5 @@
 import React from 'react';
-import { AlertCircle } from 'lucide-react';
+import { AlertCircle, ChevronRight } from 'lucide-react';
 import type { ThirdPartyApiProtocol } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import {
@@ -90,10 +90,18 @@ export const ProviderEndpointPreview: React.FC<ProviderEndpointPreviewProps> = (
           <span>{t(warningMessageKey(preview.warning))}</span>
         </p>
       )}
-      <EndpointRow label={t('settingsOpenAICompatibleBrowserRequestUrl')} url={preview.requestUrl} />
-      {preview.upstreamUrl !== preview.requestUrl && (
-        <EndpointRow label={t('settingsOpenAICompatibleUpstreamUrl')} url={preview.upstreamUrl} />
-      )}
+      <details className="group/endpoint rounded-lg bg-[var(--theme-bg-primary)]">
+        <summary className="flex min-h-8 cursor-pointer list-none items-center gap-1 rounded-lg px-2 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] [&::-webkit-details-marker]:hidden">
+          <ChevronRight size={13} className="shrink-0 group-open/endpoint:rotate-90" aria-hidden="true" />
+          {t('settingsApiProxyPreview')}
+        </summary>
+        <div className="space-y-1 px-2.5 pb-2">
+          <EndpointRow label={t('settingsOpenAICompatibleBrowserRequestUrl')} url={preview.requestUrl} />
+          {preview.upstreamUrl !== preview.requestUrl && (
+            <EndpointRow label={t('settingsOpenAICompatibleUpstreamUrl')} url={preview.upstreamUrl} />
+          )}
+        </div>
+      </details>
     </div>
   );
 };

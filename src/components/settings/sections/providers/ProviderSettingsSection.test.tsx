@@ -1,4 +1,5 @@
-import { act, type ComponentProps } from 'react';
+import { act, useState, type ComponentProps } from 'react';
+import { fireEvent, within } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { setupStoreStateReset } from '@/test/stores/reset';
@@ -130,15 +131,7 @@ describe('ProviderSettingsSection', () => {
 
     expect(renderer.container.textContent).not.toContain('Google Gemini');
 
-    // Find and click Provider Two in the list
-    const item = Array.from(renderer.container.querySelectorAll('span')).find((el) =>
-      el.textContent?.includes('Provider Two'),
-    );
-    expect(item).toBeDefined();
-
-    act(() => {
-      item?.closest('div[class*="cursor-pointer"]')?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
+    fireEvent.click(within(renderer.container).getByRole('button', { name: /^Provider Two$/ }));
 
     expect(useProviderUiStore.getState().selectedConnectionId).toBe('conn-2');
   });
@@ -183,6 +176,43 @@ describe('ProviderSettingsSection', () => {
     expect(cloned.models[0].providerId).toBe(cloned.id);
   });
 
+  it('adds a preset as a disabled connection only after explicit adoption', () => {
+    const onUpdateSettings = vi.fn();
+    const settings = { ...useSettingsStore.getState().appSettings, thirdPartyApi: { connections: [] } };
+
+    const SettingsFixture = () => {
+      const [current, setCurrent] = useState<AppSettings>(settings);
+      return (
+        <ProviderSettingsSection
+          {...createProps({
+            settings: current,
+            onUpdateSettings: (updates) => {
+              onUpdateSettings(updates);
+              setCurrent((previous) => ({ ...previous, ...updates }));
+            },
+          })}
+        />
+      );
+    };
+    act(() => renderer.root.render(<SettingsFixture />));
+    const preset = renderer.container.querySelector<HTMLButtonElement>('[data-testid="preset-item-openai"]');
+    expect(preset).not.toBeNull();
+    act(() => preset?.click());
+    expect(onUpdateSettings).not.toHaveBeenCalled();
+
+    const adopt = Array.from(renderer.container.querySelectorAll('button')).find(
+      (button) => button.textContent?.trim() === '使用此预设',
+    );
+    expect(adopt).toBeDefined();
+    act(() => adopt?.click());
+
+    expect(onUpdateSettings).toHaveBeenCalledOnce();
+    const [connection] = onUpdateSettings.mock.calls[0][0].thirdPartyApi.connections;
+    expect(connection).toMatchObject({ templateId: 'openai', enabled: false, apiKey: null });
+    expect(connection.id).toBe(useProviderUiStore.getState().selectedConnectionId);
+    expect(connection.models.every((model: { providerId: string }) => model.providerId === connection.id)).toBe(true);
+  });
+
   it('opens ProviderCreateDrawer when add connection button is clicked', () => {
     const emptySettings: AppSettings = {
       ...useSettingsStore.getState().appSettings,
@@ -194,7 +224,7 @@ describe('ProviderSettingsSection', () => {
     });
 
     // Custom provider modal should not be in document yet
-    expect(renderer.container.querySelector('#provider-drawer-baseurl')).toBeNull();
+    expect(document.querySelector('#provider-drawer-baseurl')).toBeNull();
 
     const addBtn = renderer.container.querySelector<HTMLButtonElement>('[data-settings-item="providers-add"]');
     expect(addBtn).not.toBeNull();
@@ -204,7 +234,7 @@ describe('ProviderSettingsSection', () => {
     });
 
     // Custom provider modal should now be open
-    expect(renderer.container.querySelector('#provider-drawer-baseurl')).not.toBeNull();
-    expect(renderer.container.querySelector('[data-testid="add-provider-confirm-button"]')).not.toBeNull();
+    expect(document.querySelector('#provider-drawer-baseurl')).not.toBeNull();
+    expect(document.querySelector('[data-testid="add-provider-confirm-button"]')).not.toBeNull();
   });
 });

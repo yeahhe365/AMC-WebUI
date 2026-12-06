@@ -29,21 +29,21 @@ export const AskPanelHeader: React.FC<AskPanelHeaderProps> = ({
       onPointerDown={handlePointerDown}
       style={{ cursor: isDragging ? 'grabbing' : 'grab', touchAction: 'none' }}
     >
-      <span className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('ask')}</span>
+      <span className="shrink-0 text-sm font-semibold text-[var(--theme-text-primary)]">{t('ask')}</span>
       {selectionAskModelId ? (
         <span
-          className="max-w-[160px] truncate rounded-full bg-[var(--theme-bg-secondary)] px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]"
+          className="min-w-0 max-w-[160px] truncate rounded-full bg-[var(--theme-bg-secondary)] px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]"
           title={selectionAskProviderId ? `${selectionAskModelId} · ${selectionAskProviderId}` : selectionAskModelId}
         >
           {formatSelectionAskModelLabel(selectionAskModelId)}
         </span>
       ) : (
         <span
-          className="inline-flex items-center gap-1 rounded-full bg-[var(--theme-bg-secondary)] px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]"
+          className="inline-flex min-w-0 items-center gap-1 rounded-full bg-[var(--theme-bg-secondary)] px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]"
           title={t('selectionAskModelNotConfigured')}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[var(--theme-text-danger)]" />
-          {t('selectionAskModelNotConfigured')}
+          <span className="size-1.5 shrink-0 rounded-full bg-[var(--theme-text-danger)]" />
+          <span className="truncate">{t('selectionAskModelNotConfigured')}</span>
         </span>
       )}
       <div className="flex-1" />
@@ -51,7 +51,7 @@ export const AskPanelHeader: React.FC<AskPanelHeaderProps> = ({
         type="button"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={handleResetSize}
-        className={`flex h-7 w-7 items-center justify-center rounded-full transition-colors ${
+        className={`flex size-7 shrink-0 items-center justify-center rounded-full transition-colors ${
           isResizing || isDragging
             ? 'text-[var(--theme-text-primary)]'
             : 'text-[var(--theme-text-tertiary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]'
@@ -65,7 +65,7 @@ export const AskPanelHeader: React.FC<AskPanelHeaderProps> = ({
         type="button"
         onPointerDown={(event) => event.stopPropagation()}
         onClick={onClose}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]"
+        className="flex size-7 shrink-0 items-center justify-center rounded-full text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]"
         aria-label={t('close')}
       >
         <X size={15} />

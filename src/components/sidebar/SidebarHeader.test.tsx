@@ -62,14 +62,16 @@ describe('SidebarHeader', () => {
     expect(logoLink?.getAttribute('href')).toBe('/');
     expect(logoLink?.getAttribute('target')).toBe('_blank');
     expect(logoLink?.getAttribute('rel')).toContain('noopener');
-    expect(logoLink?.getAttribute('aria-label')).toBe('Start a new chat session');
+    expect(logoLink?.getAttribute('aria-label')).toBe('Start a new chat in a new tab');
   });
 
-  it('raises the expanded sidebar toggle in the header chrome', () => {
-    renderHeader();
+  it('keeps the expanded sidebar toggle accessible and calls the toggle handler', () => {
+    const { onToggle } = renderHeader();
 
     const toggle = renderer.container.querySelector('button[aria-label="Close history sidebar"]');
 
-    expect(toggle?.className).toContain('-translate-y-1');
+    expect(toggle).toBeInTheDocument();
+    act(() => (toggle as HTMLButtonElement).click());
+    expect(onToggle).toHaveBeenCalledOnce();
   });
 });

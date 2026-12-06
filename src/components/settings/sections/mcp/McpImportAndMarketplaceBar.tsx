@@ -1,13 +1,19 @@
 import React from 'react';
-import { ChevronDown, ChevronUp, Store } from 'lucide-react';
+import { AlertCircle, ChevronDown, Plus, Store } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import { SETTINGS_OUTLINE_BUTTON_CLASS, SETTINGS_SECONDARY_ACTION_BUTTON_CLASS } from '@/constants/buttonClasses';
-import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
+import {
+  SETTINGS_OUTLINE_BUTTON_CLASS,
+  SETTINGS_PRIMARY_ACTION_BUTTON_CLASS,
+  SETTINGS_SECONDARY_ACTION_BUTTON_CLASS,
+} from '@/constants/buttonClasses';
+import { SETTINGS_ERROR_NOTICE_CLASS, SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
+import { DialogTrigger } from '@/components/shared/Dialog';
 import { MCP_INPUT_BASE_CLASSES } from './mcpSectionShared';
 import { McpMarketplaceGrid } from './McpMarketplaceGrid';
 
 interface McpImportAndMarketplaceBarProps {
+  children: React.ReactNode;
   showImport: boolean;
   setShowImport: React.Dispatch<React.SetStateAction<boolean>>;
   showMarketplaces: boolean;
@@ -20,6 +26,7 @@ interface McpImportAndMarketplaceBarProps {
 }
 
 export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProps> = ({
+  children,
   showImport,
   setShowImport,
   showMarketplaces,
@@ -34,7 +41,14 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
 
   return (
     <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-3`}>
+      <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">{t('settingsMcpDescription')}</p>
       <div className="flex flex-wrap items-center gap-2">
+        <DialogTrigger asChild>
+          <button type="button" className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} shrink-0 whitespace-nowrap`}>
+            <Plus size={15} aria-hidden="true" />
+            {t('settingsMcpAddServer')}
+          </button>
+        </DialogTrigger>
         <button
           type="button"
           onClick={() => setShowImport((prev) => !prev)}
@@ -43,11 +57,12 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
           className={`${SETTINGS_OUTLINE_BUTTON_CLASS} ${showImport ? 'bg-[var(--theme-bg-tertiary)]' : ''}`}
         >
           {t('settingsMcpImportJson')}
-          {showImport ? (
-            <ChevronUp size={14} strokeWidth={1.7} className="text-[var(--theme-text-tertiary)]" aria-hidden />
-          ) : (
-            <ChevronDown size={14} strokeWidth={1.7} className="text-[var(--theme-text-tertiary)]" aria-hidden />
-          )}
+          <ChevronDown
+            size={14}
+            strokeWidth={1.7}
+            className={`text-[var(--theme-text-tertiary)] ${showImport ? 'rotate-180' : ''}`}
+            aria-hidden
+          />
         </button>
         <button
           type="button"
@@ -62,13 +77,22 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
       {showImport && (
         <div className="space-y-2">
           <textarea
+            aria-label={t('settingsMcpImportJson')}
             value={importJson}
             onChange={(event) => setImportJson(event.target.value)}
             placeholder={`{\n  "mcpServers": {\n    "my-server": { "url": "https://example.com/mcp" }\n  }\n}`}
             className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-h-[140px] resize-y font-mono text-xs`}
             spellCheck={false}
           />
-          {importError && <div className="rounded-md bg-red-500/10 px-3 py-2 text-xs text-red-600">{importError}</div>}
+          {importError && (
+            <div
+              role="alert"
+              className={`${SETTINGS_ERROR_NOTICE_CLASS} flex items-start gap-2 p-3 text-xs leading-relaxed`}
+            >
+              <AlertCircle size={15} className="mt-0.5 shrink-0 text-[var(--theme-text-danger)]" aria-hidden="true" />
+              <p className="min-w-0 wrap-anywhere">{importError}</p>
+            </div>
+          )}
           <div className="flex gap-2">
             <button type="button" onClick={onImportConfirm} className={SETTINGS_SECONDARY_ACTION_BUTTON_CLASS}>
               {t('settingsMcpImportConfirm')}
@@ -87,6 +111,7 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
         </div>
       )}
       {showMarketplaces && <McpMarketplaceGrid />}
+      <div className="border-t border-[var(--theme-border-secondary)]/50 pt-3">{children}</div>
     </div>
   );
 };

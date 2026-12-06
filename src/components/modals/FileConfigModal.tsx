@@ -272,7 +272,8 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      contentClassName="bg-[var(--theme-bg-primary)] rounded-xl shadow-2xl max-w-md w-full border border-[var(--theme-border-primary)]"
+      ariaLabel={t('fileSettingsTitle')}
+      contentClassName="flex max-h-[calc(100dvh-1rem)] w-full max-w-md flex-col overflow-hidden rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-2xl sm:max-h-[calc(100dvh-2rem)]"
     >
       <FileConfigHeader
         onClose={onClose}
@@ -284,7 +285,7 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
         isYoutube={isYoutube}
       />
 
-      <div className="p-6 space-y-6">
+      <div className="min-h-0 space-y-5 overflow-y-auto overscroll-contain p-4 sm:p-6">
         {showResolutionSettings && (
           <ResolutionConfig
             mediaResolution={draft.mediaResolution}
@@ -367,9 +368,8 @@ const FileConfigModalContent: React.FC<FileConfigModalContentProps> = ({
             }
           />
         )}
-
-        <FileConfigFooter onClose={onClose} onSave={handleSave} disabled={hasErrors} />
       </div>
+      <FileConfigFooter onClose={onClose} onSave={handleSave} disabled={hasErrors} />
     </Modal>
   );
 };

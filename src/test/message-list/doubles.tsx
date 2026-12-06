@@ -24,6 +24,7 @@ type MessageListScrollMockResult = {
   setAtBottom: () => void;
   onRangeChanged: () => void;
   handleTotalListHeightChanged: () => void;
+  isScrollRestored: boolean;
   scrollToTurn: () => void;
   scrollToBottom: () => void;
   visibleStartIndex: number;
@@ -112,6 +113,7 @@ export const createMessageListScrollMock = (overrides: Partial<MessageListScroll
     setAtBottom: noop,
     onRangeChanged: noop,
     handleTotalListHeightChanged: noop,
+    isScrollRestored: true,
     scrollToTurn: noop,
     scrollToBottom: noop,
     visibleStartIndex: 0,

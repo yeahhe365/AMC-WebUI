@@ -7,16 +7,14 @@ import {
   SETTINGS_VALUE_BADGE_CLASS,
 } from '@/constants/designTokens';
 import { type AppSettings, MediaResolution } from '@/types';
-import { bansModelTurnPrefill } from '@/utils/model/modelCapabilities';
+import type { getGenerationSettingsVisibility } from '@/utils/model/generationSettingsVisibility';
 import { useI18n } from '@/contexts/I18nContext';
 import { Tooltip } from '@/components/shared/Tooltip';
 import { Select } from '@/components/shared/Select';
 import { ToggleItem } from '@/components/shared/ToggleItem';
 import { Slider } from '@/components/shared/Slider';
-import type { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 
 interface AdvancedGenerationParamsCardProps {
-  modelId: string;
   isThirdPartyMode?: boolean;
   topP: number;
   topK: number;
@@ -31,13 +29,11 @@ interface AdvancedGenerationParamsCardProps {
   isRawModeEnabled: boolean;
   hideThinkingInContext: boolean;
   alwaysKeepThinkingInContext: boolean;
-  capabilities: ReturnType<typeof getCachedModelCapabilities>;
-  isNativeAudio?: boolean;
+  visibility: ReturnType<typeof getGenerationSettingsVisibility>;
   onUpdateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
 }
 
 export const AdvancedGenerationParamsCard: React.FC<AdvancedGenerationParamsCardProps> = ({
-  modelId,
   isThirdPartyMode = false,
   topP,
   topK,
@@ -52,8 +48,7 @@ export const AdvancedGenerationParamsCard: React.FC<AdvancedGenerationParamsCard
   isRawModeEnabled,
   hideThinkingInContext,
   alwaysKeepThinkingInContext,
-  capabilities,
-  isNativeAudio,
+  visibility: { showMediaResolution, showRawMode, showThinkingContext, isNativeAudio },
   onUpdateSetting,
 }) => {
   const { t } = useI18n();
@@ -257,48 +252,42 @@ export const AdvancedGenerationParamsCard: React.FC<AdvancedGenerationParamsCard
         />
       </div>
 
-      {!isThirdPartyMode &&
-        mediaResolution &&
-        !capabilities.isTtsModel &&
-        !capabilities.isLiveTranslate &&
-        !capabilities.isLiveTranscribe &&
-        !capabilities.isTranscribeModel &&
-        !capabilities.isImageGenerationModel && (
-          <div
-            data-settings-item="models-media-resolution"
-            className="pt-1 border-t border-[var(--theme-border-secondary)]/40"
+      {showMediaResolution && (
+        <div
+          data-settings-item="models-media-resolution"
+          className="pt-1 border-t border-[var(--theme-border-secondary)]/40"
+        >
+          <Select
+            id="media-resolution-select"
+            label=""
+            layout="horizontal"
+            labelContent={
+              <span className="flex items-center text-sm font-medium text-[var(--theme-text-primary)]">
+                <ImageIcon size={14} className="mr-2 text-[var(--theme-text-primary)]" />
+                {t('settingsMediaResolution')}
+                <Tooltip
+                  text={isNativeAudio ? t('settingsMediaResolutionLiveTooltip') : t('settingsMediaResolutionTooltip')}
+                >
+                  <Info size={14} className="ml-2 text-[var(--theme-text-secondary)] cursor-help" strokeWidth={1.5} />
+                </Tooltip>
+              </span>
+            }
+            value={mediaResolution}
+            onChange={(event) => onUpdateSetting('mediaResolution', event.target.value as MediaResolution)}
           >
-            <Select
-              id="media-resolution-select"
-              label=""
-              layout="horizontal"
-              labelContent={
-                <span className="flex items-center text-sm font-medium text-[var(--theme-text-primary)]">
-                  <ImageIcon size={14} className="mr-2 text-[var(--theme-text-primary)]" />
-                  {t('settingsMediaResolution')}
-                  <Tooltip
-                    text={isNativeAudio ? t('settingsMediaResolutionLiveTooltip') : t('settingsMediaResolutionTooltip')}
-                  >
-                    <Info size={14} className="ml-2 text-[var(--theme-text-secondary)] cursor-help" strokeWidth={1.5} />
-                  </Tooltip>
-                </span>
-              }
-              value={mediaResolution}
-              onChange={(event) => onUpdateSetting('mediaResolution', event.target.value as MediaResolution)}
-            >
-              <option value={MediaResolution.MEDIA_RESOLUTION_UNSPECIFIED}>{t('mediaResolutionUnspecified')}</option>
-              <option value={MediaResolution.MEDIA_RESOLUTION_LOW}>{t('mediaResolutionLow')}</option>
-              {!isNativeAudio && (
-                <option value={MediaResolution.MEDIA_RESOLUTION_MEDIUM}>{t('mediaResolutionMedium')}</option>
-              )}
-              {!isNativeAudio && (
-                <option value={MediaResolution.MEDIA_RESOLUTION_HIGH}>{t('mediaResolutionHigh')}</option>
-              )}
-            </Select>
-          </div>
-        )}
+            <option value={MediaResolution.MEDIA_RESOLUTION_UNSPECIFIED}>{t('mediaResolutionUnspecified')}</option>
+            <option value={MediaResolution.MEDIA_RESOLUTION_LOW}>{t('mediaResolutionLow')}</option>
+            {!isNativeAudio && (
+              <option value={MediaResolution.MEDIA_RESOLUTION_MEDIUM}>{t('mediaResolutionMedium')}</option>
+            )}
+            {!isNativeAudio && (
+              <option value={MediaResolution.MEDIA_RESOLUTION_HIGH}>{t('mediaResolutionHigh')}</option>
+            )}
+          </Select>
+        </div>
+      )}
 
-      {!isThirdPartyMode && capabilities.supportsRawReasoningPrefill && !bansModelTurnPrefill(modelId) && (
+      {showRawMode && (
         <div className="pt-1 border-t border-[var(--theme-border-secondary)]/40 space-y-1">
           <div data-settings-item="models-raw-mode">
             <ToggleItem
@@ -311,38 +300,32 @@ export const AdvancedGenerationParamsCard: React.FC<AdvancedGenerationParamsCard
         </div>
       )}
 
-      {!isThirdPartyMode &&
-        capabilities.supportsThinkingLevel &&
-        !capabilities.isTtsModel &&
-        !capabilities.isTranscribeModel &&
-        !capabilities.isLiveTranscribe &&
-        !capabilities.isLiveTranslate &&
-        !capabilities.isImageGenerationModel && (
-          <div className="pt-1 border-t border-[var(--theme-border-secondary)]/40 space-y-1">
-            <div data-settings-item="models-hide-thinking">
-              <ToggleItem
-                label={t('settingsHideThinkingInContextLabel')}
-                checked={hideThinkingInContext}
-                onChange={(value) => {
-                  onUpdateSetting('hideThinkingInContext', value);
-                  if (value) onUpdateSetting('alwaysKeepThinkingInContext', false);
-                }}
-                tooltip={t('settingsHideThinkingInContextTooltip')}
-              />
-            </div>
-            <div data-settings-item="models-always-keep-thinking">
-              <ToggleItem
-                label={t('settingsAlwaysKeepThinkingInContextLabel')}
-                checked={alwaysKeepThinkingInContext}
-                onChange={(value) => {
-                  onUpdateSetting('alwaysKeepThinkingInContext', value);
-                  if (value) onUpdateSetting('hideThinkingInContext', false);
-                }}
-                tooltip={t('settingsAlwaysKeepThinkingInContextTooltip')}
-              />
-            </div>
+      {showThinkingContext && (
+        <div className="pt-1 border-t border-[var(--theme-border-secondary)]/40 space-y-1">
+          <div data-settings-item="models-hide-thinking">
+            <ToggleItem
+              label={t('settingsHideThinkingInContextLabel')}
+              checked={hideThinkingInContext}
+              onChange={(value) => {
+                onUpdateSetting('hideThinkingInContext', value);
+                if (value) onUpdateSetting('alwaysKeepThinkingInContext', false);
+              }}
+              tooltip={t('settingsHideThinkingInContextTooltip')}
+            />
           </div>
-        )}
+          <div data-settings-item="models-always-keep-thinking">
+            <ToggleItem
+              label={t('settingsAlwaysKeepThinkingInContextLabel')}
+              checked={alwaysKeepThinkingInContext}
+              onChange={(value) => {
+                onUpdateSetting('alwaysKeepThinkingInContext', value);
+                if (value) onUpdateSetting('hideThinkingInContext', false);
+              }}
+              tooltip={t('settingsAlwaysKeepThinkingInContextTooltip')}
+            />
+          </div>
+        </div>
+      )}
     </div>
   );
 };

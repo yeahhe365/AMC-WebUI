@@ -47,6 +47,7 @@ interface McpServerCardProps {
   toolQuery: string;
   deferredToolQuery: string;
   schemaToolNames: Set<string>;
+  expandButtonRef?: React.Ref<HTMLButtonElement>;
   onToggleExpanded: () => void;
   onToggleEnabled: (enabled: boolean) => void;
   onRemove: () => void;
@@ -71,6 +72,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
   toolQuery,
   deferredToolQuery,
   schemaToolNames,
+  expandButtonRef,
   onToggleExpanded,
   onToggleEnabled,
   onRemove,
@@ -145,6 +147,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
       <div data-mcp-server-card-header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <button
           type="button"
+          ref={expandButtonRef}
           data-testid={`mcp-card-expand-${index}`}
           aria-expanded={isExpanded}
           title={t('settingsMcpToggleExpand')}
@@ -260,7 +263,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
 
           <div className="space-y-3">
             <SettingsGroupLabel>{t('settingsMcpGroupConnection')}</SettingsGroupLabel>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <label className="space-y-2">
                 <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpServerName')}</span>
                 <input
@@ -285,7 +288,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
               </div>
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {server.transport === 'stdio' ? (
                 <label className="space-y-2">
                   <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpCommand')}</span>
@@ -310,7 +313,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
             </div>
 
             {server.transport === 'stdio' && (
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="space-y-2">
                   <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpArgs')}</span>
                   <textarea
@@ -338,7 +341,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
           {server.transport !== 'stdio' && (
             <div className="space-y-3">
               <SettingsGroupLabel>{t('settingsMcpGroupAuth')}</SettingsGroupLabel>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-2">
                   <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpAuth')}</span>
                   <Select
@@ -380,7 +383,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
 
           <div className="space-y-3">
             <SettingsGroupLabel>{t('settingsMcpGroupAdvanced')}</SettingsGroupLabel>
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpServerId')}</span>
                 <div className="flex items-center gap-2">
@@ -388,7 +391,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
                     readOnly
                     value={server.id}
                     aria-label={t('settingsMcpServerId')}
-                    className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} flex-1 font-mono opacity-70`}
+                    className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-w-0 flex-1 font-mono opacity-70`}
                   />
                   <button
                     type="button"

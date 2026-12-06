@@ -4,6 +4,19 @@ import { createAppSettings } from '@/test/data/factories';
 import { redactExportedAppSettings, restoreRedactedSecrets } from '@/utils/secretRedaction';
 
 describe('appSettingsSchema', () => {
+  it('preserves disabled custom shortcuts and imports legacy empty bindings', () => {
+    const customShortcuts = { 'general.newChat': 'mod+shift+g', 'general.searchChats': '' };
+    const legacy = sanitizeImportedAppSettings({ customShortcuts });
+    const current = sanitizeImportedAppSettings({
+      ...legacy,
+      disabledShortcutIds: [' general.newChat ', 'general.newChat', '', 1],
+    });
+
+    expect(legacy.disabledShortcutIds).toEqual([]);
+    expect(current.disabledShortcutIds).toEqual(['general.newChat']);
+    expect(current.customShortcuts).toEqual(customShortcuts);
+  });
+
   it('preserves custom Live Artifacts prompts from imported settings', () => {
     const settings = sanitizeImportedAppSettings({
       liveArtifactsSystemPrompt: 'Custom Live Artifacts prompt',

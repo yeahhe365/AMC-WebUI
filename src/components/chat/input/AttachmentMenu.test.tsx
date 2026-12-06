@@ -1,6 +1,6 @@
 import { act } from 'react';
-import { describe, expect, it, vi } from 'vitest';
-import * as useDeviceModule from '@/hooks/ui/useDevice';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { setTestMatchMedia } from '@/test/browser/environment';
 import { setupProviderTestRenderer } from '@/test/render/providerRenderer';
 import { ChatInputActionsContext } from './ChatInputContext';
 import { AttachmentMenu } from './AttachmentMenu';
@@ -8,6 +8,13 @@ import { createChatInputActionsContextValue } from '@/test/chat-input/contextFix
 
 describe('AttachmentMenu', () => {
   const renderer = setupProviderTestRenderer();
+  const originalMediaDevices = Object.getOwnPropertyDescriptor(window.navigator, 'mediaDevices');
+
+  afterEach(() => {
+    if (originalMediaDevices) Object.defineProperty(window.navigator, 'mediaDevices', originalMediaDevices);
+    else Reflect.deleteProperty(window.navigator, 'mediaDevices');
+    setTestMatchMedia(false);
+  });
 
   it('hides audio recorder option for Gemma models', () => {
     const value = createChatInputActionsContextValue({
@@ -154,7 +161,7 @@ describe('AttachmentMenu', () => {
 
     const menuItems = Array.from(document.querySelectorAll<HTMLButtonElement>('button[role="menuitem"]'));
     const addByIdBtn = menuItems.find(
-      (b) => b.textContent?.includes('通过文件 ID 添加') || b.textContent?.toLowerCase().includes('id'),
+      (b) => b.textContent?.includes('通过文件 ID 添加') || /\bfile id\b/i.test(b.textContent ?? ''),
     );
     expect(addByIdBtn).toBeDefined();
     expect(addByIdBtn?.querySelector('svg.lucide-cloud')).not.toBeNull();
@@ -211,7 +218,10 @@ describe('AttachmentMenu', () => {
   });
 
   it('hides camera and gallery options on desktop', () => {
-    vi.spyOn(useDeviceModule, 'useIsMobile').mockReturnValue(false);
+    Object.defineProperty(window.navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getDisplayMedia: vi.fn() },
+    });
     const value = createChatInputActionsContextValue({
       currentModelId: 'gemini-3.7-flash',
     });
@@ -245,8 +255,8 @@ describe('AttachmentMenu', () => {
     expect(hasScreenshot).toBe(true);
   });
 
-  it('shows camera and gallery options and hides screenshot on mobile, and triggers actions when clicked', () => {
-    vi.spyOn(useDeviceModule, 'useIsMobile').mockReturnValue(true);
+  it('offers photo and gallery actions on touch devices and omits unsupported screen capture', () => {
+    setTestMatchMedia((query) => query === '(pointer: coarse)');
     const value = createChatInputActionsContextValue({
       currentModelId: 'gemini-3.7-flash',
     });
@@ -307,7 +317,7 @@ describe('AttachmentMenu', () => {
   });
 
   it('shows Import Zip directly instead of Folder on mobile, and triggers zip action', () => {
-    vi.spyOn(useDeviceModule, 'useIsMobile').mockReturnValue(true);
+    setTestMatchMedia((query) => query === '(pointer: coarse)');
     const value = createChatInputActionsContextValue({
       currentModelId: 'gemini-3.7-flash',
     });

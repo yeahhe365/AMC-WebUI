@@ -120,7 +120,7 @@ describe('GenerationSection', () => {
     }
   });
 
-  it('gates advanced parameters behind the global advanced mode switch only', async () => {
+  it('opens advanced parameters from the generation settings switch', async () => {
     useSettingsUiStore.setState({ isAdvancedModeEnabled: false });
 
     await act(async () => {
@@ -131,10 +131,11 @@ describe('GenerationSection', () => {
 
     expect(renderer.container.querySelector('#top-p-slider')).toBeNull();
     expect(renderer.container.querySelector('#top-k-slider')).toBeNull();
-    expect(renderer.container.textContent).not.toContain('Show Advanced Parameters');
+    const toggle = renderer.container.querySelector<HTMLInputElement>('#advanced-generation-toggle');
+    expect(toggle).not.toBeNull();
 
     await act(async () => {
-      useSettingsUiStore.setState({ isAdvancedModeEnabled: true });
+      toggle?.click();
     });
 
     expect(renderer.container.querySelector('#top-p-slider')).not.toBeNull();

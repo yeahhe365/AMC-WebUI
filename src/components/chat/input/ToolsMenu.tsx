@@ -1,20 +1,21 @@
-import React, { useState } from 'react';
-import { Globe, Check, Terminal, Link, X, Telescope, Calculator, MapPinned, Wrench } from 'lucide-react';
+import React, { useRef, useState } from 'react';
+import { Globe, Check, Terminal, Link, X, Telescope, Calculator, MapPinned, Settings2, Wrench } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { IconPyodide, IconThinking } from '@/components/icons';
 import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
+import { COMPOSER_MENU_CLASS, MENU_ITEM_BUTTON_CLASS, MENU_ITEM_DEFAULT_STATE_CLASS } from '@/constants/menuClasses';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuItemIndicator,
 } from '@/components/shared/DropdownMenu';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
-import {
-  getChatToolsForSurface,
-  type ChatToolDefinition,
-  type ChatToolIconKey,
-} from '@/features/chat-tools/toolRegistry';
+import { getChatToolsForSurface, type ChatToolIconKey } from '@/features/chat-tools/toolRegistry';
+import { interpolate } from '@/i18n/interpolate';
 import type {
   ChatToolId,
   ChatToolToggleStates,
@@ -46,53 +47,50 @@ const ActiveToolBadge: React.FC<{
   icon: React.ReactNode;
   onConfigure?: () => void;
   configureAriaLabel?: string;
-}> = ({ label, onRemove, removeAriaLabel, icon, onConfigure, configureAriaLabel }) => (
-  <>
-    <div className="h-4 w-px bg-[var(--theme-border-secondary)] mx-1.5"></div>
-    {onConfigure ? (
-      <div
-        className="group inline-flex items-center rounded-full bg-[var(--theme-bg-accent)]/10 text-sm text-[var(--theme-text-primary)] pl-2.5 pr-1 py-0.5 gap-1.5 transition-colors hover:bg-[var(--theme-bg-tertiary)]"
-        style={{ animation: `fadeInUp 0.3s ease-out both` }}
-      >
-        <button
-          type="button"
-          className="flex cursor-pointer items-center gap-1.5 border-0 bg-transparent p-0 text-sm text-[var(--theme-text-primary)] hover:text-[var(--theme-text-link)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] rounded"
-          onClick={onConfigure}
-          aria-label={configureAriaLabel ?? label}
-          title={configureAriaLabel ?? label}
-        >
-          <span className="flex items-center justify-center text-[var(--theme-text-link)]">{icon}</span>
-          <span className="font-medium max-w-[140px] truncate">{label}</span>
-        </button>
-        <button
-          type="button"
-          className="flex h-4 w-4 cursor-pointer items-center justify-center rounded-full border-0 bg-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-icon-error)] hover:bg-[var(--theme-bg-secondary)] focus:outline-none"
-          onClick={onRemove}
-          aria-label={removeAriaLabel}
-          title={removeAriaLabel}
-        >
-          <X size={12} strokeWidth={2.5} />
-        </button>
-      </div>
-    ) : (
+}> = ({ label, onRemove, removeAriaLabel, icon, onConfigure, configureAriaLabel }) =>
+  onConfigure ? (
+    <div className="inline-flex max-w-full min-w-0 items-center gap-0.5 rounded-full bg-[var(--theme-bg-accent)]/10 p-0.5">
       <button
         type="button"
-        className="group flex cursor-pointer items-center gap-1.5 rounded-full border-0 bg-[var(--theme-bg-accent)]/10 px-2.5 py-1 text-sm text-[var(--theme-text-primary)] transition-colors select-none hover:bg-[var(--theme-bg-tertiary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
-        style={{ animation: `fadeInUp 0.3s ease-out both` }}
+        className={`flex min-h-8 min-w-0 cursor-pointer items-center gap-1.5 rounded-full pl-2.5 pr-1.5 text-sm text-[var(--theme-text-primary)] hover:text-[var(--theme-text-link)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+        onClick={onConfigure}
+        aria-label={configureAriaLabel}
+        title={configureAriaLabel}
+      >
+        <span aria-hidden="true" className="shrink-0 text-[var(--theme-text-link)]">
+          {icon}
+        </span>
+        <span className="max-w-36 truncate font-medium">{label}</span>
+      </button>
+      <button
+        type="button"
+        className={`flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-secondary)] hover:text-[var(--theme-icon-error)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
         onClick={onRemove}
         aria-label={removeAriaLabel}
+        title={removeAriaLabel}
       >
-        <div className="relative flex h-3.5 w-3.5 items-center justify-center">
-          <span className="flex items-center justify-center group-hover:opacity-0">{icon}</span>
-          <span className="absolute inset-0 flex items-center justify-center text-[var(--theme-icon-error)] opacity-0 group-hover:opacity-100">
-            <X size={14} strokeWidth={2.5} />
-          </span>
-        </div>
-        <span className="font-medium">{label}</span>
+        <X size={14} strokeWidth={2.5} aria-hidden="true" />
       </button>
-    )}
-  </>
-);
+    </div>
+  ) : (
+    <button
+      type="button"
+      className={`group flex min-h-9 max-w-full min-w-0 cursor-pointer items-center gap-1.5 rounded-full bg-[var(--theme-bg-accent)]/10 px-2.5 text-sm text-[var(--theme-text-primary)] transition-colors select-none hover:bg-[var(--theme-bg-tertiary)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+      onClick={onRemove}
+      aria-label={removeAriaLabel}
+      title={removeAriaLabel}
+    >
+      <span aria-hidden="true" className="relative flex size-3.5 shrink-0 items-center justify-center">
+        <span className="group-hover:opacity-0 group-focus-visible:opacity-0">{icon}</span>
+        <X
+          size={14}
+          strokeWidth={2.5}
+          className="absolute inset-0 text-[var(--theme-icon-error)] opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+        />
+      </span>
+      <span className="truncate font-medium">{label}</span>
+    </button>
+  );
 
 const isToggleableToolId = (id: ChatToolId): id is ToggleableChatToolId =>
   id === 'deepSearch' ||
@@ -101,6 +99,17 @@ const isToggleableToolId = (id: ChatToolId): id is ToggleableChatToolId =>
   id === 'codeExecution' ||
   id === 'urlContext' ||
   id === 'alwaysKeepThinking';
+
+type ConfigurableToolId = 'googleMaps' | 'urlContext';
+
+const isConfigurableToolId = (id: ChatToolId): id is ConfigurableToolId => id === 'googleMaps' || id === 'urlContext';
+
+const configurationLabels = {
+  googleMaps: 'mapsLocationConfigure',
+  urlContext: 'urlContextConfigure',
+} as const;
+
+const TOOL_MENU_ROW_CLASS = `${MENU_ITEM_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS} min-h-10 cursor-pointer gap-3 rounded-lg`;
 
 const renderToolIcon = (icon: ChatToolIconKey, size: number) => {
   switch (icon) {
@@ -135,8 +144,9 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
   onInsertUrls,
 }) => {
   const { t } = useI18n();
-  const [isLocationModalOpen, setIsLocationModalOpen] = useState(false);
-  const [isUrlModalOpen, setIsUrlModalOpen] = useState(false);
+  const [configuration, setConfiguration] = useState<{ toolId: ConfigurableToolId; fromMenu: boolean } | null>(null);
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const isItemActionTriggeredRef = useRef(false);
   const storeGoogleMapsLocation = useChatStore((state) => {
     const session = state.savedSessions.find((session) => session.id === state.activeSessionId);
     return session?.settings?.googleMapsLocation ?? state.pendingChatSettings?.googleMapsLocation;
@@ -156,34 +166,10 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
   };
 
   const capabilities = getCachedModelCapabilities(currentModelId);
-
-  const handleToggle = (toggleFunc?: () => void) => {
-    if (toggleFunc) {
-      toggleFunc();
-    }
-  };
-
-  // Matched icon size to other toolbar buttons (Attachment, Mic, etc.)
-  const menuIconSize = 20;
-
-  const isItemActionTriggeredRef = React.useRef(false);
-
-  const getToolAction = (tool: ChatToolDefinition) => {
-    const toolId = tool.id;
-
-    if (isToggleableToolId(toolId)) {
-      return () => {
-        isItemActionTriggeredRef.current = true;
-        handleToggle(toolStates[toolId]?.onToggle);
-      };
-    }
-
-    return () => {
-      if (toolId === 'tokenCount') {
-        isItemActionTriggeredRef.current = true;
-        toolUtilityActions.onCountTokens();
-      }
-    };
+  const runMenuAction = (action?: () => void) => {
+    if (!action) return;
+    isItemActionTriggeredRef.current = true;
+    action();
   };
 
   const filteredItems = getChatToolsForSurface({
@@ -193,109 +179,140 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
   }).filter((tool) => !isToggleableToolId(tool.id) || !!toolStates[tool.id]?.onToggle);
 
   if (filteredItems.length === 0) return null;
+  const activeTools = filteredItems.filter((item) => isToggleableToolId(item.id) && toolStates[item.id]?.isEnabled);
+  const activeCount = activeTools.length;
+  const activeDescription = activeCount ? interpolate(t('toolsActiveCount'), { count: activeCount }) : undefined;
+  const returnFocusRef = configuration?.fromMenu ? triggerRef : undefined;
 
   return (
-    <div className="flex flex-col items-start gap-2">
-      <div className="flex items-center">
-        <div className="relative">
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                disabled={disabled}
-                className={`${CHAT_INPUT_BUTTON_CLASS} text-[var(--theme-icon-attach)] bg-transparent hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`}
-                aria-label={t('toolsButton')}
-                title={t('toolsButton')}
-                aria-haspopup="true"
+    <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            ref={triggerRef}
+            type="button"
+            disabled={disabled}
+            className={`${CHAT_INPUT_BUTTON_CLASS} relative shrink-0 bg-transparent hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${activeCount ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-icon-attach)]'}`}
+            aria-label={t('toolsButton')}
+            aria-description={activeDescription}
+            title={activeDescription ? `${t('toolsButton')} · ${activeDescription}` : t('toolsButton')}
+          >
+            <Wrench size={20} strokeWidth={2} aria-hidden="true" />
+            {activeCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[var(--theme-bg-input)] bg-[var(--theme-bg-accent)] text-[10px] leading-none font-semibold text-[var(--theme-text-accent)] [@media(pointer:fine)]:@min-[34rem]/composer:hidden"
               >
-                <Wrench size={menuIconSize} strokeWidth={2} />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent
-              side="top"
-              align="start"
-              sideOffset={8}
-              className="w-60 max-h-[75vh] overflow-y-auto custom-scrollbar py-1.5 shadow-premium"
-              onCloseAutoFocus={(event) => {
-                if (isItemActionTriggeredRef.current) {
-                  event.preventDefault();
-                  isItemActionTriggeredRef.current = false;
-                }
-              }}
-            >
-              {filteredItems.map((item) => {
-                const isEnabled = isToggleableToolId(item.id) ? !!toolStates[item.id]?.isEnabled : false;
-
-                return (
-                  <DropdownMenuItem key={item.id} asChild onClick={getToolAction(item)} className="cursor-pointer">
-                    <button
-                      type="button"
-                      role="menuitem"
-                      className={`w-full text-left px-4 py-2.5 text-sm hover:bg-[var(--theme-bg-tertiary)] focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)] flex items-center justify-between transition-colors ${isEnabled ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-text-primary)]'}`}
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <span
-                          className={isEnabled ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-text-secondary)]'}
-                        >
-                          {renderToolIcon(item.icon, 18)}
-                        </span>
-                        <span className="font-medium">{t(item.labelKey)}</span>
-                      </div>
-                      {isEnabled && <Check size={16} className="text-[var(--theme-text-link)]" strokeWidth={2} />}
-                    </button>
-                  </DropdownMenuItem>
-                );
-              })}
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
-        {filteredItems
-          .filter(
-            (item) =>
-              item.shortLabelKey &&
-              isToggleableToolId(item.id) &&
-              toolStates[item.id]?.isEnabled &&
-              toolStates[item.id]?.onToggle,
-          )
-          .map((item) => {
-            const isMaps = item.id === 'googleMaps';
-            const isUrl = item.id === 'urlContext';
-            let badgeLabel = t(item.shortLabelKey!);
-            if (isMaps && effectiveLocation) {
-              const locName = formatLocationDisplay(effectiveLocation);
-              if (locName) {
-                badgeLabel = `${badgeLabel} · ${locName}`;
-              }
+                {activeCount}
+              </span>
+            )}
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          side="top"
+          align="start"
+          sideOffset={8}
+          className={COMPOSER_MENU_CLASS}
+          onCloseAutoFocus={(event) => {
+            if (isItemActionTriggeredRef.current) {
+              event.preventDefault();
+              isItemActionTriggeredRef.current = false;
             }
+          }}
+        >
+          {filteredItems.map((item) => {
+            const label = t(item.labelKey);
+            const icon = (
+              <span aria-hidden="true" className="shrink-0 text-[var(--theme-text-secondary)]">
+                {renderToolIcon(item.icon, 18)}
+              </span>
+            );
+            const toolId = item.id;
+
+            if (!isToggleableToolId(toolId)) {
+              return (
+                <DropdownMenuItem
+                  key={toolId}
+                  className={TOOL_MENU_ROW_CLASS}
+                  onSelect={() => runMenuAction(toolUtilityActions.onCountTokens)}
+                >
+                  {icon}
+                  <span className="font-medium">{label}</span>
+                </DropdownMenuItem>
+              );
+            }
+
+            const state = toolStates[toolId];
+            return (
+              <React.Fragment key={toolId}>
+                <DropdownMenuCheckboxItem
+                  checked={!!state?.isEnabled}
+                  onCheckedChange={() => runMenuAction(state?.onToggle)}
+                  className={TOOL_MENU_ROW_CLASS}
+                >
+                  {icon}
+                  <span className="font-medium">{label}</span>
+                  <DropdownMenuItemIndicator className="ml-auto shrink-0 text-[var(--theme-text-link)]">
+                    <Check size={16} strokeWidth={2} aria-hidden="true" />
+                  </DropdownMenuItemIndicator>
+                </DropdownMenuCheckboxItem>
+                {state?.isEnabled && isConfigurableToolId(toolId) && (
+                  <DropdownMenuItem
+                    className={`${TOOL_MENU_ROW_CLASS} pl-7`}
+                    onSelect={() => runMenuAction(() => setConfiguration({ toolId, fromMenu: true }))}
+                  >
+                    <Settings2 size={15} aria-hidden="true" className="shrink-0 text-[var(--theme-text-secondary)]" />
+                    <span>{t(configurationLabels[toolId])}</span>
+                  </DropdownMenuItem>
+                )}
+              </React.Fragment>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      {activeCount > 0 && (
+        <div className="hidden max-w-full min-w-0 flex-wrap items-center gap-1.5 [@media(pointer:fine)]:@min-[34rem]/composer:flex">
+          {activeTools.map((item) => {
+            const toolId = item.id as ToggleableChatToolId;
+            const onToggle = toolStates[toolId]?.onToggle;
+            if (!onToggle) return null;
+            const configurationLabel = isConfigurableToolId(toolId) ? t(configurationLabels[toolId]) : undefined;
+            const location =
+              toolId === 'googleMaps' && effectiveLocation ? formatLocationDisplay(effectiveLocation) : '';
+            const label = t(item.shortLabelKey ?? item.labelKey);
 
             return (
               <ActiveToolBadge
-                key={item.id}
-                label={badgeLabel}
-                onRemove={toolStates[item.id as ToggleableChatToolId]!.onToggle!}
-                removeAriaLabel={`Disable ${t(item.labelKey)}`}
+                key={toolId}
+                label={location ? `${label} · ${location}` : label}
+                onRemove={onToggle}
+                removeAriaLabel={interpolate(t('toolsDisableTool'), { tool: t(item.labelKey) })}
                 icon={renderToolIcon(item.icon, 14)}
                 onConfigure={
-                  isMaps ? () => setIsLocationModalOpen(true) : isUrl ? () => setIsUrlModalOpen(true) : undefined
+                  isConfigurableToolId(toolId) ? () => setConfiguration({ toolId, fromMenu: false }) : undefined
                 }
-                configureAriaLabel={isMaps ? t('mapsLocationConfigure') : isUrl ? t('urlContextConfigure') : undefined}
+                configureAriaLabel={configurationLabel}
               />
             );
           })}
-      </div>
+        </div>
+      )}
 
-      {isLocationModalOpen && (
+      {configuration?.toolId === 'googleMaps' && (
         <GoogleMapsLocationModal
-          isOpen={isLocationModalOpen}
-          onClose={() => setIsLocationModalOpen(false)}
+          isOpen
+          onClose={() => setConfiguration(null)}
+          returnFocusRef={returnFocusRef}
           location={effectiveLocation}
           onSave={handleUpdateLocation}
         />
       )}
-      {isUrlModalOpen && (
+      {configuration?.toolId === 'urlContext' && (
         <UrlContextModal
-          isOpen={isUrlModalOpen}
-          onClose={() => setIsUrlModalOpen(false)}
+          isOpen
+          onClose={() => setConfiguration(null)}
+          returnFocusRef={returnFocusRef}
           onInsertUrls={onInsertUrls}
           onEnableTool={toolStates.urlContext?.onToggle}
           isToolEnabled={!!toolStates.urlContext?.isEnabled}

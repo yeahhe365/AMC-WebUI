@@ -20,7 +20,7 @@ const createAppSettings = (overrides: Partial<AppSettings> = {}): AppSettings =>
           protocol: 'openai',
           apiKey: 'or-key-456',
           baseUrl: 'https://openrouter.ai',
-          extraHeaders: {},
+          extraHeaders: { 'X-Custom': 'provider-header-value' },
           modelId: 'model-a',
           models: [],
           enabled: true,
@@ -51,6 +51,8 @@ describe('redactExportedAppSettings', () => {
     expect(redacted.thirdPartyApi.connections[1].apiKey).toBeNull();
     expect(JSON.stringify(redacted)).not.toContain('gemini-key-123');
     expect(JSON.stringify(redacted)).not.toContain('or-key-456');
+    expect(redacted.thirdPartyApi.connections[0].extraHeaders).toEqual({ 'X-Custom': REDACTED_SECRET_SENTINEL });
+    expect(JSON.stringify(redacted)).not.toContain('provider-header-value');
   });
 
   // P0-7：这 5 个字段此前完全没脱敏，导出文件里是明文（含 Docker 下发的部署口令）。
@@ -104,6 +106,7 @@ describe('restoreRedactedSecrets', () => {
 
     expect(restored.apiKey).toBe('current-gemini-key');
     expect(restored.thirdPartyApi.connections[0].apiKey).toBe('or-key-456');
+    expect(restored.thirdPartyApi.connections[0].extraHeaders).toEqual({ 'X-Custom': 'provider-header-value' });
     expect(restored.thirdPartyApi.connections[1].apiKey).toBeNull();
   });
 
@@ -114,6 +117,7 @@ describe('restoreRedactedSecrets', () => {
     const restored = restoreRedactedSecrets(imported, current);
 
     expect(restored.thirdPartyApi.connections[0].apiKey).toBeNull();
+    expect(restored.thirdPartyApi.connections[0].extraHeaders).toEqual({});
   });
 
   it('restores every credential field from the locally stored settings', () => {

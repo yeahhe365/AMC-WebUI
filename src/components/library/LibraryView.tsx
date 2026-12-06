@@ -60,7 +60,7 @@ export const LibraryView: React.FC<LibraryViewProps> = ({
 
   return (
     <div
-      className="flex flex-col flex-1 h-full w-full overflow-hidden bg-[var(--theme-bg-primary)] relative"
+      className="@container/library relative flex h-full w-full min-w-0 flex-1 flex-col overflow-hidden bg-[var(--theme-bg-primary)]"
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}
       onDragLeave={handleDragLeave}

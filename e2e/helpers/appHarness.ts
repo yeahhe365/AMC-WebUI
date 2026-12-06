@@ -167,13 +167,14 @@ export async function seedAppState(
   page: Page,
   options: {
     session?: SeededSession;
+    additionalSessions?: SeededSession[];
     appSettings?: SeededAppSettings;
   } = {},
 ) {
   await page.goto('/e2e-seed.html');
 
   await page.evaluate(
-    async ({ schema, activeSessionStorageKey, session, appSettings }) => {
+    async ({ schema, activeSessionStorageKey, session, additionalSessions, appSettings }) => {
       const sessionStoreName = schema.seedStores.sessions;
       const filesStoreName = schema.seedStores.files;
       const groupStoreName = schema.seedStores.groups;
@@ -232,29 +233,26 @@ export async function seedAppState(
           tx.objectStore(keyValueStoreName).put(appSettings, 'appSettings');
         }
 
-        if (session) {
+        tx.objectStore(sessionStoreName).clear();
+        const sessions = session ? [session, ...additionalSessions] : additionalSessions;
+        for (const entry of sessions) {
           tx.objectStore(sessionStoreName).put({
-            ...session,
-            timestamp: session.timestamp ?? Date.now(),
-            messages: session.messages.map((message) => ({
+            ...entry,
+            timestamp: entry.timestamp ?? Date.now(),
+            messages: entry.messages.map((message) => ({
               ...message,
               timestamp: message.timestamp ? new Date(message.timestamp) : new Date(),
             })),
           });
           if (hasMetadata) {
             tx.objectStore('session_metadata').put({
-              ...session,
+              ...entry,
               messages: [],
             });
           }
-          sessionStorage.setItem(activeSessionStorageKey, session.id);
-        } else {
-          tx.objectStore(sessionStoreName).clear();
-          if (hasMetadata) {
-            tx.objectStore('session_metadata').clear();
-          }
-          sessionStorage.removeItem(activeSessionStorageKey);
         }
+        if (session) sessionStorage.setItem(activeSessionStorageKey, session.id);
+        else sessionStorage.removeItem(activeSessionStorageKey);
 
         tx.oncomplete = () => {
           db.close();
@@ -268,6 +266,7 @@ export async function seedAppState(
       schema: getSerializableDbSchema(),
       activeSessionStorageKey: ACTIVE_SESSION_STORAGE_KEY,
       session: options.session,
+      additionalSessions: options.additionalSessions ?? [],
       appSettings: options.appSettings,
     },
   );

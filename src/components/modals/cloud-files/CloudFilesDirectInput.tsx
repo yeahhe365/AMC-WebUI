@@ -22,21 +22,25 @@ export const CloudFilesDirectInput: React.FC<CloudFilesDirectInputProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="px-5 py-3 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] flex-shrink-0">
+    <div className="shrink-0 border-b border-[var(--theme-border-secondary)] px-3 py-2 sm:px-4">
       <form onSubmit={onSubmit} className="flex items-center gap-2">
-        <div className="relative flex-1">
+        <div className="relative min-w-0 flex-1">
           <input
             type="text"
             value={directInputId}
             onChange={(event) => setDirectInputId(event.target.value)}
             placeholder={t('cloudFilesInputPlaceholder')}
-            className="w-full pl-3 pr-8 py-1.5 text-xs rounded-xl bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-secondary)] text-[var(--theme-text-primary)] placeholder-[var(--theme-text-tertiary)] focus:outline-none focus:ring-2 focus:ring-blue-500/40 focus:border-blue-500 transition-all font-mono"
+            aria-label={t('cloudFilesInputPlaceholder')}
+            title="files/… · gs://…"
+            className="h-9 w-full rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 text-xs text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] data-[filled=true]:pr-8"
+            data-filled={!!directInputId}
           />
           {directInputId && (
             <button
               type="button"
               onClick={() => setDirectInputId('')}
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)]"
+              aria-label={t('clear')}
+              className="absolute inset-y-0 right-0 grid w-8 cursor-pointer place-items-center rounded-lg text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
             >
               <X size={14} />
             </button>
@@ -45,9 +49,13 @@ export const CloudFilesDirectInput: React.FC<CloudFilesDirectInputProps> = ({
         <button
           type="submit"
           disabled={!directInputId.trim() || isAddingDirect}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed rounded-xl transition-colors shadow-xs cursor-pointer flex-shrink-0"
+          className="inline-flex min-h-9 max-w-[52%] shrink-0 cursor-pointer items-center gap-1.5 rounded-xl bg-[var(--theme-bg-accent)] px-2.5 py-1.5 text-xs font-semibold text-[var(--theme-text-accent)] transition-colors hover:bg-[var(--theme-bg-accent-hover)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3"
         >
-          {isAddingDirect ? <Loader2 size={13} className="animate-spin" /> : <Plus size={13} strokeWidth={2.5} />}
+          {isAddingDirect ? (
+            <Loader2 size={13} className="shrink-0 animate-spin" />
+          ) : (
+            <Plus size={13} className="shrink-0" />
+          )}
           <span>{t('cloudFilesVerifyAdd')}</span>
         </button>
       </form>

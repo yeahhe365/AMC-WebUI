@@ -878,6 +878,15 @@ export const commonTranslations = {
     fr: '{rows} lignes · {cols} colonnes',
     de: '{rows} Zeilen · {cols} Spalten',
   },
+  spreadsheetSheetCount: {
+    en: 'Sheets ({count})',
+    zh: '工作表（{count}）',
+    ja: 'シート（{count}）',
+    ko: '시트 ({count})',
+    es: 'Hojas ({count})',
+    fr: 'Feuilles ({count})',
+    de: 'Blätter ({count})',
+  },
   spreadsheetSearchPlaceholder: {
     en: 'Search sheet content...',
     zh: '搜索表格内容……',

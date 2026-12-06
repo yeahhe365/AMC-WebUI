@@ -18,13 +18,27 @@ afterEach(async () => {
 const asset = 'export const greeting = "你好 compressed world";\n'.repeat(1200);
 const hashedAsset = '/assets/app-DnFLnqSI.js';
 
-async function startWeb(upstream = 'http://127.0.0.1:9', extraEnv: Record<string, string> = {}) {
-  const root = await fs.mkdtemp(path.join(os.tmpdir(), 'amc-web-test-'));
-  cleanups.push(() => fs.rm(root, { recursive: true, force: true }));
-  await fs.mkdir(path.join(root, 'assets'));
-  await fs.writeFile(path.join(root, hashedAsset), asset);
-  await fs.writeFile(path.join(root, 'assets', 'worker.mjs'), asset);
-  await fs.writeFile(path.join(root, 'index.html'), '<html>AMC test</html>');
+async function tempDirectory(prefix: string) {
+  const directory = await fs.mkdtemp(path.join(os.tmpdir(), prefix));
+  cleanups.push(() => fs.rm(directory, { recursive: true, force: true }));
+  return directory;
+}
+
+async function startWeb(
+  upstream = 'http://127.0.0.1:9',
+  extraEnv: Record<string, string> = {},
+  build: { index: string; files: Record<string, string> } = {
+    index: '<html>AMC test</html>',
+    files: { [hashedAsset]: asset, '/assets/worker.mjs': asset },
+  },
+) {
+  const root = await tempDirectory('amc-web-test-');
+  for (const [url, contents] of Object.entries(build.files)) {
+    const file = path.join(root, url);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    await fs.writeFile(file, contents);
+  }
+  await fs.writeFile(path.join(root, 'index.html'), build.index);
   const source = await fs.readFile(path.resolve('docker/web-server.js'), 'utf8');
   const child: ChildProcess = spawn(
     process.execPath,
@@ -34,6 +48,7 @@ async function startWeb(upstream = 'http://127.0.0.1:9', extraEnv: Record<string
       `${source}\nserver.on('listening', () => process.send({ port: server.address().port }));`,
     ],
     {
+      cwd: path.resolve('docker'),
       env: { PATH: process.env.PATH, PORT: '0', WEB_ROOT: root, API_UPSTREAM: upstream, ...extraEnv },
       stdio: ['ignore', 'ignore', 'pipe', 'ipc'],
     },
@@ -97,10 +112,51 @@ describe('Docker Web server process', () => {
     const { port } = await startWeb();
     const missingAsset = await request(port, '/assets/missing-hash.js');
     expect(missingAsset.status).toBe(404);
+    expect(missingAsset.headers['cache-control']).toBe('no-store');
     expect(missingAsset.body.toString()).not.toContain('<html>');
     const page = await request(port, '/chat/session');
     expect(page.status).toBe(200);
     expect(page.body.toString()).toBe('<html>AMC test</html>');
+  });
+
+  it('serves older content-hashed modules and dependencies after the web build changes', async () => {
+    const history = await tempDirectory('amc-web-history-');
+    const env = { WEB_ASSET_HISTORY: history };
+    const oldModule = '/assets/MessageText-B3fzp1AH.js';
+    const oldStyle = '/assets/styles/MessageText-QyDLEj3W.css';
+    await startWeb(undefined, env, {
+      index: '<html>Previous AMC shell</html>',
+      files: { [oldModule]: asset, [oldStyle]: ':root { color: teal; }', '/assets/old-worker.mjs': asset },
+    });
+    const { port } = await startWeb(undefined, env);
+
+    const previous = await request(port, oldModule);
+    expect(previous.status).toBe(200);
+    expect(previous.headers['content-type']).toContain('application/javascript');
+    expect(previous.headers['cache-control']).toContain('immutable');
+    expect(previous.body.toString()).toBe(asset);
+    expect((await request(port, oldStyle)).body.toString()).toBe(':root { color: teal; }');
+    expect((await request(port, hashedAsset)).status).toBe(200);
+    expect((await request(port, '/assets/old-worker.mjs')).status).toBe(404);
+    expect((await request(port, '/chat/session')).body.toString()).toBe('<html>AMC test</html>');
+  });
+
+  it('limits asset history to the current build and four previous builds', async () => {
+    const history = await tempDirectory('amc-web-history-');
+    const env = { WEB_ASSET_HISTORY: history };
+    for (let build = 0; build < 5; build++) {
+      await startWeb(undefined, env, {
+        index: `<html>AMC ${build}</html>`,
+        files: { [`/assets/entry-${String(build).padStart(8, '0')}.js`]: asset },
+      });
+    }
+    const { port } = await startWeb(undefined, env);
+
+    expect(await fs.readdir(history)).toHaveLength(5);
+    expect((await request(port, '/assets/entry-00000000.js')).status).toBe(404);
+    for (let build = 1; build < 5; build++) {
+      expect((await request(port, `/assets/entry-${String(build).padStart(8, '0')}.js`)).status).toBe(200);
+    }
   });
 
   it('returns 400 for a malformed request target and remains healthy', async () => {

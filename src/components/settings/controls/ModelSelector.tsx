@@ -1,12 +1,16 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useId, useMemo, useState } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { type ApiMode, type ModelOption } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
-import { useClickOutside } from '@/hooks/ui/useClickOutside';
+import { useWindowContext } from '@/contexts/WindowContext';
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/shared/Dialog';
 import { getModelIcon } from '@/components/shared/ModelIcon';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/shared/Popover';
 import { ModelSelectorHeader } from './model-selector/ModelSelectorHeader';
 import { ModelListEditor } from './model-selector/ModelListEditor';
 import { ModelListView } from './model-selector/ModelListView';
+
+const SHORT_VIEWPORT_QUERY = '(max-height: 480px)';
 
 interface ModelSelectorProps {
   availableModels: ModelOption[];
@@ -31,11 +35,19 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
   activeBadgeLabel,
 }) => {
   const { t } = useI18n();
+  const { window: targetWindow } = useWindowContext();
+  const dropdownId = useId();
   const [isEditingList, setIsEditingList] = useState(false);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownContainerRef = useRef<HTMLDivElement>(null);
+  const [usePickerDialog, setUsePickerDialog] = useState(() => targetWindow.matchMedia(SHORT_VIEWPORT_QUERY).matches);
 
-  useClickOutside(dropdownContainerRef, () => setIsDropdownOpen(false), isDropdownOpen);
+  useEffect(() => {
+    const query = targetWindow.matchMedia(SHORT_VIEWPORT_QUERY);
+    const handleChange = () => setUsePickerDialog(query.matches);
+    handleChange();
+    query.addEventListener('change', handleChange);
+    return () => query.removeEventListener('change', handleChange);
+  }, [targetWindow]);
 
   const isProviderAwareList =
     availableModels.some((model) => model.apiMode === 'third-party') ||
@@ -54,6 +66,18 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
     onSelectModel(id, apiMode);
     setIsDropdownOpen(false);
   };
+
+  const Picker = usePickerDialog ? Dialog : Popover;
+  const PickerTrigger = usePickerDialog ? DialogTrigger : PopoverTrigger;
+  const modelList = (
+    <ModelListView
+      availableModels={availableModels}
+      selectedModelId={selectedModelId}
+      selectedApiMode={selectedApiMode}
+      onSelectModel={handleSelectModel}
+      activeBadgeLabel={activeBadgeLabel}
+    />
+  );
 
   return (
     <div className="space-y-4">
@@ -77,90 +101,89 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
           setIsEditingList={setIsEditingList}
         />
       ) : (
-        <div ref={dropdownContainerRef} className="relative">
-          <div
-            data-testid="settings-selected-model-card"
-            role="button"
-            tabIndex={0}
-            aria-haspopup="listbox"
-            aria-expanded={isDropdownOpen}
-            onClick={() => setIsDropdownOpen((prev) => !prev)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                setIsDropdownOpen((prev) => !prev);
-              } else if (event.key === 'Escape' && isDropdownOpen) {
-                event.preventDefault();
-                setIsDropdownOpen(false);
-              }
-            }}
-            className="flex items-center justify-between gap-3 p-3 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)]/30 hover:bg-[var(--theme-bg-input)]/50 transition-colors cursor-pointer select-none group"
-          >
-            <div className="flex items-center gap-3 min-w-0 flex-1">
-              <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-secondary)]/50 flex items-center justify-center text-[var(--theme-text-primary)]">
-                {getModelIcon(selectedModel ?? { id: selectedModelId, name: selectedModelId })}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span
-                    data-testid="settings-default-model-name"
-                    className="text-sm font-semibold text-[var(--theme-text-primary)] truncate"
-                  >
-                    {selectedModel?.name || selectedModelId || t('appNoModelsAvailable')}
+        <div data-testid="settings-selected-model-card">
+          <Picker open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
+            <PickerTrigger asChild>
+              <button
+                type="button"
+                data-testid="settings-change-model-button"
+                aria-label={t('settingsChangeModel')}
+                aria-describedby={`${dropdownId}-model-name`}
+                onKeyDown={(event) => {
+                  if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+                  event.preventDefault();
+                  setIsDropdownOpen(true);
+                }}
+                className="group flex w-full cursor-pointer select-none items-center justify-between gap-3 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)]/30 p-3 text-left transition-colors hover:bg-[var(--theme-bg-input)]/50 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+              >
+                <span className="flex min-w-0 flex-1 items-center gap-3">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-secondary)] text-[var(--theme-text-primary)]">
+                    {getModelIcon(selectedModel ?? { id: selectedModelId, name: selectedModelId })}
                   </span>
-                  <span
-                    data-testid="settings-default-model-badge"
-                    className="px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-[var(--theme-text-link)]/15 text-[var(--theme-text-link)] border border-[var(--theme-text-link)]/30 shrink-0"
-                  >
-                    {activeBadgeLabel ?? t('settingsDefaultModelBadge')}
-                  </span>
-                </div>
-                <div className="text-xs text-[var(--theme-text-tertiary)] font-mono truncate mt-0.5">
-                  {selectedModel?.apiMode && selectedModel.apiMode !== 'gemini-native' ? (
-                    <span className="capitalize">
-                      {selectedModel.apiMode}: {selectedModelId}
+                  <span className="min-w-0 flex-1">
+                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span
+                        id={`${dropdownId}-model-name`}
+                        data-testid="settings-default-model-name"
+                        className="text-sm font-semibold text-[var(--theme-text-primary)] truncate"
+                      >
+                        {selectedModel?.name || selectedModelId || t('appNoModelsAvailable')}
+                      </span>
+                      <span
+                        data-testid="settings-default-model-badge"
+                        className="px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-[var(--theme-text-link)]/15 text-[var(--theme-text-link)] border border-[var(--theme-text-link)]/30 shrink-0"
+                      >
+                        {activeBadgeLabel ?? t('settingsDefaultModelBadge')}
+                      </span>
                     </span>
-                  ) : (
-                    selectedModelId
-                  )}
-                </div>
-              </div>
-            </div>
+                    <span className="mt-0.5 block truncate font-mono text-xs text-[var(--theme-text-tertiary)]">
+                      {selectedModel?.apiMode && selectedModel.apiMode !== 'gemini-native' ? (
+                        <span className="capitalize">
+                          {selectedModel.apiMode}: {selectedModelId}
+                        </span>
+                      ) : (
+                        selectedModelId
+                      )}
+                    </span>
+                  </span>
+                </span>
 
-            <button
-              type="button"
-              data-testid="settings-change-model-button"
-              aria-expanded={isDropdownOpen}
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsDropdownOpen((prev) => !prev);
-              }}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg bg-[var(--theme-bg-secondary)] hover:bg-[var(--theme-bg-tertiary)] border border-[var(--theme-border-secondary)] text-[var(--theme-text-primary)] transition-all shrink-0"
-            >
-              <span>{t('settingsChangeModel')}</span>
-              <ChevronDown
-                size={14}
-                className={`text-[var(--theme-text-secondary)] transition-transform duration-200 ${
-                  isDropdownOpen ? 'rotate-180' : ''
-                }`}
-              />
-            </button>
-          </div>
-
-          {isDropdownOpen && (
-            <div
-              data-testid="settings-model-dropdown"
-              className="absolute left-0 right-0 top-full mt-2 z-50 rounded-xl bg-[var(--theme-bg-primary)] shadow-2xl border border-[var(--theme-border-secondary)] overflow-hidden"
-            >
-              <ModelListView
-                availableModels={availableModels}
-                selectedModelId={selectedModelId}
-                selectedApiMode={selectedApiMode}
-                onSelectModel={handleSelectModel}
-                activeBadgeLabel={activeBadgeLabel}
-              />
-            </div>
-          )}
+                <span className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-2.5 py-1.5 text-xs font-medium text-[var(--theme-text-primary)] group-hover:bg-[var(--theme-bg-tertiary)]">
+                  <span>{t('settingsChangeModel')}</span>
+                  <ChevronDown
+                    size={14}
+                    aria-hidden="true"
+                    className={`text-[var(--theme-text-secondary)] transition-transform duration-200 ${
+                      isDropdownOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </span>
+              </button>
+            </PickerTrigger>
+            {usePickerDialog ? (
+              <DialogContent
+                data-testid="settings-model-dropdown"
+                aria-describedby={undefined}
+                closeLabel={t('close')}
+                className="flex max-h-[calc(100dvh-2rem)] max-w-md flex-col p-0!"
+              >
+                <DialogTitle className="flex h-12 shrink-0 items-center px-4 pr-14 text-base">
+                  {t('settingsChangeModel')}
+                </DialogTitle>
+                {modelList}
+              </DialogContent>
+            ) : (
+              <PopoverContent
+                data-testid="settings-model-dropdown"
+                aria-label={t('settingsChangeModel')}
+                align="start"
+                sideOffset={6}
+                className="flex max-h-[min(24rem,var(--radix-popover-content-available-height))] w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-1rem)] flex-col overflow-hidden p-0!"
+              >
+                {modelList}
+              </PopoverContent>
+            )}
+          </Picker>
         </div>
       )}
     </div>

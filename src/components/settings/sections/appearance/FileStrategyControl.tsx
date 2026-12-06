@@ -1,9 +1,8 @@
 import React from 'react';
-import { CloudUpload, Info } from 'lucide-react';
+import { CloudUpload } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type FilesApiConfig, type AppSettings } from '@/types';
-import { Tooltip } from '@/components/shared/Tooltip';
-import { ToggleItem } from '@/components/shared/ToggleItem';
+import { Toggle } from '@/components/shared/Toggle';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 
 interface FileStrategyControlProps {
@@ -13,59 +12,57 @@ interface FileStrategyControlProps {
 
 export const FileStrategyControl: React.FC<FileStrategyControlProps> = ({ settings, onUpdate }) => {
   const { t } = useI18n();
+  const fileTypes = [
+    ['images', 'settingsFilesApiImages'],
+    ['pdfs', 'settingsFilesApiPdfs'],
+    ['audio', 'settingsFilesApiAudio'],
+    ['video', 'settingsFilesApiVideo'],
+    ['text', 'settingsFilesApiText'],
+  ] as const;
   const updateFileConfig = (key: keyof FilesApiConfig, enabled: boolean) => {
     onUpdate('filesApiConfig', { ...settings.filesApiConfig, [key]: enabled });
   };
 
   return (
-    <div className={SETTINGS_SECTION_CARD_CLASS} data-settings-item="data-files-strategy">
-      <div className="mb-3 flex items-start justify-between">
-        <label className={`${SETTINGS_SECTION_LABEL_CLASS} flex items-center gap-2`}>
-          <CloudUpload size={14} strokeWidth={1.5} />
-          <span>{t('settingsFilesApiTitle')}</span>
-          <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]">
-            Gemini
-          </span>
-        </label>
-        <Tooltip text={t('settingsFilesApiTooltip')}>
-          <Info size={14} className="cursor-help text-[var(--theme-text-secondary)]" strokeWidth={1.5} />
-        </Tooltip>
+    <section
+      className={`${SETTINGS_SECTION_CARD_CLASS} @container/file-strategy`}
+      data-settings-item="data-files-strategy"
+    >
+      <h3 className={`${SETTINGS_SECTION_LABEL_CLASS} mb-2 flex items-center gap-2`}>
+        <CloudUpload size={14} strokeWidth={1.5} />
+        <span>{t('settingsFilesApiTitle')}</span>
+        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]">
+          Gemini
+        </span>
+      </h3>
+      <p className="mb-3 text-xs leading-relaxed text-[var(--theme-text-secondary)]">{t('settingsFilesApiDesc')}</p>
+      <div className="grid gap-x-5 @min-[28rem]/file-strategy:grid-cols-2">
+        {fileTypes.map(([key, labelKey]) => {
+          const isFilesApiPreferred = settings.filesApiConfig[key];
+          const mode = t(isFilesApiPreferred ? 'settingsFileStrategyPreferApi' : 'settingsFileStrategyPreferInline');
+          const label = t(labelKey);
+          const inputId = `settings-file-strategy-${key}`;
+          return (
+            <div
+              key={key}
+              className="flex items-center justify-between gap-3 border-t border-[var(--theme-border-secondary)]/50 py-2.5"
+            >
+              <div className="min-w-0 space-y-0.5">
+                <label htmlFor={inputId} className="block text-sm font-medium text-[var(--theme-text-primary)]">
+                  {label}
+                </label>
+                <span className="block text-xs text-[var(--theme-text-secondary)]">{mode}</span>
+              </div>
+              <Toggle
+                id={inputId}
+                checked={isFilesApiPreferred}
+                onChange={(enabled) => updateFileConfig(key, enabled)}
+                ariaLabel={`${label} · ${mode}`}
+              />
+            </div>
+          );
+        })}
       </div>
-      <p className="mb-3 text-xs leading-relaxed text-[var(--theme-text-secondary)] opacity-80">
-        {t('settingsFilesApiDesc')}
-      </p>
-      <div className="grid grid-cols-1 gap-x-6 gap-y-0 sm:grid-cols-2">
-        <ToggleItem
-          label={t('settingsFilesApiImages')}
-          checked={settings.filesApiConfig.images}
-          onChange={(enabled) => updateFileConfig('images', enabled)}
-          small
-        />
-        <ToggleItem
-          label={t('settingsFilesApiPdfs')}
-          checked={settings.filesApiConfig.pdfs}
-          onChange={(enabled) => updateFileConfig('pdfs', enabled)}
-          small
-        />
-        <ToggleItem
-          label={t('settingsFilesApiAudio')}
-          checked={settings.filesApiConfig.audio}
-          onChange={(enabled) => updateFileConfig('audio', enabled)}
-          small
-        />
-        <ToggleItem
-          label={t('settingsFilesApiVideo')}
-          checked={settings.filesApiConfig.video}
-          onChange={(enabled) => updateFileConfig('video', enabled)}
-          small
-        />
-        <ToggleItem
-          label={t('settingsFilesApiText')}
-          checked={settings.filesApiConfig.text}
-          onChange={(enabled) => updateFileConfig('text', enabled)}
-          small
-        />
-      </div>
-    </div>
+    </section>
   );
 };

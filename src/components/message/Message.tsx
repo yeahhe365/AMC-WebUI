@@ -11,6 +11,7 @@ import { CHAT_USER_MESSAGE_INSET_CLASS } from '@/constants/layout';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
 import type { LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
 import type { UserMessageCollapseController } from './content/userMessageCollapse';
+import css from './Message.module.css';
 
 interface MessageProps {
   message: ChatMessage;
@@ -18,7 +19,7 @@ interface MessageProps {
   prevMessage?: ChatMessage;
   messageIndex: number;
   onEditMessage: (messageId: string, mode: 'update' | 'resend') => void;
-  onDeleteMessage: (messageId: string) => void;
+  onDeleteMessage: (messageId: string, trigger: HTMLButtonElement | null) => void;
   onRetryMessage: (messageId: string) => void;
   onImageClick: (file: UploadedFile, messageId?: string) => void;
   onOpenHtmlPreview: OpenHtmlPreviewHandler;
@@ -76,14 +77,18 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
 
   const isMediaNavOpen = useMediaNavStore((state) => state.isOpen);
 
-  const messageContainerClasses = `flex items-start ${isMediaNavOpen ? 'gap-2 sm:gap-3' : 'gap-2 sm:gap-4'} group ${isGrouped ? 'mt-1.5' : 'mt-6'} ${message.role === 'user' ? 'justify-end' : 'justify-start'}`;
+  const messageContainerClasses = `${css.layout} flex items-start ${isMediaNavOpen ? 'gap-2 sm:gap-3' : 'gap-2 sm:gap-4'} group ${isGrouped ? 'mt-1.5' : 'mt-6'} ${message.role === 'user' ? 'justify-end' : 'justify-start'}`;
 
-  const userMessageInset = isMediaNavOpen ? 'ml-2 sm:ml-4' : CHAT_USER_MESSAGE_INSET_CLASS;
+  const userMessageInset = isMediaNavOpen
+    ? 'ml-2 sm:ml-4'
+    : message.files?.length
+      ? 'ml-2 sm:ml-16 md:ml-20'
+      : CHAT_USER_MESSAGE_INSET_CLASS;
 
   const widthConstraints =
     message.role === 'user' ? `${userMessageInset} max-w-[88%]` : 'flex-1 min-w-0 max-w-[calc(100%-2.5rem)]';
 
-  let bubbleClasses = `flex flex-col min-w-0 transition-all duration-200 ${widthConstraints} message-content-container `;
+  let bubbleClasses = `${css.bubble} flex flex-col min-w-0 transition-all duration-200 ${widthConstraints} message-content-container `;
 
   if (message.role === 'user') {
     bubbleClasses += isMediaNavOpen
@@ -138,8 +143,11 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
       data-message-role={message.role}
       data-is-editing={isCurrentlyEditing ? 'true' : undefined}
     >
-      <div className={messageContainerClasses}>
-        {message.role !== 'user' && messageActions}
+      <div
+        className={messageContainerClasses}
+        data-user={message.role === 'user' || undefined}
+        data-grouped={isGrouped || undefined}
+      >
         <div className={bubbleClasses}>
           <MessageContent
             message={message}
@@ -164,7 +172,7 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
             onSwitchVariant={props.onSwitchVariant}
           />
         </div>
-        {message.role === 'user' && messageActions}
+        {messageActions}
       </div>
     </div>
   );

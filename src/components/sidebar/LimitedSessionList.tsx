@@ -44,14 +44,15 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
   }, [scrollParent]);
 
   const activeSessionId = sessionItemProps?.activeSessionId ?? context?.activeSessionId ?? null;
+  const isSearchResult = Boolean(context?.searchQuery?.trim());
 
   useEffect(() => {
-    if (!isLargeList || !activeSessionId || !virtuosoRef.current) return;
+    if (isSearchResult || !isLargeList || !activeSessionId || !virtuosoRef.current) return;
     const index = sessions.findIndex((session) => session.id === activeSessionId);
     if (index >= 0) {
       virtuosoRef.current.scrollIntoView({ index, behavior: 'auto', align: 'center' });
     }
-  }, [activeSessionId, isLargeList, sessions]);
+  }, [activeSessionId, isLargeList, isSearchResult, sessions]);
 
   const VirtuosoList = useMemo(() => {
     return React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(

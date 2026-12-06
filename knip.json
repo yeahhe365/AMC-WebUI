@@ -2,6 +2,7 @@
   "workspaces": {
     ".": {
       "entry": [
+        "docker/web-server.js",
         "src/utils/export/dom.ts",
         "src/utils/export/files.ts",
         "src/utils/export/image.ts",
@@ -14,7 +15,7 @@
       "ignoreDependencies": ["undici"]
     }
   },
-  "ignore": ["docker/web-server.js", "public/runtime-config.js", "e2e/fixtures/mcp-test-server.mjs"],
+  "ignore": ["public/runtime-config.js", "e2e/fixtures/mcp-test-server.mjs"],
   "ignoreDependencies": ["pyodide", "lamejs", "@iconify-json/material-icon-theme", "cookie"],
   "ignoreBinaries": ["wrangler"],
   "ignoreExportsUsedInFile": {

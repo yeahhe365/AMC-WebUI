@@ -26,6 +26,7 @@ export const ScenarioMessageList: React.FC<ScenarioMessageListProps> = ({
   const { t } = useI18n();
   const listRef = useRef<HTMLDivElement>(null);
   const [draft, setDraft] = useState('');
+  const hasMessages = messages.length > 0;
 
   useEffect(() => {
     if (listRef.current && !editingMessageId) {
@@ -50,11 +51,16 @@ export const ScenarioMessageList: React.FC<ScenarioMessageListProps> = ({
   };
 
   return (
-    <div ref={listRef} className="flex-grow overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-4 sm:space-y-6">
-      {messages.length === 0 ? (
-        <div className="h-full flex flex-col items-center justify-center text-[var(--theme-text-tertiary)] opacity-60">
-          <div className="p-4 rounded-full bg-[var(--theme-bg-secondary)] mb-4">
-            <MessageSquare size={32} className="opacity-50" />
+    <div
+      ref={listRef}
+      className={`custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto p-4 sm:space-y-6 sm:p-6 [@media(max-height:480px)]:min-h-14 [@media(max-height:480px)]:p-2.5 ${
+        hasMessages ? '' : '[@media(max-height:360px)]:hidden'
+      }`}
+    >
+      {!hasMessages ? (
+        <div className="flex min-h-full flex-col items-center justify-center text-center text-[var(--theme-text-secondary)]">
+          <div className="mb-4 rounded-full bg-[var(--theme-bg-secondary)] p-4 [@media(max-height:480px)]:hidden">
+            <MessageSquare size={32} className="text-[var(--theme-text-tertiary)]" />
           </div>
           <p className="text-sm font-medium">{t('scenariosEditorNoMessages')}</p>
           <p className="text-xs mt-1">{t('scenariosEditorNoMessagesHint')}</p>

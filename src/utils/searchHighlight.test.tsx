@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { extractSearchSnippet, SearchHighlight } from './searchHighlight';
+import { SearchHighlight } from './searchHighlight';
+import { extractSearchSnippet } from './chat/searchSnippet';
 import type { ChatMessage } from '@/types';
 
 describe('extractSearchSnippet', () => {

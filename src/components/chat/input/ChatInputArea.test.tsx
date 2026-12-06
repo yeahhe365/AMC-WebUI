@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
+import { getChatInputAreaLayout } from './chatInputAreaLayout';
 
 const chatInputAreaPath = path.resolve(__dirname, './ChatInputArea.tsx');
 const chatInputAreaLayoutPath = path.resolve(__dirname, './chatInputAreaLayout.ts');
@@ -108,15 +109,12 @@ describe('ChatInputArea default spacing', () => {
 
   it('uses an inset queued strip that visually docks to the wider composer shell', () => {
     const source = fs.readFileSync(chatInputAreaLayoutPath, 'utf8');
-    // ponytail: shell radius extracted to COMPOSER_SHELL_RADIUS_CLASS in constants/designTokens.ts
-    const designTokensSource = fs.readFileSync(path.resolve(__dirname, '../../../constants/designTokens.ts'), 'utf8');
 
     expect(source).toContain('relative z-10 mx-5 mb-[-22px] -translate-y-1.5');
     expect(source).toContain('focus-within:border-[var(--theme-border-focus)]');
     expect(source).toContain('relative z-20');
     expect(source).toContain('${COMPOSER_SHELL_RADIUS_CLASS}');
-    expect(designTokensSource).toContain("pill: 'rounded-[20px]'");
-    expect(designTokensSource).toContain('COMPOSER_SHELL_RADIUS_CLASS = RADIUS_CLASS.pill');
+    expect(getChatInputAreaLayout({ isAnimatingSend: false }).inputContainerClass).toContain('rounded-2xl');
   });
 
   it('preserves Live Artifacts when media navigation is toggled on', () => {

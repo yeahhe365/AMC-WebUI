@@ -1,22 +1,31 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, RotateCcw } from 'lucide-react';
+import { MoreHorizontal, Pencil, X, RotateCcw } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { SETTINGS_KBD_KEY_CLASS } from '@/constants/designTokens';
+import { SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/shared/DropdownMenu';
 import { formatShortcut, recordKeyCombination } from '@/utils/platform/keyboardShortcuts';
 
 interface ShortcutRecorderProps {
   value: string;
+  isPaused?: boolean;
   defaultValue: string;
   onChange: (newValue: string) => void;
 }
 
-export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({ value, defaultValue, onChange }) => {
+export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({ value, isPaused, defaultValue, onChange }) => {
   const { t } = useI18n();
   const [isRecording, setIsRecording] = useState(false);
   const [tempKey, setTempKey] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const commitTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const displayValue = tempKey !== null ? tempKey : value || defaultValue;
+  const displayValue = tempKey ?? value;
   const formattedKeys = formatShortcut(displayValue);
 
   const clearCommitTimer = useCallback(() => {
@@ -74,84 +83,75 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({ value, defau
     };
   }, [clearCommitTimer, isRecording, onChange]);
 
-  const handleReset = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    onChange(defaultValue);
-  };
-
-  const handleClear = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    onChange('');
-  };
-
   const hasChanged = value !== defaultValue;
-  const isBound = !!displayValue;
+  const isBound = Boolean(displayValue);
 
   return (
-    <div className="flex items-center gap-3 group/recorder relative">
-      <div
-        className={`flex items-center gap-1 transition-opacity duration-200 ${hasChanged || isRecording ? 'opacity-100' : 'opacity-0 group-hover/recorder:opacity-100 focus-within:opacity-100'}`}
-      >
-        {hasChanged && (
-          <button
-            onClick={handleReset}
-            className="p-1.5 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--theme-border-focus)]"
-            title={t('shortcutsResetDefault')}
-            aria-label={t('shortcutsResetAria')}
-          >
-            <RotateCcw size={12} />
-          </button>
-        )}
-        {isBound && (
-          <button
-            onClick={handleClear}
-            className="p-1.5 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-danger)] hover:bg-[var(--theme-bg-danger)]/10 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--theme-border-focus)]"
-            title={t('shortcutsClear')}
-            aria-label={t('shortcutsClearAria')}
-          >
-            <X size={12} />
-          </button>
-        )}
-      </div>
-
+    <div className="flex min-w-0 items-center gap-1 @min-[32rem]/shortcuts:justify-end">
       <button
+        type="button"
         ref={buttonRef}
         onClick={() => setIsRecording(true)}
-        className={`
-                    relative flex items-center justify-end min-h-[32px] px-2 rounded-lg transition-all duration-200 outline-none
-                    focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]
-                    ${
-                      isRecording
-                        ? 'bg-[var(--theme-bg-accent)]/10 ring-1 ring-[var(--theme-bg-accent)] text-[var(--theme-text-link)] min-w-[100px] justify-center'
-                        : 'hover:bg-[var(--theme-bg-tertiary)]/50'
-                    }
-                `}
+        className={`flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)] px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
+          isRecording
+            ? 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
+            : 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]'
+        }`}
         title={isRecording ? t('shortcutsPressKeys') : t('shortcutsClickRecord')}
         aria-label={
-          isRecording ? t('shortcutsRecording') : `${t('shortcutsCurrentAria')}: ${formattedKeys.join(' plus ')}`
+          isRecording
+            ? t('shortcutsRecording')
+            : `${t('shortcutsClickRecord')} · ${formattedKeys.join(' + ') || t('shortcutsNone')}`
         }
       >
         {isRecording ? (
-          <span className="text-xs font-medium animate-pulse whitespace-nowrap font-mono">
+          <span className="font-medium wrap-anywhere">
             {tempKey ? formatShortcut(tempKey).join(' + ') : t('shortcutsRecording')}
           </span>
-        ) : isBound ? (
-          <div className="flex items-center gap-1">
-            {formattedKeys.map((keyName, keyIndex) => (
-              <kbd
-                key={keyIndex}
-                // Cherry Studio: packages/ui/src/components/primitives/kbd.tsx + ShortcutSettings.tsx Kbd
-                // min-w-6 rounded-md border border-border-subtle bg-card px-1.5 py-0.75 text-xs
-                className="inline-flex min-w-6 items-center justify-center rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-1.5 py-[3px] text-xs font-medium leading-none text-[var(--theme-text-primary)] shadow-none select-none"
-              >
-                {keyName}
-              </kbd>
-            ))}
-          </div>
         ) : (
-          <span className="text-xs text-[var(--theme-text-secondary)] italic px-2">{t('shortcutsNone')}</span>
+          <>
+            <Pencil size={12} aria-hidden="true" className="shrink-0" />
+            {isBound ? (
+              <span className={`flex min-w-0 flex-wrap items-center gap-1 py-1 ${isPaused ? 'opacity-60' : ''}`}>
+                {formattedKeys.map((keyName, keyIndex) => (
+                  <kbd className={SETTINGS_KBD_KEY_CLASS} key={keyIndex}>
+                    {keyName}
+                  </kbd>
+                ))}
+              </span>
+            ) : (
+              <span>{t('shortcutsNone')}</span>
+            )}
+          </>
         )}
       </button>
+      {(isBound || hasChanged) && !isRecording && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={t('shortcutsMoreActionsAria')}
+              className={`${SMALL_ICON_BUTTON_CLASS} shrink-0`}
+            >
+              <MoreHorizontal size={15} aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {isBound && (
+              <DropdownMenuItem onSelect={() => onChange('')}>
+                <X size={14} aria-hidden="true" />
+                {t('shortcutsClear')}
+              </DropdownMenuItem>
+            )}
+            {hasChanged && (
+              <DropdownMenuItem onSelect={() => onChange(defaultValue)}>
+                <RotateCcw size={14} aria-hidden="true" />
+                {t('shortcutsResetDefault')}
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      )}
     </div>
   );
 };

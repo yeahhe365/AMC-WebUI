@@ -190,7 +190,7 @@ export const Select: React.FC<SelectProps> = ({
             sideOffset={4}
             className={`z-50 w-[var(--radix-select-trigger-width)] bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-primary)] rounded-xl shadow-premium overflow-hidden flex flex-col ${dropdownClassName || 'max-h-[300px]'}`}
           >
-            <SelectPrimitive.Viewport className="overflow-y-auto custom-scrollbar p-1">
+            <SelectPrimitive.Viewport className="custom-scrollbar min-h-0 max-h-[calc(var(--radix-select-content-available-height,300px)-2px)] overflow-y-auto overscroll-contain p-1">
               {options.map((option, optionIndex) => {
                 const isSelected = String(option.value) === String(value);
                 const isActive = activeIndex === optionIndex;

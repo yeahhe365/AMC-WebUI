@@ -8,6 +8,7 @@ import { compareSessionOrder } from '@/stores/sessionModels';
 import type { HistoryDisplayMode } from '@/stores/uiStore';
 import { categorizeSessionsByDate, type HistoryTranslator } from './sidebarDateCategorizer';
 import { useWindowContext } from '@/contexts/WindowContext';
+import { extractSearchSnippet } from '@/utils/chat/searchSnippet';
 
 interface UseSidebarSearchAndFilterProps {
   isOpen: boolean;
@@ -30,7 +31,14 @@ export const useSidebarSearchAndFilter = ({
 }: UseSidebarSearchAndFilterProps) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [isSearching, setIsSearching] = useState(false);
-  const [searchResults, setSearchResults] = useState<{ query: string; ids: Set<string> } | null>(null);
+  const [searchResults, setSearchResults] = useState<{
+    query: string;
+    matches: Map<string, string | null> | null;
+  } | null>(null);
+  const trimmedQuery = searchQuery.trim();
+  const currentResult = searchResults?.query === trimmedQuery ? searchResults : null;
+  const searchMatches = currentResult?.matches ?? undefined;
+  const searchPending = Boolean(trimmedQuery && !currentResult);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
   const { document: targetDocument, window: targetWindow } = useWindowContext();
@@ -50,48 +58,46 @@ export const useSidebarSearchAndFilter = ({
 
   // Debounced DB-backed content search.
   useEffect(() => {
-    const trimmedQuery = searchQuery.trim();
     if (!trimmedQuery) return;
 
+    let cancelled = false;
     const handler = setTimeout(async () => {
       try {
-        const ids = await dbService.searchSessions(trimmedQuery);
-        setSearchResults({ query: trimmedQuery, ids: new Set(ids) });
+        const matches = await dbService.searchSessions(trimmedQuery, { includeTitles: false });
+        if (!cancelled) setSearchResults({ query: trimmedQuery, matches });
       } catch (searchError) {
         logService.error('Search error', searchError);
+        if (!cancelled) setSearchResults({ query: trimmedQuery, matches: null });
       }
     }, 300);
 
-    return () => clearTimeout(handler);
-  }, [searchQuery]);
+    return () => {
+      cancelled = true;
+      clearTimeout(handler);
+    };
+  }, [trimmedQuery]);
 
   const filteredSessions = useMemo(() => {
-    const trimmedQuery = searchQuery.trim();
     if (!trimmedQuery) return sessions;
-
-    const freshSearchResults = searchResults?.query === trimmedQuery ? searchResults : null;
-    if (freshSearchResults) {
-      return sessions.filter((session) => freshSearchResults.ids.has(session.id));
-    }
 
     const query = trimmedQuery.toLowerCase();
     return sessions.filter((session) => {
-      if (session.title.toLowerCase().includes(query)) return true;
-      return session.messages.some((message) => message.content.toLowerCase().includes(query));
+      if (searchMatches?.has(session.id) || session.title.toLowerCase().includes(query)) return true;
+      return extractSearchSnippet(session.messages, trimmedQuery) !== null;
     });
-  }, [sessions, searchQuery, searchResults]);
+  }, [sessions, trimmedQuery, searchMatches]);
 
   const sessionsByGroupId = useMemo(() => {
     const map = new Map<string | null, SavedChatSession[]>();
     map.set(null, []);
     groups.forEach((group) => map.set(group.id, []));
-    filteredSessions.forEach((session) => {
+    sessions.forEach((session) => {
       const key = session.groupId && map.has(session.groupId) ? session.groupId : null;
       map.get(key)?.push(session);
     });
     map.forEach((sessionList) => sessionList.sort(compareSessionOrder));
     return map;
-  }, [filteredSessions, groups]);
+  }, [sessions, groups]);
 
   const sortedGroups = useMemo(() => {
     const hasOrderKey = groups.some((group) => group.orderKey);
@@ -108,9 +114,9 @@ export const useSidebarSearchAndFilter = ({
 
   const categorizedUngroupedSessions = useMemo(() => {
     if (displayMode !== 'time') return { categories: {}, categoryOrder: [] as string[] };
-    const allUnpinned = filteredSessions.filter((session) => !session.isPinned);
+    const allUnpinned = sessions.filter((session) => !session.isPinned);
     return categorizeSessionsByDate(allUnpinned, language, t);
-  }, [filteredSessions, displayMode, t, language]);
+  }, [sessions, displayMode, t, language]);
 
   const unpinnedUngroupedSessions = useMemo(() => {
     if (displayMode === 'time') return [];
@@ -119,11 +125,13 @@ export const useSidebarSearchAndFilter = ({
 
   const categorizedTimeModePinned = useMemo(() => {
     if (displayMode !== 'time') return [];
-    return filteredSessions.filter((session) => session.isPinned);
-  }, [filteredSessions, displayMode]);
+    return sessions.filter((session) => session.isPinned);
+  }, [sessions, displayMode]);
 
   return {
     searchQuery,
+    searchMatches,
+    searchPending,
     setSearchQuery,
     isSearching,
     setIsSearching,

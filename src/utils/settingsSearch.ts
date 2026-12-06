@@ -1,7 +1,35 @@
 import { translations } from '@/i18n/coreTranslations';
 import { SETTINGS_SEARCH_CATALOG, type SettingsSearchEntry } from '@/constants/settingsSearchCatalog';
-import { SETTINGS_TABS, SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
-import type { SettingsTab } from '@/stores/settingsUiStore';
+import { SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
+import type { AppSettings } from '@/types';
+import { getGenerationSettingsVisibility } from '@/utils/model/generationSettingsVisibility';
+import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
+
+export const getAvailableSettingsSearchCatalog = (settings: AppSettings): SettingsSearchEntry[] => {
+  const isThirdParty = resolveChatApiRoute(settings, settings).apiMode === 'third-party';
+  const visibility = getGenerationSettingsVisibility(settings.modelId, isThirdParty, settings.mediaResolution);
+
+  return SETTINGS_SEARCH_CATALOG.filter(({ tab, id }) => {
+    if (tab !== 'models' || id === 'models-primary') return true;
+    if (id === 'models-tts-voice' || id === 'models-live-artifacts' || id === 'selectionAskModel') return !isThirdParty;
+    if (!visibility.showGeneration) return false;
+
+    switch (id) {
+      case 'models-media-resolution':
+        return visibility.showMediaResolution;
+      case 'models-raw-mode':
+        return visibility.showRawMode;
+      case 'models-hide-thinking':
+      case 'models-always-keep-thinking':
+        return visibility.showThinkingContext;
+      case 'models-presence-penalty':
+      case 'models-frequency-penalty':
+        return isThirdParty;
+      default:
+        return true;
+    }
+  });
+};
 
 const normalizeQuery = (value: string): string => value.trim().toLowerCase().replace(/\s+/g, ' ');
 
@@ -26,36 +54,33 @@ const collectTextsForKey = (key: string, resolveText: (key: string) => string): 
 
 const matchesAllTerms = (haystack: string, terms: string[]): boolean => terms.every((term) => haystack.includes(term));
 
-const LABEL_MATCH_TIER = 0;
-const DESCRIPTION_MATCH_TIER = 1;
-
 /**
- * Rank of an entry for a query, or null when it does not match. Every term
- * must appear somewhere (label/description/group/id); entries whose label or
- * id alone covers all terms outrank description/group-only matches.
+ * Prefer exact titles, then title prefixes, then other title matches. Internal
+ * IDs and descriptive text can still surface an entry for a broader query.
  */
 const entryMatchTier = (
   entry: SettingsSearchEntry,
   terms: string[],
   resolveText: (key: string) => string,
 ): number | null => {
-  const idText = entry.id.replace(/[-_]/g, ' ');
-  const labelHaystack = normalizeQuery([...collectTextsForKey(entry.labelKey, resolveText), idText].join(' '));
-  if (matchesAllTerms(labelHaystack, terms)) {
-    return LABEL_MATCH_TIER;
-  }
+  const titles = collectTextsForKey(entry.labelKey, resolveText).map(normalizeQuery);
+  const phrase = terms.join(' ');
+  if (titles.includes(phrase)) return 0;
+  if (titles.some((title) => title.startsWith(phrase))) return 1;
+  if (titles.some((title) => matchesAllTerms(title, terms))) return 2;
 
   const contextParts = [
+    ...titles,
+    entry.id.replace(/[-_]/g, ' '),
     ...(entry.descriptionKey ? collectTextsForKey(entry.descriptionKey, resolveText) : []),
     ...(entry.groupKey ? collectTextsForKey(entry.groupKey, resolveText) : []),
   ];
-  const fullHaystack = normalizeQuery([...labelHaystack.split(' '), ...contextParts].join(' '));
-  return matchesAllTerms(fullHaystack, terms) ? DESCRIPTION_MATCH_TIER : null;
+  return matchesAllTerms(normalizeQuery(contextParts.join(' ')), terms) ? 3 : null;
 };
 
 export interface SettingsSearchResult extends SettingsSearchEntry {
   label: string;
-  /** Localized name of the target tab, shown as a breadcrumb in flat mode. */
+  /** Localized name of the target tab. */
   tabLabel: string;
   groupLabel?: string;
   description?: string;
@@ -88,42 +113,4 @@ export const searchSettingsCatalog = (
       groupLabel: entry.groupKey ? resolveText(entry.groupKey) : undefined,
       description: entry.descriptionKey ? resolveText(entry.descriptionKey) : undefined,
     }));
-};
-
-/**
- * When a query matches many results, group them by target tab so the user can
- * see where each hit lives. Below the threshold the results stay flat (the
- * component renders them ungrouped with a per-item breadcrumb).
- */
-export const SETTINGS_SEARCH_GROUP_THRESHOLD = 8;
-
-interface SettingsSearchResultGroup {
-  tab: SettingsTab;
-  results: SettingsSearchResult[];
-}
-
-export const groupSettingsSearchResults = (
-  results: SettingsSearchResult[],
-  tabOrder: SettingsTab[] = SETTINGS_TABS,
-): SettingsSearchResultGroup[] => {
-  if (results.length <= SETTINGS_SEARCH_GROUP_THRESHOLD) {
-    return []; // empty array = flat mode
-  }
-
-  const byTab = new Map<SettingsTab, SettingsSearchResult[]>();
-  results.forEach((result) => {
-    const list = byTab.get(result.tab) ?? [];
-    list.push(result);
-    byTab.set(result.tab, list);
-  });
-
-  // Follow sidebar tab order; preserve catalog order within each group.
-  const orderedTabs = tabOrder.filter((tab) => byTab.has(tab));
-  for (const tab of byTab.keys()) {
-    if (!orderedTabs.includes(tab)) {
-      orderedTabs.push(tab);
-    }
-  }
-
-  return orderedTabs.map((tab) => ({ tab, results: byTab.get(tab)! }));
 };

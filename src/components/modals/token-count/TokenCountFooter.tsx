@@ -22,8 +22,8 @@ export const TokenCountFooter: React.FC<TokenCountFooterProps> = ({
 }) => {
   const { t } = useI18n();
   return (
-    <div className="p-4 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/30 flex items-center justify-between">
-      <div className="flex items-center gap-2">
+    <div className="flex shrink-0 items-center justify-between gap-2 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/30 px-4 py-2.5 sm:px-5">
+      <div className="flex min-w-0 items-center gap-2">
         {tokenCount !== null ? (
           <div className="flex flex-col animate-in fade-in slide-in-from-bottom-2">
             <span className="text-xs text-[var(--theme-text-tertiary)] font-medium uppercase tracking-wide">
@@ -54,11 +54,13 @@ export const TokenCountFooter: React.FC<TokenCountFooterProps> = ({
             </span>
           </div>
         ) : (
-          <span className="text-sm text-[var(--theme-text-tertiary)] italic">{t('tokenModalReady')}</span>
+          <span className="text-xs text-[var(--theme-text-secondary)] sm:text-sm">
+            {t(hasContent ? 'tokenModalReady' : 'tokenModalNeedsContent')}
+          </span>
         )}
       </div>
 
-      <div className="flex gap-3">
+      <div className="flex shrink-0 gap-2">
         <button
           onClick={onClear}
           className="px-4 py-2 text-sm font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded-lg transition-colors flex items-center gap-2"

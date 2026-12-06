@@ -1,14 +1,12 @@
-import React from 'react';
+import React, { type MutableRefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
-import { KeyRound, LayoutPanelLeft, SlidersHorizontal, X, Cloud, Sparkles } from 'lucide-react';
-import { type SettingsTab, type SettingsTabDescriptor, useSettingsUiStore } from '@/stores/settingsUiStore';
+import { ArrowLeft, Cloud, KeyRound, LayoutPanelLeft, Search, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { SETTINGS_TABS, type SettingsTab, type SettingsTabDescriptor } from '@/stores/settingsUiStore';
 import { IconAbout, IconData, IconKeyboard, IconMcp } from '@/components/icons';
-import { Toggle } from '@/components/shared/Toggle';
 import { Select } from '@/components/shared/Select';
-import { useResponsiveValue } from '@/hooks/ui/useDevice';
-import { SETTINGS_KBD_KEY_CLASS, SETTINGS_NAV_ACTIVE_CLASS, SETTINGS_NAV_IDLE_CLASS } from '@/constants/designTokens';
+import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { SETTINGS_NAV_ACTIVE_CLASS, SETTINGS_NAV_IDLE_CLASS } from '@/constants/designTokens';
 import { SettingsSearchBar } from './SettingsSearchBar';
-import { interpolate } from '@/i18n/interpolate';
 
 const SETTINGS_TAB_ICONS: Record<SettingsTab, React.ElementType> = {
   gemini: Sparkles,
@@ -28,27 +26,20 @@ interface SettingsSidebarProps {
   setActiveTab: (tab: SettingsTab) => void;
   onClose: () => void;
   activeTabRef?: React.Ref<HTMLButtonElement>;
-  searchInputRef?: React.Ref<HTMLInputElement>;
+  panelId?: string;
+  searchInputRef?: MutableRefObject<HTMLInputElement | null>;
+  searchButtonRef?: React.Ref<HTMLButtonElement>;
+  isCompact: boolean;
+  isCompactSearchOpen: boolean;
+  onOpenSearch: () => void;
+  onCloseSearch: () => void;
   searchQuery: string;
   onSearchChange: (value: string) => void;
-  /** Live match count for the search status shown while searching. */
-  resultsCount?: number;
   /** Combobox wiring passed through to the search input. */
   searchExpanded?: boolean;
   searchResultsId?: string;
   searchActiveOptionId?: string | null;
 }
-
-const SIDEBAR_TAB_ORDER: SettingsTab[] = [
-  'gemini',
-  'providers',
-  'models',
-  'mcp',
-  'interface',
-  'data',
-  'shortcuts',
-  'about',
-];
 
 export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
   tabs,
@@ -56,147 +47,155 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
   setActiveTab,
   onClose,
   activeTabRef,
+  panelId,
   searchInputRef,
+  searchButtonRef,
+  isCompact,
+  isCompactSearchOpen,
+  onOpenSearch,
+  onCloseSearch,
   searchQuery,
   onSearchChange,
-  resultsCount = 0,
   searchExpanded,
   searchResultsId,
   searchActiveOptionId,
 }) => {
   const { t } = useI18n();
-  const isCompact = useResponsiveValue(true, false, 767);
-  const isAdvancedModeEnabled = useSettingsUiStore((state) => state.isAdvancedModeEnabled);
-  const toggleAdvancedMode = useSettingsUiStore((state) => state.toggleAdvancedMode);
-  const tabsById = React.useMemo(() => new Map(tabs.map((tab) => [tab.id, tab])), [tabs]);
-  const visibleTabs = React.useMemo(() => {
-    const ordered = SIDEBAR_TAB_ORDER.map((tabId) => tabsById.get(tabId)).filter(
-      (tab): tab is SettingsTabDescriptor => !!tab,
-    );
-    const remaining = tabs.filter((tab) => !SIDEBAR_TAB_ORDER.includes(tab.id) && tab.id !== 'api');
-    return [...ordered, ...remaining];
-  }, [tabs, tabsById]);
+  const tabsById = new Map(tabs.map((tab) => [tab.id, tab]));
+  const visibleTabs = SETTINGS_TABS.map((id) => tabsById.get(id)).filter((tab): tab is SettingsTabDescriptor => !!tab);
+  const selectedTab = activeTab === 'api' ? 'gemini' : activeTab;
   const isSearching = searchQuery.trim().length > 0;
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+    const focusedIndex = buttons.findIndex((button) => button === event.target);
+    if (focusedIndex < 0) return;
+
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowDown':
+        nextIndex = (focusedIndex + 1) % buttons.length;
+        break;
+      case 'ArrowUp':
+        nextIndex = (focusedIndex + buttons.length - 1) % buttons.length;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = buttons.length - 1;
+        break;
+      default:
+        return;
+    }
+
+    event.preventDefault();
+    setActiveTab(visibleTabs[nextIndex].id);
+    buttons[nextIndex].focus();
+  };
+  const searchBar = (
+    <SettingsSearchBar
+      value={searchQuery}
+      onChange={onSearchChange}
+      inputRef={searchInputRef}
+      compact
+      ariaExpanded={searchExpanded}
+      ariaControlsId={searchResultsId}
+      ariaActiveDescendantId={searchActiveOptionId}
+    />
+  );
 
   const renderTabButton = (tab: SettingsTabDescriptor) => {
     const Icon = SETTINGS_TAB_ICONS[tab.id];
-    const isActive = !isSearching && (activeTab === tab.id || (activeTab === 'api' && tab.id === 'gemini'));
+    const isActive = !isSearching && selectedTab === tab.id;
 
     return (
       <button
         key={tab.id}
-        ref={isActive && !isCompact ? activeTabRef : undefined}
+        type="button"
+        id={panelId ? `${panelId}-${tab.id}` : undefined}
+        ref={selectedTab === tab.id ? activeTabRef : undefined}
+        tabIndex={selectedTab === tab.id ? 0 : -1}
         onClick={() => setActiveTab(tab.id)}
-        className={`flex-shrink-0 flex items-center gap-3 px-3 py-2.5 md:px-3 md:py-2 text-sm rounded-xl transition-colors outline-none select-none w-auto md:w-full text-left focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${
+        className={`flex min-h-9 w-full shrink-0 select-none items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] ${
           isActive ? SETTINGS_NAV_ACTIVE_CLASS : SETTINGS_NAV_IDLE_CLASS
         }`}
         role="tab"
         aria-selected={isActive}
+        aria-controls={isSearching ? undefined : panelId}
       >
-        <Icon size={17} strokeWidth={isActive ? 2.2 : 2} className="text-[var(--theme-text-primary)] shrink-0" />
+        <Icon size={17} strokeWidth={isActive ? 2.1 : 1.75} className="shrink-0" aria-hidden="true" />
         <span className="truncate">{t(tab.labelKey)}</span>
       </button>
     );
   };
 
   return (
-    <aside className="flex-shrink-0 w-full md:w-64 bg-[var(--theme-bg-secondary)] border-b md:border-b-0 md:border-r border-[var(--theme-border-primary)] flex flex-col">
-      <div className="flex items-center gap-2 px-3 pt-3 pb-2 flex-shrink-0 md:hidden">
-        <Select
-          label={t('settingsTitle')}
-          hideLabel
-          size="compact"
-          className="flex-1 min-w-0"
-          wrapperClassName="min-w-0"
-          value={activeTab === 'api' ? 'gemini' : activeTab}
-          onChange={(event) => setActiveTab(event.target.value as SettingsTab)}
-          triggerRef={isCompact ? activeTabRef : undefined}
-        >
-          {visibleTabs.map((tab) => (
-            <option key={tab.id} value={tab.id}>
-              {t(tab.labelKey)}
-            </option>
-          ))}
-        </Select>
-        <button
-          type="button"
-          onClick={toggleAdvancedMode}
-          aria-label={t('settingsAdvancedMode')}
-          title={t('settingsAdvancedMode')}
-          aria-pressed={isAdvancedModeEnabled}
-          className={`h-9 w-9 shrink-0 flex items-center justify-center rounded-lg focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${isAdvancedModeEnabled ? SETTINGS_NAV_ACTIVE_CLASS : SETTINGS_NAV_IDLE_CLASS}`}
-        >
-          <SlidersHorizontal size={18} />
-        </button>
-        <button
-          type="button"
-          onClick={onClose}
-          className="h-9 w-9 shrink-0 flex items-center justify-center rounded-lg hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors focus:outline-none focus:ring-2 focus:ring-[var(--theme-border-focus)]"
-          aria-label={t('close')}
-        >
-          <X size={20} strokeWidth={2} />
-        </button>
-      </div>
-
-      {/* Search container aligned with main header baseline */}
-      <div className="flex-shrink-0 px-3 pb-3 md:h-16 md:py-0 md:flex md:items-center">
-        <SettingsSearchBar
-          value={searchQuery}
-          onChange={onSearchChange}
-          inputRef={searchInputRef}
-          compact
-          ariaExpanded={searchExpanded}
-          ariaControlsId={searchResultsId}
-          ariaActiveDescendantId={searchActiveOptionId}
-        />
-      </div>
-
-      {/* Search collapses the tab list into a desktop-only match-count status. */}
-      {isSearching ? (
-        <div
-          data-settings-search-status
-          role="status"
-          className="hidden md:flex flex-1 flex-col gap-1.5 px-4 py-3 text-xs text-[var(--theme-text-secondary)] md:py-2"
-        >
-          <span className="font-medium text-[var(--theme-text-secondary)]">
-            {interpolate(t('settingsSearchResultsCount'), { count: resultsCount })}
-          </span>
-          <span className="flex items-center gap-1.5">
-            <kbd className={SETTINGS_KBD_KEY_CLASS}>Esc</kbd>
-            <span>{t('settingsSearchEscHint')}</span>
-          </span>
+    <aside className="flex w-full shrink-0 flex-col border-b border-[var(--theme-border-secondary)]/65 bg-[var(--theme-bg-secondary)] md:w-44 md:border-r md:border-b-0 lg:w-52 xl:w-56">
+      {isCompact ? (
+        <div className="flex min-h-14 items-center gap-2 px-3 py-2">
+          {isCompactSearchOpen ? (
+            <>
+              <button
+                type="button"
+                onClick={onCloseSearch}
+                className={MODAL_CLOSE_BUTTON_CLASS}
+                aria-label={t('settingsSearchClose')}
+              >
+                <ArrowLeft size={18} aria-hidden="true" />
+              </button>
+              <div className="min-w-0 flex-1">{searchBar}</div>
+            </>
+          ) : (
+            <>
+              <Select
+                label={t('settingsTitle')}
+                hideLabel
+                size="compact"
+                className="flex-1 min-w-0"
+                wrapperClassName="min-w-0"
+                triggerClassName="[&:focus:not(:focus-visible)]:ring-0"
+                value={selectedTab}
+                onChange={(event) => setActiveTab(event.target.value as SettingsTab)}
+                triggerRef={activeTabRef}
+              >
+                {visibleTabs.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {t(tab.labelKey)}
+                  </option>
+                ))}
+              </Select>
+              <button
+                type="button"
+                ref={searchButtonRef}
+                onClick={onOpenSearch}
+                className={MODAL_CLOSE_BUTTON_CLASS}
+                aria-label={t('settingsSearchAria')}
+                title={t('settingsSearchAria')}
+              >
+                <Search size={18} aria-hidden="true" />
+              </button>
+            </>
+          )}
+          <button type="button" onClick={onClose} className={MODAL_CLOSE_BUTTON_CLASS} aria-label={t('close')}>
+            <X size={19} aria-hidden="true" />
+          </button>
         </div>
       ) : (
-        <nav
-          className="hidden md:flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-3 pb-3 pt-1 custom-scrollbar"
-          role="tablist"
-        >
-          {visibleTabs.map(renderTabButton)}
-        </nav>
-      )}
-
-      <div className="hidden md:block flex-shrink-0 p-3">
-        <div
-          className={`flex w-full items-center justify-between gap-2 rounded-lg px-3 py-2 ${
-            isAdvancedModeEnabled ? 'bg-[var(--theme-bg-accent)]/15' : ''
-          }`}
-        >
-          <button
-            type="button"
-            onClick={toggleAdvancedMode}
-            className={`flex items-center gap-2 rounded-md px-1 py-0.5 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${
-              isAdvancedModeEnabled
-                ? 'text-[var(--theme-text-primary)]'
-                : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'
-            }`}
-            aria-pressed={isAdvancedModeEnabled}
+        <>
+          <div className="flex h-16 shrink-0 items-center px-3">{searchBar}</div>
+          <nav
+            className="custom-scrollbar flex flex-1 flex-col gap-1 overflow-x-hidden overflow-y-auto px-3 pb-3 pt-1"
+            role="tablist"
+            aria-label={t('settingsTitle')}
+            aria-orientation="vertical"
+            onKeyDown={handleTabKeyDown}
           >
-            <SlidersHorizontal size={14} />
-            <span>{t('settingsAdvancedMode')}</span>
-          </button>
-          <Toggle checked={isAdvancedModeEnabled} onChange={toggleAdvancedMode} ariaLabel={t('settingsAdvancedMode')} />
-        </div>
-      </div>
+            {visibleTabs.map(renderTabButton)}
+          </nav>
+        </>
+      )}
     </aside>
   );
 };

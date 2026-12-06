@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { ChevronLeft, Plus } from 'lucide-react';
 import {
   type AppSettings,
   type ThirdPartyApiSettings,
@@ -23,20 +23,25 @@ import { toastError, toastSuccess } from '@/stores/toastStore';
 import { ProviderList } from './ProviderList';
 import { ProviderDetail } from './ProviderDetail';
 import { ProviderCreateDrawer } from './ProviderCreateDrawer';
+import { ProviderEditDialog } from './ProviderEditDialog';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { useProviderUiStore } from '@/stores/providerUiStore';
+import { SETTINGS_PRIMARY_ACTION_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
+import { ProviderAvatar } from './ProviderAvatar';
 
 interface ProviderSettingsSectionProps {
   settings: AppSettings;
   onUpdateSettings: (partial: Partial<AppSettings>) => void;
-  onCloseModal?: () => void;
   initialSelectedId?: string;
+  initialShowDetail?: boolean;
 }
 
 export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = ({
   settings,
   onUpdateSettings,
-  onCloseModal,
   initialSelectedId,
+  initialShowDetail = false,
 }) => {
   const { t } = useI18n();
   const currentSettings = settings.thirdPartyApi ?? createDefaultThirdPartyApiSettings();
@@ -44,9 +49,13 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
 
   const storedSelectedConnectionId = useProviderUiStore((state) => state.selectedConnectionId);
   const setSelectedConnectionId = useProviderUiStore((state) => state.setSelectedConnectionId);
-  const [isMobileDetailOpen, setIsMobileDetailOpen] = useState(true);
+  const [isDetailOpen, setIsDetailOpen] = useState(initialShowDetail || Boolean(initialSelectedId));
 
   const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false);
+  const [editingConnectionId, setEditingConnectionId] = useState<string | null>(null);
+  const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
+  const editingConnection = connections.find((connection) => connection.id === editingConnectionId);
+  const pendingDeleteConnection = connections.find((connection) => connection.id === pendingDeleteId);
 
   const configuredTemplateIds = useMemo(
     () => new Set(connections.map((connection) => connection.templateId)),
@@ -59,7 +68,9 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
   const selectedConnectionId = useMemo(() => {
     if (initialSelectedId && initialSelectedId !== 'gemini') return initialSelectedId;
     if (storedSelectedConnectionId && storedSelectedConnectionId !== 'gemini') {
-      if (storedSelectedConnectionId.startsWith('preset:')) return storedSelectedConnectionId;
+      if (unconfiguredPresets.some((preset) => `preset:${preset.id}` === storedSelectedConnectionId)) {
+        return storedSelectedConnectionId;
+      }
       if (connections.some((connection) => connection.id === storedSelectedConnectionId)) {
         return storedSelectedConnectionId;
       }
@@ -70,7 +81,7 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
   React.useEffect(() => {
     if (initialSelectedId) {
       setSelectedConnectionId(initialSelectedId);
-      setIsMobileDetailOpen(true);
+      setIsDetailOpen(true);
     }
   }, [initialSelectedId, setSelectedConnectionId]);
 
@@ -105,21 +116,17 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
     return connections.find((connection) => connection.id === selectedConnectionId) ?? null;
   }, [isVirtualPreset, draftPresetConnection, connections, selectedConnectionId]);
 
-  const isDetailVisibleOnMobile = isMobileDetailOpen && Boolean(selectedConnection);
+  const showDetailInSinglePane = isDetailOpen && Boolean(selectedConnection);
 
   const handleSelectConnection = (id: string) => {
     setSelectedConnectionId(id);
-    setIsMobileDetailOpen(true);
-  };
-
-  const handleBackToListOnMobile = () => {
-    setIsMobileDetailOpen(false);
+    setIsDetailOpen(true);
   };
 
   const handleCreateComplete = (newConnection: ThirdPartyConnection) => {
     updateThirdPartyApi(addThirdPartyConnection(currentSettings, newConnection));
     setSelectedConnectionId(newConnection.id);
-    setIsMobileDetailOpen(true);
+    setIsDetailOpen(true);
     setIsCreateDrawerOpen(false);
     toastSuccess(t('thirdPartyProviderAdded', { name: newConnection.name }));
   };
@@ -129,54 +136,34 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
     const duplicated = duplicateThirdPartyConnection(conn, connections, copySuffix);
     updateThirdPartyApi(addThirdPartyConnection(currentSettings, duplicated));
     setSelectedConnectionId(duplicated.id);
-    setIsMobileDetailOpen(true);
+    setIsDetailOpen(true);
     toastSuccess(t('thirdPartyCopyCreated', { name: duplicated.name }));
   };
 
-  const handleDelete = (id: string) => {
-    const fallbackPresetId = unconfiguredPresets[0] ? `preset:${unconfiguredPresets[0].id}` : null;
-    if (id.startsWith('preset:')) {
-      setSelectedConnectionId(connections[0]?.id || fallbackPresetId);
-      return;
-    }
-    const target = connections.find((connection) => connection.id === id);
+  const handleConfirmDelete = () => {
+    if (!pendingDeleteConnection) return;
+    const { id, name, templateId } = pendingDeleteConnection;
     updateThirdPartyApi(removeThirdPartyConnection(currentSettings, id));
     if (selectedConnectionId === id) {
       const remaining = connections.filter((connection) => connection.id !== id);
-      const nextId = remaining[0]?.id || (target?.templateId ? `preset:${target.templateId}` : fallbackPresetId);
+      const nextId = remaining[0]?.id || `preset:${templateId}`;
       setSelectedConnectionId(nextId);
     }
+    if (editingConnectionId === id) setEditingConnectionId(null);
     useProviderUiStore.getState().cleanupConnectionUi(id);
-    if (target) {
-      toastSuccess(t('thirdPartyProviderRemoved', { name: target.name }));
-    }
+    toastSuccess(t('thirdPartyProviderRemoved', { name }));
+  };
+
+  const handleUsePreset = (preset: ThirdPartyConnection) => {
+    const id = createConnectionId();
+    handleCreateComplete({
+      ...preset,
+      id,
+      models: preset.models.map((model) => ({ ...model, providerId: id, connectionName: preset.name })),
+    });
   };
 
   const handleUpdateConnection = (updates: Partial<ThirdPartyConnection>) => {
-    if (isVirtualPreset && draftPresetConnection && virtualTemplateId) {
-      // User is editing or enabling the virtual preset
-      const newId = createConnectionId();
-      const newConnection: ThirdPartyConnection = {
-        ...draftPresetConnection,
-        ...updates,
-        id: newId,
-      };
-      if (newConnection.models) {
-        newConnection.models = newConnection.models.map((model) => ({
-          ...model,
-          providerId: newId,
-          connectionName: newConnection.name,
-        }));
-      }
-      updateThirdPartyApi(addThirdPartyConnection(currentSettings, newConnection));
-      setSelectedConnectionId(newId);
-      setIsMobileDetailOpen(true);
-      if (updates.enabled) {
-        toastSuccess(t('thirdPartyProviderAdded', { name: newConnection.name }));
-      }
-      return;
-    }
-
     if (selectedConnection) {
       updateThirdPartyApi(updateThirdPartyConnection(currentSettings, selectedConnection.id, updates));
     }
@@ -187,8 +174,11 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
   };
 
   const handleProbe = async (connection: ThirdPartyConnection) => {
+    const revision = useProviderUiStore.getState().probeRevisionByConnection[connection.id];
+    const isCurrentProbe = () => revision === useProviderUiStore.getState().probeRevisionByConnection[connection.id];
     try {
       const probeResult = await probeThirdPartyConnection(connection);
+      if (!isCurrentProbe()) return;
       if (probeResult.status === 'success') {
         toastSuccess(
           t('thirdPartyTestSuccess', { name: connection.name, latency: formatLatency(probeResult.latencyMs) }),
@@ -197,6 +187,7 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
         toastError(t('thirdPartyTestFailed', { name: connection.name, error: probeResult.errorMessage || '' }));
       }
     } catch (probeError) {
+      if (!isCurrentProbe()) return;
       const errorMsg = probeError instanceof Error ? probeError.message : String(probeError);
       toastError(`${connection.name}: ${errorMsg}`);
     }
@@ -205,12 +196,12 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
   return (
     <div
       data-settings-item="providers-root"
-      className="flex flex-col h-full w-full bg-[var(--theme-bg-primary)] overflow-hidden"
+      className="@container/providers flex h-full w-full flex-col overflow-hidden bg-[var(--theme-bg-primary)]"
     >
-      <div className="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
+      <div className="flex min-h-0 flex-1 overflow-hidden">
         <div
-          className={`w-full md:w-64 lg:w-72 h-full flex-shrink-0 ${
-            isDetailVisibleOnMobile ? 'hidden md:flex' : 'flex'
+          className={`h-full w-full shrink-0 @min-[42rem]/providers:flex @min-[42rem]/providers:w-56 @min-[42rem]/providers:border-r @min-[42rem]/providers:border-[var(--theme-border-secondary)]/40 ${
+            showDetailInSinglePane ? 'hidden' : 'flex'
           }`}
         >
           <ProviderList
@@ -219,34 +210,80 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
             onSelectConnection={handleSelectConnection}
             onReorder={handleReorder}
             onAddConnection={() => setIsCreateDrawerOpen(true)}
-            onEditConnection={() => {}}
+            onEditConnection={(connection) => setEditingConnectionId(connection.id)}
             onDuplicateConnection={handleDuplicate}
-            onDeleteConnection={handleDelete}
+            onDeleteConnection={setPendingDeleteId}
             onProbeConnection={handleProbe}
           />
         </div>
-        <div className={`flex-1 min-w-0 h-full flex flex-col ${isDetailVisibleOnMobile ? 'flex' : 'hidden md:flex'}`}>
+        <div
+          className={`h-full min-w-0 flex-1 flex-col @min-[42rem]/providers:flex ${
+            showDetailInSinglePane ? 'flex' : 'hidden'
+          }`}
+        >
           {selectedConnection ? (
             <div className="flex-1 flex flex-col h-full min-h-0">
-              <div className="md:hidden p-2 border-b border-[var(--theme-border-secondary)]/30 flex-shrink-0">
+              <div className="shrink-0 border-b border-[var(--theme-border-secondary)]/30 px-3 py-1 @min-[42rem]/providers:hidden">
                 <button
                   type="button"
-                  onClick={handleBackToListOnMobile}
-                  className="flex items-center gap-1 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]"
+                  onClick={() => setIsDetailOpen(false)}
+                  className="flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
                 >
                   <ChevronLeft size={14} />
                   <span>{t('thirdPartyBackToList')}</span>
                 </button>
               </div>
 
-              <ProviderDetail
-                key={selectedConnection.id}
-                connection={selectedConnection}
-                onUpdateConnection={handleUpdateConnection}
-                onDeleteConnection={() => handleDelete(selectedConnection.id)}
-                onDuplicateConnection={() => handleDuplicate(selectedConnection)}
-                onCloseModal={onCloseModal}
-              />
+              {isVirtualPreset ? (
+                <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                  <section data-settings-item="providers-models" className={`${SETTINGS_SECTION_CARD_CLASS} space-y-4`}>
+                    <div className="flex items-center gap-3">
+                      <ProviderAvatar
+                        name={selectedConnection.name}
+                        templateId={selectedConnection.templateId}
+                        size={32}
+                      />
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-[var(--theme-text-primary)] wrap-anywhere">
+                          {selectedConnection.name}
+                        </h3>
+                        <p className="text-xs text-[var(--theme-text-secondary)]">
+                          {t('thirdPartyUnconfiguredPreset')}
+                        </p>
+                      </div>
+                    </div>
+                    {selectedConnection.baseUrl && (
+                      <dl className="space-y-1">
+                        <dt className="text-xs font-medium text-[var(--theme-text-secondary)]">
+                          {t('thirdPartyApiUrlLabel')}
+                        </dt>
+                        <dd className="font-mono text-xs text-[var(--theme-text-primary)] wrap-anywhere">
+                          {selectedConnection.baseUrl}
+                        </dd>
+                      </dl>
+                    )}
+                    <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+                      {t('thirdPartyUsePresetDescription')}
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleUsePreset(selectedConnection)}
+                      className={SETTINGS_PRIMARY_ACTION_BUTTON_CLASS}
+                    >
+                      <Plus size={14} aria-hidden="true" />
+                      {t('thirdPartyUsePreset')}
+                    </button>
+                  </section>
+                </div>
+              ) : (
+                <ProviderDetail
+                  key={selectedConnection.id}
+                  connection={selectedConnection}
+                  onUpdateConnection={handleUpdateConnection}
+                  onOpenEdit={() => setEditingConnectionId(selectedConnection.id)}
+                  onDuplicateConnection={() => handleDuplicate(selectedConnection)}
+                />
+              )}
             </div>
           ) : (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center text-xs text-[var(--theme-text-secondary)]">
@@ -255,11 +292,28 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
           )}
         </div>
       </div>
-      <ProviderCreateDrawer
-        isOpen={isCreateDrawerOpen}
-        onClose={() => setIsCreateDrawerOpen(false)}
-        existingConnections={connections}
-        onComplete={handleCreateComplete}
+      {isCreateDrawerOpen && (
+        <ProviderCreateDrawer onClose={() => setIsCreateDrawerOpen(false)} onComplete={handleCreateComplete} />
+      )}
+      {editingConnection && (
+        <ProviderEditDialog
+          key={editingConnection.id}
+          connection={editingConnection}
+          onClose={() => setEditingConnectionId(null)}
+          onSave={(updates) =>
+            updateThirdPartyApi(updateThirdPartyConnection(currentSettings, editingConnection.id, updates))
+          }
+          onDelete={() => setPendingDeleteId(editingConnection.id)}
+        />
+      )}
+      <ConfirmationModal
+        isOpen={Boolean(pendingDeleteConnection)}
+        onClose={() => setPendingDeleteId(null)}
+        onConfirm={handleConfirmDelete}
+        title={t('thirdPartyDeleteProvider')}
+        message={t('thirdPartyDeleteProviderConfirm', { name: pendingDeleteConnection?.name ?? '' })}
+        confirmLabel={t('delete')}
+        isDanger
       />
     </div>
   );

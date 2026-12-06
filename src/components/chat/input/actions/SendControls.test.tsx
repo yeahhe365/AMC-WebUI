@@ -119,7 +119,7 @@ describe('SendControls', () => {
     expect(onCancelPendingUploadSend).toHaveBeenCalledTimes(1);
   });
 
-  it('renders the check icon and save labels when editing in update mode', () => {
+  it('shows the save-only action when editing in update mode', () => {
     const providerValue = createChatAreaProviderValue();
     act(() => {
       useChatStore.setState({ editingMessageId: 'msg-1', editMode: 'update' });
@@ -141,12 +141,10 @@ describe('SendControls', () => {
       });
 
       const saveButton = renderer.container.querySelector<HTMLButtonElement>(
-        'button[type="submit"][aria-label="Save"]',
+        'button[type="submit"][aria-label="Save only"]',
       );
       expect(saveButton).not.toBeNull();
-      expect(saveButton?.title).toBe('Save');
-      // Verify lucide Check svg is rendered (has class lucide-check)
-      expect(saveButton?.querySelector('.lucide-check')).not.toBeNull();
+      expect(saveButton?.textContent).toBe('Save only');
       expect(saveButton?.className).toContain('!rounded-full');
       expect(saveButton?.className).toContain('bg-[#3964FE]');
       expect(saveButton?.className).toContain('shadow-sm');
@@ -188,10 +186,10 @@ describe('SendControls', () => {
       });
 
       const submitButton = renderer.container.querySelector<HTMLButtonElement>(
-        'button[type="submit"][aria-label="Update message"]',
+        'button[type="submit"][aria-label="Edit and regenerate"]',
       );
       expect(submitButton).not.toBeNull();
-      expect(submitButton?.title).toBe('Update & Send');
+      expect(submitButton?.textContent).toBe('Edit and regenerate');
       expect(submitButton?.querySelector('.lucide-save')).toBeNull();
     } finally {
       act(() => {

@@ -6,6 +6,7 @@ import { formatFileSize } from '@/utils/file/fileSize';
 import { formatClockTime } from '@/utils/format/formatClockTime';
 import { triggerDownload } from '@/utils/export/core';
 import { useAudioPlayback } from '@/features/audio/useAudioPlayback';
+import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 import {
   decodeAudioWaveform,
   generateDeterministicWaveform,
@@ -144,6 +145,29 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
       seekTo(nextTime);
     };
 
+    const handleWaveformKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+      if (duration <= 0 || event.altKey || event.ctrlKey || event.metaKey) return;
+      switch (event.key) {
+        case 'ArrowLeft':
+        case 'ArrowDown':
+          handleSkip(-5);
+          break;
+        case 'ArrowRight':
+        case 'ArrowUp':
+          handleSkip(5);
+          break;
+        case 'Home':
+          seekTo(0);
+          break;
+        case 'End':
+          seekTo(duration);
+          break;
+        default:
+          return;
+      }
+      event.preventDefault();
+    };
+
     const handleToggleMute = () => {
       if (audioRef.current) {
         const nextMuted = !isMuted;
@@ -189,9 +213,9 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
     const currentPlayRatio = duration > 0 ? currentTime / duration : 0;
 
     return (
-      <div className="w-full h-full flex items-center justify-center p-4 sm:p-6 lg:p-8 select-none">
+      <div className="@container/audio-player flex h-full w-full flex-col items-center overflow-y-auto overscroll-contain p-3 select-none sm:p-5 [@media(max-height:440px)]:py-2">
         <div
-          className="relative w-full max-w-xl max-w-[calc(100vw-2rem)] rounded-2xl bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] shadow-2xl overflow-hidden p-5 sm:p-6 flex flex-col gap-5"
+          className="relative my-auto flex w-full max-w-xl shrink-0 flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-3 shadow-2xl @sm/audio-player:gap-4 @sm/audio-player:p-5 [@media(max-height:440px)]:gap-2.5 [@media(max-height:440px)]:p-3"
           data-testid="audio-preview-shell"
         >
           <audio ref={audioRef} src={file.dataUrl} className="max-w-full hidden" {...audioProps} />
@@ -235,8 +259,16 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
               onMouseLeave={handleWaveformMouseLeave}
               onMouseDown={() => setIsDraggingSeek(true)}
               onMouseUp={() => setIsDraggingSeek(false)}
-              className="relative h-24 sm:h-28 w-full bg-neutral-100/50 dark:bg-neutral-900/50 hover:bg-neutral-100/80 dark:hover:bg-neutral-900/70 rounded-xl p-3 sm:p-4 flex items-center justify-between gap-[2.5px] sm:gap-[3px] cursor-pointer transition-colors overflow-hidden border border-[var(--theme-border-secondary)]/80"
-              title="Click or drag to seek"
+              onKeyDown={handleWaveformKeyDown}
+              role="slider"
+              tabIndex={duration > 0 ? 0 : -1}
+              aria-label={t('audioPlayerSeek')}
+              aria-valuemin={0}
+              aria-valuemax={duration}
+              aria-valuenow={currentTime}
+              aria-valuetext={formatClockTime(currentTime)}
+              className={`relative flex h-20 w-full cursor-pointer items-center justify-between gap-[2.5px] overflow-hidden rounded-xl border border-[var(--theme-border-secondary)]/80 bg-neutral-100/50 p-2.5 transition-colors hover:bg-neutral-100/80 dark:bg-neutral-900/50 dark:hover:bg-neutral-900/70 @sm/audio-player:h-24 @sm/audio-player:gap-[3px] [@media(max-height:440px)]:h-14 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+              title={t('audioPlayerSeek')}
             >
               <div className="absolute inset-x-4 top-1/2 -translate-y-1/2 h-px bg-neutral-200/70 dark:bg-neutral-800/80 pointer-events-none" />
 
@@ -280,36 +312,8 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
             </div>
           </div>
 
-          <div className="flex items-center justify-between gap-3 pt-1 border-t border-[var(--theme-border-secondary)]/50">
-            <div className="flex items-center gap-1.5">
-              <button
-                type="button"
-                onClick={toggleSpeed}
-                className="px-2 py-1 rounded-lg text-xs font-mono font-semibold text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors border border-[var(--theme-border-secondary)]/60"
-                title={t('audioPlayerPlaybackSpeed') || 'Speed'}
-                aria-label={t('audioPlayerPlaybackSpeed') || 'Speed'}
-              >
-                {playbackRate}x
-              </button>
-
-              <button
-                type="button"
-                onClick={handleToggleLoop}
-                className={`p-1.5 rounded-lg transition-colors ${
-                  isLooping
-                    ? 'text-[var(--theme-text-primary)] bg-[var(--theme-bg-tertiary)] border border-[var(--theme-border-secondary)]'
-                    : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
-                }`}
-                title={
-                  isLooping ? `${t('audioPlayerLoop')}: ${t('enabled')}` : `${t('audioPlayerLoop')}: ${t('disabled')}`
-                }
-                aria-label={t('audioPlayerLoop')}
-              >
-                <Repeat size={16} />
-              </button>
-            </div>
-
-            <div className="flex items-center gap-3">
+          <div className="grid grid-cols-2 items-center gap-x-1 gap-y-1.5 border-t border-[var(--theme-border-secondary)]/50 pt-2 @lg/audio-player:grid-cols-[auto_1fr_auto] @lg/audio-player:gap-x-3">
+            <div className="col-span-2 flex items-center justify-center gap-3 @lg/audio-player:col-span-1">
               <button
                 type="button"
                 onClick={() => handleSkip(-5)}
@@ -345,12 +349,38 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
               </button>
             </div>
 
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 group/vol">
+            <div className="flex items-center gap-1.5 @lg/audio-player:justify-center">
+              <button
+                type="button"
+                onClick={toggleSpeed}
+                className="min-h-9 rounded-lg border border-[var(--theme-border-secondary)]/60 px-2 py-1 font-mono text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]"
+                title={t('audioPlayerPlaybackSpeed')}
+                aria-label={t('audioPlayerPlaybackSpeed')}
+              >
+                {playbackRate}x
+              </button>
+              <button
+                type="button"
+                onClick={handleToggleLoop}
+                className={`grid size-9 place-items-center rounded-lg transition-colors ${
+                  isLooping
+                    ? 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)]'
+                    : 'text-[var(--theme-text-tertiary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]'
+                }`}
+                title={t('audioPlayerLoop')}
+                aria-label={t('audioPlayerLoop')}
+                aria-pressed={isLooping}
+              >
+                <Repeat size={16} />
+              </button>
+            </div>
+
+            <div className="flex min-w-0 items-center justify-end gap-1">
+              <div className="flex min-w-0 items-center gap-1">
                 <button
                   type="button"
                   onClick={handleToggleMute}
-                  className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
+                  className="grid size-9 shrink-0 place-items-center rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]"
                   title={isMuted ? t('videoUnmute') : t('videoMute')}
                   aria-label={isMuted ? t('videoUnmute') : t('videoMute')}
                 >
@@ -364,7 +394,7 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
                   step="0.05"
                   value={isMuted ? 0 : volume}
                   onChange={handleVolumeChange}
-                  className="w-16 h-1.5 bg-[var(--theme-border-secondary)] rounded-lg appearance-none cursor-pointer accent-neutral-900 dark:accent-neutral-100 focus:outline-none"
+                  className={`h-6 w-12 min-w-0 cursor-pointer accent-neutral-900 dark:accent-neutral-100 @sm/audio-player:w-16 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
                   title={`${t('audioPlayerVolumeSlider')}: ${Math.round((isMuted ? 0 : volume) * 100)}%`}
                   aria-label={t('audioPlayerVolumeSlider')}
                 />
@@ -373,9 +403,9 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
               <button
                 type="button"
                 onClick={handleDownload}
-                className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
-                title={t('audioPlayerDownload') || 'Download'}
-                aria-label={t('audioPlayerDownload') || 'Download'}
+                className="grid size-9 shrink-0 place-items-center rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]"
+                title={t('audioPlayerDownload')}
+                aria-label={t('audioPlayerDownload')}
               >
                 <Download size={17} />
               </button>

@@ -160,10 +160,16 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
       onClose={handleClose}
       noPadding
       ariaLabelledBy="scenarios-title"
-      contentClassName="w-full h-[100dvh] sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] max-w-6xl sm:rounded-xl overflow-hidden flex flex-col shadow-2xl bg-[var(--theme-bg-primary)] transition-all"
+      contentClassName={`flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl transition-all sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] sm:rounded-xl ${
+        view === 'editor' ? 'sm:[@media(max-height:480px)]:h-[calc(100dvh-1rem)]' : ''
+      }`}
     >
       <div className="relative flex h-full flex-col">
-        <div className="z-10 flex flex-shrink-0 items-center justify-between border-b border-[var(--theme-border-secondary)]/50 px-4 py-3 sm:px-6">
+        <div
+          className={`z-10 flex shrink-0 items-center justify-between border-b border-[var(--theme-border-secondary)]/50 px-4 py-3 sm:px-6 ${
+            view === 'editor' ? '[@media(max-height:480px)]:py-1.5' : ''
+          }`}
+        >
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {view === 'editor' && (
               <button
@@ -278,7 +284,11 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
           </div>
         </div>
 
-        <div className="flex min-h-0 flex-grow flex-col overflow-hidden bg-[var(--theme-bg-secondary)] p-3 sm:p-4 md:px-6 md:py-5">
+        <div
+          className={`flex min-h-0 flex-grow flex-col overflow-hidden bg-[var(--theme-bg-secondary)] p-3 sm:p-4 md:px-6 md:py-5 ${
+            view === 'editor' ? '[@media(max-height:480px)]:py-2' : ''
+          }`}
+        >
           {view === 'list' ? (
             <ScenarioList
               scenarios={scenarios}

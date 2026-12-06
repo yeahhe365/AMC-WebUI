@@ -10,6 +10,7 @@ import { useChatStore } from '@/stores/chatStore';
 export interface UrlContextModalProps {
   isOpen: boolean;
   onClose: () => void;
+  returnFocusRef?: React.RefObject<HTMLElement | null>;
   onInsertUrls?: (urls: string[]) => void;
   onEnableTool?: () => void;
   isToolEnabled?: boolean;
@@ -18,6 +19,7 @@ export interface UrlContextModalProps {
 export const UrlContextModal: React.FC<UrlContextModalProps> = ({
   isOpen,
   onClose,
+  returnFocusRef,
   onInsertUrls,
   onEnableTool,
   isToolEnabled = true,
@@ -67,6 +69,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      returnFocusRef={returnFocusRef}
       ariaLabel={t('urlContextModalTitle')}
       contentClassName="w-full max-w-lg overflow-hidden rounded-2xl bg-[var(--theme-bg-primary)] shadow-2xl border border-[var(--theme-border-secondary)]"
     >

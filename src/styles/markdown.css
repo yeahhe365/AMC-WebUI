@@ -14,6 +14,22 @@
   word-break: break-word;
 }
 
+:is(.markdown-body, .modern-markdown-reader) .katex-display {
+  max-inline-size: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-inline: contain;
+  padding-block: 0.25em;
+  scrollbar-width: thin;
+  scrollbar-color: var(--theme-scrollbar-thumb) transparent;
+}
+
+/* Center short formulas and keep the leading edge of wide ones inside the scroll area. */
+:is(.markdown-body, .modern-markdown-reader) .katex-display > .katex {
+  inline-size: max-content;
+  min-inline-size: 100%;
+}
+
 /* Comfortable line length for prose; wide blocks keep full bubble width */
 .message-content-container .markdown-body > p,
 .message-content-container .markdown-body > ul,

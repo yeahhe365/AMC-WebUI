@@ -8,10 +8,12 @@ import { createManagedObjectUrl } from '@/services/objectUrlManager';
 import { triggerDownload } from '@/utils/export/core';
 import { copyFileToClipboard } from '@/utils/file/fileClipboard';
 import { formatFileSize } from '@/utils/file/fileSize';
+import { getExtensionFromMimeType } from '@/utils/file/fileMime';
 import { getFileKindFlags } from '@/utils/file/fileTypeClassification';
 import { getFileDisplayMeta } from '@/utils/file/fileDisplayStyles';
 import { ToolbarButton, ToolbarDivider } from './FloatingToolbar';
 import { Tooltip } from '@/components/shared/Tooltip';
+import { FileNameLabel } from '@/components/shared/FileNameLabel';
 
 interface FilePreviewHeaderProps {
   file: UploadedFile;
@@ -19,10 +21,12 @@ interface FilePreviewHeaderProps {
   isEditable?: boolean;
   onToggleEdit?: () => void;
   onSave?: () => void;
+  saveDisabled?: boolean;
   editedName?: string;
   onNameChange?: (name: string) => void;
   className?: string;
   extraActions?: React.ReactNode;
+  navigation?: React.ReactNode;
 }
 
 export interface FilePreviewHeaderHandle {
@@ -31,7 +35,19 @@ export interface FilePreviewHeaderHandle {
 
 export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FilePreviewHeaderProps>(
   (
-    { file, onClose, isEditable = false, onToggleEdit, onSave, editedName, onNameChange, className = '', extraActions },
+    {
+      file,
+      onClose,
+      isEditable = false,
+      onToggleEdit,
+      onSave,
+      saveDisabled = false,
+      editedName,
+      onNameChange,
+      className = '',
+      extraActions,
+      navigation,
+    },
     ref,
   ) => {
     const { t } = useI18n();
@@ -44,6 +60,8 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
     const isCopyable =
       !isAudio && !isVideo && !isYoutube && (isText || file.type?.startsWith('image/') || isMermaidDiagram);
     const { Icon: FileIcon, colorClass, bgClass } = getFileDisplayMeta(file);
+    const fileExtension = file.name.match(/^.+\.([a-z0-9]{1,8})$/i)?.[1];
+    const fileTypeLabel = (fileExtension ?? getExtensionFromMimeType(file.type || '').slice(1)).toUpperCase();
 
     const showCopyFeedback = useCallback(() => {
       setIsCopied(true);
@@ -111,15 +129,17 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
 
     return (
       <header
-        className={`flex-shrink-0 w-full h-13 sm:h-14 bg-[#101113] border-b border-white/10 px-3 sm:px-5 flex items-center justify-between gap-3 z-40 select-none ${className}`}
+        className={`z-40 grid min-h-13 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-white/10 bg-[#101113] px-3 py-2 select-none sm:min-h-14 sm:px-5 ${className}`}
       >
-        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 max-w-[calc(100%-160px)] sm:max-w-xl md:max-w-2xl">
+        <div
+          className={`flex min-w-0 items-center gap-2.5 sm:gap-3 ${navigation ? 'col-span-2 min-[520px]:col-span-1' : ''}`}
+        >
           <div
             className={`p-1.5 sm:p-2 rounded-lg ${bgClass} ${colorClass} transition-colors flex-shrink-0 flex items-center justify-center shadow-xs`}
           >
             <FileIcon size={18} strokeWidth={1.75} />
           </div>
-          <div className="min-w-0 flex flex-col justify-center">
+          <div className="min-w-0 flex-1">
             {isEditable && onNameChange ? (
               <input
                 type="text"
@@ -131,20 +151,18 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
               />
             ) : (
               <Tooltip text={file.name} side="bottom" align="start" asChild>
-                <span
-                  className="text-xs sm:text-sm font-medium text-white/95 truncate leading-snug tracking-tight cursor-default"
-                  title={file.name}
-                >
-                  {file.name}
+                <span className="block min-w-0">
+                  <FileNameLabel
+                    name={file.name}
+                    className="cursor-default text-xs font-medium leading-snug tracking-tight text-white/95 sm:text-sm"
+                  />
                 </span>
               </Tooltip>
             )}
 
             {!isEditable && (
               <div className="flex items-center gap-1.5 text-[11px] font-mono text-white/55 leading-none mt-0.5">
-                <span className="truncate max-w-[90px] uppercase font-semibold text-white/70">
-                  {file.type.split('/').pop()?.toUpperCase() || 'FILE'}
-                </span>
+                <span className="truncate max-w-[90px] uppercase font-semibold text-white/70">{fileTypeLabel}</span>
                 <span className="w-0.5 h-0.5 rounded-full bg-white/30 flex-shrink-0"></span>
                 <span className="whitespace-nowrap">{formatFileSize(file.size)}</span>
               </div>
@@ -152,89 +170,95 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
           </div>
         </div>
 
-        <div className="flex items-center gap-1 sm:gap-1.5 flex-shrink-0">
-          {isEditable ? (
-            <Tooltip text={t('filePreviewSaveChanges')} side="bottom" asChild>
-              <ToolbarButton
-                onClick={onSave}
-                className="!text-emerald-400 hover:!bg-emerald-500/20 active:scale-95"
-                title={t('filePreviewSaveChanges')}
-                aria-label={t('filePreviewSaveChanges')}
-              >
-                <Save size={18} strokeWidth={2} />
-              </ToolbarButton>
-            </Tooltip>
-          ) : (
-            <>
-              {isText && onToggleEdit && (
-                <Tooltip text={t('filePreviewEditFile')} side="bottom" asChild>
+        <div
+          className={`flex min-w-0 items-center gap-2 ${navigation ? 'col-span-2 justify-between min-[520px]:col-span-1 min-[520px]:gap-3' : ''}`}
+        >
+          {navigation}
+          <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
+            {isEditable ? (
+              <Tooltip text={t('filePreviewSaveChanges')} side="bottom" asChild>
+                <ToolbarButton
+                  onClick={onSave}
+                  disabled={saveDisabled}
+                  className="!text-emerald-400 hover:!bg-emerald-500/20 active:scale-95"
+                  title={t('filePreviewSaveChanges')}
+                  aria-label={t('filePreviewSaveChanges')}
+                >
+                  <Save size={18} strokeWidth={2} />
+                </ToolbarButton>
+              </Tooltip>
+            ) : (
+              <>
+                {isText && onToggleEdit && (
+                  <Tooltip text={t('filePreviewEditFile')} side="bottom" asChild>
+                    <ToolbarButton
+                      onClick={onToggleEdit}
+                      title={t('filePreviewEditFile')}
+                      aria-label={t('filePreviewEditFile')}
+                    >
+                      <Edit3 size={18} strokeWidth={1.5} />
+                    </ToolbarButton>
+                  </Tooltip>
+                )}
+                {isCopyable && (
+                  <Tooltip text={isCopied ? t('copiedButtonTitle') : t('filePreviewCopyContent')} side="bottom" asChild>
+                    <ToolbarButton
+                      onClick={handleCopy}
+                      disabled={isCopied}
+                      data-testid="file-preview-copy-button"
+                      data-copied={isCopied ? 'true' : 'false'}
+                      title={isCopied ? t('copiedButtonTitle') : t('filePreviewCopyContent')}
+                      aria-label={isCopied ? t('copiedButtonTitle') : t('filePreviewCopyContent')}
+                    >
+                      {isCopied ? (
+                        <Check size={18} className="text-emerald-400" strokeWidth={2} />
+                      ) : (
+                        <ClipboardCopy size={18} strokeWidth={1.5} />
+                      )}
+                    </ToolbarButton>
+                  </Tooltip>
+                )}
+                <Tooltip
+                  text={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
+                  side="bottom"
+                  asChild
+                >
                   <ToolbarButton
-                    onClick={onToggleEdit}
-                    title={t('filePreviewEditFile')}
-                    aria-label={t('filePreviewEditFile')}
+                    onClick={handleDownload}
+                    disabled={isDownloading}
+                    title={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
+                    aria-label={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
                   >
-                    <Edit3 size={18} strokeWidth={1.5} />
-                  </ToolbarButton>
-                </Tooltip>
-              )}
-              {isCopyable && (
-                <Tooltip text={isCopied ? t('copiedButtonTitle') : t('filePreviewCopyContent')} side="bottom" asChild>
-                  <ToolbarButton
-                    onClick={handleCopy}
-                    disabled={isCopied}
-                    data-testid="file-preview-copy-button"
-                    data-copied={isCopied ? 'true' : 'false'}
-                    title={isCopied ? t('copiedButtonTitle') : t('filePreviewCopyContent')}
-                    aria-label={isCopied ? t('copiedButtonTitle') : t('filePreviewCopyContent')}
-                  >
-                    {isCopied ? (
-                      <Check size={18} className="text-emerald-400" strokeWidth={2} />
+                    {isDownloading ? (
+                      <Loader2 size={18} className="animate-spin" strokeWidth={1.5} />
                     ) : (
-                      <ClipboardCopy size={18} strokeWidth={1.5} />
+                      <Download size={18} strokeWidth={1.5} />
                     )}
                   </ToolbarButton>
                 </Tooltip>
-              )}
-              <Tooltip
-                text={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
-                side="bottom"
-                asChild
-              >
-                <ToolbarButton
-                  onClick={handleDownload}
-                  disabled={isDownloading}
-                  title={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
-                  aria-label={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
-                >
-                  {isDownloading ? (
-                    <Loader2 size={18} className="animate-spin" strokeWidth={1.5} />
-                  ) : (
-                    <Download size={18} strokeWidth={1.5} />
-                  )}
-                </ToolbarButton>
-              </Tooltip>
-            </>
-          )}
+              </>
+            )}
 
-          {extraActions}
+            {extraActions}
 
-          <ToolbarDivider />
+            <ToolbarDivider />
 
-          <Tooltip
-            text={isEditable ? t('filePreviewCancelEdit') : `${t('imageZoomCloseTitle')} (Esc)`}
-            side="bottom"
-            asChild
-          >
-            <ToolbarButton
-              onClick={isEditable && onToggleEdit ? onToggleEdit : onClose}
-              danger
-              className="!text-white/90 hover:!bg-red-500/30 hover:!text-red-200"
-              aria-label={isEditable ? t('filePreviewCancelEdit') : t('imageZoomCloseAria')}
-              title={isEditable ? t('filePreviewCancelEdit') : `${t('imageZoomCloseTitle')} (Esc)`}
+            <Tooltip
+              text={isEditable ? t('filePreviewCancelEdit') : `${t('imageZoomCloseTitle')} (Esc)`}
+              side="bottom"
+              asChild
             >
-              <X size={18} strokeWidth={2} />
-            </ToolbarButton>
-          </Tooltip>
+              <ToolbarButton
+                onClick={isEditable && onToggleEdit ? onToggleEdit : onClose}
+                danger
+                className="!text-white/90 hover:!bg-red-500/30 hover:!text-red-200"
+                aria-label={isEditable ? t('filePreviewCancelEdit') : t('imageZoomCloseAria')}
+                title={isEditable ? t('filePreviewCancelEdit') : `${t('imageZoomCloseTitle')} (Esc)`}
+              >
+                <X size={18} strokeWidth={2} />
+              </ToolbarButton>
+            </Tooltip>
+          </div>
         </div>
       </header>
     );

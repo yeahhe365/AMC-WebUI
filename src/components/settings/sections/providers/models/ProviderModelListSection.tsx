@@ -6,7 +6,7 @@ import { interpolate } from '@/i18n/interpolate';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { toastSuccess, toastWarning } from '@/stores/toastStore';
 import { enrichModelMetadata } from '@/utils/model/knownModelsCatalog';
-import type { ConnectionHealthProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
+import type { ModelProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
 import { ProviderModelToolbar } from './ProviderModelToolbar';
 import { ProviderBatchActionBar } from './ProviderBatchActionBar';
 import { ProviderModelRow } from './ProviderModelRow';
@@ -16,7 +16,7 @@ import { ModelConfigModal } from '@/components/settings/sections/providers/Model
 import { useProviderModelFilter } from './useProviderModelFilter';
 import { useProviderBatchActions } from './useProviderBatchActions';
 
-const EMPTY_PROBE_RESULTS: Record<string, ConnectionHealthProbeResult> = {};
+const EMPTY_PROBE_RESULTS: Record<string, ModelProbeResult> = {};
 
 export interface ProviderModelListSectionProps {
   providerId: string;
@@ -29,7 +29,7 @@ export interface ProviderModelListSectionProps {
   onProbeBatchModels: (models: ModelOption[]) => Promise<void>;
   isProbingBatch?: boolean;
   probingModelIds?: Set<string>;
-  modelProbeResults?: Record<string, ConnectionHealthProbeResult>;
+  modelProbeResults?: Record<string, ModelProbeResult>;
   onStopProbe?: () => void;
   batchProgress?: { completed: number; total: number } | null;
   onSyncRemoteModels?: () => void;
@@ -159,7 +159,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
   );
 
   return (
-    <div className="space-y-3 pt-2" data-settings-item="providers-models">
+    <div className="@container/model-catalog space-y-3 pt-2" data-settings-item="providers-models">
       <ProviderModelToolbar
         modelsCount={models.length}
         activeCapabilityTab={activeCapabilityTab}

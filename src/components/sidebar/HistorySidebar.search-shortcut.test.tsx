@@ -42,17 +42,6 @@ describe('HistorySidebar search shortcut', () => {
     expect(searchButton?.getAttribute('title')).toBe('Search (Ctrl + K)');
   });
 
-  it('keeps the collapsed sidebar toggle aligned with the expanded header toggle', async () => {
-    await renderSidebar();
-
-    const openToggles = renderer.container.querySelectorAll<HTMLButtonElement>(
-      'button[aria-label="Open history sidebar"]',
-    );
-    const collapsedToggle = openToggles[openToggles.length - 1];
-
-    expect(collapsedToggle?.className).toContain('-translate-y-1');
-  });
-
   it('marks the hidden expanded sidebar pane inert when collapsed', async () => {
     await renderSidebar();
 

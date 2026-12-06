@@ -34,7 +34,6 @@ const baseProps = {
   handleRenameConfirm: vi.fn(),
   handleRenameKeyDown: vi.fn(),
   setEditingItem: vi.fn(),
-  toggleMenu: vi.fn(),
   setActiveMenu: vi.fn(),
   setDragOverId: vi.fn(),
   draggingSessionId: null,

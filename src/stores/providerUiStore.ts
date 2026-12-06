@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { DEFAULT_LIVE_ARTIFACTS_MODEL_ID } from '@/constants/modelConfiguration';
-import type { ConnectionHealthProbeResult, LatencyGrade } from '@/utils/third-party/thirdPartyDiagnostics';
+import type {
+  ConnectionHealthProbeResult,
+  LatencyGrade,
+  ModelProbeResult,
+} from '@/utils/third-party/thirdPartyDiagnostics';
 import { createSyncedPersist } from './syncedPersist';
 
 export type ProviderListFilterMode = 'all' | 'enabled' | 'disabled';
@@ -27,8 +31,9 @@ export interface ProviderUiState {
   modelSearchByConnection: Record<string, string>;
   isModelSearchOpenByConnection: Record<string, boolean>;
   isBatchModeByConnection: Record<string, boolean>;
-  modelProbeResultsByConnection: Record<string, Record<string, ConnectionHealthProbeResult>>;
+  modelProbeResultsByConnection: Record<string, Record<string, ModelProbeResult>>;
   healthResultByConnection: Record<string, ConnectionHealthProbeResult>;
+  probeRevisionByConnection: Record<string, symbol>;
   geminiTestModelId: string;
   geminiTestResult: GeminiTestResult | null;
 }
@@ -43,10 +48,11 @@ export interface ProviderUiActions {
   setModelSearch: (connectionId: string, search: string) => void;
   setIsModelSearchOpen: (connectionId: string, isOpen: boolean) => void;
   setIsBatchMode: (connectionId: string, isBatch: boolean) => void;
-  setModelProbeResult: (connectionId: string, modelId: string, result: ConnectionHealthProbeResult) => void;
-  setModelProbeResults: (connectionId: string, results: Record<string, ConnectionHealthProbeResult>) => void;
+  setModelProbeResult: (connectionId: string, modelId: string, result: ModelProbeResult) => void;
+  setModelProbeResults: (connectionId: string, results: Record<string, ModelProbeResult>) => void;
   clearModelProbeResults: (connectionId: string) => void;
   setConnectionHealthResult: (connectionId: string, result: ConnectionHealthProbeResult | null) => void;
+  invalidateConnectionProbes: (connectionId: string) => void;
   setGeminiTestModelId: (modelId: string) => void;
   setGeminiTestResult: (result: GeminiTestResult | null) => void;
   cleanupConnectionUi: (connectionId: string) => void;
@@ -63,6 +69,7 @@ const DEFAULT_PROVIDER_UI_STATE: ProviderUiState = {
   isBatchModeByConnection: {},
   modelProbeResultsByConnection: {},
   healthResultByConnection: {},
+  probeRevisionByConnection: {},
   geminiTestModelId: DEFAULT_LIVE_ARTIFACTS_MODEL_ID,
   geminiTestResult: null,
 };
@@ -176,6 +183,19 @@ export const useProviderUiStore = create<ProviderUiState & ProviderUiActions>()(
             delete next[connectionId];
           }
           return { healthResultByConnection: next };
+        }),
+
+      invalidateConnectionProbes: (connectionId) =>
+        set((state) => {
+          const healthResultByConnection = { ...state.healthResultByConnection };
+          const modelProbeResultsByConnection = { ...state.modelProbeResultsByConnection };
+          delete healthResultByConnection[connectionId];
+          delete modelProbeResultsByConnection[connectionId];
+          return {
+            healthResultByConnection,
+            modelProbeResultsByConnection,
+            probeRevisionByConnection: { ...state.probeRevisionByConnection, [connectionId]: Symbol() },
+          };
         }),
 
       setGeminiTestModelId: (modelId) => set({ geminiTestModelId: modelId }),

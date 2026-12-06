@@ -64,7 +64,7 @@ export const useMessageListScroll = ({
 
   const handleScrollerRef = useCallback(
     (ref: Window | HTMLElement | null) => {
-      if (ref === null || ref instanceof HTMLElement) {
+      if (ref === null || 'nodeType' in ref) {
         if (scrollerElementRef.current !== ref) {
           detachListeners();
         }
@@ -76,13 +76,14 @@ export const useMessageListScroll = ({
     [detachListeners, setScrollContainerRef],
   );
 
-  const { handleScroll, lastRestoredSessionIdRef } = useMessageListScrollRestoration({
-    activeSessionId,
-    messages,
-    scrollerRef,
-    virtuosoRef,
-    scrollToRealBottom,
-  });
+  const { cancelScrollRestoration, handleScroll, isScrollRestored, lastRestoredSessionIdRef, initialTopMostItemIndex } =
+    useMessageListScrollRestoration({
+      activeSessionId,
+      messages,
+      scrollerRef: scrollerElementRef,
+      virtuosoRef,
+      scrollToRealBottom,
+    });
 
   const { clearAnchorTimeout } = useMessageListNewTurnAnchor({
     messages,
@@ -97,22 +98,27 @@ export const useMessageListScroll = ({
   const scrollToTurn = useCallback(
     (item: TurnNavigationItem) => {
       clearAnchorTimeout();
+      cancelScrollRestoration();
+      resetBottomLock();
       lastScrollTarget.current = item.messageIndex;
+      const view = scrollerElementRef.current?.ownerDocument.defaultView;
+      const reduceMotion = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
       virtuosoRef.current?.scrollToIndex({
         index: item.messageIndex,
         align: 'start',
-        behavior: 'smooth',
+        behavior: reduceMotion ? 'auto' : 'smooth',
       });
     },
-    [clearAnchorTimeout],
+    [cancelScrollRestoration, clearAnchorTimeout, resetBottomLock],
   );
 
   const scrollToBottom = useCallback(
     (behavior: 'auto' | 'smooth' = 'smooth') => {
       clearAnchorTimeout();
+      cancelScrollRestoration();
       scrollToRealBottom(behavior);
     },
-    [clearAnchorTimeout, scrollToRealBottom],
+    [cancelScrollRestoration, clearAnchorTimeout, scrollToRealBottom],
   );
 
   useEffect(() => {
@@ -128,6 +134,8 @@ export const useMessageListScroll = ({
     setAtBottom,
     onRangeChanged,
     handleTotalListHeightChanged,
+    isScrollRestored,
+    initialTopMostItemIndex,
     scrollToTurn,
     scrollToBottom,
     visibleStartIndex,

@@ -75,6 +75,25 @@ describe('history import transactions', () => {
     expect(await dbService.getSession(first.id)).toEqual(first);
   });
 
+  it('returns body excerpts from full records when sidebars load metadata only', async () => {
+    const bodyMatch = createSavedChatSession({
+      id: 'body-match',
+      title: 'Planning',
+      messages: [{ id: 'message', role: 'user', content: 'Meet at the east station exit.', timestamp: new Date(1) }],
+    });
+    const titleMatch = createSavedChatSession({ id: 'title-match', title: 'Station routes', messages: [] });
+    await dbService.importChatHistory([bodyMatch, titleMatch], []);
+
+    expect((await dbService.getAllSessionMetadata()).find(({ id }) => id === bodyMatch.id)?.messages).toEqual([]);
+    expect(await dbService.searchSessions('station')).toEqual(
+      new Map([
+        [bodyMatch.id, 'Meet at the east station exit.'],
+        [titleMatch.id, null],
+      ]),
+    );
+    expect(await dbService.searchSessions('missing')).toEqual(new Map());
+  });
+
   it('rolls back the whole batch when storing an attachment fails', async () => {
     await dbService.saveSession(sessionWithAttachment('existing', 'file-in-use'));
     const empty = createSavedChatSession({ id: 'new-empty', messages: [] });

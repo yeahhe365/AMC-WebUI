@@ -76,10 +76,32 @@ const restoreCredentialFields = (imported: AppSettings, current: AppSettings): A
   return restored;
 };
 
-const redactConnectionApiKey = (connection: ThirdPartyConnection): ThirdPartyConnection => ({
+export const redactProviderCredentials = (connection: ThirdPartyConnection): ThirdPartyConnection => ({
   ...connection,
   apiKey: connection.apiKey ? REDACTED_SECRET_SENTINEL : connection.apiKey,
+  extraHeaders: Object.fromEntries(
+    Object.keys(connection.extraHeaders ?? {}).map((name) => [name, REDACTED_SECRET_SENTINEL]),
+  ),
 });
+
+export const restoreProviderCredentials = (
+  connection: ThirdPartyConnection,
+  existing?: ThirdPartyConnection,
+): ThirdPartyConnection => {
+  const localHeaders = new Map(
+    Object.entries(existing?.extraHeaders ?? {}).map(([name, value]) => [name.toLowerCase(), value]),
+  );
+  const extraHeaders = Object.entries(connection.extraHeaders ?? {}).flatMap(([name, value]) => {
+    const restored = value === REDACTED_SECRET_SENTINEL ? localHeaders.get(name.toLowerCase()) : value;
+    return restored && restored !== REDACTED_SECRET_SENTINEL ? [[name, restored]] : [];
+  });
+  const apiKey = connection.apiKey?.trim() === REDACTED_SECRET_SENTINEL ? existing?.apiKey : connection.apiKey;
+  return {
+    ...connection,
+    apiKey: apiKey?.trim() === REDACTED_SECRET_SENTINEL ? null : (apiKey ?? null),
+    extraHeaders: Object.fromEntries(extraHeaders),
+  };
+};
 
 export const redactExportedAppSettings = (settings: AppSettings): AppSettings => {
   const redacted = redactCredentialFields(settings);
@@ -87,16 +109,14 @@ export const redactExportedAppSettings = (settings: AppSettings): AppSettings =>
     ...redacted,
     thirdPartyApi: {
       ...redacted.thirdPartyApi,
-      connections: (redacted.thirdPartyApi?.connections ?? []).map(redactConnectionApiKey),
+      connections: (redacted.thirdPartyApi?.connections ?? []).map(redactProviderCredentials),
     },
   };
 };
 
 /**
  * Re-import counterpart to `redactExportedAppSettings`: a redacted credential
- * keeps the locally stored value, and a redacted connection key keeps the local
- * key of the same connection (matched by id). Unknown connections get null
- * rather than a sentinel that would later be sent to a provider as a key.
+ * keeps the locally stored value of the same connection (matched by id).
  */
 export const restoreRedactedSecrets = (imported: AppSettings, current: AppSettings): AppSettings => {
   const restored = restoreCredentialFields(imported, current);
@@ -105,11 +125,8 @@ export const restoreRedactedSecrets = (imported: AppSettings, current: AppSettin
     thirdPartyApi: {
       ...restored.thirdPartyApi,
       connections: (restored.thirdPartyApi?.connections ?? []).map((connection) => {
-        if (connection.apiKey !== REDACTED_SECRET_SENTINEL) {
-          return connection;
-        }
         const existing = current.thirdPartyApi?.connections.find((candidate) => candidate.id === connection.id);
-        return { ...connection, apiKey: existing?.apiKey ?? null };
+        return restoreProviderCredentials(connection, existing);
       }),
     },
   };

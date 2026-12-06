@@ -75,7 +75,7 @@ export const useChatInputFileUi = ({
   const [showFolderZipModal, setShowFolderZipModal] = useState(false);
 
   const {
-    previewFile,
+    previewFile: openedPreviewFile,
     closePreview,
     allImages: inputImages,
     currentImageIndex,
@@ -87,6 +87,8 @@ export const useChatInputFileUi = ({
     openConfiguration,
     isPreviewEditable,
   } = useFileModalState<UploadedFile>(selectedFiles);
+  const previewFile =
+    openedPreviewFile && (selectedFiles.find((file) => file.id === openedPreviewFile.id) ?? openedPreviewFile);
 
   const handleSelectFolderImport = useCallback(() => {
     setShowFolderZipModal(false);

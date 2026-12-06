@@ -3,7 +3,10 @@ import { Activity, CheckCircle2, Info, Loader2, XCircle } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Select } from '@/components/shared/Select';
 import { type ModelOption } from '@/types';
+import { SETTINGS_ERROR_NOTICE_CLASS } from '@/constants/designTokens';
+import { extractApiErrorMessage } from '@/utils/errorMessage';
 import { formatLatency, getLatencyBadgeStyles, type LatencyGrade } from '@/utils/third-party/thirdPartyDiagnostics';
+import { ConnectionErrorDetails } from './ConnectionErrorDetails';
 
 interface ApiConnectionTesterProps {
   onTest: () => void;
@@ -34,6 +37,7 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
 }) => {
   const { t } = useI18n();
   const badgeStyles = latencyGrade ? getLatencyBadgeStyles(latencyGrade) : null;
+  const errorMessage = testStatus === 'error' && testMessage ? extractApiErrorMessage(testMessage) : null;
 
   const gradeLabel =
     latencyGrade === 'fast'
@@ -45,17 +49,17 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           : null;
 
   return (
-    <div className="@container flex flex-col gap-2 pt-2">
-      <div className="flex flex-col gap-2 @md:flex-row @md:items-end">
+    <div className="@container flex flex-col gap-2.5">
+      <div className="flex flex-wrap items-end gap-2">
         {availableModels && availableModels.length > 0 && onModelChange && testModelId && (
-          <div className="min-w-0 flex-1">
+          <div className="min-w-[min(100%,13rem)] flex-1">
             <Select
               id={testModelSelectId}
               label={t('settingsApiTestModel')}
               value={testModelId}
               onChange={(event) => onModelChange(event.target.value)}
               labelContent={
-                <span className="text-xs font-semibold uppercase tracking-wider text-[var(--theme-text-secondary)]">
+                <span className="text-xs font-medium text-[var(--theme-text-secondary)]">
                   {t('settingsApiTestModel')}
                 </span>
               }
@@ -73,7 +77,7 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           type="button"
           onClick={onTest}
           disabled={isTestDisabled}
-          className={`flex-shrink-0 self-start @md:self-auto flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg text-sm font-medium border transition-all h-[42px] ${
+          className={`flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
             testStatus === 'testing'
               ? 'bg-[var(--theme-bg-tertiary)] border-transparent cursor-wait'
               : 'bg-transparent border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'
@@ -89,11 +93,16 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
       </div>
 
       {testStatus === 'success' && (
-        <div className="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-lg bg-[var(--theme-bg-success)] border border-[var(--theme-text-success)]/25 text-[var(--theme-text-success)] text-sm animate-in fade-in slide-in-from-top-1">
-          <div className="flex items-center gap-2">
+        <div
+          role="status"
+          className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[var(--theme-text-success)]/25 bg-[var(--theme-bg-success)] p-2.5 text-sm text-[var(--theme-text-success)]"
+        >
+          <div className="flex min-w-0 items-start gap-2">
             <CheckCircle2 size={16} className="flex-shrink-0" />
-            <span className="font-medium">{t('apiConfigTestSuccess')}</span>
-            {testMessage && <span className="text-xs opacity-90 font-normal">({testMessage})</span>}
+            <div className="min-w-0">
+              <p className="font-medium">{t('apiConfigTestSuccess')}</p>
+              {testMessage && <p className="text-xs leading-relaxed">{testMessage}</p>}
+            </div>
           </div>
           {latencyMs != null && (
             <div
@@ -109,9 +118,9 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
         </div>
       )}
       {testStatus === 'error' && (
-        <div className="flex flex-col gap-2 p-2.5 rounded-lg bg-[var(--theme-bg-danger)] border border-[var(--theme-text-danger)]/25 text-[var(--theme-text-danger)] text-sm animate-in fade-in slide-in-from-top-1">
-          <div className="flex items-start gap-2">
-            <XCircle size={16} className="flex-shrink-0 mt-0.5" />
+        <div className={`${SETTINGS_ERROR_NOTICE_CLASS} space-y-2 p-3 text-sm`}>
+          <div role="alert" className="flex items-start gap-2">
+            <XCircle size={16} className="mt-0.5 shrink-0 text-[var(--theme-text-danger)]" aria-hidden="true" />
             <div className="flex flex-col min-w-0 flex-1">
               <div className="flex items-center justify-between gap-2">
                 <span className="font-medium">{t('apiConfigTestFailed')}</span>
@@ -119,11 +128,12 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
                   <span className="text-xs opacity-75 font-mono">{formatLatency(latencyMs)}</span>
                 )}
               </div>
-              {testMessage && <span className="text-xs opacity-90 break-all mt-0.5">{testMessage}</span>}
+              {errorMessage && <span className="mt-0.5 text-xs leading-relaxed wrap-anywhere">{errorMessage}</span>}
+              {testMessage && errorMessage !== testMessage && <ConnectionErrorDetails message={testMessage} />}
             </div>
           </div>
           {diagnosticTip && (
-            <div className="flex items-start gap-1.5 mt-1 pt-1.5 border-t border-[var(--theme-text-danger)]/15 text-xs text-[var(--theme-text-danger)]/90">
+            <div className="flex items-start gap-1.5 border-t border-[var(--theme-text-danger)]/20 pt-2 text-xs">
               <Info size={14} className="flex-shrink-0 mt-0.5" />
               <div>
                 <span className="font-medium mr-1">{t('apiConfigDiagnosticTipLabel')}</span>

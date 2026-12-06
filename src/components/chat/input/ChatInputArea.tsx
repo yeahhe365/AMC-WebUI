@@ -50,6 +50,7 @@ export const ChatInputArea: React.FC = () => {
   const specializedMode = isGeminiNative
     ? getGeminiSpecializedMode(chatInput.currentChatSettings?.modelId ?? '')
     : undefined;
+  const isDecision = specializedMode === 'decision';
   const { setCurrentChatSettings } = chatInput;
   const isMediaNavOpen = useMediaNavStore((state) => state.isOpen);
   const mediaNavOpenKind = useMediaNavStore((state) => state.openKind);
@@ -353,7 +354,7 @@ export const ChatInputArea: React.FC = () => {
               themeId={chatInput.themeId}
             />
 
-            {specializedMode === 'decision' && (
+            {isDecision && (
               <div className="px-3 pt-2">
                 <DecisionTemplateSelect
                   draft={inputState.inputText}
@@ -369,7 +370,11 @@ export const ChatInputArea: React.FC = () => {
             <div
               ref={frameRef}
               data-composer-editor-frame=""
-              className="min-w-0 overflow-hidden transition-[height] ease-out flex flex-col"
+              className={`flex min-w-0 flex-col overflow-hidden transition-[height] ease-out ${
+                isDecision && !hasCustomHeight
+                  ? '[@media(max-height:480px)]:max-h-[40dvh] [@media(max-height:480px)]:[&_textarea]:max-h-[40dvh] [@media(max-height:480px)]:[&_textarea]:overflow-y-auto'
+                  : ''
+              }`}
               onTransitionEnd={handleTransitionEnd}
               style={currentFrameStyle}
             >

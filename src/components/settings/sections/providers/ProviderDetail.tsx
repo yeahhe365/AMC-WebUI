@@ -4,7 +4,6 @@ import type { ThirdPartyConnection } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { useSettingsUiStore } from '@/stores/settingsUiStore';
 import { ProviderEndpointPreview } from './ProviderEndpointPreview';
-import { ProviderEditDialog } from './ProviderEditDialog';
 import { ModelSyncModal } from './ModelSyncModal';
 import { ProviderModelListSection } from './models/ProviderModelListSection';
 import { useProviderDetailLogic } from './provider-detail/useProviderDetailLogic';
@@ -16,16 +15,14 @@ interface ProviderDetailProps {
   connection: ThirdPartyConnection;
   onUpdateConnection: (updates: Partial<ThirdPartyConnection>) => void;
   onDuplicateConnection?: () => void;
-  onDeleteConnection: () => void;
-  onCloseModal?: () => void;
+  onOpenEdit: () => void;
 }
 
 export const ProviderDetail: React.FC<ProviderDetailProps> = ({
   connection,
   onUpdateConnection,
   onDuplicateConnection,
-  onDeleteConnection,
-  onCloseModal: _onCloseModal,
+  onOpenEdit,
 }) => {
   const { t } = useI18n();
   const logic = useProviderDetailLogic({
@@ -39,14 +36,28 @@ export const ProviderDetail: React.FC<ProviderDetailProps> = ({
         connection={connection}
         onUpdateConnection={onUpdateConnection}
         onDuplicateConnection={onDuplicateConnection}
-        onOpenEdit={() => logic.setIsEditOpen(true)}
+        onOpenEdit={onOpenEdit}
       />
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar p-6 space-y-5">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/25 text-xs text-[var(--theme-text-secondary)]">
+      <div className="custom-scrollbar min-h-0 flex-1 space-y-5 overflow-y-auto p-4 sm:p-6">
+        <ProviderConnectionCredentials
+          connection={connection}
+          onUpdateConnection={onUpdateConnection}
+          templateLinks={logic.templateLinks}
+          showApiKey={logic.showApiKey}
+          setShowApiKey={logic.setShowApiKey}
+          healthStatus={logic.healthStatus}
+          healthResult={logic.healthResult}
+          setConnectionHealthResult={logic.setConnectionHealthResult}
+          onTestConnection={logic.handleTestConnection}
+          onOpenEdit={onOpenEdit}
+          endpointPreview={<ProviderEndpointPreview protocol={connection.protocol} baseUrl={connection.baseUrl} />}
+        />
+
+        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 py-1 text-xs text-[var(--theme-text-secondary)]">
           <div className="flex items-center gap-2 min-w-0">
             <SlidersHorizontal size={14} className="text-[var(--theme-text-link)] shrink-0" />
-            <span className="truncate">{t('thirdPartyGenerationSettingsHint')}</span>
+            <span>{t('thirdPartyGenerationSettingsHint')}</span>
           </div>
           <button
             type="button"
@@ -58,24 +69,10 @@ export const ProviderDetail: React.FC<ProviderDetailProps> = ({
           </button>
         </div>
 
-        <ProviderConnectionCredentials
-          connection={connection}
-          onUpdateConnection={onUpdateConnection}
-          templateLinks={logic.templateLinks}
-          showApiKey={logic.showApiKey}
-          setShowApiKey={logic.setShowApiKey}
-          healthStatus={logic.healthStatus}
-          healthResult={logic.healthResult}
-          setConnectionHealthResult={logic.setConnectionHealthResult}
-          onTestConnection={logic.handleTestConnection}
-          onOpenEdit={() => logic.setIsEditOpen(true)}
-          endpointPreview={<ProviderEndpointPreview protocol={connection.protocol} baseUrl={connection.baseUrl} />}
-        />
-
         <ProviderProbeSummaryBanner
           batchSummary={logic.batchSummary}
           onDisableFailedModels={logic.handleDisableFailedModels}
-          onDismiss={() => logic.setBatchSummary(null)}
+          onDismiss={logic.dismissBatchSummary}
         />
 
         <ProviderModelListSection
@@ -96,14 +93,6 @@ export const ProviderDetail: React.FC<ProviderDetailProps> = ({
           isSyncingRemoteModels={logic.isSyncingModels}
         />
       </div>
-
-      <ProviderEditDialog
-        isOpen={logic.isEditOpen}
-        connection={connection}
-        onClose={() => logic.setIsEditOpen(false)}
-        onSave={(updates) => onUpdateConnection(updates)}
-        onDelete={onDeleteConnection}
-      />
 
       <ModelSyncModal
         isOpen={logic.isSyncModalOpen}

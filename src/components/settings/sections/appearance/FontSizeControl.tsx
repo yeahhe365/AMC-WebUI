@@ -2,11 +2,7 @@ import React from 'react';
 import { Info, Type } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type AppSettings } from '@/types';
-import {
-  SETTINGS_SECTION_CARD_CLASS,
-  SETTINGS_SECTION_LABEL_CLASS,
-  SETTINGS_VALUE_BADGE_CLASS,
-} from '@/constants/designTokens';
+import { SETTINGS_SECTION_LABEL_CLASS, SETTINGS_VALUE_BADGE_CLASS } from '@/constants/designTokens';
 import { Tooltip } from '@/components/shared/Tooltip';
 import { Slider } from '@/components/shared/Slider';
 
@@ -18,7 +14,7 @@ interface FontSizeControlProps {
 export const FontSizeControl: React.FC<FontSizeControlProps> = ({ settings, onUpdate }) => {
   const { t } = useI18n();
   return (
-    <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-4`} data-settings-item="interface-font-size">
+    <div className="space-y-2.5 py-3" data-settings-item="interface-font-size">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
           <label htmlFor="base-font-size-slider" className={`${SETTINGS_SECTION_LABEL_CLASS} flex items-center gap-2`}>

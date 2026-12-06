@@ -48,6 +48,7 @@ type SessionUpdateOptions = { persist?: boolean };
 export type { SessionHistoryMode };
 export interface SetActiveSessionOptions {
   history?: SessionHistoryMode;
+  syncRoute?: boolean;
 }
 
 const _activeJobs: { current: Map<string, AbortController> } = { current: new Map() };
@@ -82,7 +83,7 @@ interface ChatActions extends ChatUiSliceActions {
   updateAndPersistSessions: (
     updater: (prev: SavedChatSession[]) => SavedChatSession[],
     options?: SessionUpdateOptions,
-  ) => void;
+  ) => void | Promise<void>;
   updateSessionById: (
     sessionId: string,
     updater: (session: SavedChatSession) => SavedChatSession,
@@ -164,7 +165,9 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       activeSessionId: nextValue,
       ...(nextValue !== get().activeSessionId ? { pendingLockedApiKey: null, pendingChatSettings: null } : {}),
     });
-    syncActiveSessionRoute(nextValue, options?.history ?? 'auto');
+    if (options?.syncRoute !== false) {
+      syncActiveSessionRoute(nextValue, options?.history ?? 'auto');
+    }
   },
 
   setActiveMessages: (value) => {
@@ -434,24 +437,24 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     }
 
     const { modifiedSessions, deletedSessionIds } = getSessionPersistenceChanges(virtualFullSessions, newFullSessions);
-    if (persist) {
-      if (modifiedSessions.length > 0 || deletedSessionIds.length > 0) {
-        void persistSessionChanges({
-          modifiedSessions,
-          deletedSessionIds,
-          activeSessionId,
-          sessionPersistVersions: _sessionPersistVersion,
-          getSession: dbService.getSession.bind(dbService),
-          saveSession: dbService.saveSession.bind(dbService),
-          saveSessionMetadata: dbService.saveSessionMetadata?.bind(dbService),
-          saveManySessionMetadata: dbService.saveManySessionMetadata?.bind(dbService),
-          deleteSession: dbService.deleteSession.bind(dbService),
-          broadcastSyncMessage,
-        }).catch((persistenceError) =>
-          logService.error('Failed to persist session updates', { error: persistenceError }),
-        );
-      }
-    }
+    const persistence =
+      persist && (modifiedSessions.length > 0 || deletedSessionIds.length > 0)
+        ? persistSessionChanges({
+            modifiedSessions,
+            deletedSessionIds,
+            activeSessionId,
+            sessionPersistVersions: _sessionPersistVersion,
+            getSession: dbService.getSession.bind(dbService),
+            saveSession: dbService.saveSession.bind(dbService),
+            saveSessionMetadata: dbService.saveSessionMetadata?.bind(dbService),
+            saveManySessionMetadata: dbService.saveManySessionMetadata?.bind(dbService),
+            deleteSession: dbService.deleteSession.bind(dbService),
+            broadcastSyncMessage,
+          })
+        : undefined;
+    void persistence?.catch((persistenceError) =>
+      logService.error('Failed to persist session updates', { error: persistenceError }),
+    );
 
     const metadataOnly = stripStoredSessionMessages(newFullSessions, activeSessionId, loadingSessionIds);
 
@@ -465,6 +468,7 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
           ? Object.fromEntries(Object.entries(state.completedSessions).filter(([key]) => !completedSessionIds.has(key)))
           : state.completedSessions,
     }));
+    return persistence;
   },
 
   updateSessionById: (sessionId, updater, options) => {

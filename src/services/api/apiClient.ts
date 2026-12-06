@@ -1,4 +1,5 @@
 import type { GoogleGenAI } from '@google/genai';
+import type { AppSettings } from '@/types';
 import { dbService } from '@/services/db/dbService';
 import { logService } from '@/services/logService';
 import {
@@ -17,8 +18,13 @@ type ClientConfig = {
   httpOptions?: GeminiClientHttpOptions;
 };
 
+type GeminiRoutingSettings = Pick<
+  AppSettings,
+  'useCustomApiConfig' | 'useApiProxy' | 'apiProxyUrl' | 'serverAccessPassword'
+>;
+
 type ConfiguredApiRouting = {
-  settings: Awaited<ReturnType<typeof dbService.getAppSettings>>;
+  settings: GeminiRoutingSettings | undefined;
   apiProxyUrl: string | null;
 };
 
@@ -89,8 +95,8 @@ export const getClient = async (
   }
 };
 
-const loadConfiguredApiRouting = async (): Promise<ConfiguredApiRouting> => {
-  const settings = await dbService.getAppSettings();
+const loadConfiguredApiRouting = async (settingsOverride?: GeminiRoutingSettings): Promise<ConfiguredApiRouting> => {
+  const settings = settingsOverride ?? (await dbService.getAppSettings());
   const apiProxyUrl = getGeminiProxyBaseUrlForSettings(settings);
 
   if (!apiProxyUrl && settings?.useCustomApiConfig && settings.apiProxyUrl && !settings.useApiProxy) {
@@ -103,9 +109,9 @@ const loadConfiguredApiRouting = async (): Promise<ConfiguredApiRouting> => {
 export const getConfiguredApiClient = async (
   apiKey: string,
   httpOptions?: GeminiClientHttpOptions,
-  routingOverrides?: { directGoogleApi?: boolean },
+  routingOverrides?: { directGoogleApi?: boolean; settings?: GeminiRoutingSettings },
 ): Promise<GoogleGenAI> => {
-  const { settings, apiProxyUrl } = await loadConfiguredApiRouting();
+  const { settings, apiProxyUrl } = await loadConfiguredApiRouting(routingOverrides?.settings);
 
   const effectiveApiProxyUrl = routingOverrides?.directGoogleApi ? null : apiProxyUrl;
 
@@ -121,9 +127,8 @@ export const getConfiguredApiClient = async (
         })()
       : undefined;
 
-  const authHeaders = settings?.serverAccessPassword?.trim()
-    ? { 'x-access-token': settings.serverAccessPassword.trim() }
-    : undefined;
+  const accessPassword = effectiveApiProxyUrl && settings?.serverAccessPassword?.trim();
+  const authHeaders = accessPassword ? { 'x-access-token': accessPassword } : undefined;
 
   let mergedHttpOptions = upstreamHeader ? withHttpOptionHeaders(httpOptions, upstreamHeader) : httpOptions;
   if (authHeaders) {

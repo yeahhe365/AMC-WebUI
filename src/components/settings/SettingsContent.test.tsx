@@ -3,7 +3,7 @@ import { setupTestRenderer } from '@/test/render/renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { createThirdPartyConnection } from '@/test/data/factories';
-import { type ApiMode } from '@/types';
+import { type ApiMode, type AppSettings } from '@/types';
 import { SettingsContent } from './SettingsContent';
 import type { SettingsTab } from '@/stores/settingsUiStore';
 import type { ModelsSection } from './sections/ModelsSection';
@@ -13,7 +13,7 @@ import type { ShortcutsSection } from './sections/ShortcutsSection';
 type ModelsSectionProps = ComponentProps<typeof ModelsSection>;
 type GenerationSectionProps = ComponentProps<typeof GenerationSection>;
 type ShortcutsSectionProps = ComponentProps<typeof ShortcutsSection>;
-type SettingsContentTestProps = Omit<ComponentProps<typeof SettingsContent>, 'currentThemeId'> & {
+type SettingsContentTestProps = Omit<ComponentProps<typeof SettingsContent>, 'currentThemeId' | 'updateSettings'> & {
   currentThemeId?: string;
 };
 
@@ -41,7 +41,15 @@ const buildOpenaiProviderSettings = (
 };
 
 const SettingsContentWithDefaultTheme = (props: SettingsContentTestProps) => (
-  <SettingsContent currentThemeId="pearl" {...props} />
+  <SettingsContent
+    currentThemeId="pearl"
+    updateSettings={(updates) => {
+      for (const key of Object.keys(updates) as (keyof AppSettings)[]) {
+        props.updateSetting(key, updates[key]);
+      }
+    }}
+    {...props}
+  />
 );
 
 const mockModelsSection = vi.hoisted(() => ({

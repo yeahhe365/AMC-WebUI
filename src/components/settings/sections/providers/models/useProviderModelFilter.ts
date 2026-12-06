@@ -1,10 +1,27 @@
 import { useState, useMemo, useCallback } from 'react';
 import type { ModelOption } from '@/types';
 import { getOrInferModelCapabilities } from '@/utils/model/knownModelsCatalog';
+import { isMusicGenerationModel } from '@/utils/model/modelCapabilities';
 import { useProviderUiStore } from '@/stores/providerUiStore';
 import type { ModelCapabilityTab } from './ProviderModelToolbar';
 
 const EMPTY_GROUPS_COLLAPSED: Record<string, boolean> = {};
+
+const getCapabilityMatches = (model: ModelOption): Record<ModelCapabilityTab, boolean> => {
+  const { vision, thinking, image, embedding, audio, free } = getOrInferModelCapabilities(model);
+  const music = isMusicGenerationModel(model.id);
+  return {
+    all: true,
+    text: !(image || embedding || audio || music),
+    vision: Boolean(vision),
+    thinking: Boolean(thinking || model.enableThinking),
+    image: Boolean(image),
+    embedding: Boolean(embedding),
+    audio: Boolean(audio) && !music,
+    music,
+    free: Boolean(free),
+  };
+};
 
 interface UseProviderModelFilterProps {
   providerId: string;
@@ -34,47 +51,40 @@ export const useProviderModelFilter = ({ providerId, providerName, models }: Use
     (state) => state.groupsCollapsedByConnection[providerId] ?? EMPTY_GROUPS_COLLAPSED,
   );
 
+  const modelsWithCapabilities = useMemo(
+    () => models.map((model) => ({ model, matches: getCapabilityMatches(model) })),
+    [models],
+  );
+
   const capabilityCounts = useMemo(() => {
     const counts: Record<ModelCapabilityTab, number> = {
-      all: models.length,
+      all: 0,
       text: 0,
       vision: 0,
       thinking: 0,
       image: 0,
       embedding: 0,
       audio: 0,
+      music: 0,
       free: 0,
     };
-    models.forEach((model) => {
-      const caps = { ...getOrInferModelCapabilities(model), ...(model.capabilities || {}) };
-      if (!caps.image && !caps.embedding && !caps.audio) counts.text++;
-      if (caps.vision) counts.vision++;
-      if (caps.thinking || model.enableThinking) counts.thinking++;
-      if (caps.image) counts.image++;
-      if (caps.embedding) counts.embedding++;
-      if (caps.audio) counts.audio++;
-      if (caps.free) counts.free++;
-    });
+    const tabs = Object.keys(counts) as ModelCapabilityTab[];
+    for (const { matches } of modelsWithCapabilities) {
+      for (const tab of tabs) counts[tab] += Number(matches[tab]);
+    }
     return counts;
-  }, [models]);
+  }, [modelsWithCapabilities]);
 
   const filteredModels = useMemo(() => {
     const query = modelSearch.trim().toLowerCase();
-    return models.filter((model) => {
-      if (activeCapabilityTab !== 'all') {
-        const caps = { ...getOrInferModelCapabilities(model), ...(model.capabilities || {}) };
-        if (activeCapabilityTab === 'text' && (caps.image || caps.embedding || caps.audio)) return false;
-        if (activeCapabilityTab === 'vision' && !caps.vision) return false;
-        if (activeCapabilityTab === 'thinking' && !caps.thinking && !model.enableThinking) return false;
-        if (activeCapabilityTab === 'image' && !caps.image) return false;
-        if (activeCapabilityTab === 'embedding' && !caps.embedding) return false;
-        if (activeCapabilityTab === 'audio' && !caps.audio) return false;
-        if (activeCapabilityTab === 'free' && !caps.free) return false;
-      }
-      if (!query) return true;
-      return model.id.toLowerCase().includes(query) || model.name.toLowerCase().includes(query);
-    });
-  }, [models, activeCapabilityTab, modelSearch]);
+    return modelsWithCapabilities
+      .filter(
+        ({ model, matches }) =>
+          matches[activeCapabilityTab] &&
+          (model.id.toLowerCase().includes(query) || model.name.toLowerCase().includes(query)),
+      )
+      .map(({ model }) => model);
+  }, [modelsWithCapabilities, activeCapabilityTab, modelSearch]);
 
   const groupedModels = useMemo(() => {
     const groups: Record<string, ModelOption[]> = {};

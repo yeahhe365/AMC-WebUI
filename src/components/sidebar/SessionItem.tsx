@@ -15,7 +15,10 @@ import { useSidebarItemContext, type SidebarItemContextValue } from './SidebarIt
 import { formatRelativeTime, formatDateTime } from '@/utils/relativeTime';
 import { useTitleMarquee } from './useTitleMarquee';
 import { HoverCard } from '@/components/shared/HoverCard';
-import { extractSearchSnippet, SearchHighlight } from '@/utils/searchHighlight';
+import { SearchHighlight } from '@/utils/searchHighlight';
+import { extractSearchSnippet } from '@/utils/chat/searchSnippet';
+import { SIDEBAR_DRAFT_LABEL_CLASS } from './sidebarStyles';
+import { useSidebarDraftPreview } from './useSidebarDraftPreview';
 
 export interface SessionItemProps extends Partial<SidebarItemContextValue> {
   session: SavedChatSession;
@@ -69,19 +72,24 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
     props.disableNativeDrag !== undefined ? props.disableNativeDrag : (context?.disableNativeDrag ?? false);
   const searchQuery = props.searchQuery !== undefined ? props.searchQuery : (context?.searchQuery ?? '');
   const isSearchActive = Boolean(searchQuery && searchQuery.trim().length > 0);
-  const searchSnippet = isSearchActive ? extractSearchSnippet(session.messages, searchQuery) : null;
+  const searchMatches = props.searchMatches ?? context?.searchMatches;
+  const searchSnippet = isSearchActive
+    ? (searchMatches?.get(session.id) ?? extractSearchSnippet(session.messages, searchQuery))
+    : null;
 
   const [isRightClickAnimating, setIsRightClickAnimating] = useState(false);
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
-  const isSelected = session.id === activeSessionId;
+  const isActiveSession = session.id === activeSessionId;
+  const isSelected = isActiveSession && (props.showCurrentSession ?? context?.showCurrentSession ?? true);
   const isActive = activeMenu === session.id;
-  const displayTitle = session.title === 'New Chat' ? t('newChat') : session.title;
   const isBeingDragged = draggingSessionId === session.id;
   const completedOutcome = useChatStore((state) => state.completedSessions[session.id]);
   const activeMessages = useChatStore((state) => state.activeMessages);
   const titleRef = useRef<HTMLSpanElement>(null);
   const marquee = useTitleMarquee(titleRef);
+  const isGeneratingTitle = generatingTitleSessionIds.has(session.id);
+  const isLoading = loadingSessionIds.has(session.id);
 
   const isBlank = React.useMemo(() => {
     if (session.blank !== undefined) {
@@ -109,6 +117,10 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
     activeMessages,
     session.messages,
   ]);
+  const draftPreview = useSidebarDraftPreview(isBlank ? session.id : null);
+  const sessionTitle = session.title === 'New Chat' ? t(isBlank ? 'historyBlankChatTitle' : 'newChat') : session.title;
+  const displayTitle = draftPreview && session.title === 'New Chat' ? draftPreview : sessionTitle;
+  const hasSessionActions = !isBlank && !isGeneratingTitle;
 
   const dragLifecycleRef = useRef({ isBeingDragged, onSessionDragEnd });
 
@@ -213,9 +225,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
   const showPinHint = !!dropIndicator?.willPin && dropIndicator.id === session.id;
   const isBlockedByGroupDrag = !!draggingGroupId;
   const isEditing = editingItem?.type === 'session' && editingItem.id === session.id;
-  const groupName = session.groupId
-    ? groups.find((g) => g.id === session.groupId)?.title || t('historyMoveToUngrouped')
-    : t('historyMoveToUngrouped');
+  const groupName = session.groupId ? groups.find((group) => group.id === session.groupId)?.title : undefined;
 
   const hoverCardContent = (
     <div className="flex flex-col gap-2 min-w-[220px] max-w-[290px]">
@@ -223,7 +233,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
         {displayTitle}
       </div>
       <div className="flex items-center justify-between text-xs text-[var(--theme-text-secondary)] border-t border-[var(--theme-border-secondary)]/70 pt-2 mt-0.5">
-        <span className="truncate max-w-[130px]">{groupName}</span>
+        <span className="truncate max-w-[130px]">{groupName || t('historyMoveToUngrouped')}</span>
         <span className="shrink-0">{formatDateTime(session.timestamp)}</span>
       </div>
       <div className="text-[11px] text-[var(--theme-text-link)] opacity-90 pt-0.5 text-right font-medium">
@@ -248,6 +258,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
     >
       <ContextMenuTrigger asChild disabled={isBlank}>
         <li
+          ref={isSelected ? context?.revealSearchSelection : undefined}
           data-row-key={`session:${session.id}`}
           onContextMenu={isBlank ? (event) => event.preventDefault() : handleContextMenu}
           onDragOver={
@@ -262,10 +273,10 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
           role="treeitem"
           aria-selected={isSelected}
           data-selected={isSelected ? 'true' : undefined}
-          className={`group relative rounded-lg my-0.5 transition-colors duration-150 ease-out border border-transparent ${
+          className={`group relative my-0.5 rounded-lg transition-colors duration-150 ease-out ${
             isSelected || isRightClickAnimating || isContextMenuOpen
               ? 'bg-[var(--theme-bg-tertiary)]'
-              : 'hover:bg-[var(--theme-bg-tertiary)]'
+              : 'hover:bg-[var(--theme-bg-tertiary)]/65'
           } ${newlyTitledSessionIds.has(session.id) ? 'title-update-animate' : ''} ${isSelected || isActive || isContextMenuOpen ? 'z-20' : ''} ${isBlockedByGroupDrag ? 'opacity-50 pointer-events-none' : ''}`}
         >
           {showBefore && (
@@ -285,21 +296,23 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
             </div>
           )}
           <div
-            className={`relative w-full text-left pl-2.5 pr-1 py-2 text-sm transition-colors rounded-lg text-[var(--theme-text-primary)] ${
+            className={`relative grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-x-0.5 rounded-lg pr-1 text-sm leading-snug transition-colors ${
               isBeingDragged
                 ? 'opacity-35 scale-[0.98] border border-dashed border-[var(--theme-border-focus)]/60 bg-[var(--theme-bg-tertiary)]/40 shadow-xs'
                 : ''
             } ${isBlockedByGroupDrag ? 'opacity-40' : ''}`}
           >
-            {editingItem?.type === 'session' && editingItem.id === session.id ? (
-              <InlineRenameInput
-                editInputRef={editInputRef}
-                title={editingItem.title}
-                onTitleChange={(event) => setEditingItem({ ...editingItem, title: event.target.value })}
-                onBlur={handleRenameConfirm}
-                onKeyDown={handleRenameKeyDown}
-                className="flex-grow bg-transparent border border-[var(--theme-border-focus)] rounded-md px-1 py-0 text-sm w-full"
-              />
+            {isEditing ? (
+              <div className="col-span-2 py-1.5 pl-2.5">
+                <InlineRenameInput
+                  editInputRef={editInputRef}
+                  title={editingItem.title}
+                  onTitleChange={(event) => setEditingItem({ ...editingItem, title: event.target.value })}
+                  onBlur={handleRenameConfirm}
+                  onKeyDown={handleRenameKeyDown}
+                  className="w-full rounded-md border border-[var(--theme-border-focus)] bg-transparent px-1 py-0 text-[13px]"
+                />
+              </div>
             ) : (
               <HoverCard
                 anchor={
@@ -308,8 +321,8 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                     draggable={!disableNativeDrag}
                     onDragStart={disableNativeDrag ? undefined : handleDragStart}
                     onDragEnd={disableNativeDrag ? undefined : handleDragEnd}
-                    onPointerEnter={marquee.onPointerEnter}
-                    onPointerLeave={marquee.onPointerLeave}
+                    onPointerEnter={isSearchActive ? undefined : marquee.onPointerEnter}
+                    onPointerLeave={isSearchActive ? undefined : marquee.onPointerLeave}
                     onClick={(event) => {
                       if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
                         event.preventDefault();
@@ -333,16 +346,18 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                       event.stopPropagation();
                       handleStartEdit(session);
                     }}
-                    className={`flex w-full min-w-0 items-center ${isBlank ? 'pr-2' : 'pr-14'} no-underline text-inherit`}
-                    aria-current={session.id === activeSessionId ? 'page' : undefined}
+                    // Stretch the link under the passive status area. Action buttons sit above it.
+                    className="flex min-h-8 w-full min-w-0 cursor-pointer items-center py-1.5 pr-1 pl-2.5 text-inherit no-underline outline-none after:absolute after:inset-0 after:rounded-lg focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--theme-border-focus)] [@media(hover:none)]:min-h-10"
+                    aria-current={isSelected ? 'page' : undefined}
                   >
-                    <div className="flex flex-col min-w-0 flex-grow py-0.5">
+                    <div className="flex min-w-0 flex-1 flex-col">
                       <div className="flex items-center min-w-0">
                         <span
                           ref={titleRef}
-                          className="truncate marquee-title font-medium text-[var(--theme-text-primary)]"
+                          title={draftPreview ? displayTitle : undefined}
+                          className={`${isSelected ? 'font-medium text-[var(--theme-text-primary)]' : isBlank ? 'text-[var(--theme-text-secondary)]' : 'text-[var(--theme-text-primary)]'} ${isSearchActive ? 'line-clamp-2 wrap-anywhere' : 'truncate marquee-title [@media(hover:none)]:line-clamp-2 [@media(hover:none)]:whitespace-normal [@media(hover:none)]:wrap-anywhere'}`}
                         >
-                          {generatingTitleSessionIds.has(session.id) ? (
+                          {isGeneratingTitle ? (
                             <div className="flex items-center gap-2 text-xs text-[var(--theme-text-secondary)]">
                               <LoadingDots />
                               <span>{t('generatingTitle')}</span>
@@ -353,18 +368,22 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                             displayTitle
                           )}
                         </span>
+                        {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
                       </div>
+                      {isSearchActive && groupName && (
+                        <div
+                          className="mt-0.5 truncate text-[11px] text-[var(--theme-text-secondary)]"
+                          title={groupName}
+                        >
+                          {groupName}
+                        </div>
+                      )}
                       {searchSnippet && (
-                        <div className="flex items-center gap-1 text-[11px] text-[var(--theme-text-secondary)] truncate mt-0.5 select-none">
-                          {session.groupId && (
-                            <>
-                              <span className="truncate max-w-[80px] font-medium shrink-0">{groupName}</span>
-                              <span className="shrink-0 opacity-50">·</span>
-                            </>
-                          )}
-                          <span className="truncate">
-                            <SearchHighlight text={searchSnippet} query={searchQuery} />
-                          </span>
+                        <div
+                          title={searchSnippet}
+                          className="mt-1 line-clamp-2 text-[11px] leading-snug wrap-anywhere text-[var(--theme-text-secondary)]"
+                        >
+                          <SearchHighlight text={searchSnippet} query={searchQuery.replace(/\s+/g, ' ')} />
                         </div>
                       )}
                     </div>
@@ -380,133 +399,146 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                 copiedLabel={t('historyTitleCopied')}
               />
             )}
-            {loadingSessionIds.has(session.id) ? (
-              isSelected ? (
-                <span className="absolute right-1 top-1/2 -translate-y-1/2 pointer-events-none">
-                  <LoadingDots />
-                </span>
-              ) : (
-                <span
-                  data-testid="session-running-dot"
-                  className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center pointer-events-none transition-opacity duration-150 ${
-                    isContextMenuOpen ? 'opacity-0' : 'opacity-100 group-hover:opacity-0 group-focus-within:opacity-0'
-                  }`}
-                  title={t('sessionRunning')}
-                  aria-label={t('sessionRunning')}
-                >
-                  <span className="relative flex h-2.5 w-2.5 items-center justify-center">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
-                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-                  </span>
-                </span>
-              )
-            ) : (
-              !isBlank &&
-              !generatingTitleSessionIds.has(session.id) && (
-                <div
-                  data-testid="session-relative-time"
-                  className={`absolute right-2 top-1/2 -translate-y-1/2 flex items-center gap-1.5 transition-opacity duration-150 select-none pointer-events-none ${
-                    isActive || isContextMenuOpen
-                      ? 'opacity-0'
-                      : 'opacity-100 group-hover:opacity-0 group-focus-within:opacity-0'
-                  }`}
-                >
-                  {completedOutcome && (
+            {!isEditing && (isLoading || hasSessionActions) && (
+              <div className="grid grid-cols-[auto_auto] items-center justify-items-end gap-x-0.5 [@media(hover:hover)]:grid-cols-1">
+                {isLoading ? (
+                  isActiveSession ? (
                     <span
-                      className={`h-2 w-2 rounded-full ${
-                        completedOutcome === 'error' ? 'bg-[#ef4444]' : 'bg-[#22c55e]'
+                      className={`pointer-events-none col-start-1 row-start-1 px-1 ${
+                        hasSessionActions
+                          ? '[@media(hover:hover)]:group-hover:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-0'
+                          : ''
                       }`}
-                      title={t(completedOutcome === 'error' ? 'sessionCompletedWithError' : 'sessionCompleted')}
-                      aria-label={t(completedOutcome === 'error' ? 'sessionCompletedWithError' : 'sessionCompleted')}
-                    />
-                  )}
-                  <span className="text-[10px] text-[var(--theme-text-secondary)]">
-                    {formatRelativeTime(session.timestamp, t)}
-                  </span>
-                  {session.isPinned && (
-                    <span
-                      data-testid="session-pinned-indicator"
-                      className="inline-flex items-center justify-center text-[var(--theme-text-secondary)] ml-0.5"
-                      title={t('historyPinned')}
-                      aria-label={t('historyPinned')}
                     >
-                      <Pin size={11} strokeWidth={2.2} />
+                      <LoadingDots />
                     </span>
-                  )}
-                </div>
-              )
-            )}
-            {!isBlank && !generatingTitleSessionIds.has(session.id) && (
-              <div
-                className={`absolute right-1 top-1/2 -translate-y-1/2 flex items-center gap-0.5 transition-opacity duration-150 ${
-                  isActive || isContextMenuOpen
-                    ? 'opacity-100 pointer-events-auto'
-                    : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto'
-                }`}
-                onClick={(event) => event.stopPropagation()}
-              >
-                <button
-                  type="button"
-                  title={session.isPinned ? t('historyUnpin') : t('historyPin')}
-                  aria-label={session.isPinned ? t('historyUnpin') : t('historyPin')}
-                  onClick={(event) => {
-                    event.preventDefault();
-                    event.stopPropagation();
-                    onTogglePinSession(session.id);
-                  }}
-                  className="rounded-full p-1 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] bg-[var(--theme-bg-secondary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] cursor-pointer"
-                >
-                  {session.isPinned ? <PinOff size={14} strokeWidth={2.2} /> : <Pin size={14} strokeWidth={2.2} />}
-                </button>
-                <DropdownMenu
-                  open={activeMenu === session.id}
-                  onOpenChange={(open) => setActiveMenu(open ? session.id : null)}
-                >
-                  <DropdownMenuTrigger asChild>
-                    <button
-                      title={t('sessionMoreOptions')}
-                      aria-label={t('sessionMoreOptions')}
-                      className="rounded-full p-1 text-[var(--theme-text-primary)] bg-[var(--theme-bg-secondary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] cursor-pointer"
+                  ) : (
+                    <span
+                      data-testid="session-running-dot"
+                      className={`pointer-events-none col-start-1 row-start-1 flex items-center justify-center px-1 transition-opacity duration-150 ${
+                        isActive || isContextMenuOpen
+                          ? 'opacity-0'
+                          : 'opacity-100 group-hover:opacity-0 group-focus-within:opacity-0 [@media(hover:none)]:opacity-100'
+                      }`}
+                      title={t('sessionRunning')}
+                      aria-label={t('sessionRunning')}
                     >
-                      <MoreHorizontal size={16} strokeWidth={2.2} />
+                      <span className="relative flex h-2.5 w-2.5 items-center justify-center">
+                        <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75" />
+                        <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-500 shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
+                      </span>
+                    </span>
+                  )
+                ) : (
+                  hasSessionActions && (
+                    <div
+                      data-testid="session-relative-time"
+                      className={`pointer-events-none col-start-1 row-start-1 flex min-w-0 items-center gap-1 px-1 transition-opacity duration-150 select-none [@media(hover:none)]:px-0 ${
+                        isActive || isContextMenuOpen
+                          ? 'opacity-0'
+                          : 'opacity-100 group-hover:opacity-0 group-focus-within:opacity-0 [@media(hover:none)]:opacity-100'
+                      }`}
+                    >
+                      {completedOutcome && (
+                        <span
+                          className={`h-2 w-2 rounded-full ${
+                            completedOutcome === 'error' ? 'bg-[#ef4444]' : 'bg-[#22c55e]'
+                          }`}
+                          title={t(completedOutcome === 'error' ? 'sessionCompletedWithError' : 'sessionCompleted')}
+                          aria-label={t(
+                            completedOutcome === 'error' ? 'sessionCompletedWithError' : 'sessionCompleted',
+                          )}
+                        />
+                      )}
+                      <span className="max-w-11 truncate text-[10px] tabular-nums text-[var(--theme-text-secondary)] [@media(hover:none)]:sr-only">
+                        {formatRelativeTime(session.timestamp, t)}
+                      </span>
+                      {session.isPinned && (
+                        <span
+                          data-testid="session-pinned-indicator"
+                          className="inline-flex items-center justify-center text-[var(--theme-text-secondary)] ml-0.5"
+                          title={t('historyPinned')}
+                          aria-label={t('historyPinned')}
+                        >
+                          <Pin size={11} strokeWidth={2.2} />
+                        </span>
+                      )}
+                    </div>
+                  )
+                )}
+                {hasSessionActions && (
+                  <div
+                    className={`relative z-10 col-start-2 row-start-1 flex items-center gap-0.5 transition-opacity duration-150 [@media(hover:hover)]:col-start-1 [@media(hover:none)]:pointer-events-auto [@media(hover:none)]:opacity-100 ${
+                      isActive || isContextMenuOpen
+                        ? 'opacity-100 pointer-events-auto'
+                        : 'opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto'
+                    }`}
+                    onClick={(event) => event.stopPropagation()}
+                  >
+                    <button
+                      type="button"
+                      title={session.isPinned ? t('historyUnpin') : t('historyPin')}
+                      aria-label={session.isPinned ? t('historyUnpin') : t('historyPin')}
+                      onClick={(event) => {
+                        event.preventDefault();
+                        event.stopPropagation();
+                        onTogglePinSession(session.id);
+                      }}
+                      className="grid size-5 cursor-pointer place-items-center rounded-md text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] [@media(hover:none)]:hidden"
+                    >
+                      {session.isPinned ? <PinOff size={14} strokeWidth={2.2} /> : <Pin size={14} strokeWidth={2.2} />}
                     </button>
-                  </DropdownMenuTrigger>
-                  <SessionItemMenu
-                    session={session}
-                    menuRef={menuRef}
-                    groups={groups}
-                    onMoveSessionToGroup={onMoveSessionToGroup}
-                    onStartEdit={() => {
-                      handleStartEdit(session);
-                      setActiveMenu(null);
-                    }}
-                    onTogglePin={() => {
-                      onTogglePinSession(session.id);
-                      setActiveMenu(null);
-                    }}
-                    onDuplicate={() => {
-                      onDuplicateSession(session.id);
-                      setActiveMenu(null);
-                    }}
-                    onExport={() => {
-                      onOpenExportModal(session.id);
-                      setActiveMenu(null);
-                    }}
-                    onDelete={() => {
-                      onDeleteSession(session.id);
-                      setActiveMenu(null);
-                    }}
-                    onRegenerateTitle={
-                      onRegenerateTitleSession
-                        ? () => {
-                            onRegenerateTitleSession(session.id);
-                            setActiveMenu(null);
-                          }
-                        : undefined
-                    }
-                    isGeneratingTitle={generatingTitleSessionIds.has(session.id)}
-                  />
-                </DropdownMenu>
+                    <DropdownMenu
+                      open={activeMenu === session.id}
+                      onOpenChange={(open) => setActiveMenu(open ? session.id : null)}
+                    >
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          title={t('sessionMoreOptions')}
+                          aria-label={t('sessionMoreOptions')}
+                          className="grid size-6 cursor-pointer place-items-center rounded-md text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] [@media(hover:none)]:size-9"
+                        >
+                          <MoreHorizontal size={16} strokeWidth={2.2} />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <SessionItemMenu
+                        session={session}
+                        menuRef={menuRef}
+                        groups={groups}
+                        onMoveSessionToGroup={onMoveSessionToGroup}
+                        onStartEdit={() => {
+                          handleStartEdit(session);
+                          setActiveMenu(null);
+                        }}
+                        onTogglePin={() => {
+                          onTogglePinSession(session.id);
+                          setActiveMenu(null);
+                        }}
+                        onDuplicate={() => {
+                          onDuplicateSession(session.id);
+                          setActiveMenu(null);
+                        }}
+                        onExport={() => {
+                          onOpenExportModal(session.id);
+                          setActiveMenu(null);
+                        }}
+                        onDelete={() => {
+                          onDeleteSession(session.id);
+                          setActiveMenu(null);
+                        }}
+                        onRegenerateTitle={
+                          onRegenerateTitleSession
+                            ? () => {
+                                onRegenerateTitleSession(session.id);
+                                setActiveMenu(null);
+                              }
+                            : undefined
+                        }
+                        isGeneratingTitle={generatingTitleSessionIds.has(session.id)}
+                      />
+                    </DropdownMenu>
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -547,7 +579,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
               }
             : undefined
         }
-        isGeneratingTitle={generatingTitleSessionIds.has(session.id)}
+        isGeneratingTitle={isGeneratingTitle}
       />
     </ContextMenu>
   );

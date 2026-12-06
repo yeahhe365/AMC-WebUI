@@ -1,230 +1,142 @@
-import React, { useRef, useEffect, useState } from 'react';
-import { MessageSquarePlus, Eye, Download, Trash2, Copy, Check } from 'lucide-react';
+import React, { useEffect, useRef } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useLibraryStore } from '@/stores/libraryStore';
 import type { LibraryItem } from '@/types';
 import { formatLibraryDate } from '@/utils/library/libraryFiles';
 import { formatFileSize } from '@/utils/file/fileSize';
-import { copyTextToClipboard } from '@/utils/clipboard';
+import { FileNameLabel } from '@/components/shared/FileNameLabel';
+import { LibraryItemActions, type LibraryItemActionHandlers } from './LibraryItemActions';
 import { LibraryItemThumbnail } from './LibraryItemThumbnail';
 import { interpolate } from '@/i18n/interpolate';
 
-interface LibraryListViewProps {
+interface LibraryListViewProps extends LibraryItemActionHandlers {
   items: LibraryItem[];
-  onPreviewItem: (item: LibraryItem) => void;
-  onStartChatWithItem: (item: LibraryItem) => void;
-  onDownloadItem: (item: LibraryItem) => void;
-  onDeleteItem: (item: LibraryItem) => void;
   onJumpToSession?: (sessionId: string) => void;
   onToggleSelect?: (id: string, event?: React.MouseEvent | React.KeyboardEvent) => void;
 }
 
-interface LibraryListRowProps {
+interface LibraryListRowProps extends LibraryItemActionHandlers {
   item: LibraryItem;
   isSelected: boolean;
-  selectedCount: number;
+  hasSelection: boolean;
+  onToggleSelect: NonNullable<LibraryListViewProps['onToggleSelect']>;
+  onJumpToSession?: LibraryListViewProps['onJumpToSession'];
+  t: ReturnType<typeof useI18n>['t'];
   language: string;
-  isCopied: boolean;
-  onPreviewItem: (item: LibraryItem) => void;
-  onStartChatWithItem: (item: LibraryItem) => void;
-  onDownloadItem: (item: LibraryItem) => void;
-  onDeleteItem: (item: LibraryItem) => void;
-  onToggleSelect: (id: string, event?: React.MouseEvent | React.KeyboardEvent) => void;
-  onJumpToSession?: (sessionId: string) => void;
-  onCopyApiName: (name: string, id: string) => void;
-  t: (key: any) => string;
 }
 
+const rowLayout =
+  'grid grid-cols-[2.75rem_minmax(0,1fr)_2.75rem] items-center gap-x-2 px-3 @min-[46rem]/library:table-row';
+const wideCell = 'hidden @min-[46rem]/library:table-cell';
+const checkboxClass =
+  'size-4 cursor-pointer rounded border-[var(--theme-border-secondary)] accent-[var(--theme-accent)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]';
+
 const LibraryListRow = React.memo<LibraryListRowProps>(
-  ({
-    item,
-    isSelected,
-    selectedCount,
-    language,
-    isCopied,
-    onPreviewItem,
-    onStartChatWithItem,
-    onDownloadItem,
-    onDeleteItem,
-    onToggleSelect,
-    onJumpToSession,
-    onCopyApiName,
-    t,
-  }) => {
+  ({ item, isSelected, hasSelection, onToggleSelect, onJumpToSession, t, language, ...actions }) => {
+    const date = formatLibraryDate(item.timestamp, language);
+    const size = formatFileSize(item.size);
+    const sessionId = item.sessionId;
+    const source = item.sessionTitle && interpolate(t('libraryFromSession'), { title: item.sessionTitle });
+
     return (
       <tr
+        role="row"
         tabIndex={0}
         onClick={(event) => {
-          if (event.metaKey || event.ctrlKey || event.shiftKey || selectedCount > 0) {
+          if (event.metaKey || event.ctrlKey || event.shiftKey || hasSelection) {
             onToggleSelect(item.id, event);
           } else {
-            onPreviewItem(item);
+            actions.onPreviewItem(item);
           }
         }}
-        onDoubleClick={() => onPreviewItem(item)}
         onKeyDown={(event) => {
-          if (
-            (event.key === 'Enter' || event.key === ' ') &&
-            (event.target as HTMLElement).tagName !== 'BUTTON' &&
-            (event.target as HTMLElement).tagName !== 'INPUT'
-          ) {
-            event.preventDefault();
-            if (event.key === ' ' && (event.metaKey || event.ctrlKey || event.shiftKey || selectedCount > 0)) {
-              onToggleSelect(item.id, event);
-            } else {
-              onPreviewItem(item);
-            }
+          if (event.target !== event.currentTarget || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          if (event.key === ' ' && (event.metaKey || event.ctrlKey || event.shiftKey || hasSelection)) {
+            onToggleSelect(item.id, event);
+          } else {
+            actions.onPreviewItem(item);
           }
         }}
-        className={`group cursor-pointer transition-colors focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)]/80 ${
-          isSelected ? 'bg-[var(--theme-bg-tertiary)]/70' : 'hover:bg-[var(--theme-bg-tertiary)]/40'
+        onDoubleClick={hasSelection ? () => actions.onPreviewItem(item) : undefined}
+        className={`${rowLayout} min-h-16 cursor-pointer transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--theme-border-focus)] ${
+          isSelected ? 'bg-[var(--theme-bg-accent)]/8' : 'hover:bg-[var(--theme-bg-tertiary)]/45'
         }`}
       >
         <td
-          className="py-3.5 px-4 sm:px-8 w-12 text-center"
+          role="cell"
+          className="h-full py-1 text-center"
           onClick={(event) => {
             event.stopPropagation();
             onToggleSelect(item.id, event);
           }}
         >
-          <input
-            type="checkbox"
-            checked={isSelected}
-            readOnly
-            onClick={(event) => {
-              event.stopPropagation();
-              onToggleSelect(item.id, event);
-            }}
-            aria-label={`Select ${item.name}`}
-            className="w-4 h-4 rounded border-[var(--theme-border-secondary)] text-[var(--theme-accent)] focus:ring-[var(--theme-border-focus)] cursor-pointer"
-          />
+          <span className="inline-flex h-full min-h-10 w-full items-center justify-center align-middle">
+            <input
+              type="checkbox"
+              checked={isSelected}
+              readOnly
+              onClick={(event) => {
+                event.stopPropagation();
+                onToggleSelect(item.id, event);
+              }}
+              aria-label={`Select ${item.name}`}
+              className={checkboxClass}
+            />
+          </span>
         </td>
-
-        <td className="py-3.5 px-4">
-          <div className="flex items-center gap-3 min-w-0">
+        <td role="cell" className="min-w-0 py-2">
+          <div className="flex min-w-0 items-center gap-2.5">
             <LibraryItemThumbnail item={item} size="sm" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-sm font-medium text-[var(--theme-text-primary)] truncate" title={item.name}>
-                  {item.name}
-                </span>
+              <div className="flex min-w-0 items-center gap-1.5">
+                <FileNameLabel
+                  name={item.name}
+                  className="min-w-0 text-sm font-medium text-[var(--theme-text-primary)]"
+                />
                 {item.fileApiName && (
                   <span
-                    className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-mono bg-[var(--theme-text-link)]/10 text-[var(--theme-text-link)] border border-[var(--theme-text-link)]/20 shrink-0"
+                    className="hidden shrink-0 rounded border border-[var(--theme-text-link)]/20 bg-[var(--theme-text-link)]/10 px-1.5 py-0.5 font-mono text-[10px] text-[var(--theme-text-link)] @min-[46rem]/library:inline-flex"
                     title={`Files API: ${item.fileApiName}`}
                   >
                     Files API
                   </span>
                 )}
               </div>
-              {item.sessionTitle && (
-                <div
-                  role={onJumpToSession && item.sessionId ? 'button' : undefined}
-                  tabIndex={onJumpToSession && item.sessionId ? 0 : undefined}
-                  className={`text-xs text-[var(--theme-text-tertiary)] truncate mt-0.5 ${
-                    onJumpToSession && item.sessionId
-                      ? 'hover:text-[var(--theme-accent)] hover:underline cursor-pointer focus:outline-none focus-visible:underline'
-                      : ''
-                  }`}
-                  title={item.sessionTitle}
-                  onClick={(event) => {
-                    if (onJumpToSession && item.sessionId) {
-                      event.stopPropagation();
-                      onJumpToSession(item.sessionId);
-                    }
-                  }}
-                  onKeyDown={(event) => {
-                    if ((event.key === 'Enter' || event.key === ' ') && onJumpToSession && item.sessionId) {
-                      event.stopPropagation();
-                      event.preventDefault();
-                      onJumpToSession(item.sessionId);
-                    }
-                  }}
-                >
-                  {interpolate(t('libraryFromSession'), { title: item.sessionTitle })}
-                </div>
-              )}
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-[var(--theme-text-secondary)]">
+                <span className="shrink-0 @min-[46rem]/library:hidden">
+                  {date} · {size}
+                </span>
+                {source &&
+                  (onJumpToSession && sessionId ? (
+                    <button
+                      type="button"
+                      className="min-w-0 truncate text-left text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-link)] hover:underline focus-visible:underline"
+                      title={item.sessionTitle}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        onJumpToSession(sessionId);
+                      }}
+                    >
+                      {source}
+                    </button>
+                  ) : (
+                    <span className="min-w-0 truncate text-[var(--theme-text-tertiary)]" title={item.sessionTitle}>
+                      {source}
+                    </span>
+                  ))}
+              </div>
             </div>
           </div>
         </td>
-
-        <td className="py-3.5 px-4 text-sm text-[var(--theme-text-secondary)] whitespace-nowrap">
-          {formatLibraryDate(item.timestamp, language)}
+        <td role="cell" className={`${wideCell} px-3 text-sm text-[var(--theme-text-secondary)]`}>
+          {date}
         </td>
-
-        <td className="py-3.5 px-4 text-sm text-[var(--theme-text-secondary)] whitespace-nowrap">
-          {formatFileSize(item.size)}
+        <td role="cell" className={`${wideCell} px-3 text-sm tabular-nums text-[var(--theme-text-secondary)]`}>
+          {size}
         </td>
-
-        <td className="py-3.5 pr-4 sm:pr-8 text-right whitespace-nowrap" onClick={(event) => event.stopPropagation()}>
-          <div className="inline-flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            {item.fileApiName && (
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  onCopyApiName(item.fileApiName!, item.id);
-                }}
-                title={isCopied ? t('selectedFileIdCopied') : t('selectedFileCopyFileId')}
-                aria-label={isCopied ? t('selectedFileIdCopied') : t('selectedFileCopyFileId')}
-                className={`p-1.5 rounded-lg transition-colors ${
-                  isCopied
-                    ? 'text-[var(--theme-text-success)]'
-                    : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
-                }`}
-              >
-                {isCopied ? <Check size={16} strokeWidth={2} /> : <Copy size={16} strokeWidth={2} />}
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onStartChatWithItem(item);
-              }}
-              title={t('libraryStartChat')}
-              aria-label={t('libraryStartChat')}
-              className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
-            >
-              <MessageSquarePlus size={16} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onPreviewItem(item);
-              }}
-              title={t('libraryPreview')}
-              aria-label={t('libraryPreview')}
-              className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
-            >
-              <Eye size={16} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onDownloadItem(item);
-              }}
-              title={t('libraryDownload')}
-              aria-label={t('libraryDownload')}
-              className="p-1.5 rounded-lg text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
-            >
-              <Download size={16} strokeWidth={2} />
-            </button>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                onDeleteItem(item);
-              }}
-              title={t('libraryDelete')}
-              aria-label={t('libraryDelete')}
-              className="p-1.5 rounded-lg text-red-500 hover:text-red-600 hover:bg-red-500/10 transition-colors"
-            >
-              <Trash2 size={16} strokeWidth={2} />
-            </button>
-          </div>
+        <td role="cell" className="text-center">
+          <LibraryItemActions item={item} {...actions} />
         </td>
       </tr>
     );
@@ -235,91 +147,71 @@ LibraryListRow.displayName = 'LibraryListRow';
 
 export const LibraryListView: React.FC<LibraryListViewProps> = ({
   items,
-  onPreviewItem,
-  onStartChatWithItem,
-  onDownloadItem,
-  onDeleteItem,
   onJumpToSession,
   onToggleSelect,
+  ...actions
 }) => {
   const { t, language } = useI18n();
   const selectedFileIds = useLibraryStore((state) => state.selectedFileIds);
   const storeToggleSelect = useLibraryStore((state) => state.toggleSelectFile);
-  const toggleSelect = onToggleSelect ?? storeToggleSelect;
   const selectAllFiles = useLibraryStore((state) => state.selectAllFiles);
-  const selectedCount = selectedFileIds.size;
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
   const headerCheckboxRef = useRef<HTMLInputElement>(null);
-
   const allSelected = items.length > 0 && items.every((item) => selectedFileIds.has(item.id));
   const someSelected = items.some((item) => selectedFileIds.has(item.id)) && !allSelected;
 
   useEffect(() => {
-    if (headerCheckboxRef.current) {
-      headerCheckboxRef.current.indeterminate = someSelected;
-    }
+    if (headerCheckboxRef.current) headerCheckboxRef.current.indeterminate = someSelected;
   }, [someSelected]);
 
-  const handleMasterCheckboxChange = () => {
-    selectAllFiles(items.map((item) => item.id));
-  };
-
-  const handleCopyApiName = React.useCallback((name: string, id: string) => {
-    void copyTextToClipboard(name).then((ok) => {
-      if (ok) {
-        setCopiedId(id);
-        setTimeout(() => setCopiedId(null), 2000);
-      }
-    });
-  }, []);
-
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full text-left border-collapse min-w-[550px]">
-        <thead>
-          <tr className="border-b border-[var(--theme-border-primary)] text-xs text-[var(--theme-text-tertiary)] font-medium">
-            <th className="py-3 px-4 sm:px-8 w-12 text-center">
+    <table role="table" className="block w-full table-fixed border-collapse text-left @min-[46rem]/library:table">
+      <thead role="rowgroup" className="block @min-[46rem]/library:table-header-group">
+        <tr
+          role="row"
+          className={`${rowLayout} border-b border-[var(--theme-border-primary)] text-xs text-[var(--theme-text-secondary)]`}
+        >
+          <th role="columnheader" className="w-full text-center @min-[46rem]/library:w-16">
+            <label className="inline-flex h-10 w-full cursor-pointer items-center justify-center">
               <input
                 ref={headerCheckboxRef}
                 type="checkbox"
                 checked={allSelected}
-                onChange={handleMasterCheckboxChange}
+                onChange={() => selectAllFiles(items.map((item) => item.id))}
                 aria-label={t('librarySelectAll')}
-                className="w-4 h-4 rounded border-[var(--theme-border-secondary)] text-[var(--theme-accent)] focus:ring-[var(--theme-border-focus)] cursor-pointer"
+                className={checkboxClass}
               />
-            </th>
-            <th className="py-3 px-4 font-normal text-[var(--theme-text-secondary)]">{t('libraryName')}</th>
-            <th className="py-3 px-4 font-normal text-[var(--theme-text-secondary)] w-36 sm:w-44">
-              {t('libraryModifiedTime')}
-            </th>
-            <th className="py-3 px-4 font-normal text-[var(--theme-text-secondary)] w-28 sm:w-32">
-              {t('librarySize')}
-            </th>
-            <th className="py-3 pr-4 sm:pr-8 w-32 text-right font-normal text-[var(--theme-text-secondary)]"></th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-[var(--theme-border-secondary)]/50">
-          {items.map((item) => (
-            <LibraryListRow
-              key={item.id}
-              item={item}
-              isSelected={selectedFileIds.has(item.id)}
-              selectedCount={selectedCount}
-              language={language}
-              isCopied={copiedId === item.id}
-              onPreviewItem={onPreviewItem}
-              onStartChatWithItem={onStartChatWithItem}
-              onDownloadItem={onDownloadItem}
-              onDeleteItem={onDeleteItem}
-              onToggleSelect={toggleSelect}
-              onJumpToSession={onJumpToSession}
-              onCopyApiName={handleCopyApiName}
-              t={t}
-            />
-          ))}
-        </tbody>
-      </table>
-    </div>
+            </label>
+          </th>
+          <th role="columnheader" className="font-medium">
+            {t('libraryName')}
+          </th>
+          <th role="columnheader" className={`${wideCell} w-32 px-3 font-medium`}>
+            {t('libraryModifiedTime')}
+          </th>
+          <th role="columnheader" className={`${wideCell} w-24 px-3 font-medium`}>
+            {t('librarySize')}
+          </th>
+          <th role="columnheader" aria-hidden="true" className="w-full @min-[46rem]/library:w-16" />
+        </tr>
+      </thead>
+      <tbody
+        role="rowgroup"
+        className="block divide-y divide-[var(--theme-border-secondary)]/50 @min-[46rem]/library:table-row-group"
+      >
+        {items.map((item) => (
+          <LibraryListRow
+            key={item.id}
+            item={item}
+            isSelected={selectedFileIds.has(item.id)}
+            hasSelection={selectedFileIds.size > 0}
+            onJumpToSession={onJumpToSession}
+            onToggleSelect={onToggleSelect ?? storeToggleSelect}
+            t={t}
+            language={language}
+            {...actions}
+          />
+        ))}
+      </tbody>
+    </table>
   );
 };

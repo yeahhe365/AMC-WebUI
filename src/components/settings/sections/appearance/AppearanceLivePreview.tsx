@@ -38,7 +38,6 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
 
   return (
     <section
-      data-settings-item="interface-live-preview"
       aria-label={t('settingsLivePreviewTitle')}
       className="rounded-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/30 p-3 sm:p-5 space-y-4 overflow-hidden"
     >
