@@ -17,10 +17,12 @@ import {
   createApiRequestInitFactory,
   executeNonStreamChatRequest,
   executeStreamChatRequest,
-  fetchProviderModelOptions,
+  fetchProviderModelPage,
 } from '@/services/api/requestFactory';
+import { deduplicateModelsById } from '@/utils/model/modelSorting';
 
 const ANTHROPIC_VERSION = '2023-06-01';
+const MAX_MODEL_CATALOG_PAGES = 100;
 
 const anthropicAuthHeaders = (apiKey: string): Record<string, string> => ({
   // `anthropic-version` is a protocol header, not a credential, so it is always
@@ -38,12 +40,38 @@ export const fetchAnthropicModels = async (
   abortSignal: AbortSignal,
   providerId?: string | null,
   extraHeaders?: Record<string, string> | null,
-): Promise<ModelOption[]> =>
-  fetchProviderModelOptions({
-    url: buildAnthropicModelsUrl(baseUrl),
-    requestInit: createGetRequestInit(apiKey, abortSignal, providerId, baseUrl, extraHeaders),
-    errorContextLabel: 'Anthropic',
-  });
+): Promise<ModelOption[]> => {
+  const url = buildAnthropicModelsUrl(baseUrl);
+  const requestInit = createGetRequestInit(apiKey, abortSignal, providerId, baseUrl, extraHeaders);
+  const models: ModelOption[] = [];
+  const seenCursors = new Set<string>();
+  let pageUrl = url;
+
+  for (let page = 0; page < MAX_MODEL_CATALOG_PAGES; page++) {
+    abortSignal.throwIfAborted();
+    const result = await fetchProviderModelPage({ url: pageUrl, requestInit, errorContextLabel: 'Anthropic' });
+    abortSignal.throwIfAborted();
+
+    const hasMore = result.catalog?.has_more;
+    const cursor = result.catalog?.last_id;
+    models.push(...result.models);
+    if (hasMore === false || hasMore == null) return deduplicateModelsById(models);
+
+    if (
+      hasMore !== true ||
+      result.models.length === 0 ||
+      typeof cursor !== 'string' ||
+      !cursor.trim() ||
+      seenCursors.has(cursor)
+    ) {
+      throw new Error('Anthropic returned an invalid model catalog cursor');
+    }
+    seenCursors.add(cursor);
+    pageUrl = `${url}?${new URLSearchParams({ after_id: cursor })}`;
+  }
+
+  throw new Error('Anthropic model catalog exceeded the pagination limit');
+};
 
 export const sendAnthropicMessageNonStream: NonStreamMessageSender = async (
   apiKey,

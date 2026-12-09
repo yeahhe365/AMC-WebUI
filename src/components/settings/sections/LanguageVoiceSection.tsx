@@ -5,13 +5,13 @@ import {
   DEFAULT_THOUGHT_TRANSLATION_TARGET_LANGUAGE,
   TRANSLATION_TARGET_LANGUAGE_OPTIONS,
 } from '@/constants/translationOptions';
-import { DEFAULT_THOUGHT_TRANSLATION_MODEL_ID } from '@/constants/modelConfiguration';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 import { type AppSettings, type ModelOption, type TranslationTargetLanguage } from '@/types';
 import { Select } from '@/components/shared/Select';
 import { VoiceControl } from '@/components/settings/controls/VoiceControl';
 import type { SettingsUpdateHandler } from '@/components/settings/settingsTypes';
-import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { getGeminiTranslationModels, resolveGeminiTranslationModelId } from '@/utils/model/modelTranslation';
 
 interface LanguageVoiceSectionProps {
   availableModels: ModelOption[];
@@ -20,7 +20,7 @@ interface LanguageVoiceSectionProps {
 }
 
 const ensureSelectedModelOption = (models: ModelOption[], selectedModelId: string): ModelOption[] =>
-  models.some((model) => model.id === selectedModelId)
+  !selectedModelId || models.some((model) => model.id === selectedModelId)
     ? models
     : [
         ...models,
@@ -33,26 +33,19 @@ const ensureSelectedModelOption = (models: ModelOption[], selectedModelId: strin
 export const LanguageVoiceSection: React.FC<LanguageVoiceSectionProps> = (props) => {
   const { t } = useI18n();
   const { currentSettings, availableModels, onUpdateSetting } = props;
-  const inputTranslationModelId = currentSettings.inputTranslationModelId || DEFAULT_THOUGHT_TRANSLATION_MODEL_ID;
+  const customModels = useModelPreferencesStore((state) => state.customModels);
+  const inputTranslationModelId = resolveGeminiTranslationModelId(
+    currentSettings.inputTranslationModelId,
+    customModels,
+  );
   const thoughtTranslationTargetLanguage =
     currentSettings.thoughtTranslationTargetLanguage || DEFAULT_THOUGHT_TRANSLATION_TARGET_LANGUAGE;
-  const thoughtTranslationModelId = currentSettings.thoughtTranslationModelId || DEFAULT_THOUGHT_TRANSLATION_MODEL_ID;
-
-  const eligibleModels = useMemo(
-    () =>
-      availableModels.filter((model) => {
-        const caps = getCachedModelCapabilities(model.id);
-        return (
-          !caps.isTtsModel &&
-          !caps.isTranscribeModel &&
-          !caps.isLiveTranscribe &&
-          !caps.isLiveTranslate &&
-          !caps.isMusicGenerationModel &&
-          !caps.isImageGenerationModel
-        );
-      }),
-    [availableModels],
+  const thoughtTranslationModelId = resolveGeminiTranslationModelId(
+    currentSettings.thoughtTranslationModelId,
+    customModels,
   );
+
+  const eligibleModels = useMemo(() => getGeminiTranslationModels(availableModels), [availableModels]);
 
   const inputTranslationModelOptions = ensureSelectedModelOption(eligibleModels, inputTranslationModelId);
   const thoughtTranslationModelOptions = ensureSelectedModelOption(eligibleModels, thoughtTranslationModelId);
@@ -69,28 +62,27 @@ export const LanguageVoiceSection: React.FC<LanguageVoiceSectionProps> = (props)
         />
       </div>
 
-      <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-4`}>
+      <div
+        data-settings-item="models-translation"
+        className={`${SETTINGS_SECTION_CARD_CLASS} @container/translation space-y-4`}
+      >
         <h4 className={`${SETTINGS_SECTION_LABEL_CLASS} flex items-center gap-2`}>
           <Languages size={14} strokeWidth={1.5} />
           {t('settingsTranslationSectionTitle')}
         </h4>
         <div className="space-y-4">
-          <div className="space-y-1">
-            <h5 className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsInputTranslationSectionTitle')}</h5>
+          <div className="grid gap-3 @min-[32rem]/translation:grid-cols-2">
+            <h5 className={`${SETTINGS_SECTION_LABEL_CLASS} col-span-full`}>
+              {t('settingsInputTranslationSectionTitle')}
+            </h5>
             <Select
               id="translation-target-language-select"
-              label=""
-              layout="horizontal"
-              labelContent={
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--theme-text-primary)]">
-                  {t('settingsInputTranslationLanguageLabel')}
-                </div>
-              }
+              settingsItemId="models-translation-input-language"
+              label={t('settingsInputTranslationLanguageLabel')}
               value={currentSettings.translationTargetLanguage}
               onChange={(event) =>
                 onUpdateSetting('translationTargetLanguage', event.target.value as TranslationTargetLanguage)
               }
-              className="py-3"
             >
               {TRANSLATION_TARGET_LANGUAGE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -100,16 +92,12 @@ export const LanguageVoiceSection: React.FC<LanguageVoiceSectionProps> = (props)
             </Select>
             <Select
               id="input-translation-model-select"
-              label=""
-              layout="horizontal"
-              labelContent={
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--theme-text-primary)]">
-                  {t('settingsInputTranslationModelLabel')}
-                </div>
-              }
+              settingsItemId="models-translation-input-model"
+              label={t('settingsInputTranslationModelLabel')}
               value={inputTranslationModelId}
+              placeholder={t(inputTranslationModelOptions.length ? 'appNoModelSelected' : 'appNoModelsAvailable')}
+              disabled={inputTranslationModelOptions.length === 0}
               onChange={(event) => onUpdateSetting('inputTranslationModelId', event.target.value)}
-              className="py-3"
             >
               {inputTranslationModelOptions.map((model) => (
                 <option key={model.id} value={model.id}>
@@ -119,22 +107,18 @@ export const LanguageVoiceSection: React.FC<LanguageVoiceSectionProps> = (props)
             </Select>
           </div>
 
-          <div className="space-y-1 border-t border-[var(--theme-border-secondary)] pt-4">
-            <h5 className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsThoughtTranslationSectionTitle')}</h5>
+          <div className="grid gap-3 border-t border-[var(--theme-border-secondary)] pt-4 @min-[32rem]/translation:grid-cols-2">
+            <h5 className={`${SETTINGS_SECTION_LABEL_CLASS} col-span-full`}>
+              {t('settingsThoughtTranslationSectionTitle')}
+            </h5>
             <Select
               id="thought-translation-target-language-select"
-              label=""
-              layout="horizontal"
-              labelContent={
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--theme-text-primary)]">
-                  {t('settingsThoughtTranslationTargetLanguageLabel')}
-                </div>
-              }
+              settingsItemId="models-translation-thought-language"
+              label={t('settingsThoughtTranslationTargetLanguageLabel')}
               value={thoughtTranslationTargetLanguage}
               onChange={(event) =>
                 onUpdateSetting('thoughtTranslationTargetLanguage', event.target.value as TranslationTargetLanguage)
               }
-              className="py-3"
             >
               {TRANSLATION_TARGET_LANGUAGE_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -144,16 +128,12 @@ export const LanguageVoiceSection: React.FC<LanguageVoiceSectionProps> = (props)
             </Select>
             <Select
               id="thought-translation-model-select"
-              label=""
-              layout="horizontal"
-              labelContent={
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--theme-text-primary)]">
-                  {t('settingsThoughtTranslationModelLabel')}
-                </div>
-              }
+              settingsItemId="models-translation-thought-model"
+              label={t('settingsThoughtTranslationModelLabel')}
               value={thoughtTranslationModelId}
+              placeholder={t(thoughtTranslationModelOptions.length ? 'appNoModelSelected' : 'appNoModelsAvailable')}
+              disabled={thoughtTranslationModelOptions.length === 0}
               onChange={(event) => onUpdateSetting('thoughtTranslationModelId', event.target.value)}
-              className="py-3"
             >
               {thoughtTranslationModelOptions.map((model) => (
                 <option key={model.id} value={model.id}>

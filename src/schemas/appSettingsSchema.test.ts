@@ -366,8 +366,6 @@ describe('appSettingsSchema', () => {
       isVideoNavEnabled: true,
       isAudioNavEnabled: true,
       isImageNavEnabled: true,
-      isLiveArtifactsEnabled: true,
-      isVisualFormattingActive: true,
       visionPromptMode: 'hdGuide' as const,
       taskSuggestionMode: 'ocr' as const,
       transcriptionLanguage: 'ja',

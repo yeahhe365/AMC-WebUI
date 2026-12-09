@@ -115,7 +115,7 @@ describe('getSnippetMimeType', () => {
 
 describe('LANGUAGE_EXTENSION_MAP', () => {
   it('maps common languages properly', () => {
-    expect(LANGUAGE_EXTENSION_MAP['amc-live-artifact-html']).toBe('html');
+    expect(LANGUAGE_EXTENSION_MAP.html).toBe('html');
     expect(LANGUAGE_EXTENSION_MAP['svg']).toBe('svg');
     expect(LANGUAGE_EXTENSION_MAP['python']).toBe('py');
     expect(LANGUAGE_EXTENSION_MAP['typescript']).toBe('ts');

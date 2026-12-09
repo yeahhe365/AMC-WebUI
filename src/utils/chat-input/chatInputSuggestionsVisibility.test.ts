@@ -11,7 +11,7 @@ describe('didFirstMessageSelectSuggestion', () => {
   it('returns false when first user message is normal chat without suggestion directives or active settings', () => {
     const message = { text: 'Hello, what is the weather today?' };
     const settings: Partial<ChatSettings> = {
-      isVisualFormattingActive: false,
+      isOpenUiFormattingEnabled: false,
       isImageNavEnabled: false,
       isPdfNavEnabled: false,
       isVideoNavEnabled: false,
@@ -43,7 +43,7 @@ describe('didFirstMessageSelectSuggestion', () => {
   it('returns true when settings indicate active visual formatting or navigation modes', () => {
     const plainMessage = { text: 'Analyze this document' };
 
-    expect(didFirstMessageSelectSuggestion(plainMessage, { isVisualFormattingActive: true } as ChatSettings)).toBe(
+    expect(didFirstMessageSelectSuggestion(plainMessage, { isOpenUiFormattingEnabled: true } as ChatSettings)).toBe(
       true,
     );
     expect(didFirstMessageSelectSuggestion(plainMessage, { isImageNavEnabled: true } as ChatSettings)).toBe(true);
@@ -94,7 +94,7 @@ describe('shouldShowChatSuggestions', () => {
         isSessionEmpty: false,
         firstUserMessage: { text: 'Just a normal question' },
         currentChatSettings: {
-          isVisualFormattingActive: false,
+          isOpenUiFormattingEnabled: false,
           isImageNavEnabled: false,
         } as ChatSettings,
       }),
@@ -111,7 +111,7 @@ describe('shouldShowChatSuggestions', () => {
           text: '请使用 Live Artifacts，将以下内容呈现为结构化、响应式的精美 HTML 卡片，并保留所有重要信息：\n\n设计卡片',
         },
         currentChatSettings: {
-          isVisualFormattingActive: true,
+          isOpenUiFormattingEnabled: true,
         } as ChatSettings,
       }),
     ).toBe(true);

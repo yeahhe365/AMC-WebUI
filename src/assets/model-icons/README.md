@@ -6,7 +6,10 @@ SVG brand marks used by `src/components/shared/ModelIcon.tsx` in model pickers.
 | ---------------- | -------------------------------------------- | ------------------------------------------------ |
 | `gemini.svg`     | Gemini family (chat, live, TTS, robotics, …) | Lobe Icons recreation of official Gemini sparkle |
 | `gemma.svg`      | Gemma models                                 | Lobe Icons / DeepMind Gemma icon                 |
+| `lyria.svg`      | Lyria music generation models                | [Google DeepMind][lyria-icon]                    |
 | `nanobanana.svg` | Nano Banana (Gemini image models)            | Lobe Icons community mark                        |
+
+[lyria-icon]: https://storage.googleapis.com/gdm-deepmind-com-prod-public/media/original_images/nav__dm__lyria__large.svg
 
 Prefer SVG. Keep files small and square (`viewBox="0 0 24 24"` when possible).
 

@@ -1,15 +1,21 @@
 import React from 'react';
-import { Sliders, X, Pin } from 'lucide-react';
+import { Info, Sliders, X } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
 import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
 import type { TabType } from './useModelConfigLogic';
+
+const MODEL_CONFIG_TABS = [
+  { id: 'info', label: 'settingsModelConfigTabInfo', Icon: Info },
+  { id: 'parameters', label: 'settingsModelConfigTabParams', Icon: Sliders },
+] as const;
 
 export interface ModelConfigHeaderProps {
   modelId: string;
   modelName?: string;
   name: string;
   id: string;
+  tabsId: string;
   activeTab: TabType;
   setActiveTab: (tab: TabType) => void;
   onClose: () => void;
@@ -20,11 +26,34 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
   modelName,
   name,
   id,
+  tabsId,
   activeTab,
   setActiveTab,
   onClose,
 }) => {
   const { t } = useI18n();
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    let nextTab: TabType;
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowRight':
+        nextTab = activeTab === 'info' ? 'parameters' : 'info';
+        break;
+      case 'Home':
+        nextTab = 'info';
+        break;
+      case 'End':
+        nextTab = 'parameters';
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    setActiveTab(nextTab);
+    event.currentTarget.ownerDocument.getElementById(`${tabsId}-${nextTab}`)?.focus();
+  };
 
   return (
     <>
@@ -57,36 +86,32 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
       <div
         role="tablist"
         aria-label={t('settingsModelConfigTitle')}
+        onKeyDown={handleTabKeyDown}
         className="flex shrink-0 border-b border-[var(--theme-border-secondary)]/40 text-sm font-medium"
       >
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'info'}
-          onClick={() => setActiveTab('info')}
-          className={`flex items-center gap-1.5 px-4 py-2 border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'info'
-              ? 'border-[var(--theme-border-focus)] text-[var(--theme-border-focus)] font-semibold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'
-          }`}
-        >
-          <Pin size={13} />
-          <span>{t('settingsModelConfigTabInfo')}</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'parameters'}
-          onClick={() => setActiveTab('parameters')}
-          className={`flex items-center gap-1.5 px-4 py-2 border-b-2 transition-colors cursor-pointer ${
-            activeTab === 'parameters'
-              ? 'border-[var(--theme-border-focus)] text-[var(--theme-border-focus)] font-semibold'
-              : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'
-          }`}
-        >
-          <Sliders size={13} />
-          <span>{t('settingsModelConfigTabParams')}</span>
-        </button>
+        {MODEL_CONFIG_TABS.map(({ id: tab, label, Icon }) => {
+          const selected = activeTab === tab;
+          return (
+            <button
+              key={tab}
+              type="button"
+              role="tab"
+              id={`${tabsId}-${tab}`}
+              aria-controls={`${tabsId}-panel`}
+              aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
+              onClick={() => setActiveTab(tab)}
+              className={`flex cursor-pointer items-center gap-1.5 border-b-2 px-4 py-2 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] ${
+                selected
+                  ? 'border-[var(--theme-border-focus)] font-semibold text-[var(--theme-border-focus)]'
+                  : 'border-transparent text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'
+              }`}
+            >
+              <Icon size={13} aria-hidden="true" />
+              <span>{t(label)}</span>
+            </button>
+          );
+        })}
       </div>
     </>
   );

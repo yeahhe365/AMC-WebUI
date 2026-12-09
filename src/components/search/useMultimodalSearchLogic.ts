@@ -6,7 +6,6 @@ import {
   type DragEvent,
   type KeyboardEvent,
   type MouseEvent,
-  type RefObject,
 } from 'react';
 import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
 import { useUIStore } from '@/stores/uiStore';
@@ -234,8 +233,8 @@ export function useMultimodalSearchLogic() {
     indexError,
     executeSearch,
     triggerIndexing,
-    fileInputRef: fileInputRef as RefObject<HTMLInputElement>,
-    searchInputRef: searchInputRef as RefObject<HTMLInputElement>,
+    fileInputRef,
+    searchInputRef,
     isDragOver,
     selectedResultIds,
     setSelectedResultIds,

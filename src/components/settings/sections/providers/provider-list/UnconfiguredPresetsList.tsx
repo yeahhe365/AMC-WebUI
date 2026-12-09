@@ -19,9 +19,10 @@ export const UnconfiguredPresetsList: React.FC<UnconfiguredPresetsListProps> = (
   if (filteredPresets.length === 0) return null;
 
   return (
-    <div className="space-y-1 pt-1 border-t border-[var(--theme-border-secondary)]/30">
-      <h3 className="px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]">
+    <div className="space-y-1 not-first:border-t not-first:border-[var(--theme-border-secondary)]/30 not-first:pt-1">
+      <h3 className="flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)]">
         {t('thirdPartyTabPresets')}
+        <span className="text-[10px] tabular-nums">{filteredPresets.length}</span>
       </h3>
 
       {filteredPresets.map((preset) => {
@@ -33,7 +34,7 @@ export const UnconfiguredPresetsList: React.FC<UnconfiguredPresetsListProps> = (
             key={preset.id}
             data-testid={`preset-item-${preset.id}`}
             onClick={() => onSelectConnection(presetKey)}
-            aria-pressed={isSelected}
+            aria-current={isSelected || undefined}
             className={`relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
               isSelected
                 ? 'bg-[var(--theme-bg-secondary)] shadow-xs ring-1 ring-[var(--theme-border-focus)]/40 font-medium'
@@ -43,9 +44,9 @@ export const UnconfiguredPresetsList: React.FC<UnconfiguredPresetsListProps> = (
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
               <ProviderAvatar name={preset.name} templateId={preset.id} size={26} />
               <div className="min-w-0 flex-1">
-                <span className="block truncate text-sm text-[var(--theme-text-primary)]">{preset.name}</span>
+                <span className="block wrap-anywhere text-sm text-[var(--theme-text-primary)]">{preset.name}</span>
                 {preset.description && (
-                  <div className="text-[10px] text-[var(--theme-text-secondary)]/70 truncate mt-0.5">
+                  <div className="mt-0.5 wrap-anywhere text-xs leading-snug text-[var(--theme-text-secondary)]">
                     {preset.description}
                   </div>
                 )}

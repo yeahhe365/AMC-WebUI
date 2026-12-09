@@ -82,17 +82,29 @@ export const useModelSelection = ({
           : inferredProvider
             ? { providerId: inferredProvider.id }
             : { providerId: GEMINI_PROVIDER_ID };
-      const nextModelSettings = { ...resolvedModelSettings, ...routingSettings };
+      const routingChanged = currentChatSettings.providerId !== routingSettings.providerId;
+      const modelChanged = modelId !== currentChatSettings.modelId;
+      const nextModelSettings = {
+        ...resolvedModelSettings,
+        ...routingSettings,
+        ...(routingChanged || modelChanged ? { thinkingLevelOverride: undefined } : {}),
+      };
 
       if (!activeSessionId) {
-        const sessionSettings = { ...DEFAULT_CHAT_SETTINGS, ...appSettings, ...nextModelSettings };
+        const sessionSettings = {
+          ...DEFAULT_CHAT_SETTINGS,
+          ...appSettings,
+          ...nextModelSettings,
+          isOpenUiEnabled: currentChatSettings.isOpenUiEnabled === true,
+          isOpenUiFormattingEnabled: currentChatSettings.isOpenUiFormattingEnabled === true,
+        };
         const newSession = createNewSession(sessionSettings);
 
         updateAndPersistSessions((prev) => [newSession, ...prev]);
         setActiveSessionId(newSession.id);
       } else {
         if (isLoading) handleStopGenerating();
-        if (modelId !== currentChatSettings.modelId) {
+        if (modelChanged) {
           setIsSwitchingModel(true);
           updateAndPersistSessions((prev) =>
             prev.map((session) =>
@@ -102,7 +114,6 @@ export const useModelSelection = ({
             ),
           );
         } else {
-          const routingChanged = currentChatSettings.providerId !== routingSettings.providerId;
           if (routingChanged || hasResolvedModelSettingChanges(currentChatSettings, resolvedModelSettings)) {
             setCurrentChatSettings((prev) => ({
               ...prev,

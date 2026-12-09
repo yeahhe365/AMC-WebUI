@@ -3,12 +3,10 @@ import { buildContentParts } from '@/utils/chat/builder';
 import { isServerCodeExecutionMode } from '@/utils/code/codeExecution';
 import { getModelCapabilities, bansModelTurnPrefill } from '@/utils/model/modelCapabilities';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
-import { getLiveArtifactsUserDirective } from '@/features/prompts/liveUi';
-import { resolveAppLanguage } from '@/i18n/languageRegistry';
-import type { UploadedFile } from '@/types';
+import { stripLegacyLayoutDirective } from '@/utils/live-ui/stripLegacyLayoutDirective';
+import type { ChatMessage, UploadedFile } from '@/types';
 import { runOptimisticMessagePipeline, type MessageLifecycleRunner } from './messagePipeline';
 import { resolveStandardChatTurn } from './standardChatTurn';
-import { performStandardChatApiCall } from './standardChatApiCall';
 import { waitForFilesReady } from './waitForFilesReady';
 import { useChatStore } from '@/stores/chatStore';
 import { updateMessageInSession } from '@/utils/chat/sessionMutations';
@@ -27,9 +25,11 @@ export interface SendStandardMessageParams {
   files: UploadedFile[];
   editingMessageId: string | null;
   retryModelMessageId?: string;
+  targetResponse?: ChatMessage;
   activeModelId: string;
   isContinueMode?: boolean;
   isFastMode?: boolean;
+  isOpenUiFollowUp?: boolean;
   request: PreparedModelRequest;
 }
 
@@ -42,9 +42,11 @@ export const sendStandardMessage = async (params: SendStandardMessageParams) => 
     files: filesToUse,
     editingMessageId: effectiveEditingId,
     retryModelMessageId,
+    targetResponse,
     activeModelId,
     isContinueMode = false,
     isFastMode = false,
+    isOpenUiFollowUp = false,
     request,
   } = params;
   const {
@@ -70,13 +72,27 @@ export const sendStandardMessage = async (params: SendStandardMessageParams) => 
     settingsForPersistence.systemInstruction = appSettings.systemInstruction;
   }
 
+  const supportsFormattedReplies = getModelCapabilities(effectiveActiveModelId).permissions.canGenerateSuggestions;
+  const useOpenUi =
+    supportsFormattedReplies &&
+    (targetResponse ? targetResponse.responseFormat === 'live-ui' : settingsForApi.isOpenUiEnabled === true);
+  const responseFormat = useOpenUi ? 'live-ui' : 'markdown';
+  const organizeUserText =
+    useOpenUi &&
+    (targetResponse
+      ? targetResponse.organizeUserText === true
+      : !isOpenUiFollowUp && settingsForApi.isOpenUiFormattingEnabled === true);
+
   if (isFastMode) {
     const capabilities = getModelCapabilities(effectiveActiveModelId);
     // gemini-3.7-flash / gemini-3.8-flash rejects MINIMAL with an API error — fall back to LOW there.
     const targetLevel =
-      capabilities.isGemini3FlashModel && capabilities.supportsMinimalThinkingLevel ? 'MINIMAL' : 'LOW';
+      capabilities.isGemmaModel || (capabilities.isGemini3FlashModel && capabilities.supportsMinimalThinkingLevel)
+        ? 'MINIMAL'
+        : 'LOW';
 
     settingsForApi.thinkingLevel = targetLevel;
+    settingsForApi.thinkingLevelOverride = true;
     settingsForApi.thinkingBudget = 0;
     logService.info(`Fast Mode activated (One-off): Overriding thinking level to ${targetLevel}.`);
   }
@@ -88,27 +104,9 @@ export const sendStandardMessage = async (params: SendStandardMessageParams) => 
   );
   const preferCodeExecutionFileInputs = isServerCodeExecutionMode(settingsForApi);
 
-  const appLanguage = resolveAppLanguage(appSettings.language);
-  const directive = getLiveArtifactsUserDirective(appLanguage);
-
-  const isVisualFormattingActive = Boolean(settingsForApi.isVisualFormattingActive);
-  let effectiveUserText = textToUse.trim();
-  if (
-    isVisualFormattingActive &&
-    !isContinueMode &&
-    !(
-      (directive && effectiveUserText.startsWith(directive)) ||
-      (effectiveUserText.includes('Live Artifacts') &&
-        (effectiveUserText.includes('排版指令') ||
-          effectiveUserText.includes('Layout Directive') ||
-          effectiveUserText.includes('HTML 卡片') ||
-          effectiveUserText.includes('HTML 作品') ||
-          effectiveUserText.includes('HTML 产物') ||
-          effectiveUserText.includes('HTML artifact')))
-    )
-  ) {
-    effectiveUserText = effectiveUserText ? `${directive}\n\n${effectiveUserText}` : directive;
-  }
+  const effectiveUserText = (
+    effectiveEditingId && !isContinueMode ? stripLegacyLayoutDirective(textToUse) : textToUse
+  ).trim();
 
   const { contentParts: promptParts, enrichedFiles } = await buildContentParts(
     effectiveUserText,
@@ -161,6 +159,8 @@ export const sendStandardMessage = async (params: SendStandardMessageParams) => 
     },
     modelMessageOptions: {
       content: isRawMode ? '<thinking>' : '',
+      responseFormat,
+      ...(organizeUserText ? { organizeUserText } : {}),
     },
     afterStart: (turn) => {
       userScrolledUpRef.current = false;
@@ -266,6 +266,7 @@ export const sendStandardMessage = async (params: SendStandardMessageParams) => 
         }
       }
 
+      const { performStandardChatApiCall } = await import('./standardChatApiCall');
       await performStandardChatApiCall({
         appSettings,
         messages,
@@ -284,6 +285,8 @@ export const sendStandardMessage = async (params: SendStandardMessageParams) => 
         effectiveEditingId,
         isContinueMode,
         isRawMode,
+        responseFormat,
+        organizeUserText,
         sessionToUpdate: settingsForApi,
         newAbortController,
         textToUse: effectiveUserText,

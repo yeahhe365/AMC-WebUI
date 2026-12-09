@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { MoreHorizontal, Pencil, X, RotateCcw } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_KBD_KEY_CLASS } from '@/constants/designTokens';
-import { SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -15,10 +15,17 @@ interface ShortcutRecorderProps {
   value: string;
   isPaused?: boolean;
   defaultValue: string;
+  descriptionId?: string;
   onChange: (newValue: string) => void;
 }
 
-export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({ value, isPaused, defaultValue, onChange }) => {
+export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
+  value,
+  isPaused,
+  defaultValue,
+  descriptionId,
+  onChange,
+}) => {
   const { t } = useI18n();
   const [isRecording, setIsRecording] = useState(false);
   const [tempKey, setTempKey] = useState<string | null>(null);
@@ -98,6 +105,7 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({ value, isPau
             : 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]'
         }`}
         title={isRecording ? t('shortcutsPressKeys') : t('shortcutsClickRecord')}
+        aria-describedby={descriptionId}
         aria-label={
           isRecording
             ? t('shortcutsRecording')
@@ -131,7 +139,7 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({ value, isPau
             <button
               type="button"
               aria-label={t('shortcutsMoreActionsAria')}
-              className={`${SMALL_ICON_BUTTON_CLASS} shrink-0`}
+              className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`}
             >
               <MoreHorizontal size={15} aria-hidden="true" />
             </button>

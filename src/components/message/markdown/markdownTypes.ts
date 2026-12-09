@@ -24,8 +24,7 @@ export interface MarkdownRendererProps {
   interactiveMode?: 'enabled' | 'disabled';
   contentPreNormalized?: boolean;
   liveArtifactFontSize?: number;
-  liveArtifactsMode?: boolean;
-  unwrapMislabeledHtmlBlocks?: boolean;
+  allowOpenUi?: boolean;
   /** True while the stream has emitted an executableCode part with no result yet. */
   hasPendingCodeExecution?: boolean;
 }

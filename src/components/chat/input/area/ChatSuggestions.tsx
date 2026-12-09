@@ -38,6 +38,7 @@ const suggestionFadeClass = (fadeLeft: boolean, fadeRight: boolean): string => {
 interface ChatSuggestionsProps {
   show: boolean;
   isSessionEmpty?: boolean;
+  showMediaControls?: boolean;
   onSuggestionClick?: (suggestion: string) => void;
   onOrganizeInfoClick?: (suggestion: string) => void;
   activeTaskSuggestion?: TaskSuggestionMode | null;
@@ -62,6 +63,7 @@ interface ChatSuggestionsProps {
 const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
   show,
   isSessionEmpty = true,
+  showMediaControls = true,
   onSuggestionClick,
   onOrganizeInfoClick,
   activeTaskSuggestion,
@@ -190,7 +192,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
                 <span>{chipLabel}</span>
               </button>
 
-              {suggestion.specialAction === 'organize' && (
+              {isOrganize && showMediaControls && (
                 <>
                   {onToggleImageNav ? (
                     <NavChip

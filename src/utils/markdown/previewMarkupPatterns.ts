@@ -1,7 +1,5 @@
 export type PreviewMarkupType = 'html' | 'svg';
 
-export const LIVE_ARTIFACT_HTML_LANGUAGE = 'amc-live-artifact-html';
-export const LIVE_ARTIFACT_INTERACTION_LANGUAGE = 'amc-live-artifact-interaction';
 const HTML_LANGUAGE_ALIASES = new Set(['html', 'htm']);
 const SVG_LANGUAGE_ALIASES = new Set(['svg']);
 
@@ -68,8 +66,6 @@ const HTML_COMMENT_REGEX = /<!--[\s\S]*?-->/g;
 // broken Markdown/HTML code-block view. Executable tags are still stripped by the
 // preview sanitizer when the artifact actually renders.
 const SVG_DOCUMENT_REGEX = /^<svg\b[\s\S]*<\/svg>$/i;
-const OPEN_FENCED_CODE_BLOCK_AT_END_REGEX = /```([^\n`]*)\n?([\s\S]*)$/;
-export const MISLABELED_HTML_FRAGMENT_LANGUAGES = new Set(['css', 'text', 'txt', 'markdown', 'md']);
 export const TOOL_RESULT_FRAGMENT_REGEX = /^<div\b(?=[^>]*\bclass=["'][^"']*\btool-result\b)/i;
 // Live Artifacts 协议特征:只会出现在模型按 LA 提示词产出的内容里,几乎不可
 // 能出现在"展示源码"的教程文本中。CSS 变量(--amc-live-artifact-*)与声明式
@@ -79,29 +75,6 @@ const LIVE_ARTIFACT_MARKER_REGEX = /--amc-live-artifact-|data-amc-/i;
 export const normalizeLanguage = (language?: string): string => {
   if (!language) return '';
   return language.trim().split(/\s+/)[0].toLowerCase();
-};
-
-export const isLiveArtifactLanguage = (language?: string): boolean => {
-  return normalizeLanguage(language) === LIVE_ARTIFACT_HTML_LANGUAGE;
-};
-
-export const isLiveArtifactInteractionLanguage = (language?: string): boolean => {
-  return normalizeLanguage(language) === LIVE_ARTIFACT_INTERACTION_LANGUAGE;
-};
-
-export const isLikelyLiveArtifactInteractionJson = (textContent: string): boolean => {
-  // Lenient by design: CodeBlock renders the interaction form OR a diagnostic
-  // card via diagnoseLiveArtifactInteraction, which can repair specs that a
-  // strict parse would reject (e.g. a missing items.type). Wrapping on the
-  // same shape gate CodeBlock uses keeps the two paths consistent — a
-  // repairable spec gets a form/diagnostic, not a silent plain-text fallback.
-  const normalizedContent = textContent.trim();
-  return (
-    !!normalizedContent &&
-    normalizedContent.startsWith('{') &&
-    normalizedContent.includes('"instruction"') &&
-    normalizedContent.includes('"schema"')
-  );
 };
 
 export const isStandaloneHtmlFragment = (textContent: string): boolean => {
@@ -150,46 +123,8 @@ export const isLikelyStreamingHtmlArtifact = (textContent: string): boolean => {
   );
 };
 
-export const hasStreamingLiveArtifactFence = (textContent: string): boolean => {
-  return (
-    /```(?:amc-live-artifact-html|amc-live-artifact-interaction|html)\b/i.test(textContent) ||
-    LIVE_ARTIFACT_MARKER_REGEX.test(textContent)
-  );
-};
-
-export const isLikelyStreamingLiveArtifactInteractionJson = (textContent: string): boolean => {
-  const normalizedContent = textContent.trim();
-  const openFenceMatch = normalizedContent.match(OPEN_FENCED_CODE_BLOCK_AT_END_REGEX);
-  const candidateContent =
-    openFenceMatch && isLiveArtifactInteractionLanguage(openFenceMatch[1])
-      ? (openFenceMatch[2] ?? '').trim()
-      : normalizedContent;
-
-  return (
-    candidateContent.startsWith('{') &&
-    candidateContent.includes('"instruction"') &&
-    candidateContent.includes('"schema"')
-  );
-};
-
-/**
- * 误标代码块是否应解包还原为实时预览。只有强信号才解包:
- * - 强信号 A:完整 HTML 文档(以 <!doctype html> 或 <html> 开头)——模型输出
- *   完整文档却误标成 text/css 时,几乎可以确定是 LA 产物。
- * - 强信号 B:内容含 Live Artifacts 协议标记(--amc-live-artifact-* CSS 变量
- *   或 data-amc-* 声明式交互属性)。
- * 刻意放弃"块级标签首尾匹配"的裸片段:这类内容无法区分"误标 LA"与"故意
- * 展示源码",一律按源码显示(即该特性引入前的行为)。
- */
-export const shouldUnwrapMislabeledHtmlFence = (content: string): boolean => {
-  if (!isLikelyStreamingHtmlArtifact(content)) return false;
-
-  if (HTML_DOCTYPE_START_REGEX.test(content) || /^<html\b/i.test(content)) {
-    return true;
-  }
-
-  return LIVE_ARTIFACT_MARKER_REGEX.test(content);
-};
+export const hasStreamingMarkupFence = (textContent: string): boolean =>
+  /(?:^|\n)[ \t]*```(?:html|svg)\b/i.test(textContent);
 
 export const getPreviewMarkupType = (textContent: string): PreviewMarkupType | null => {
   if (!textContent) return null;
@@ -232,9 +167,7 @@ export const getStandaloneDocumentPreviewType = (textContent: string): PreviewMa
 export const getCodeBlockPreviewType = (textContent: string, language?: string): PreviewMarkupType | null => {
   const normalizedLanguage = normalizeLanguage(language);
 
-  if (isLiveArtifactLanguage(normalizedLanguage)) {
-    return 'html';
-  }
+  if (normalizedLanguage.startsWith('amc-live-artifact-') || normalizedLanguage === 'artifact-source') return null;
 
   if (HTML_LANGUAGE_ALIASES.has(normalizedLanguage)) {
     return 'html';
@@ -255,13 +188,6 @@ export const getCodeBlockPreviewType = (textContent: string, language?: string):
 // preview target for auto-open.
 export const getAutoPreviewType = (textContent: string, language?: string): PreviewMarkupType | null => {
   const normalizedLanguage = normalizeLanguage(language);
-
-  // Live Artifacts (amc-live-artifact-html) render ONLY inline in the message
-  // bubble via ArtifactFrame. They must never trigger the automatic fullscreen
-  // preview modal, so this fence language is excluded from auto-open. Note:
-  // bare HTML documents are wrapped into this fence by
-  // normalizePreviewableMarkdownContent, so they are excluded here too —
-  // they render inline as Live Artifacts instead of opening the preview modal.
 
   if (HTML_LANGUAGE_ALIASES.has(normalizedLanguage)) {
     return 'html';

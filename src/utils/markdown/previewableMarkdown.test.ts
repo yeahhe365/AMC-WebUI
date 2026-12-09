@@ -9,7 +9,7 @@ import {
 } from './previewableMarkdown';
 
 const normalizePreviewableMarkdownContent = (content: string, options: Parameters<typeof normalizeMarkdown>[1] = {}) =>
-  normalizeMarkdown(content, { liveArtifactsMode: true, ...options });
+  normalizeMarkdown(content, { ...options });
 
 describe('auto-preview strict detection (no content sniffing of mislabeled languages)', () => {
   it('never auto-preview mislabeled fenced blocks with an explicit non-HTML language', () => {
@@ -25,7 +25,7 @@ describe('auto-preview strict detection (no content sniffing of mislabeled langu
     expect(getAutoPreviewType('<svg viewBox="0 0 10 10"></svg>', 'svg')).toBe('svg');
   });
 
-  it('never auto-previews Live Artifact fences (inline ArtifactFrame only, no modal)', () => {
+  it('never auto-previews Live Artifact fences (retired source only)', () => {
     // amc-live-artifact-html blocks render inline via ArtifactFrame and must
     // never trigger the automatic fullscreen preview modal. Bare HTML model
     // replies are wrapped into this fence by normalizePreviewableMarkdownContent,
@@ -34,7 +34,7 @@ describe('auto-preview strict detection (no content sniffing of mislabeled langu
     expect(extractAutoPreviewableBlock('```amc-live-artifact-html\n<div>Ready</div>\n```')).toBeNull();
   });
 
-  it('never auto-previews amc-live-artifact-interaction fences (interaction forms never auto-open)', () => {
+  it('never auto-previews amc-live-artifact-interaction fences (retired source only)', () => {
     const interactionJson = JSON.stringify({
       instruction: 'Collect writing options',
       schema: { type: 'object', properties: { tone: { type: 'string' } } },
@@ -42,14 +42,6 @@ describe('auto-preview strict detection (no content sniffing of mislabeled langu
 
     expect(getAutoPreviewType(interactionJson, 'amc-live-artifact-interaction')).toBeNull();
     expect(extractAutoPreviewableBlock(`\`\`\`amc-live-artifact-interaction\n${interactionJson}\n\`\`\``)).toBeNull();
-  });
-
-  it('does not auto-open bare full HTML documents wrapped as live artifacts', () => {
-    // normalizePreviewableMarkdownContent wraps bare HTML documents into the
-    // amc-live-artifact-html fence, so by the time the auto-open path runs they
-    // are Live Artifacts and must not open the preview modal.
-    const wrapped = normalizePreviewableMarkdownContent('<!DOCTYPE html><html><body>hi</body></html>');
-    expect(extractAutoPreviewableBlock(wrapped)).toBeNull();
   });
 
   it('auto-previews unlabeled fenced blocks only when they are full HTML/SVG documents', () => {
@@ -118,7 +110,7 @@ describe('previewableMarkdown detection', () => {
   </div>
 </div>`;
 
-    expect(normalizePreviewableMarkdownContent(fragment)).toBe(`\`\`\`amc-live-artifact-html
+    expect(normalizePreviewableMarkdownContent(fragment)).toBe(`\`\`\`html
 <div style="padding:24px">
   <section style="background:white">
     <p>Transformer summary</p>
@@ -143,7 +135,7 @@ describe('previewableMarkdown detection', () => {
     const document = '<!DOCTYPE html><html><head><title>Live</title></head><body><main>Hello</main></body></html>';
 
     expect(normalizePreviewableMarkdownContent(`${document}Done!`)).toBe(
-      `\`\`\`amc-live-artifact-html
+      `\`\`\`html
 ${document}
 \`\`\`
 
@@ -155,7 +147,7 @@ Done!`,
     const document = '<html><body><p>Hello</p></body></html>';
 
     expect(normalizePreviewableMarkdownContent(`${document}<!-- end -->`)).toBe(
-      `\`\`\`amc-live-artifact-html
+      `\`\`\`html
 ${document}<!-- end -->
 \`\`\``,
     );
@@ -180,7 +172,7 @@ ${document}<!-- end -->
         <strong>Self-Attention</strong>`);
   });
 
-  it('wraps streaming raw html fragments in stable Live Artifact fences when loading', () => {
+  it('wraps streaming raw html fragments in HTML source fences when loading', () => {
     const fragment = `<div style="padding:24px">
     <section style="background:white">
         <p>Transformer summary</p>
@@ -190,7 +182,7 @@ ${document}<!-- end -->
     <div style="display:grid">
         <strong>Self-Attention</strong>`;
 
-    expect(normalizePreviewableMarkdownContent(fragment, { isStreaming: true })).toBe(`\`\`\`amc-live-artifact-html
+    expect(normalizePreviewableMarkdownContent(fragment, { isStreaming: true })).toBe(`\`\`\`html
 <div style="padding:24px">
     <section style="background:white">
         <p>Transformer summary</p>
@@ -205,7 +197,7 @@ ${document}<!-- end -->
     const partialDocument = '<!DOCTYPE html><html><head><title>Live</title></head><body><main>Loading';
 
     expect(normalizePreviewableMarkdownContent(partialDocument, { isStreaming: true })).toBe(
-      `\`\`\`amc-live-artifact-html\n${partialDocument}\n\`\`\``,
+      `\`\`\`html\n${partialDocument}\n\`\`\``,
     );
   });
 
@@ -245,7 +237,7 @@ ${document}<!-- end -->
   it('keeps full html documents fenced for preview', () => {
     const document = '<!DOCTYPE html><html><head><style>body{color:red}</style></head><body>Hello</body></html>';
 
-    expect(normalizePreviewableMarkdownContent(document)).toBe(`\`\`\`amc-live-artifact-html\n${document}\n\`\`\``);
+    expect(normalizePreviewableMarkdownContent(document)).toBe(`\`\`\`html\n${document}\n\`\`\``);
     expect(normalizePreviewableMarkdownContent(`\`\`\`html\n${document}\n\`\`\``)).toBe(
       `\`\`\`html\n${document}\n\`\`\``,
     );
@@ -254,7 +246,7 @@ ${document}<!-- end -->
   it('wraps html fragments that include style tags as Live Artifacts', () => {
     const fragment = '<section><style>.card{color:red}</style><div class="card">Styled artifact</div></section>';
 
-    expect(normalizePreviewableMarkdownContent(fragment)).toBe(`\`\`\`amc-live-artifact-html\n${fragment}\n\`\`\``);
+    expect(normalizePreviewableMarkdownContent(fragment)).toBe(`\`\`\`html\n${fragment}\n\`\`\``);
     expect(isLikelyHtml(fragment)).toBe(true);
     expect(isLikelyStreamingHtmlArtifact(fragment)).toBe(true);
   });
@@ -271,79 +263,11 @@ ${document}<!-- end -->
 
     expect(isLikelyHtml(fragment)).toBe(true);
     expect(isLikelyStreamingHtmlArtifact(fragment)).toBe(true);
-    expect(normalizePreviewableMarkdownContent(fragment)).toBe(`\`\`\`amc-live-artifact-html\n${fragment}\n\`\`\``);
-  });
-
-  it('wraps bare Live Artifact interaction JSON in the dedicated interaction fence', () => {
-    const interaction = JSON.stringify(
-      {
-        instruction: 'Continue with these choices.',
-        schema: {
-          type: 'object',
-          properties: {
-            tone: { type: 'string', enum: ['brief', 'detailed'] },
-          },
-        },
-      },
-      null,
-      2,
-    );
-
-    expect(normalizePreviewableMarkdownContent(interaction)).toBe(
-      `\`\`\`amc-live-artifact-interaction\n${interaction}\n\`\`\``,
-    );
-  });
-
-  it('wraps streaming interaction JSON candidates before they parse completely', () => {
-    const interaction = '{"instruction":"Collect writing options","schema":{';
-
-    expect(normalizePreviewableMarkdownContent(interaction, { isStreaming: true })).toBe(
-      `\`\`\`amc-live-artifact-interaction\n${interaction}\n\`\`\``,
-    );
-  });
-
-  it('wraps bare objects with instruction+schema the same way CodeBlock shapes them', () => {
-    // The bare-JSON wrapping uses the same lenient shape gate as CodeBlock
-    // (starts with '{' + contains "instruction" + "schema"). A spec that is
-    // structurally invalid (or merely repairable) still gets wrapped so CodeBlock
-    // can render a diagnostic card instead of falling through to plain text.
-    const schemaExample = JSON.stringify(
-      {
-        instruction: 'This is only an API example.',
-        schema: {
-          type: 'object',
-          properties: {
-            topic: { title: 'Topic' },
-          },
-        },
-      },
-      null,
-      2,
-    );
-
-    expect(normalizePreviewableMarkdownContent(schemaExample)).toBe(
-      `\`\`\`amc-live-artifact-interaction\n${schemaExample}\n\`\`\``,
-    );
+    expect(normalizePreviewableMarkdownContent(fragment)).toBe(`\`\`\`html\n${fragment}\n\`\`\``);
   });
 });
 
 describe('mislabeled HTML fence unwrapping (tightened)', () => {
-  it('unwraps a full HTML document mislabeled as text and rewraps it as a Live Artifact', () => {
-    const document = '<!doctype html><html><head><title>Live</title></head><body>Hello</body></html>';
-
-    expect(normalizePreviewableMarkdownContent(`\`\`\`text\n${document}\n\`\`\``)).toBe(
-      `\`\`\`amc-live-artifact-html\n${document}\n\`\`\``,
-    );
-  });
-
-  it('unwraps a full HTML document mislabeled as markdown and rewraps it as a Live Artifact', () => {
-    const document = '<html><body><main>Hello</main></body></html>';
-
-    expect(normalizePreviewableMarkdownContent(`\`\`\`md\n${document}\n\`\`\``)).toBe(
-      `\`\`\`amc-live-artifact-html\n${document}\n\`\`\``,
-    );
-  });
-
   it('keeps a bare html fragment without a Live Artifact marker fenced', () => {
     expect(normalizePreviewableMarkdownContent('```text\n<div>hi</div>\n```')).toBe('```text\n<div>hi</div>\n```');
   });
@@ -351,36 +275,6 @@ describe('mislabeled HTML fence unwrapping (tightened)', () => {
   it('preserves CSS examples that reference LiveUI theme variables', () => {
     const css = '```css\n.card { color: var(--amc-live-artifact-text); }\n```';
     expect(normalizePreviewableMarkdownContent(css)).toBe(css);
-  });
-
-  it('unwraps a mislabeled fragment that contains a data-amc-* interactive attribute and rewraps it as a Live Artifact', () => {
-    const content = '<div data-amc-followup=\'{"instruction":"继续"}\'>Continue</div>';
-
-    expect(normalizePreviewableMarkdownContent(`\`\`\`text\n${content}\n\`\`\``)).toBe(
-      `\`\`\`amc-live-artifact-html\n${content}\n\`\`\``,
-    );
-  });
-
-  it('keeps even a full HTML document fenced when unwrapMislabeledHtmlBlocks is false', () => {
-    const document = '<!doctype html><html><body>Hello</body></html>';
-
-    expect(
-      normalizePreviewableMarkdownContent(`\`\`\`text\n${document}\n\`\`\``, { unwrapMislabeledHtmlBlocks: false }),
-    ).toBe(`\`\`\`text\n${document}\n\`\`\``);
-  });
-
-  it('keeps a bare html fragment fenced when unwrapMislabeledHtmlBlocks is false', () => {
-    expect(
-      normalizePreviewableMarkdownContent('```text\n<div>hi</div>\n```', { unwrapMislabeledHtmlBlocks: false }),
-    ).toBe('```text\n<div>hi</div>\n```');
-  });
-
-  it('unwraps a streaming full document and rewraps it as a Live Artifact', () => {
-    const partialDocument = '<!doctype html><html><head><title>Live</title></head><body><main>Loading';
-
-    expect(normalizePreviewableMarkdownContent(`\`\`\`text\n${partialDocument}`, { isStreaming: true })).toBe(
-      `\`\`\`amc-live-artifact-html\n${partialDocument}`,
-    );
   });
 
   it('keeps a streaming bare fragment fenced when it has no Live Artifact marker', () => {
@@ -427,19 +321,19 @@ describe('bare artifact fragments surrounded by prose', () => {
     // ever wrapped when the WHOLE message was the artifact). The fragment then
     // rendered as escaped source text in the chat bubble.
     expect(normalizePreviewableMarkdownContent(`这是一段引导语。\n\n${fragment}`)).toBe(
-      `这是一段引导语。\n\n\`\`\`amc-live-artifact-html\n${fragment}\n\`\`\``,
+      `这是一段引导语。\n\n\`\`\`artifact-source\n${fragment}\n\`\`\``,
     );
   });
 
   it('wraps a fragment that carries trailing prose', () => {
     expect(normalizePreviewableMarkdownContent(`${fragment}\n\n后面还有一段说明。`)).toBe(
-      `\`\`\`amc-live-artifact-html\n${fragment}\n\`\`\`\n\n后面还有一段说明。`,
+      `\`\`\`artifact-source\n${fragment}\n\`\`\`\n\n后面还有一段说明。`,
     );
   });
 
   it('wraps a fragment surrounded by prose on both sides', () => {
     expect(normalizePreviewableMarkdownContent(`开头。\n\n${fragment}\n\n结尾。`)).toBe(
-      `开头。\n\n\`\`\`amc-live-artifact-html\n${fragment}\n\`\`\`\n\n结尾。`,
+      `开头。\n\n\`\`\`artifact-source\n${fragment}\n\`\`\`\n\n结尾。`,
     );
   });
 
@@ -447,7 +341,7 @@ describe('bare artifact fragments surrounded by prose', () => {
     const document = '<!DOCTYPE html><html><body>Hello</body></html>';
 
     expect(normalizePreviewableMarkdownContent(`这是说明。\n\n${document}`)).toBe(
-      `这是说明。\n\n\`\`\`amc-live-artifact-html\n${document}\n\`\`\``,
+      `这是说明。\n\n\`\`\`html\n${document}\n\`\`\``,
     );
   });
 
@@ -473,8 +367,8 @@ describe('bare artifact fragments surrounded by prose', () => {
     const fragment2 = '<div style="display:block"><h3 style="color:var(--amc-live-artifact-text)">Second</h3></div>';
     const input = `第一部分说明：\n\n${fragment}\n\n中间过渡分析：\n\n${fragment2}\n\n最后总结。`;
     const expected =
-      `第一部分说明：\n\n\`\`\`amc-live-artifact-html\n${fragment}\n\`\`\`\n\n` +
-      `中间过渡分析：\n\n\`\`\`amc-live-artifact-html\n${fragment2}\n\`\`\`\n\n最后总结。`;
+      `第一部分说明：\n\n\`\`\`artifact-source\n${fragment}\n\`\`\`\n\n` +
+      `中间过渡分析：\n\n\`\`\`artifact-source\n${fragment2}\n\`\`\`\n\n最后总结。`;
 
     expect(normalizePreviewableMarkdownContent(input)).toBe(expected);
   });
@@ -524,6 +418,5 @@ describe('ordinary Markdown with HTML source examples', () => {
     const fenced = '```html\n' + html + '\n\n';
     expect(extractAutoPreviewableBlock(fenced)).toBeNull();
     expect(extractAutoPreviewableBlock(fenced + '```')).toEqual({ content: html, markupType: 'html' });
-    expect(extractAutoPreviewableBlock(fenced + '```', true)).toBeNull();
   });
 });

@@ -39,8 +39,8 @@ describe('ApiConfigToggle', () => {
       );
     });
 
-    expect(renderer.container.textContent).toContain('Server Key Active');
-    expect(renderer.container.querySelector('[role="switch"]')?.textContent).not.toContain('Server Key Active');
+    expect(renderer.container.textContent).toContain('Server-managed API key');
+    expect(renderer.container.querySelector('[role="switch"]')?.textContent).not.toContain('Server-managed API key');
   });
 
   it('shows the server key source when custom settings have no browser key', () => {
@@ -56,7 +56,7 @@ describe('ApiConfigToggle', () => {
       );
     });
 
-    expect(renderer.container.textContent).toContain('Server Key Active');
+    expect(renderer.container.textContent).toContain('Server-managed API key');
   });
 
   it('identifies the browser key when it overrides the server key', () => {
@@ -72,7 +72,7 @@ describe('ApiConfigToggle', () => {
       );
     });
 
-    expect(renderer.container.textContent).not.toContain('Server Key Active');
+    expect(renderer.container.textContent).not.toContain('Server-managed API key');
     expect(renderer.container.textContent).toContain('Browser API key');
   });
 });

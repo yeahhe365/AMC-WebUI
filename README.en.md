@@ -46,7 +46,7 @@
 
 ## Overview
 
-**AMC WebUI** is a React 18 based all-in-one Model Console WebUI built around Google Gemini native capabilities, with an additional **OpenAI-compatible standard chat mode**. It is designed as a **Local-First** AI workspace: conversations are stored in the browser's IndexedDB by default, while an optional standalone backend lets you host Gemini credentials server-side and proxy API requests safely in trusted deployments.
+**AMC WebUI** is a React 19-based all-in-one Model Console WebUI built around Google Gemini native capabilities, with an additional **OpenAI-compatible standard chat mode**. It is designed as a **Local-First** AI workspace: conversations are stored in the browser's IndexedDB by default, while an optional standalone backend lets you host Gemini credentials server-side and proxy API requests safely in trusted deployments.
 
 The project currently focuses on one main application shape: a **Vite + React SPA**.
 
@@ -93,12 +93,11 @@ The project currently focuses on one main application shape: a **Vite + React SP
 - Screen sharing and visual understanding workflows.
 - Audio visualization based on AudioWorklet.
 
-### Live Artifacts
+### OpenUI visual replies
 
-- Detects code blocks and renders interactive HTML previews.
-- Supports safe inline HTML/SVG, form controls, and follow-up interactions.
-- Supports Mermaid and Graphviz diagrams.
-- Includes an automatic Live Artifacts generation mode with configurable trigger models, prompt versions, and custom prompts.
+- Use the header wand to enable OpenUI for the current chat. Visual Layout above the composer organizes supplied text with OpenUI.
+- Replies can stream metrics, tables, flows, checklists, and forms. Follow-up buttons and form submissions start a new turn.
+- Markdown is the default. Separate renderers handle HTML and SVG code previews and Mermaid and Graphviz diagrams.
 
 ### Advanced File Handling
 
@@ -404,7 +403,7 @@ Optional variable:
 
 | Layer          | Stack                                                                                                     |
 | :------------- | :-------------------------------------------------------------------------------------------------------- |
-| Core framework | React 18 + TypeScript 5.5 + Vite 7 + pnpm                                                                 |
+| Core framework | React 19 + TypeScript 5.5 + Vite 7 + pnpm                                                                 |
 | Styling        | Tailwind CSS 4 + CSS variable based theme system                                                          |
 | Persistence    | Native IndexedDB wrapper with Web Locks for cross-tab write safety                                        |
 | Gemini SDK     | `@google/genai` 2.20+ for streaming, non-streaming, file upload, image generation, TTS, and transcription |
@@ -501,19 +500,19 @@ AMC-WebUI/
 
 OpenAI Compatible mode uses a separate model list that you can manage manually or fetch from a compatible endpoint. The table below lists the built-in Gemini Native defaults.
 
-| Type             | Models                                                                         |
-| :--------------- | :----------------------------------------------------------------------------- |
-| Gemini 4         | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                        |
-| Gemini 4 Live    | `gemini-4-live`, `gemini-4-live-translate`                                     |
-| Robotics         | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`       |
-| Decision         | `gemini-decision-1`                                                            |
-| Deep research    | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`           |
-| Gemma 4          | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                         |
-| Image generation | `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                        |
-| Video generation | `gemini-omni-1.2-flash` (text or image to video, conversational editing; paid) |
-| Music generation | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                     |
-| TTS              | `gemini-3.8-flash-tts` (default, 30 voices), `gemini-3.8-flash-lite-tts`       |
-| Transcription    | `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                          |
+| Type             | Models                                                                          |
+| :--------------- | :------------------------------------------------------------------------------ |
+| Gemini 4         | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                         |
+| Gemini 4 Live    | `gemini-4-live`, `gemini-4-live-translate`                                      |
+| Robotics         | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`        |
+| Decision         | `gemini-decision-1`                                                             |
+| Deep research    | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`            |
+| Gemma 4          | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                          |
+| Image generation | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image` |
+| Video generation | `gemini-omni-1.2-flash` (text or image to video, conversational editing; paid)  |
+| Music generation | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                      |
+| TTS              | `gemini-3.8-flash-tts` (default, 30 voices), `gemini-3.8-flash-lite-tts`        |
+| Transcription    | `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                           |
 
 Select a Lyria model to generate music from text or reference images, then play or download the track in chat. Direct Google connections use the Gemini Interactions API. AIStudio2API uses the Gemini-compatible `generateContent` endpoint. Availability depends on the upstream account.
 
@@ -523,7 +522,7 @@ Gemini Robotics-ER 2 Streaming takes text input and streams text back to the cha
 
 > Google has deprecated `gemini-4-argon`. Starting December 15, 2026, API requests using that ID route to `gemini-4-carbon`.
 
-> These models can be added manually in settings. Connection tests and Live Artifacts offer their own model options.
+> These models can be added manually in settings. Connection tests have their own model options.
 > `gemini-3.5-live-translate-preview`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.1-pro-preview`, `gemini-3-pro-image`
 
 ---

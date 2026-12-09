@@ -2,15 +2,17 @@ import React from 'react';
 import { Plus, Search, X } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_SEGMENTED_ACTIVE_CLASS, SETTINGS_SEGMENTED_IDLE_CLASS } from '@/constants/designTokens';
+import type { ProviderListFilterMode } from '@/stores/providerUiStore';
 
 interface ProviderListSearchAndFilterProps {
   search: string;
   setSearch: (query: string) => void;
-  filterMode: 'all' | 'enabled' | 'disabled';
-  setFilterMode: (mode: 'all' | 'enabled' | 'disabled') => void;
+  filterMode: ProviderListFilterMode;
+  setFilterMode: (mode: ProviderListFilterMode) => void;
   enabledCount: number;
   allCount: number;
   disabledCount: number;
+  presetsCount: number;
   onAddConnection: () => void;
 }
 
@@ -22,6 +24,7 @@ export const ProviderListSearchAndFilter: React.FC<ProviderListSearchAndFilterPr
   enabledCount,
   allCount,
   disabledCount,
+  presetsCount,
   onAddConnection,
 }) => {
   const { t } = useI18n();
@@ -29,6 +32,7 @@ export const ProviderListSearchAndFilter: React.FC<ProviderListSearchAndFilterPr
     { mode: 'all', label: t('thirdPartyFilterAll'), count: allCount },
     { mode: 'enabled', label: t('thirdPartyFilterEnabled'), count: enabledCount },
     { mode: 'disabled', label: t('thirdPartyFilterDisabled'), count: disabledCount },
+    { mode: 'presets', label: t('thirdPartyFilterPresets'), count: presetsCount },
   ] as const;
 
   return (
@@ -70,14 +74,18 @@ export const ProviderListSearchAndFilter: React.FC<ProviderListSearchAndFilterPr
             <Plus size={16} aria-hidden="true" />
           </button>
         </div>
-        <div className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-lg bg-[var(--theme-bg-tertiary)]/60 p-0.5 @max-[30rem]/provider-list:w-full">
+        <div
+          role="group"
+          aria-label={t('thirdPartyFilterStatus')}
+          className="grid w-full grid-cols-2 gap-0.5 rounded-lg bg-[var(--theme-bg-tertiary)]/60 p-0.5 @min-[18rem]/provider-list:grid-cols-4 @min-[34rem]/provider-list:w-auto"
+        >
           {filters.map(({ mode, label, count }) => (
             <button
               type="button"
               key={mode}
               onClick={() => setFilterMode(mode)}
               aria-pressed={filterMode === mode}
-              className={`${filterMode === mode ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS} min-w-0 grow px-1.5`}
+              className={`${filterMode === mode ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS} min-w-0 px-1.5 text-center wrap-anywhere`}
             >
               {label} <span className="text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{count}</span>
             </button>

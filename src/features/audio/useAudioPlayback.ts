@@ -9,7 +9,7 @@ export interface UseAudioPlaybackOptions {
 }
 
 export interface UseAudioPlaybackReturn {
-  audioRef: RefObject<HTMLAudioElement>;
+  audioRef: RefObject<HTMLAudioElement | null>;
   isPlaying: boolean;
   duration: number;
   currentTime: number;
@@ -36,7 +36,7 @@ const PLAYBACK_SPEEDS = [1, 1.25, 1.5, 2];
 export const useAudioPlayback = (options: UseAudioPlaybackOptions = {}): UseAudioPlaybackReturn => {
   const { src, autoPlay = false, audioRef: externalAudioRef, onAutoPlayPrevented } = options;
   const internalAudioRef = useRef<HTMLAudioElement>(null);
-  const audioRef = (externalAudioRef ?? internalAudioRef) as RefObject<HTMLAudioElement>;
+  const audioRef = externalAudioRef ?? internalAudioRef;
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [duration, setDuration] = useState(0);
@@ -44,13 +44,15 @@ export const useAudioPlayback = (options: UseAudioPlaybackOptions = {}): UseAudi
   const [playbackRate, setPlaybackRate] = useState(1);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Reset state when audio source changes
+  // Fast sources can already have metadata when this effect runs or re-runs.
   useEffect(() => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-    setDuration(0);
-    setIsLoaded(false);
-  }, [src]);
+    const audio = audioRef.current;
+    const hasMetadata = audio !== null && audio.readyState >= audio.HAVE_METADATA;
+    setIsPlaying(hasMetadata && !audio.paused);
+    setCurrentTime(hasMetadata ? audio.currentTime : 0);
+    setDuration(hasMetadata && Number.isFinite(audio.duration) ? audio.duration : 0);
+    setIsLoaded(hasMetadata);
+  }, [src, audioRef]);
 
   // Handle autoPlay when audioRef and src are present
   useEffect(() => {

@@ -7,7 +7,7 @@ import {
 } from '@/constants/buttonClasses';
 
 export interface ModelConfigFooterProps {
-  onResetParameters: () => void;
+  onResetParameters?: () => void;
   onClose: () => void;
   onSave: () => void;
 }
@@ -16,16 +16,18 @@ export const ModelConfigFooter: React.FC<ModelConfigFooterProps> = ({ onResetPar
   const { t } = useI18n();
 
   return (
-    <div className="flex items-center justify-between pt-3 border-t border-[var(--theme-border-secondary)]/40 flex-shrink-0">
-      <button
-        type="button"
-        onClick={onResetParameters}
-        className="inline-flex items-center gap-1 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
-      >
-        <RotateCcw size={12} />
-        <span>{t('settingsResetToDefaults')}</span>
-      </button>
-      <div className="flex items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-[var(--theme-border-secondary)]/40 pt-3">
+      {onResetParameters && (
+        <button
+          type="button"
+          onClick={onResetParameters}
+          className="inline-flex cursor-pointer items-center gap-1 text-xs text-[var(--theme-text-secondary)] transition-colors hover:text-[var(--theme-text-primary)]"
+        >
+          <RotateCcw size={12} aria-hidden="true" />
+          <span>{t('settingsResetToDefaults')}</span>
+        </button>
+      )}
+      <div className="ml-auto flex items-center gap-2">
         <button type="button" onClick={onClose} className={SETTINGS_SECONDARY_ACTION_BUTTON_CLASS}>
           {t('cancel')}
         </button>

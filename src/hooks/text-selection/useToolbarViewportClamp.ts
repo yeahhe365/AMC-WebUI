@@ -3,7 +3,7 @@ import type { SelectionBounds } from './selectionDomUtils';
 
 interface UseToolbarViewportClampProps {
   position: { top: number; left: number } | null;
-  toolbarRef: RefObject<HTMLDivElement>;
+  toolbarRef: RefObject<HTMLDivElement | null>;
   selectionBoundsRef: { current: SelectionBounds | null };
   targetWindow: Window;
 }

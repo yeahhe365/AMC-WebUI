@@ -1,3 +1,4 @@
+import { isRetiredHtmlReply } from '@/utils/live-ui/openUiProtocol';
 import React, { useEffect, useMemo, useRef } from 'react';
 import { type ChatMessage, type UploadedFile, type MessageAppSettings, type SideViewContent } from '@/types';
 import type { OpenHtmlPreviewHandler } from '@/utils/html-preview/previewPrivilege';
@@ -5,12 +6,8 @@ import { useI18n } from '@/contexts/I18nContext';
 import { LazyMarkdownRenderer } from '@/components/message/LazyMarkdownRenderer';
 import { isCodeExecutionPendingInContent } from '@/features/chat-streaming/messageStreamParts';
 import { GroundedResponse } from '@/components/message/GroundedResponse';
-import {
-  extractAutoPreviewableBlock,
-  normalizePreviewableMarkdownContent,
-  LIVE_ARTIFACT_HTML_LANGUAGE,
-  LIVE_ARTIFACT_INTERACTION_LANGUAGE,
-} from '@/utils/markdown';
+import { extractAutoPreviewableBlock, normalizePreviewableMarkdownContent } from '@/utils/markdown';
+import { fenceRetiredArtifactSource } from '@/utils/markdown/previewableNormalization';
 import { useSmoothStreaming } from '@/hooks/ui/useSmoothStreaming';
 import { useMessageStream } from '@/hooks/ui/useMessageStream';
 import { extractRawThinkingBlocks } from '@/utils/chat/reasoning';
@@ -24,7 +21,6 @@ import {
   type UserMessageCollapseController,
 } from './userMessageCollapse';
 import { resolveLiveArtifactsFontSize } from '@/utils/live-ui/liveUiFontSize';
-import { isLiveArtifactsModeFromSettings } from '@/utils/live-ui/liveUiMode';
 import { parseLocateMarkers } from '@/utils/media-nav/locateMarker';
 import { useChatStore } from '@/stores/chatStore';
 import { linkifyTimestamps } from '@/utils/media-nav/timestampLinks';
@@ -90,51 +86,8 @@ export const MessageText: React.FC<MessageTextProps> = ({
           },
     [rawThinkingExtraction.content, message.role],
   );
-  // LA mode must match the header button, which tracks the ACTIVE session's
-  // systemInstruction (currentChatSettings), not the global default. The
-  // message list only renders the active session's messages, so reading the
-  // same session setting here keeps the renderer and button consistent —
-  // otherwise a global LA prompt could mislabel a ```json block in a session
-  // that has its own custom system prompt (or miss a session that enabled LA
-  // locally). The LA prompt mode/overrides stay app-level (they are not
-  // per-session fields).
-  // Select narrowly (savedSessions + activeSessionId only): activeMessages
-  // changes on every streaming chunk, and subscribing to it would defeat
-  // React.memo on sibling message bubbles. Two primitive selectors so the
-  // object identity is stable across unrelated store updates.
-  const savedSessions = useChatStore((state) => state.savedSessions);
-  const activeSessionId = useChatStore((state) => state.activeSessionId);
-  const activeSession = useMemo(
-    () => savedSessions.find((session) => session.id === activeSessionId),
-    [activeSessionId, savedSessions],
-  );
-  const currentChatSettingsSystemInstruction = useMemo(() => {
-    return activeSession?.settings.systemInstruction ?? appSettings.systemInstruction;
-  }, [activeSession, appSettings.systemInstruction]);
-  const liveArtifactsMode = useMemo(
-    () =>
-      message.role === 'model' &&
-      isLiveArtifactsModeFromSettings({
-        isLiveArtifactsEnabled: activeSession?.settings.isLiveArtifactsEnabled ?? appSettings.isLiveArtifactsEnabled,
-        isVisualFormattingActive:
-          activeSession?.settings.isVisualFormattingActive ?? appSettings.isVisualFormattingActive,
-        systemInstruction: currentChatSettingsSystemInstruction,
-        promptMode: appSettings.liveArtifactsPromptMode,
-        liveArtifactsSystemPrompt: appSettings.liveArtifactsSystemPrompt,
-        liveArtifactsSystemPrompts: appSettings.liveArtifactsSystemPrompts,
-      }),
-    [
-      activeSession?.settings.isLiveArtifactsEnabled,
-      activeSession?.settings.isVisualFormattingActive,
-      appSettings.isLiveArtifactsEnabled,
-      appSettings.isVisualFormattingActive,
-      appSettings.liveArtifactsPromptMode,
-      appSettings.liveArtifactsSystemPrompt,
-      appSettings.liveArtifactsSystemPrompts,
-      currentChatSettingsSystemInstruction,
-      message.role,
-    ],
-  );
+  const allowOpenUi = message.role === 'model' && message.responseFormat === 'live-ui';
+  const isRetiredArtifact = message.role === 'model' && isRetiredHtmlReply(message.responseFormat);
 
   const { hasNavigableVideoOrAudio, hasPdfInSession, hasImageInSession } = useMemo(() => {
     if (message.role !== 'model') {
@@ -190,20 +143,13 @@ export const MessageText: React.FC<MessageTextProps> = ({
   const shouldSmooth = isLoading && message.role === 'model';
   const displayedContent = useSmoothStreaming(effectiveContent, shouldSmooth);
 
-  const hadStreamingArtifactRef = useRef(false);
-  const isStreamingForArtifact = shouldSmooth || hadStreamingArtifactRef.current;
-
-  const markdownContent = useMemo(() => {
-    const normalized = normalizePreviewableMarkdownContent(displayedContent, {
-      isStreaming: isStreamingForArtifact,
-      liveArtifactsMode,
-      unwrapMislabeledHtmlBlocks: appSettings.unwrapMislabeledHtmlBlocks ?? true,
-    });
-    if (normalized.includes(LIVE_ARTIFACT_HTML_LANGUAGE) || normalized.includes(LIVE_ARTIFACT_INTERACTION_LANGUAGE)) {
-      hadStreamingArtifactRef.current = true;
-    }
-    return normalized;
-  }, [displayedContent, isStreamingForArtifact, liveArtifactsMode, appSettings.unwrapMislabeledHtmlBlocks]);
+  const markdownContent = useMemo(
+    () =>
+      isRetiredArtifact && displayedContent
+        ? fenceRetiredArtifactSource(displayedContent)
+        : normalizePreviewableMarkdownContent(displayedContent, { isStreaming: shouldSmooth }),
+    [displayedContent, isRetiredArtifact, shouldSmooth],
+  );
   // The sandbox round-trip has no tokens to show while Google executes, so the
   // code-exec card would sit silently. The content itself carries the signal:
   // an executableCode block with no following tool-result block means the
@@ -237,9 +183,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
         // Strict auto-open path: only explicit html/svg fences or an unlabeled
         // full HTML/SVG document trigger the preview, so code labeled
         // python/css/text never opens the preview by content sniffing.
-        // Live Artifacts (amc-live-artifact-html) are intentionally excluded —
-        // they render inline via ArtifactFrame and never auto-open the modal.
-        const previewableBlock = extractAutoPreviewableBlock(markdownContent, liveArtifactsMode);
+        const previewableBlock = extractAutoPreviewableBlock(markdownContent);
         if (previewableBlock) {
           previewTimeout = window.setTimeout(() => {
             onOpenHtmlPreview(previewableBlock.content, {
@@ -257,7 +201,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
         clearTimeout(previewTimeout);
       }
     };
-  }, [isLoading, appSettings.autoOpenHtmlPreview, liveArtifactsMode, markdownContent, message.role, onOpenHtmlPreview]);
+  }, [isLoading, appSettings.autoOpenHtmlPreview, markdownContent, message.role, onOpenHtmlPreview]);
 
   // Avoid showing the primary spinner when content, audio, or MessageThoughts already covers the loading state.
   const showPrimaryThinkingIndicator =
@@ -274,7 +218,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
       {groundingMetadata || urlContextMetadata ? (
         <GroundedResponse
           messageId={message.id}
-          text={displayedContent || ''}
+          text={isRetiredArtifact ? markdownContent : displayedContent || ''}
           metadata={groundingMetadata}
           urlContextMetadata={urlContextMetadata}
           isLoading={isLoading}
@@ -288,8 +232,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
           onOpenSidePanel={onOpenSidePanel}
           files={message.files}
           liveArtifactFontSize={liveArtifactFontSize}
-          liveArtifactsMode={liveArtifactsMode}
-          unwrapMislabeledHtmlBlocks={appSettings.unwrapMislabeledHtmlBlocks}
+          allowOpenUi={allowOpenUi}
         />
       ) : effectiveContent ? (
         <div data-user-message-collapsed={shouldOfferUserMessageCollapse ? String(isUserMessageCollapsed) : undefined}>
@@ -317,7 +260,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
                 hideThinkingInContext={appSettings.hideThinkingInContext}
                 files={message.files}
                 liveArtifactFontSize={liveArtifactFontSize}
-                liveArtifactsMode={liveArtifactsMode}
+                allowOpenUi={allowOpenUi}
                 diagramLoadMode={diagramLoadMode}
               />
             </div>

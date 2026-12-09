@@ -8,7 +8,7 @@ export interface CloudFilesToolbarProps {
   setSearchQuery: (query: string) => void;
   categoryFilter: CloudFileCategoryFilter;
   setCategoryFilter: (category: CloudFileCategoryFilter) => void;
-  searchInputRef: RefObject<HTMLInputElement>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
 }
 
 const categories = [

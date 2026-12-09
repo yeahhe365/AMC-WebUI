@@ -40,6 +40,7 @@ const ChatInputActionsComponent: React.FC = () => {
     onToggleToolAndFocus,
     onCountTokens,
     currentModelId,
+    nanoBanana3Mode,
     providerId,
     toolStates,
     isLoading,
@@ -186,6 +187,7 @@ const ChatInputActionsComponent: React.FC = () => {
 
         <ToolsMenu
           currentModelId={currentModelId}
+          nanoBanana3Mode={nanoBanana3Mode}
           providerId={providerId}
           toolStates={focusedToolStates}
           toolUtilityActions={toolUtilityActions}

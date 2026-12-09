@@ -1,17 +1,30 @@
 import { translations } from '@/i18n/coreTranslations';
-import { SETTINGS_SEARCH_CATALOG, type SettingsSearchEntry } from '@/constants/settingsSearchCatalog';
+import {
+  PROVIDER_DETAIL_SETTINGS_ITEM_IDS,
+  SETTINGS_SEARCH_CATALOG,
+  type SettingsSearchEntry,
+} from '@/constants/settingsSearchCatalog';
 import { SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
 import type { AppSettings } from '@/types';
 import { getGenerationSettingsVisibility } from '@/utils/model/generationSettingsVisibility';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 
+const GEMINI_CUSTOM_KEY_ENTRIES = new Set(['api-key', 'api-dedicated-keys', 'api-live-key', 'api-embedding-key']);
+
 export const getAvailableSettingsSearchCatalog = (settings: AppSettings): SettingsSearchEntry[] => {
   const isThirdParty = resolveChatApiRoute(settings, settings).apiMode === 'third-party';
   const visibility = getGenerationSettingsVisibility(settings.modelId, isThirdParty, settings.mediaResolution);
 
-  return SETTINGS_SEARCH_CATALOG.filter(({ tab, id }) => {
+  const availableEntries = SETTINGS_SEARCH_CATALOG.filter(({ tab, id }) => {
     if (tab !== 'models' || id === 'models-primary') return true;
-    if (id === 'models-tts-voice' || id === 'models-live-artifacts' || id === 'selectionAskModel') return !isThirdParty;
+    if (
+      id === 'models-tts-voice' ||
+      id.startsWith('models-translation') ||
+      id === 'models-live-artifacts' ||
+      id === 'selectionAskModel'
+    ) {
+      return !isThirdParty;
+    }
     if (!visibility.showGeneration) return false;
 
     switch (id) {
@@ -28,6 +41,15 @@ export const getAvailableSettingsSearchCatalog = (settings: AppSettings): Settin
       default:
         return true;
     }
+  });
+  return availableEntries.map((entry) => {
+    if (PROVIDER_DETAIL_SETTINGS_ITEM_IDS.has(entry.id) && !settings.thirdPartyApi?.connections?.length) {
+      return { ...entry, targetId: 'providers-add', descriptionKey: 'thirdPartyConnectionsEmpty' };
+    }
+    if (!settings.useCustomApiConfig && GEMINI_CUSTOM_KEY_ENTRIES.has(entry.id)) {
+      return { ...entry, targetId: 'api-custom-settings', descriptionKey: 'apiConfigEnableCustomForKeys' };
+    }
+    return entry;
   });
 };
 
@@ -63,7 +85,9 @@ const entryMatchTier = (
   terms: string[],
   resolveText: (key: string) => string,
 ): number | null => {
-  const titles = collectTextsForKey(entry.labelKey, resolveText).map(normalizeQuery);
+  const titles = [entry.labelKey, ...(entry.aliasKeys ?? [])]
+    .flatMap((key) => collectTextsForKey(key, resolveText))
+    .map(normalizeQuery);
   const phrase = terms.join(' ');
   if (titles.includes(phrase)) return 0;
   if (titles.some((title) => title.startsWith(phrase))) return 1;
@@ -75,7 +99,13 @@ const entryMatchTier = (
     ...(entry.descriptionKey ? collectTextsForKey(entry.descriptionKey, resolveText) : []),
     ...(entry.groupKey ? collectTextsForKey(entry.groupKey, resolveText) : []),
   ];
-  return matchesAllTerms(normalizeQuery(contextParts.join(' ')), terms) ? 3 : null;
+  const context = normalizeQuery(contextParts.join(' '));
+  const words = context.split(/[^a-z0-9]+/);
+  // Avoid matching a short English term in the middle of unrelated prose, e.g. Live in delivery.
+  const matchesContext = terms.every((term) =>
+    /^[a-z0-9]+$/.test(term) ? words.some((word) => word.startsWith(term)) : context.includes(term),
+  );
+  return matchesContext ? 3 : null;
 };
 
 export interface SettingsSearchResult extends SettingsSearchEntry {

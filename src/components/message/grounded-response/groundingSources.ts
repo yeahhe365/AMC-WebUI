@@ -1,4 +1,6 @@
 import { getGroundingChunkSource, type GroundingChunkLike, type GroundingSource } from '@/utils/groundingMetadata';
+import { OPEN_UI_FENCE_LANGUAGE } from '@/utils/live-ui/openUiProtocol';
+import { getMarkdownCodeBlocks } from '@/utils/markdown/markdownCodeBlocks';
 
 interface GroundingSupport {
   segment?: {
@@ -32,24 +34,10 @@ export const formatUrlPath = (url: string) => {
   }
 };
 
-export const getFavicon = (url: string, title?: string) => {
-  try {
-    // If the title looks like a domain (has dot, no spaces), use it.
-    // This helps when the URI is a proxy/redirect (e.g. Vertex AI Search).
-    if (title && title.includes('.') && !title.trim().includes(' ')) {
-      return `https://www.google.com/s2/favicons?domain=${title.trim()}&sz=64`;
-    }
-    const domain = new URL(url).hostname;
-    return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`;
-  } catch {
-    return null;
-  }
-};
-
 const isGroundingMetadataLike = (value: unknown): value is GroundingMetadataLike =>
   typeof value === 'object' && value !== null;
 
-export const insertCitations = (text: string, metadata: unknown): string => {
+export const insertCitations = (text: string, metadata: unknown, allowOpenUi = false): string => {
   if (!isGroundingMetadataLike(metadata) || !metadata.groundingSupports) {
     return text;
   }
@@ -63,6 +51,10 @@ export const insertCitations = (text: string, metadata: unknown): string => {
   ].filter(Boolean);
 
   if (sources.length === 0) return text;
+  const openUiBlocks =
+    allowOpenUi && text.toLowerCase().includes(OPEN_UI_FENCE_LANGUAGE)
+      ? getMarkdownCodeBlocks(text).filter(({ language }) => language.toLowerCase() === OPEN_UI_FENCE_LANGUAGE)
+      : [];
 
   const encodedText = new TextEncoder().encode(text);
   const toCharIndex = (byteIndex: number) => {
@@ -80,6 +72,8 @@ export const insertCitations = (text: string, metadata: unknown): string => {
     if (typeof byteEndIndex !== 'number') continue;
 
     const charEndIndex = toCharIndex(byteEndIndex);
+    // Keep the generated program intact. Its sources are still listed below the reply.
+    if (openUiBlocks.some(({ start, end }) => charEndIndex >= start && charEndIndex <= end)) continue;
     const chunkIndices = support.groundingChunkIndices || [];
 
     const citationLinksHtml = chunkIndices

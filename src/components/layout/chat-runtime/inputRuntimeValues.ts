@@ -19,8 +19,16 @@ export const useChatInputRuntimeValues = ({
   onOpenSettings,
   onSelectModel,
 }: InputRuntimeValuesOptions) => {
-  const { setAppSettings, chatState, pipState, handleToggleBBoxMode, handleToggleGuideMode, handleSuggestionClick } =
-    app;
+  const {
+    setAppSettings,
+    chatState,
+    pipState,
+    handleToggleBBoxMode,
+    handleToggleGuideMode,
+    handleSuggestionClick,
+    handleToggleOpenUiFormatting,
+    isOpenUiFormattingActive,
+  } = app;
 
   // Destructure the chatState members used below into local constants. The
   // members are stable useCallback references (their deps — activeMessages,
@@ -56,7 +64,7 @@ export const useChatInputRuntimeValues = ({
   }, []);
 
   const onSendMessage = useCallback(
-    (text: string, options?: { isFastMode?: boolean; files?: UploadedFile[] }) => {
+    (text: string, options?: { isFastMode?: boolean; files?: UploadedFile[]; isOpenUiFollowUp?: boolean }) => {
       handleSendMessage({ text, ...options });
     },
     [handleSendMessage],
@@ -95,7 +103,8 @@ export const useChatInputRuntimeValues = ({
           taskSuggestionMode: nextMode,
           ...(nextMode
             ? {
-                isVisualFormattingActive: false,
+                isOpenUiFormattingEnabled: false,
+                isOpenUiEnabled: false,
                 isPdfNavEnabled: false,
                 isVideoNavEnabled: false,
                 isAudioNavEnabled: false,
@@ -108,58 +117,6 @@ export const useChatInputRuntimeValues = ({
     },
     [setCurrentChatSettings],
   );
-
-  const isVisualFormattingActive = Boolean(currentChatSettings?.isVisualFormattingActive);
-
-  const handleToggleVisualFormatting = useCallback(() => {
-    let nextValue = false;
-    setCurrentChatSettings((prev) => {
-      const next = !prev.isVisualFormattingActive;
-      nextValue = next;
-      if (next) {
-        closeMediaNavPanel();
-      }
-      return {
-        ...prev,
-        isVisualFormattingActive: next,
-        ...(next
-          ? {
-              isLiveArtifactsEnabled: true,
-              taskSuggestionMode: null,
-              isPdfNavEnabled: false,
-              isVideoNavEnabled: false,
-              isAudioNavEnabled: false,
-              isImageNavEnabled: false,
-              visionPromptMode: null,
-            }
-          : {}),
-      };
-    });
-    setAppSettings((prev) => ({
-      ...prev,
-      isVisualFormattingActive: nextValue,
-      ...(nextValue
-        ? {
-            isLiveArtifactsEnabled: true,
-            isPdfNavEnabled: false,
-            isVideoNavEnabled: false,
-            isAudioNavEnabled: false,
-            isImageNavEnabled: false,
-          }
-        : {}),
-    }));
-  }, [setCurrentChatSettings, setAppSettings]);
-
-  const handleDeactivateVisualFormatting = useCallback(() => {
-    setCurrentChatSettings((prev) => ({
-      ...prev,
-      isVisualFormattingActive: false,
-    }));
-    setAppSettings((prev) => ({
-      ...prev,
-      isVisualFormattingActive: false,
-    }));
-  }, [setCurrentChatSettings, setAppSettings]);
 
   return useMemo<ChatInputRuntimeValue>(
     () => ({
@@ -175,8 +132,7 @@ export const useChatInputRuntimeValues = ({
       onClearChat: handleClearCurrentChat,
       onNewChat: startNewChat,
       onOpenSettings,
-      onToggleLiveArtifactsPrompt: handleToggleVisualFormatting,
-      onDeactivateLiveArtifactsPrompt: handleDeactivateVisualFormatting,
+      onToggleLiveArtifactsPrompt: handleToggleOpenUiFormatting,
       onTogglePinCurrentSession: handleTogglePinCurrentSession,
       onRetryLastTurn: handleRetryLastTurn,
       onSelectModel,
@@ -194,7 +150,7 @@ export const useChatInputRuntimeValues = ({
       onEditMessageContent: handleUpdateMessageContent,
       onToggleBBox: handleToggleBBoxMode,
       onToggleGuide: handleToggleGuideMode,
-      isLiveArtifactsPromptActive: isVisualFormattingActive,
+      isLiveArtifactsPromptActive: isOpenUiFormattingActive,
       onToggleTaskSuggestion,
       taskSuggestionMode: currentChatSettings?.taskSuggestionMode ?? null,
     }),
@@ -206,19 +162,18 @@ export const useChatInputRuntimeValues = ({
       handleCancelEdit,
       handleCancelFileUpload,
       handleClearCurrentChat,
-      handleDeactivateVisualFormatting,
       handleEditLastUserMessage,
       handleLiveTranscript,
+      handleToggleOpenUiFormatting,
       handleProcessAndAddFiles,
       handleRetryLastTurn,
       handleStopGenerating,
       handleToggleBBoxMode,
       handleToggleGuideMode,
       handleTogglePinCurrentSession,
-      handleToggleVisualFormatting,
       handleTranscribeAudio,
       handleUpdateMessageContent,
-      isVisualFormattingActive,
+      isOpenUiFormattingActive,
       liveClientFunctions,
       onMessageSent,
       onOpenSettings,

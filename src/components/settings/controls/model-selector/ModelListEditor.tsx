@@ -4,6 +4,11 @@ import { type ApiMode, type ModelOption } from '@/types';
 import { ModelListEditorRow } from './ModelListEditorRow';
 import { useI18n } from '@/contexts/I18nContext';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
+import {
+  SETTINGS_INLINE_ACTION_BUTTON_CLASS,
+  SETTINGS_OUTLINE_BUTTON_CLASS,
+  SETTINGS_PRIMARY_ACTION_BUTTON_CLASS,
+} from '@/constants/buttonClasses';
 
 interface ModelListEditorProps {
   availableModels: ModelOption[];
@@ -70,6 +75,7 @@ export const ModelListEditor: React.FC<ModelListEditorProps> = ({
   };
 
   const handleConfirmResetDefaults = async () => {
+    setValidationMessage('');
     if (defaultModels) {
       setTempModels(toEditableRows(defaultModels));
       return;
@@ -85,13 +91,17 @@ export const ModelListEditor: React.FC<ModelListEditorProps> = ({
   };
 
   const handleSaveList = () => {
-    const validModels = tempModels
-      .map((model) => ({
-        id: model.id.trim(),
-        name: model.name.trim(),
-        isPinned: !!model.isPinned,
-        apiMode: showApiModeControls ? model.apiMode || defaultApiMode : model.apiMode,
-      }))
+    const validModels: ModelOption[] = tempModels
+      .map(({ _rowId, ...model }) => {
+        const id = model.id.trim();
+        return {
+          ...model,
+          id,
+          name: model.name.trim() || id,
+          isPinned: Boolean(model.isPinned),
+          ...(showApiModeControls ? { apiMode: model.apiMode || defaultApiMode } : {}),
+        };
+      })
       .filter((model) => model.id !== '');
 
     if (validModels.length === 0) {
@@ -108,28 +118,15 @@ export const ModelListEditor: React.FC<ModelListEditorProps> = ({
       return;
     }
 
-    const refinedModels = validModels.map((model) => {
-      const refinedModel: ModelOption = {
-        id: model.id,
-        name: model.name || model.id,
-        isPinned: model.isPinned,
-      };
-
-      if (model.apiMode) {
-        refinedModel.apiMode = model.apiMode;
-      }
-
-      return refinedModel;
-    });
     setValidationMessage('');
-    onSave(refinedModels);
+    onSave(validModels);
     setIsEditingList(false);
   };
 
   return (
     <>
-      <div className="border border-[var(--theme-border-secondary)] rounded-xl bg-[var(--theme-bg-input)]/50 overflow-hidden animate-in fade-in slide-in-from-top-2 duration-200">
-        <div className="max-h-[400px] overflow-y-auto custom-scrollbar overscroll-contain p-2 space-y-2">
+      <div className="@container/model-editor overflow-hidden rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)]/50 animate-in fade-in slide-in-from-top-2 duration-200">
+        <div className="custom-scrollbar max-h-[min(25rem,50dvh)] space-y-2 overflow-y-auto overscroll-contain p-2">
           {tempModels.map((model, modelIndex) => (
             <ModelListEditorRow
               key={model._rowId}
@@ -148,38 +145,33 @@ export const ModelListEditor: React.FC<ModelListEditorProps> = ({
           )}
         </div>
 
-        <div className="border-t border-[var(--theme-border-secondary)] p-3 bg-[var(--theme-bg-secondary)]/30 flex items-center justify-between gap-2">
-          <div className="space-y-2 flex-1 min-w-0">
-            <div className="flex gap-2">
-              <button
-                onClick={handleAddModel}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--theme-text-primary)] bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] rounded hover:bg-[var(--theme-bg-tertiary)] transition-colors"
-              >
+        <div className="space-y-2 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/30 p-2.5">
+          {validationMessage && (
+            <p role="alert" className="text-xs text-[var(--theme-text-danger)]">
+              {validationMessage}
+            </p>
+          )}
+          <div className="grid gap-2 @min-[30rem]/model-editor:flex @min-[30rem]/model-editor:items-center @min-[30rem]/model-editor:justify-between">
+            <div className="flex min-w-0 flex-wrap gap-2">
+              <button type="button" onClick={handleAddModel} className={SETTINGS_INLINE_ACTION_BUTTON_CLASS}>
                 <Plus size={14} /> {t('settingsAddModel')}
               </button>
               <button
+                type="button"
                 onClick={() => setIsResetConfirmOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded transition-colors"
+                className={SETTINGS_OUTLINE_BUTTON_CLASS}
               >
                 <RotateCcw size={14} /> {t('settingsResetModelList')}
               </button>
             </div>
-            {validationMessage && <p className="text-xs text-[var(--theme-text-danger)]">{validationMessage}</p>}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handleCancelEdit}
-              className="px-4 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded transition-colors"
-            >
-              {t('cancel')}
-            </button>
-            <button
-              onClick={handleSaveList}
-              className="px-4 py-1.5 text-xs font-medium text-[var(--theme-text-accent)] bg-[var(--theme-bg-accent)] hover:bg-[var(--theme-bg-accent-hover)] rounded transition-colors shadow-sm"
-            >
-              {t('settingsSaveModelList')}
-            </button>
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button type="button" onClick={handleCancelEdit} className={SETTINGS_OUTLINE_BUTTON_CLASS}>
+                {t('cancel')}
+              </button>
+              <button type="button" onClick={handleSaveList} className={SETTINGS_PRIMARY_ACTION_BUTTON_CLASS}>
+                {t('settingsSaveModelList')}
+              </button>
+            </div>
           </div>
         </div>
       </div>

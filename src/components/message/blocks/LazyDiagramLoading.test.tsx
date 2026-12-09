@@ -1,4 +1,4 @@
-import { act } from 'react';
+import { act, type JSX } from 'react';
 import { createTestRenderer } from '@/test/render/renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 

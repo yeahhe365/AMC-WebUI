@@ -6,7 +6,7 @@ interface CreateFileBodyProps {
   textContent: string;
   setTextContent: (text: string) => void;
   debouncedContent: string;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   isPreviewMode: boolean;
   supportsRichPreview: boolean;
   useMonospaceFont: boolean;

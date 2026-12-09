@@ -14,6 +14,8 @@ export default defineConfig({
   },
   test: {
     globals: true,
+    // OpenUI's per-component ESM entries use extensionless internal imports.
+    server: { deps: { inline: [/@openuidev\/react-ui/] } },
     environment: 'jsdom',
     environmentOptions: {
       jsdom: {

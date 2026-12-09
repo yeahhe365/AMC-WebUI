@@ -215,6 +215,48 @@ describe('useMessageUpdates', () => {
     unmount();
   });
 
+  it('merges Live search sources with the transcript and keeps them scoped to the completed turn', () => {
+    let sessions = [createSavedChatSession({ id: 'session-1', messages: [] })];
+    const updateAndPersistSessions = vi.fn((updater: (prev: SavedChatSession[]) => SavedChatSession[]) => {
+      sessions = updater(sessions);
+    });
+    const { result, unmount } = renderHook(() =>
+      useMessageUpdates({
+        activeSessionId: 'session-1',
+        setActiveSessionId: vi.fn(),
+        appSettings: createAppSettings(),
+        currentChatSettings: createChatSettings(),
+        updateAndPersistSessions,
+        userScrolledUpRef: { current: false },
+      }),
+    );
+    const first = { web: { uri: 'https://example.com', title: 'Example' } };
+    const second = { web: { uri: 'https://example.org', title: 'Other' } };
+
+    act(() => {
+      const handleTranscript = result.current.handleLiveTranscript;
+      handleTranscript('', 'model', false, 'content', undefined, undefined, undefined, { groundingChunks: [first] });
+      handleTranscript('Here are the sources.', 'model', false);
+      handleTranscript('', 'model', true, 'content', 'blob:audio', undefined, undefined, {
+        groundingChunks: [first, second],
+      });
+      handleTranscript('Next turn.', 'model', true);
+    });
+
+    expect(sessions[0].messages).toMatchObject([
+      {
+        content: 'Here are the sources.',
+        audioSrc: 'blob:audio',
+        groundingMetadata: { groundingChunks: [first, second] },
+        isLoading: false,
+      },
+      { content: 'Next turn.', isLoading: false },
+    ]);
+    expect(sessions[0].messages[1].groundingMetadata).toBeUndefined();
+    expect(updateAndPersistSessions).toHaveBeenNthCalledWith(3, expect.any(Function), { persist: true });
+    unmount();
+  });
+
   it('does not stamp a zero first-token time on a live message that arrives without text', () => {
     let sessions: SavedChatSession[] = [
       createSavedChatSession({

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
 import { Send } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import {
@@ -19,15 +19,13 @@ import {
 
 const FIELD_ERROR_CLASS = 'mt-1 block text-[0.75em] text-[var(--theme-text-danger)]';
 
-export interface LiveUiInteractionFrameProps {
+export interface OpenUiFormControlsProps {
   spec: LiveArtifactInteractionSpec;
   baseFontSize?: number;
   onFollowUp?: (payload: LiveArtifactFollowupPayload) => void;
 }
 
-export type LiveArtifactInteractionFrameProps = LiveUiInteractionFrameProps;
-
-interface LiveArtifactInteractionFormProps extends LiveArtifactInteractionFrameProps {
+interface LiveArtifactInteractionFormProps extends OpenUiFormControlsProps {
   fields: LiveArtifactInteractionField[];
 }
 
@@ -177,6 +175,7 @@ const LiveArtifactInteractionForm: React.FC<LiveArtifactInteractionFormProps> = 
   onFollowUp,
 }) => {
   const { t } = useI18n();
+  const formId = useId();
   const [state, setState] = useState<FormState>(() => createInitialState(fields));
   const [errors, setErrors] = useState<FormErrors>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -197,6 +196,7 @@ const LiveArtifactInteractionForm: React.FC<LiveArtifactInteractionFormProps> = 
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (!onFollowUp) return;
 
     const { errors: validationErrors, submittedState } = validateState(fields, state, {
       required: t('liveArtifactInteractionRequired'),
@@ -224,8 +224,8 @@ const LiveArtifactInteractionForm: React.FC<LiveArtifactInteractionFormProps> = 
   const renderField = (field: LiveArtifactInteractionField) => {
     const value = state[field.key];
     const error = errors[field.key];
-    const descriptionId = `${field.key}-description`;
-    const errorId = `${field.key}-error`;
+    const descriptionId = `${formId}-${field.key}-description`;
+    const errorId = `${formId}-${field.key}-error`;
     const describedBy = [field.description ? descriptionId : null, error ? errorId : null].filter(Boolean).join(' ');
     const commonControlClassName =
       'mt-1.5 w-full rounded-md border border-[var(--theme-border-primary)] bg-[var(--theme-bg-input)] px-3 py-2 text-[0.875em] text-[var(--theme-text-primary)] outline-none transition focus:border-[var(--theme-border-focus)] focus:ring-2 focus:ring-[var(--theme-border-focus)]/20';
@@ -395,7 +395,7 @@ const LiveArtifactInteractionForm: React.FC<LiveArtifactInteractionFormProps> = 
 
   return (
     <form
-      data-live-artifact-interaction="true"
+      data-openui-form="true"
       onSubmit={handleSubmit}
       className="my-3 rounded-lg border border-[var(--theme-border-primary)] bg-[var(--theme-bg-model-message)] p-4 shadow-sm"
       style={baseFontSize ? { fontSize: `${baseFontSize}px` } : undefined}
@@ -407,13 +407,16 @@ const LiveArtifactInteractionForm: React.FC<LiveArtifactInteractionFormProps> = 
         )}
       </div>
 
-      <div className="grid gap-3">{fields.map(renderField)}</div>
+      <fieldset disabled={!onFollowUp} className="grid gap-3">
+        {fields.map(renderField)}
+      </fieldset>
 
       {formError && <p className="mt-3 text-[0.875em] text-[var(--theme-text-danger)]">{formError}</p>}
 
       <div className="mt-4 flex justify-end">
         <button
           type="submit"
+          disabled={!onFollowUp}
           className="inline-flex items-center gap-2 rounded-md bg-[var(--theme-bg-accent)] px-3 py-2 text-[0.875em] font-medium text-[var(--theme-text-accent)] transition hover:bg-[var(--theme-bg-accent-hover)] focus:outline-none focus:ring-2 focus:ring-[var(--theme-border-focus)]/30"
         >
           <Send size={15} />
@@ -424,7 +427,7 @@ const LiveArtifactInteractionForm: React.FC<LiveArtifactInteractionFormProps> = 
   );
 };
 
-export const LiveUiInteractionFrame: React.FC<LiveUiInteractionFrameProps> = ({ spec, baseFontSize, onFollowUp }) => {
+export const OpenUiFormControls: React.FC<OpenUiFormControlsProps> = ({ spec, baseFontSize, onFollowUp }) => {
   const specSignature = JSON.stringify(spec);
   const fields = getLiveArtifactInteractionFields(spec);
 

@@ -6,7 +6,7 @@ import { generateSessionTitle } from '@/utils/chat/session';
 import { getVisibleChatMessages } from '@/utils/chat/visibility';
 import { dbService } from '@/services/db/dbService';
 import { logService } from '@/services/logService';
-import { stripLiveArtifactsUserDirective } from '@/features/prompts/liveUi';
+import { stripLegacyLayoutDirective } from '@/utils/live-ui/stripLegacyLayoutDirective';
 
 const TITLE_SOURCE_MAX_CHARS = 2000;
 const clampForTitle = (text: string) =>
@@ -99,7 +99,7 @@ const generateLegacySessionTitle = (messages: ChatMessage[]): string => {
     (message) => message.role === 'user' && message.content.trim() !== '',
   );
   if (firstUserMessage) {
-    const cleanContent = stripLiveArtifactsUserDirective(firstUserMessage.content);
+    const cleanContent = stripLegacyLayoutDirective(firstUserMessage.content);
     const words = (cleanContent.trim() || firstUserMessage.content).split(/\s+/);
     return words.slice(0, 7).join(' ') + (words.length > 7 ? '...' : '');
   }
@@ -203,7 +203,7 @@ export const autoTitleSession = async ({
   let newTitle = '';
   if (keyToUse) {
     try {
-      const userContentForTitle = stripLiveArtifactsUserDirective(exchange.userContent).trim() || exchange.userContent;
+      const userContentForTitle = stripLegacyLayoutDirective(exchange.userContent).trim() || exchange.userContent;
       newTitle = (
         await generateTitleApi(
           keyToUse,

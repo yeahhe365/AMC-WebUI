@@ -1,3 +1,4 @@
+import { isRetiredHtmlReply } from '@/utils/live-ui/openUiProtocol';
 import { type MutableRefObject, useCallback } from 'react';
 import { type ChatMessage, type UploadedFile, type SessionsUpdater, type CommandedInputSetter } from '@/types';
 import { logService } from '@/services/logService';
@@ -14,7 +15,7 @@ import { isGenerationLeaseHeldByOther } from '@/features/message-sender/generati
 import { useChatStore } from '@/stores/chatStore';
 import { toastError } from '@/stores/toastStore';
 import { useI18n } from '@/contexts/I18nContext';
-import { stripLiveArtifactsUserDirective } from '@/features/prompts/promptRegistry';
+import { stripLegacyLayoutDirective } from '@/utils/live-ui/stripLegacyLayoutDirective';
 import { switchMessageVariant } from '@/utils/chat/messageVariants';
 
 type ActiveSessionSetter = (id: string | null, options?: { history?: 'push' | 'replace' | 'none' | 'auto' }) => void;
@@ -86,7 +87,7 @@ export const useMessageActions = ({
       const messageToEdit = messages.find((message) => message.id === messageId);
       if (messageToEdit) {
         if (isLoading) handleStopGenerating();
-        const textToEdit = stripLiveArtifactsUserDirective(messageToEdit.content || '');
+        const textToEdit = stripLegacyLayoutDirective(messageToEdit.content || '');
         setCommandedInput({ text: textToEdit, id: Date.now() });
         setSelectedFiles(messageToEdit.files || []);
         setEditingMessageId(messageId);
@@ -288,7 +289,7 @@ export const useMessageActions = ({
       if (!activeSessionId) return;
 
       const message = messages.find((candidateMessage) => candidateMessage.id === messageId);
-      if (!message || message.role !== 'model') return;
+      if (!message || message.role !== 'model' || isRetiredHtmlReply(message.responseFormat)) return;
 
       logService.info('User requested Continue Generation', { messageId });
 
@@ -353,7 +354,7 @@ export const useMessageActions = ({
         if (!sourceSession) return prev;
 
         const forkedSession = createNewSession(
-          sourceSession.settings,
+          { ...sourceSession.settings, isOpenUiEnabled: false, isOpenUiFormattingEnabled: false },
           normalizedMessages,
           `${sourceSession.title} (Fork)`,
           sourceSession.groupId ?? null,

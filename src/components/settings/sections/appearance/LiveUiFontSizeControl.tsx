@@ -11,6 +11,8 @@ import {
 } from '@/utils/live-ui/liveUiFontSize';
 import { SETTINGS_SECTION_LABEL_CLASS, SETTINGS_VALUE_BADGE_CLASS } from '@/constants/designTokens';
 
+const LIVE_UI_FONT_SIZE_MIDPOINT = (LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN + LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX) / 2;
+
 export interface LiveUiFontSizeControlProps {
   settings: AppSettings;
   onUpdate: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
@@ -46,10 +48,10 @@ export const LiveUiFontSizeControl: React.FC<LiveUiFontSizeControlProps> = ({ se
         onChange={(val) => onUpdate('liveArtifactsCustomFontSize', clampLiveArtifactsCustomFontSize(Math.round(val)))}
         ariaLabel={t('settingsLiveArtifactsFontSize')}
       />
-      <div className="flex justify-between px-1 font-mono text-xs text-[var(--theme-text-secondary)]">
+      <div className="grid grid-cols-3 px-1 font-mono text-xs text-[var(--theme-text-secondary)]">
         <span>{LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN}px</span>
-        <span>16px</span>
-        <span>{LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX}px</span>
+        <span className="text-center">{LIVE_UI_FONT_SIZE_MIDPOINT}px</span>
+        <span className="text-right">{LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX}px</span>
       </div>
     </div>
   );

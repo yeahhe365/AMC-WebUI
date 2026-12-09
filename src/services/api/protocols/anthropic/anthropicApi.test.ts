@@ -268,6 +268,82 @@ describe('fetchAnthropicModels', () => {
     ]);
   });
 
+  it('reads every page over the configured proxy and uses Claude display names', async () => {
+    vi.stubGlobal('__AMC_RUNTIME_CONFIG__', { thirdPartyProxyUrl: '/api/third-party' });
+    const fetchMock = vi.mocked(fetch);
+    const cursor = 'model/first + alias';
+    fetchMock
+      .mockResolvedValueOnce(
+        mockResponse(
+          JSON.stringify({
+            data: [{ id: 'claude-a', display_name: 'Claude A' }],
+            has_more: true,
+            last_id: cursor,
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        mockResponse(
+          JSON.stringify({
+            data: [{ id: 'claude-a' }, { id: 'claude-b', display_name: 'Claude B' }],
+            has_more: false,
+          }),
+        ),
+      );
+
+    const signal = new AbortController().signal;
+    const upstream = 'https://api.anthropic.com';
+    const models = await fetchAnthropicModels('fixture-key', upstream, signal, 'anthropic', { 'x-fixture': 'header' });
+    expect(models).toEqual([
+      { id: 'claude-a', name: 'Claude A' },
+      { id: 'claude-b', name: 'Claude B' },
+    ]);
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual([
+      '/api/third-party/v1/models',
+      `/api/third-party/v1/models?${new URLSearchParams({ after_id: cursor })}`,
+    ]);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init?.signal).toBe(signal);
+      expect(init?.headers).toMatchObject({
+        'x-api-key': 'fixture-key',
+        'anthropic-version': '2023-06-01',
+        'x-third-party-base-url': upstream,
+        'x-fixture': 'header',
+      });
+    }
+  });
+
+  it('rejects an incomplete model catalog when the cursor repeats', async () => {
+    const fetchMock = vi.mocked(fetch);
+    const page = { data: [{ id: 'claude-a' }], has_more: true, last_id: 'claude-a' };
+    fetchMock.mockImplementation(async () => mockResponse(JSON.stringify(page)));
+
+    await expect(fetchAnthropicModels('k', null, new AbortController().signal)).rejects.toThrow(
+      'invalid model catalog cursor',
+    );
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
+  it('rejects the whole model catalog when a later page fails', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(
+        mockResponse(
+          JSON.stringify({
+            data: [{ id: 'claude-a' }],
+            has_more: true,
+            last_id: 'claude-a',
+          }),
+        ),
+      )
+      .mockResolvedValueOnce(
+        mockResponse(JSON.stringify({ error: { message: 'Model catalog unavailable' } }), { status: 503 }),
+      );
+
+    await expect(fetchAnthropicModels('k', null, new AbortController().signal)).rejects.toThrow(
+      'Model catalog unavailable',
+    );
+  });
+
   describe('generateAnthropicTurnApi', () => {
     it('returns functionCalls and modelContent when tool_use blocks are returned by Anthropic', async () => {
       (globalThis.fetch as ReturnType<typeof vi.fn>).mockResolvedValue(

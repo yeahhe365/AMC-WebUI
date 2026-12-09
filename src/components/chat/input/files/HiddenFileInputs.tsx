@@ -2,12 +2,12 @@ import React, { type RefObject } from 'react';
 import { SUPPORTED_IMAGE_MIME_TYPES, SUPPORTED_UPLOAD_MIME_TYPES } from '@/constants/fileTypeSupport';
 
 interface ChatInputFileInputs {
-  fileInputRef: RefObject<HTMLInputElement>;
-  imageInputRef: RefObject<HTMLInputElement>;
-  folderInputRef: RefObject<HTMLInputElement>;
-  zipInputRef: RefObject<HTMLInputElement>;
-  cameraInputRef: RefObject<HTMLInputElement>;
-  videoInputRef?: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  imageInputRef: RefObject<HTMLInputElement | null>;
+  folderInputRef: RefObject<HTMLInputElement | null>;
+  zipInputRef: RefObject<HTMLInputElement | null>;
+  cameraInputRef: RefObject<HTMLInputElement | null>;
+  videoInputRef?: RefObject<HTMLInputElement | null>;
   handleFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   handleFolderChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   handleZipChange?: (event: React.ChangeEvent<HTMLInputElement>) => void;

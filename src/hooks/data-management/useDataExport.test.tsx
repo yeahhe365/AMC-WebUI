@@ -1,11 +1,12 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SavedChatSession, UploadedFile } from '@/types';
+import type { ModelOption, SavedChatSession, UploadedFile } from '@/types';
 import { extractPersistedSessionFileRecords } from '@/utils/chat/session';
 import { useDataExport } from './useDataExport';
 import { useDataImport } from './useDataImport';
 import { renderHook } from '@/test/render/renderer';
 import { createAppSettings, createChatSettings } from '@/test/data/factories';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 
 const mockGetAllSessions = vi.fn();
 
@@ -77,6 +78,7 @@ describe('useDataExport history roundtrip', () => {
     globalThis.FileReader = originalFileReader;
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
+    useModelPreferencesStore.setState(useModelPreferencesStore.getInitialState());
   });
 
   it('preserves attachment payloads across export and import', async () => {
@@ -149,6 +151,43 @@ describe('useDataExport history roundtrip', () => {
 
     exportHook.unmount();
     importHook.unmount();
+  });
+
+  it('restores the saved model list and per-model parameters when importing settings', async () => {
+    const model: ModelOption = {
+      id: 'gemini-custom',
+      name: 'Custom Gemini',
+      visibleInSelector: false,
+      enableThinking: true,
+      parameters: { temperature: 0.25, thinkingLevel: 'LOW' },
+    };
+    const modelPreferences = useModelPreferencesStore.getState();
+    modelPreferences.setCustomModels([model]);
+    modelPreferences.cacheModelSettings(model.id, { thinkingLevel: 'HIGH' });
+    const appSettings = createAppSettings();
+    const t = (key: string) => key;
+    const exporter = renderHook(() => useDataExport({ appSettings, savedGroups: [], savedScenarios: [], t }));
+
+    act(() => exporter.result.current.handleExportSettings());
+    exportedJson = await (createObjectURLMock.mock.calls[0][0] as Blob).text();
+    exporter.unmount();
+    useModelPreferencesStore.setState(useModelPreferencesStore.getInitialState());
+
+    const importer = renderHook(() =>
+      useDataImport({
+        setAppSettings: vi.fn(),
+        importHistory: vi.fn(),
+        savedScenarios: [],
+        handleSaveAllScenarios: vi.fn(),
+        t,
+      }),
+    );
+    act(() => importer.result.current.handleImportSettings(new File([exportedJson], 'settings.json')));
+
+    const restored = useModelPreferencesStore.getState();
+    expect(restored.customModels).toEqual([model]);
+    expect(restored.getCachedModelSettings(model.id)).toEqual({ thinkingLevel: 'HIGH' });
+    importer.unmount();
   });
 
   it('redacts MCP secrets when exporting settings', async () => {

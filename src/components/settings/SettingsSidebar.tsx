@@ -20,6 +20,8 @@ const SETTINGS_TAB_ICONS: Record<SettingsTab, React.ElementType> = {
   about: IconAbout,
 };
 
+const COMPACT_ICON_BUTTON_CLASS = `${MODAL_CLOSE_BUTTON_CLASS} inline-flex size-11 shrink-0 items-center justify-center`;
+
 interface SettingsSidebarProps {
   tabs: SettingsTabDescriptor[];
   activeTab: SettingsTab;
@@ -134,13 +136,13 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
   return (
     <aside className="flex w-full shrink-0 flex-col border-b border-[var(--theme-border-secondary)]/65 bg-[var(--theme-bg-secondary)] md:w-44 md:border-r md:border-b-0 lg:w-52 xl:w-56">
       {isCompact ? (
-        <div className="flex min-h-14 items-center gap-2 px-3 py-2">
+        <div className="flex min-h-14 items-center gap-1 px-3 py-1.5">
           {isCompactSearchOpen ? (
             <>
               <button
                 type="button"
                 onClick={onCloseSearch}
-                className={MODAL_CLOSE_BUTTON_CLASS}
+                className={COMPACT_ICON_BUTTON_CLASS}
                 aria-label={t('settingsSearchClose')}
               >
                 <ArrowLeft size={18} aria-hidden="true" />
@@ -155,7 +157,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
                 size="compact"
                 className="flex-1 min-w-0"
                 wrapperClassName="min-w-0"
-                triggerClassName="[&:focus:not(:focus-visible)]:ring-0"
+                triggerClassName="min-h-11 [&:focus:not(:focus-visible)]:ring-0"
                 value={selectedTab}
                 onChange={(event) => setActiveTab(event.target.value as SettingsTab)}
                 triggerRef={activeTabRef}
@@ -170,7 +172,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
                 type="button"
                 ref={searchButtonRef}
                 onClick={onOpenSearch}
-                className={MODAL_CLOSE_BUTTON_CLASS}
+                className={COMPACT_ICON_BUTTON_CLASS}
                 aria-label={t('settingsSearchAria')}
                 title={t('settingsSearchAria')}
               >
@@ -178,7 +180,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
               </button>
             </>
           )}
-          <button type="button" onClick={onClose} className={MODAL_CLOSE_BUTTON_CLASS} aria-label={t('close')}>
+          <button type="button" onClick={onClose} className={COMPACT_ICON_BUTTON_CLASS} aria-label={t('close')}>
             <X size={19} aria-hidden="true" />
           </button>
         </div>

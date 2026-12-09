@@ -176,6 +176,26 @@ describe('validateMessageBeforeSend', () => {
     }
   });
 
+  it.each([
+    ['image/png', { ok: true }],
+    ['video/mp4', { ok: true }],
+    ['video/youtube-link', { ok: true }],
+    ['application/pdf', { ok: false, fileError: t('messageSenderImageModelSupportsImageVideoOnly') }],
+  ] as const)('validates %s attachments against the Nano Banana 3 model card', (type, expected) => {
+    const result = validateMessageBeforeSend({
+      text: 'Use the attachment as a reference.',
+      files: [createUploadedFile({ type, uploadState: 'active' })],
+      permissions: { canAcceptAttachments: true, requiresTextPrompt: true },
+      isContinueMode: false,
+      isServerCodeExecutionEnabled: false,
+      isGemini3Image: true,
+      activeModelId: 'models/gemini-nano-banana-3',
+      t,
+    });
+
+    expect(result).toEqual(expected);
+  });
+
   it('still blocks PDF and video references for Gemini 3 Pro Image, which takes images only', () => {
     const pdf = createUploadedFile({
       id: 'pdf-only-pro',

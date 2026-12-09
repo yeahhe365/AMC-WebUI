@@ -90,10 +90,12 @@ export const formatLiveArtifactFollowupPrompt = (
     return null;
   }
 
+  const sourceIsOpenUi = normalizedPayload.source === 'openui-form' || normalizedPayload.source === 'openui-follow-up';
+  const sourceLabel = sourceIsOpenUi ? 'OpenUI' : 'Live Artifact';
   if (language === 'zh') {
     return [
-      '请根据 Live Artifact 中的交互选择继续处理。',
-      normalizedPayload.title ? `Artifact 标题：\n${normalizedPayload.title}` : null,
+      `请根据 ${sourceLabel} 中的交互选择继续处理。`,
+      normalizedPayload.title ? `${sourceLabel} 标题：\n${normalizedPayload.title}` : null,
       `指令：\n${normalizedPayload.instruction}`,
       stateJson ? `交互状态：\n${stateJson}` : null,
       normalizedPayload.source ? `来源：\n${normalizedPayload.source}` : null,
@@ -103,8 +105,8 @@ export const formatLiveArtifactFollowupPrompt = (
   }
 
   return [
-    'Please continue based on the interaction selected in the Live Artifact.',
-    normalizedPayload.title ? `Artifact title:\n${normalizedPayload.title}` : null,
+    `Please continue based on the interaction selected in ${sourceLabel}.`,
+    normalizedPayload.title ? `${sourceLabel} title:\n${normalizedPayload.title}` : null,
     `Instruction:\n${normalizedPayload.instruction}`,
     stateJson ? `Interaction state:\n${stateJson}` : null,
     normalizedPayload.source ? `Source:\n${normalizedPayload.source}` : null,

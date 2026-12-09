@@ -68,7 +68,7 @@ export const MessageContent: React.FC<MessageContentProps> = React.memo((props) 
       <Suspense
         fallback={
           <div data-export-pending="true" className="whitespace-pre-wrap break-words">
-            {message.content}
+            {message.responseFormat !== 'live-ui' && message.content}
           </div>
         }
       >

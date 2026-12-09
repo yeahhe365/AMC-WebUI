@@ -5,7 +5,7 @@ import { getDefaultModelOptions } from './defaultModelOptions';
 describe('getDefaultModelOptions', () => {
   it('omits the models removed from the default picker', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
-    expect(ids).toHaveLength(22);
+    expect(ids).toHaveLength(23);
     for (const id of [
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
@@ -62,15 +62,13 @@ describe('getDefaultModelOptions', () => {
     expect(nano?.name).toBe('Nano Banana 2.1');
   });
 
-  it('leads the image section with the recommended Nano Banana 2.1 and drops the deprecated Nano Banana 2', () => {
+  it('leads the image section with Nano Banana 3 and keeps the available alternatives', () => {
     const models = getDefaultModelOptions();
     const imageIds = models
       .filter((model) => model.id.includes('image') || model.id.includes('nano-banana'))
       .map((model) => model.id);
 
-    // gemini-3.1-flash-image has been deprecated in favour of gemini-nano-banana-2.1,
-    // so the picker must lead with 2.1 and stop advertising the old id.
-    expect(imageIds).toEqual(['gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image']);
+    expect(imageIds).toEqual(['gemini-nano-banana-3', 'gemini-nano-banana-2.1', 'gemini-3.1-flash-lite-image']);
   });
 
   it('uses Google’s “Nano Banana 2 Lite” name for the lite image model', () => {

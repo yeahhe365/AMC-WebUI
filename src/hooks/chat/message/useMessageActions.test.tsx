@@ -7,7 +7,6 @@ import { useMessageActions } from './useMessageActions';
 import { finishActiveGenerationJob, startActiveGenerationJob } from '@/features/message-sender/activeGenerationJobs';
 import { useChatStore } from '@/stores/chatStore';
 import { createDeferred, renderHook } from '@/test/render/renderer';
-import { getLiveArtifactsUserDirective } from '@/features/prompts/promptRegistry';
 
 type MessageActionsOptions = Parameters<typeof useMessageActions>[0];
 
@@ -506,7 +505,7 @@ describe('useMessageActions', () => {
     const setCommandedInput = vi.fn();
     const setEditingMessageId = vi.fn();
     const setEditMode = vi.fn();
-    const rawContentWithDirective = `${getLiveArtifactsUserDirective('zh')}\n\n请帮我分析2026年Q1的财报数据`;
+    const rawContentWithDirective = `${'请使用 LiveUI，将提供的信息整理成结构化、响应式的 HTML 作品。请保留所有重要信息：'}\n\n请帮我分析2026年Q1的财报数据`;
 
     const messages: ChatMessage[] = [
       {

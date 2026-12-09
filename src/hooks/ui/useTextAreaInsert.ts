@@ -1,7 +1,7 @@
 import { useCallback, type RefObject } from 'react';
 
 export const useTextAreaInsert = (
-  textareaRef: RefObject<HTMLTextAreaElement>,
+  textareaRef: RefObject<HTMLTextAreaElement | null>,
   setInputText: React.Dispatch<React.SetStateAction<string>>,
 ) => {
   const insertText = useCallback(

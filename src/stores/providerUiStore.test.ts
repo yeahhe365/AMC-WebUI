@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { GEMINI_PROVIDER_ID } from '@/types';
-import { DEFAULT_LIVE_ARTIFACTS_MODEL_ID } from '@/constants/modelConfiguration';
 import type { ConnectionHealthProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
 
 const importFreshProviderUiStore = async () => {
@@ -26,7 +25,7 @@ describe('providerUiStore', () => {
     expect(state.isBatchModeByConnection).toEqual({});
     expect(state.modelProbeResultsByConnection).toEqual({});
     expect(state.healthResultByConnection).toEqual({});
-    expect(state.geminiTestModelId).toBe(DEFAULT_LIVE_ARTIFACTS_MODEL_ID);
+    expect(state.geminiTestModelId).toBeNull();
     expect(state.geminiTestResult).toBeNull();
   });
 
@@ -106,6 +105,7 @@ describe('providerUiStore', () => {
 
     useProviderUiStore.getState().setGeminiTestModelId('gemini-2.5-flash');
     useProviderUiStore.getState().setGeminiTestResult({
+      modelId: 'gemini-2.5-flash',
       status: 'success',
       latencyMs: 88,
       grade: 'fast',
@@ -115,6 +115,7 @@ describe('providerUiStore', () => {
     const state = useProviderUiStore.getState();
     expect(state.geminiTestModelId).toBe('gemini-2.5-flash');
     expect(state.geminiTestResult).toEqual({
+      modelId: 'gemini-2.5-flash',
       status: 'success',
       latencyMs: 88,
       grade: 'fast',
@@ -169,6 +170,6 @@ describe('providerUiStore', () => {
     expect(state.selectedConnectionId).toBeNull();
     expect(state.listFilterMode).toBe('all');
     expect(state.listSearchQuery).toBe('');
-    expect(state.geminiTestModelId).toBe(DEFAULT_LIVE_ARTIFACTS_MODEL_ID);
+    expect(state.geminiTestModelId).toBeNull();
   });
 });

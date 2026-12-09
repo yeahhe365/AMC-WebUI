@@ -26,8 +26,7 @@ interface GroundedResponseProps {
   onOpenSidePanel: (content: SideViewContent) => void;
   files?: UploadedFile[];
   liveArtifactFontSize?: number;
-  liveArtifactsMode?: boolean;
-  unwrapMislabeledHtmlBlocks?: boolean;
+  allowOpenUi?: boolean;
 }
 
 interface SearchQueryMetadata {
@@ -179,10 +178,9 @@ export const GroundedResponse: React.FC<GroundedResponseProps> = ({
   onOpenSidePanel,
   files,
   liveArtifactFontSize,
-  liveArtifactsMode,
-  unwrapMislabeledHtmlBlocks,
+  allowOpenUi,
 }) => {
-  const content = useMemo(() => insertCitations(text, metadata), [text, metadata]);
+  const content = useMemo(() => insertCitations(text, metadata, allowOpenUi), [text, metadata, allowOpenUi]);
   const sources = useMemo(() => extractSources(metadata), [metadata]);
   const mapsPlaces = useMemo(() => extractMapsPlaces(metadata), [metadata]);
   const searchEntryPointContent = useMemo(() => {
@@ -214,8 +212,7 @@ export const GroundedResponse: React.FC<GroundedResponseProps> = ({
           onOpenSidePanel={onOpenSidePanel}
           files={files}
           liveArtifactFontSize={liveArtifactFontSize}
-          liveArtifactsMode={liveArtifactsMode}
-          unwrapMislabeledHtmlBlocks={unwrapMislabeledHtmlBlocks}
+          allowOpenUi={allowOpenUi}
         />
       </div>
 

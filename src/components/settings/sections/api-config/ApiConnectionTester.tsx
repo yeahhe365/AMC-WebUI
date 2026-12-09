@@ -1,16 +1,65 @@
-import React from 'react';
-import { Activity, CheckCircle2, Info, Loader2, XCircle } from 'lucide-react';
+import React, { useId } from 'react';
+import { Activity, AlertCircle, CheckCircle2, Info, Loader2, XCircle } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Select } from '@/components/shared/Select';
 import { type ModelOption } from '@/types';
 import { SETTINGS_ERROR_NOTICE_CLASS } from '@/constants/designTokens';
 import { extractApiErrorMessage } from '@/utils/errorMessage';
 import { formatLatency, getLatencyBadgeStyles, type LatencyGrade } from '@/utils/third-party/thirdPartyDiagnostics';
+import type { GeminiKeyTestResult, GeminiTestResult } from '@/stores/providerUiStore';
 import { ConnectionErrorDetails } from './ConnectionErrorDetails';
+
+const KEY_TEST_STATUS = {
+  success: { icon: CheckCircle2, label: 'apiConfigTestSuccess', color: 'text-[var(--theme-text-success)]' },
+  partial: { icon: AlertCircle, label: 'apiConfigTestPartialSuccess', color: 'text-[var(--theme-text-warning)]' },
+  error: { icon: XCircle, label: 'apiConfigTestFailed', color: 'text-[var(--theme-text-danger)]' },
+};
+
+const ApiKeyTestResults: React.FC<{ status: GeminiTestResult['status']; results: GeminiKeyTestResult[] }> = ({
+  status,
+  results,
+}) => {
+  const { t } = useI18n();
+  const { icon: StatusIcon, label, color } = KEY_TEST_STATUS[status];
+  const successCount = results.filter((result) => result.status === 'success').length;
+
+  return (
+    <div className="rounded-lg border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/35 px-3 text-[var(--theme-text-primary)]">
+      <div role={status === 'error' ? 'alert' : 'status'} className="flex items-start gap-2 py-2.5">
+        <StatusIcon size={16} className={`mt-0.5 shrink-0 ${color}`} aria-hidden="true" />
+        <div className="min-w-0">
+          <p className="text-sm font-medium">{t(label)}</p>
+          <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+            {t('apiConfigTestKeySummary', { success: successCount, total: results.length })}
+          </p>
+        </div>
+      </div>
+      <ul className="divide-y divide-[var(--theme-border-secondary)]/50 border-t border-[var(--theme-border-secondary)]/50">
+        {results.map((result, index) => {
+          const outcome = KEY_TEST_STATUS[result.status];
+          return (
+            <li key={index} className="space-y-1 py-2 text-xs">
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <span className="font-medium">{t('apiConfigTestKeyNumber', { number: index + 1 })}</span>
+                <span className={outcome.color}>{t(outcome.label)}</span>
+                <span className="ms-auto text-[var(--theme-text-secondary)] tabular-nums">
+                  {formatLatency(result.latencyMs)}
+                </span>
+              </div>
+              {result.messageKey && (
+                <p className="leading-relaxed text-[var(--theme-text-secondary)]">{t(result.messageKey)}</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
 
 interface ApiConnectionTesterProps {
   onTest: () => void;
-  testStatus: 'idle' | 'testing' | 'success' | 'error';
+  testStatus: 'idle' | 'testing' | GeminiTestResult['status'];
   testMessage: string | null;
   isTestDisabled: boolean;
   availableModels?: ModelOption[];
@@ -19,7 +68,10 @@ interface ApiConnectionTesterProps {
   testModelSelectId?: string;
   latencyMs?: number | null;
   latencyGrade?: LatencyGrade | null;
+  keyResults?: GeminiKeyTestResult[];
   diagnosticTip?: string | null;
+  errorSummary?: string | null;
+  disabledReason?: string;
 }
 
 export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
@@ -33,11 +85,16 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
   testModelSelectId = 'api-test-model',
   latencyMs,
   latencyGrade,
+  keyResults,
   diagnosticTip,
+  errorSummary,
+  disabledReason,
 }) => {
   const { t } = useI18n();
+  const disabledReasonId = useId();
   const badgeStyles = latencyGrade ? getLatencyBadgeStyles(latencyGrade) : null;
-  const errorMessage = testStatus === 'error' && testMessage ? extractApiErrorMessage(testMessage) : null;
+  const errorMessage =
+    testStatus === 'error' ? errorSummary || (testMessage && extractApiErrorMessage(testMessage)) : null;
 
   const gradeLabel =
     latencyGrade === 'fast'
@@ -49,7 +106,7 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           : null;
 
   return (
-    <div className="@container flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5">
       <div className="flex flex-wrap items-end gap-2">
         {availableModels && availableModels.length > 0 && onModelChange && testModelId && (
           <div className="min-w-[min(100%,13rem)] flex-1">
@@ -77,7 +134,8 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           type="button"
           onClick={onTest}
           disabled={isTestDisabled}
-          className={`flex h-[42px] shrink-0 items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
+          aria-describedby={disabledReason ? disabledReasonId : undefined}
+          className={`flex min-h-[42px] max-w-full shrink-0 items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
             testStatus === 'testing'
               ? 'bg-[var(--theme-bg-tertiary)] border-transparent cursor-wait'
               : 'bg-transparent border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'
@@ -92,7 +150,17 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
         </button>
       </div>
 
-      {testStatus === 'success' && (
+      {disabledReason && (
+        <p id={disabledReasonId} className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+          {disabledReason}
+        </p>
+      )}
+
+      {keyResults && testStatus !== 'idle' && testStatus !== 'testing' && (
+        <ApiKeyTestResults status={testStatus} results={keyResults} />
+      )}
+
+      {!keyResults && testStatus === 'success' && (
         <div
           role="status"
           className="flex flex-wrap items-start justify-between gap-2 rounded-lg border border-[var(--theme-text-success)]/25 bg-[var(--theme-bg-success)] p-2.5 text-sm text-[var(--theme-text-success)]"
@@ -117,7 +185,7 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           )}
         </div>
       )}
-      {testStatus === 'error' && (
+      {!keyResults && testStatus === 'error' && (
         <div className={`${SETTINGS_ERROR_NOTICE_CLASS} space-y-2 p-3 text-sm`}>
           <div role="alert" className="flex items-start gap-2">
             <XCircle size={16} className="mt-0.5 shrink-0 text-[var(--theme-text-danger)]" aria-hidden="true" />

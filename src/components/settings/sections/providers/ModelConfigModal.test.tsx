@@ -53,6 +53,9 @@ describe('ModelConfigModal', () => {
     const paramTab = screen.getByRole('tab', { name: /generation|reasoning|parameters|参数|生成/i });
     fireEvent.click(paramTab);
 
+    expect(screen.getByRole('slider', { name: /temperature|温度/i })).toBeInTheDocument();
+    expect(screen.getByRole('spinbutton', { name: /temperature|温度/i })).toHaveValue(0.7);
+
     // Click high effort
     const highBtn = screen.getByText(/high|高/i);
     fireEvent.click(highBtn);
@@ -67,6 +70,35 @@ describe('ModelConfigModal', () => {
         }),
       }),
     );
+  });
+
+  it('keeps an out-of-range override in the editor until the value is corrected', () => {
+    const onSave = vi.fn();
+    render(
+      <ModelConfigModal
+        isOpen
+        model={{ id: 'gemma-4-31b-it', name: 'Gemma 4 31B IT' }}
+        protocol="gemini"
+        onClose={vi.fn()}
+        onSave={onSave}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Parameters' }));
+    expect(screen.queryByRole('spinbutton', { name: 'Thinking Budget Tokens' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Thinking Level' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Minimal' })).toBeInTheDocument();
+    const temperatureInput = screen.getByRole('spinbutton', { name: 'Temperature' });
+    fireEvent.change(temperatureInput, { target: { value: '3' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSave).not.toHaveBeenCalled();
+    expect(screen.getByRole('alert')).toHaveTextContent('Temperature must be between 0 and 2.');
+
+    fireEvent.change(temperatureInput, { target: { value: '1.2' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ parameters: { temperature: 1.2 } }));
   });
 
   it('prevents saving when model ID conflicts with another existing model ID', () => {

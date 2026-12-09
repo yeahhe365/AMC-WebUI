@@ -24,6 +24,7 @@ export const editImageApi = async (
     settings: {
       ...DEFAULT_APP_SETTINGS,
       modelId,
+      nanoBanana3Mode: requestConfig?.nanoBanana3Mode,
       systemInstruction: requestConfig?.systemInstruction || '',
       showThoughts: requestConfig?.showThoughts ?? false,
       thinkingBudget: requestConfig?.thinkingBudget ?? 0,

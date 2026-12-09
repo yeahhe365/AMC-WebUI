@@ -4,6 +4,7 @@ import { Toggle } from '@/components/shared/Toggle';
 import { Select } from '@/components/shared/Select';
 import {
   SETTINGS_OUTLINE_BUTTON_CLASS,
+  SETTINGS_TOUCH_ICON_TARGET_CLASS,
   SMALL_ICON_BUTTON_CLASS,
   SMALL_ICON_DANGER_BUTTON_CLASS,
 } from '@/constants/buttonClasses';
@@ -202,10 +203,10 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
           <button
             type="button"
             onClick={onRemove}
-            className={SMALL_ICON_DANGER_BUTTON_CLASS}
+            className={`${SMALL_ICON_DANGER_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`}
             aria-label={t('settingsMcpRemoveServer')}
           >
-            <Trash2 size={15} strokeWidth={1.7} />
+            <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
           </button>
         </div>
       </div>

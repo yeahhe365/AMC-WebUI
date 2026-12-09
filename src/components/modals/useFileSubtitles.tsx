@@ -4,7 +4,6 @@ import { useI18n } from '@/contexts/I18nContext';
 import { logService } from '@/services/logService';
 import { toastError, toastSuccess } from '@/stores/toastStore';
 import { formatApiKeyErrorMessage, getGeminiKeyForRequest } from '@/utils/api/apiKeySelection';
-import { DEFAULT_THOUGHT_TRANSLATION_MODEL_ID } from '@/constants/modelConfiguration';
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
 import { getErrorMessage } from '@/utils/errorMessage';
 import { extractAudioFromVideo } from '@/utils/video-subtitles/extractAudioFromVideo';
@@ -21,6 +20,8 @@ import { getCachedSubtitles, saveCachedSubtitles } from '@/utils/video-subtitles
 import type { VideoPlayerHandle } from '@/components/shared/file-preview/VideoPlayer';
 import type { AudioPreviewViewerRef } from '@/components/shared/file-preview/AudioPreviewViewer';
 import type { AppSettings, UploadedFile } from '@/types';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { resolveGeminiTranslationModelId } from '@/utils/model/modelTranslation';
 
 export type SubtitlePhase = 'idle' | 'extracting' | 'uploading' | 'transcribing' | 'ready' | 'error';
 
@@ -30,8 +31,8 @@ export interface UseFileSubtitlesOptions {
   isMedia: boolean;
   isVideo: boolean;
   isAudio: boolean;
-  videoPlayerRef: RefObject<VideoPlayerHandle>;
-  audioViewerRef: RefObject<AudioPreviewViewerRef>;
+  videoPlayerRef: RefObject<VideoPlayerHandle | null>;
+  audioViewerRef: RefObject<AudioPreviewViewerRef | null>;
   appSettings: AppSettings;
 }
 
@@ -287,10 +288,19 @@ export const useFileSubtitles = ({
   const handleTranslateSubtitles = useCallback(async () => {
     if (isTranslatingSubtitles || subtitleCues.length === 0) return;
 
+    const translationModelId = resolveGeminiTranslationModelId(
+      appSettings?.inputTranslationModelId ?? appSettings?.thoughtTranslationModelId,
+      useModelPreferencesStore.getState().customModels,
+    );
+    if (!translationModelId) {
+      toastError(t('messageSenderNoModelSelected'));
+      return;
+    }
+
     let apiKey: string | null = null;
     const keyResult = getGeminiKeyForRequest(
       appSettings,
-      { ...DEFAULT_CHAT_SETTINGS, modelId: DEFAULT_THOUGHT_TRANSLATION_MODEL_ID },
+      { ...DEFAULT_CHAT_SETTINGS, modelId: translationModelId },
       { skipIncrement: true },
     );
     if (!('error' in keyResult)) {
@@ -306,11 +316,6 @@ export const useFileSubtitles = ({
 
     setIsTranslatingSubtitles(true);
     try {
-      const translationModelId =
-        appSettings?.inputTranslationModelId ||
-        appSettings?.thoughtTranslationModelId ||
-        DEFAULT_THOUGHT_TRANSLATION_MODEL_ID;
-
       const translatedCues = await translateSubtitlesWithGemini(apiKey, subtitleCues, {
         targetLanguage: 'Chinese',
         modelId: translationModelId,

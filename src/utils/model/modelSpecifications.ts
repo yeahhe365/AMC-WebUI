@@ -3,6 +3,7 @@ import {
   isGemini3Model,
   isGemini4LiveModel,
   isGemmaModel,
+  isNanoBanana3Model,
   isReasoningModel,
   isGrokReasoningModel,
   getModelCapabilities,
@@ -147,7 +148,7 @@ const isPdfSupportedModel = (modelId: string): boolean => {
   const lower = modelId.toLowerCase();
   // Gemini 3 Pro Image takes only image and text; the 3.1 image models and
   // Nano Banana 2.1 all document PDF input.
-  if (lower.includes('pro-image')) {
+  if (lower.includes('pro-image') || isNanoBanana3Model(modelId)) {
     return false;
   }
   if (lower.includes('flash-image') || lower.includes('flash-lite-image') || lower.includes('nano-banana')) {
@@ -256,7 +257,7 @@ const resolveContextWindow = (modelId: string): { contextWindow: string; maxOutp
   }
 
   // Gemini image generation models
-  if (lower.includes('nano-banana')) {
+  if (lower.includes('nano-banana') && !isNanoBanana3Model(modelId)) {
     // gemini-nano-banana-2.1: 131,072 in / 32,768 out at 1K, 2K and 4K.
     return { contextWindow: '131,072 (128K)', maxOutput: '32,768 (32K)' };
   }
@@ -649,12 +650,13 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
   const modelId = model.id;
   const lower = modelId.toLowerCase();
   const caps = getModelCapabilities(modelId);
+  const nanoBanana3 = isNanoBanana3Model(modelId);
   const isRoboticsStreaming = getGeminiSpecializedMode(modelId) === 'robotics-streaming';
   const isReasoning =
     !caps.isTtsModel &&
     !caps.isTranscribeModel &&
     !caps.isLiveTranslate &&
-    (isReasoningModel(modelId) || isGemini3Model(modelId) || isGemmaModel(modelId));
+    (nanoBanana3 || isReasoningModel(modelId) || isGemini3Model(modelId) || isGemmaModel(modelId));
   const isVision = !isRoboticsStreaming && isVisionSupportedModel(modelId);
   const isAudio = isAudioSupportedModel(modelId);
   const isVideo = isVideoSupportedModel(modelId);
@@ -662,7 +664,7 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
   const isAudioLive = caps.isNativeAudioModel || caps.isLiveTranscribe || caps.isLiveTranslate;
   const isImageGen = caps.isImageGenerationModel || lower.includes('dall-e') || lower.includes('flux');
   const isGemma = isGemmaModel(modelId);
-  const isToolSupported = caps.permissions.canUseTools && !isGemma;
+  const isToolSupported = caps.permissions.canUseTools && !isGemma && !nanoBanana3;
 
   const modalities: ModelModalityTag[] = [];
 

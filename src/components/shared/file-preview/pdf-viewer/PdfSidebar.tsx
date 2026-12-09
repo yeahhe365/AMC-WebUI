@@ -11,7 +11,7 @@ interface PdfSidebarProps {
   currentPage: number;
   showSidebar: boolean;
   onPageClick: (pageNum: number) => void;
-  sidebarRef: RefObject<HTMLDivElement>;
+  sidebarRef: RefObject<HTMLDivElement | null>;
   isOverlay?: boolean;
   onClose?: () => void;
 }

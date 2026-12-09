@@ -12,6 +12,7 @@ import {
   setTextareaValue,
 } from '@/test/chat-input/harness';
 import { ChatInput } from './ChatInput';
+import { DEFAULT_THOUGHT_TRANSLATION_MODEL_ID } from '@/constants/modelConfiguration';
 
 const { mockTextApi } = getChatInputHarnessMocks();
 
@@ -64,7 +65,12 @@ describe('ChatInput composer actions', () => {
       await Promise.resolve();
     });
 
-    expect(mockTextApi.translateTextApi).toHaveBeenCalledWith('api-key', 'Hello', 'French', undefined);
+    expect(mockTextApi.translateTextApi).toHaveBeenCalledWith(
+      'api-key',
+      'Hello',
+      'French',
+      DEFAULT_THOUGHT_TRANSLATION_MODEL_ID,
+    );
     expect(textarea?.value).toBe('Bonjour');
   });
 

@@ -14,7 +14,11 @@ import {
 import type { ThirdPartyConnection } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
-import { SETTINGS_OUTLINE_BUTTON_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
+import {
+  SETTINGS_OUTLINE_BUTTON_CLASS,
+  SETTINGS_TOUCH_ICON_TARGET_CLASS,
+  SMALL_ICON_BUTTON_CLASS,
+} from '@/constants/buttonClasses';
 import { SETTINGS_ERROR_NOTICE_CLASS, SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { ConnectionErrorDetails } from '@/components/settings/sections/api-config/ConnectionErrorDetails';
 import { copyTextToClipboard } from '@/utils/clipboard';
@@ -54,6 +58,7 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
   endpointPreview,
 }) => {
   const { t } = useI18n();
+  const actionClassName = `${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`;
 
   const result = healthStatus === 'testing' ? null : healthResult;
   const diagnostic =
@@ -80,17 +85,19 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
         <div className="flex items-center gap-2">
           <input
             id="provider-api-address"
+            data-settings-item="providers-api-address"
             type="text"
             value={connection.baseUrl ?? ''}
             onChange={(event) => onUpdateConnection({ baseUrl: event.target.value })}
             placeholder="https://..."
             spellCheck={false}
-            className={`h-9 min-w-0 flex-1 rounded-lg border px-2.5 font-mono text-xs ${SETTINGS_INPUT_CLASS}`}
+            className={`h-9 min-w-0 flex-1 rounded-lg border px-2.5 font-mono text-xs [@media(pointer:coarse)]:h-11 ${SETTINGS_INPUT_CLASS}`}
           />
           <button
             type="button"
+            data-settings-item="providers-endpoint-headers"
             onClick={onOpenEdit}
-            className={`${SMALL_ICON_BUTTON_CLASS} size-9 shrink-0`}
+            className={`${actionClassName} size-9`}
             aria-label={t('thirdPartyConfigureEndpointAndHeaders')}
             title={t('thirdPartyConfigureEndpointAndHeaders')}
           >
@@ -126,16 +133,16 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
               onChange={(event) => onUpdateConnection({ apiKey: event.target.value })}
               placeholder={connection.authOptional ? t('thirdPartyAuthOptionalPlaceholder') : 'sk-...'}
               spellCheck={false}
-              className={`h-9 w-full rounded-lg border pr-10 pl-2.5 font-mono text-xs ${SETTINGS_INPUT_CLASS}`}
+              className={`h-9 w-full rounded-lg border pr-10 pl-2.5 font-mono text-xs [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:pr-12 ${SETTINGS_INPUT_CLASS}`}
             />
             <button
               type="button"
               onClick={() => setShowApiKey(!showApiKey)}
-              className={`${SMALL_ICON_BUTTON_CLASS} absolute top-1/2 right-1 -translate-y-1/2`}
+              className={`${actionClassName} absolute inset-y-0 right-1 my-auto size-7 [@media(pointer:coarse)]:right-0`}
               aria-label={t(showApiKey ? 'thirdPartyHideKey' : 'thirdPartyShowKey')}
               title={t(showApiKey ? 'thirdPartyHideKey' : 'thirdPartyShowKey')}
             >
-              {showApiKey ? <EyeOff size={14} /> : <Eye size={14} />}
+              {showApiKey ? <EyeOff size={14} aria-hidden="true" /> : <Eye size={14} aria-hidden="true" />}
             </button>
           </div>
           <button
@@ -147,7 +154,7 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
                 toastSuccess(t('thirdPartyToastKeyCopied'));
               }
             }}
-            className={`${SMALL_ICON_BUTTON_CLASS} size-9 shrink-0 disabled:opacity-40`}
+            className={`${actionClassName} size-9 disabled:opacity-40`}
             aria-label={t('thirdPartyCopyKey')}
             title={t('thirdPartyCopyKey')}
           >
@@ -160,6 +167,7 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
         <div className="flex flex-wrap items-center gap-2.5">
           <button
             type="button"
+            data-settings-item="providers-connection-test"
             onClick={() => void onTestConnection()}
             disabled={healthStatus === 'testing'}
             className={SETTINGS_OUTLINE_BUTTON_CLASS}

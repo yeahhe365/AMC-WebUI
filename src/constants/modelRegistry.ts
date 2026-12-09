@@ -173,6 +173,11 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['defaultPinned'],
   },
   {
+    id: 'gemini-nano-banana-3',
+    name: 'Nano Banana 3',
+    groups: ['image'],
+  },
+  {
     id: 'gemini-nano-banana-2.1',
     name: 'Nano Banana 2.1',
     groups: ['image'],

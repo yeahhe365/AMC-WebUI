@@ -86,24 +86,17 @@ export const ChatInputArea: React.FC = () => {
         closeMediaNavPanel();
       }
       setCurrentChatSettings((prev) => ({
-        ...applyMediaNavKindToSettings(prev, next ? kind : null, { preserveLiveArtifacts: true }),
+        ...applyMediaNavKindToSettings(prev, next ? kind : null),
         ...(next
           ? {
-              isVisualFormattingActive: false,
+              ...(prev.isOpenUiFormattingEnabled ? { isOpenUiEnabled: false } : {}),
+              isOpenUiFormattingEnabled: false,
               taskSuggestionMode: null,
               visionPromptMode: null,
             }
           : {}),
       }));
-      useSettingsStore.getState().setAppSettings((prev) => ({
-        ...prev,
-        ...applyMediaNavKindToSettings(prev, next ? kind : null, { preserveLiveArtifacts: true }),
-        ...(next
-          ? {
-              isVisualFormattingActive: false,
-            }
-          : {}),
-      }));
+      useSettingsStore.getState().setAppSettings((prev) => applyMediaNavKindToSettings(prev, next ? kind : null));
       focusChatInput(0, { caret: 'end', retries: 4 });
       inputState.textareaRef.current?.focus();
     },
@@ -138,6 +131,8 @@ export const ChatInputArea: React.FC = () => {
     firstUserMessage,
     currentChatSettings: chatInput.currentChatSettings,
   });
+  const showFormattingControl =
+    capabilities.permissions.canGenerateSuggestions && !isExpanded && Boolean(chatInput.onToggleLiveArtifactsPrompt);
 
   const {
     wrapperClass,
@@ -247,10 +242,11 @@ export const ChatInputArea: React.FC = () => {
         />
       )}
       <div className="w-full px-2 sm:px-3">
-        {showSuggestions && (
+        {(showSuggestions || showFormattingControl) && (
           <ChatSuggestions
-            show={showSuggestions}
+            show
             isSessionEmpty={isSessionEmpty}
+            showMediaControls={showSuggestions}
             onSuggestionClick={chatInput.onSuggestionClick}
             onOrganizeInfoClick={chatInput.onOrganizeInfoClick}
             isLiveArtifactsPromptActive={chatInput.isLiveArtifactsPromptActive}

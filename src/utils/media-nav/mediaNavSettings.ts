@@ -1,7 +1,5 @@
 import type { ChatSettings } from '@/types';
 import type { MediaNavKind } from '@/stores/mediaNavStore';
-import { isLiveArtifactsSystemInstruction } from '@/features/prompts/promptRegistry';
-import { DEFAULT_SYSTEM_INSTRUCTION } from '@/constants/settingsDefaults';
 
 /**
  * Returns true if any media navigation mode is currently enabled in settings.
@@ -14,14 +12,11 @@ export const hasActiveMediaNavSettings = (settings: Partial<ChatSettings>): bool
 export interface ApplyMediaNavOptions {
   /** If true, keep other already-enabled media navigation flags active (for multi-media sessions). Default is false. */
   preserveOtherMediaKinds?: boolean;
-  /** If true, preserve Live Artifacts mode when enabling media navigation (enables coexistence). Default is true. */
-  preserveLiveArtifacts?: boolean;
 }
 
 /**
  * Immutably updates ChatSettings with an active media navigation kind (or none if null).
  * When options.preserveOtherMediaKinds is true, enables the requested kind while preserving other active kinds.
- * When options.preserveLiveArtifacts is false, resets Live Artifacts to default.
  */
 export const applyMediaNavKindToSettings = <T extends ChatSettings>(
   prev: T,
@@ -39,7 +34,6 @@ export const applyMediaNavKindToSettings = <T extends ChatSettings>(
   }
 
   const preserve = Boolean(options?.preserveOtherMediaKinds);
-  const preserveLiveArtifacts = Boolean(options?.preserveLiveArtifacts);
 
   return {
     ...prev,
@@ -47,13 +41,5 @@ export const applyMediaNavKindToSettings = <T extends ChatSettings>(
     isVideoNavEnabled: kind === 'video' ? true : preserve ? Boolean(prev.isVideoNavEnabled) : false,
     isAudioNavEnabled: kind === 'audio' ? true : preserve ? Boolean(prev.isAudioNavEnabled) : false,
     isImageNavEnabled: kind === 'image' ? true : preserve ? Boolean(prev.isImageNavEnabled) : false,
-    ...(preserveLiveArtifacts
-      ? {}
-      : {
-          isLiveArtifactsEnabled: false,
-          ...(isLiveArtifactsSystemInstruction(prev.systemInstruction)
-            ? { systemInstruction: DEFAULT_SYSTEM_INSTRUCTION }
-            : {}),
-        }),
   };
 };

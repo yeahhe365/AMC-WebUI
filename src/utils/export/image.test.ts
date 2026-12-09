@@ -56,7 +56,7 @@ describe('wrapGetComputedStyleWithColorSanitizer', () => {
 });
 
 describe('hasWideExportContent and resolveSnapshotWidth', () => {
-  it('identifies wide elements such as live artifacts, tables, and graphviz diagrams', () => {
+  it('identifies wide elements such as HTML previews, tables, and graphviz diagrams', () => {
     const standardEl = document.createElement('div');
     standardEl.innerHTML = '<p>Normal text message</p>';
     expect(hasWideExportContent(standardEl)).toBe(false);
@@ -66,11 +66,6 @@ describe('hasWideExportContent and resolveSnapshotWidth', () => {
     tableEl.innerHTML = '<p>Data below:</p><table><tr><td>Cell</td></tr></table>';
     expect(hasWideExportContent(tableEl)).toBe(true);
     expect(resolveSnapshotWidth(tableEl)).toBe('1200px');
-
-    const liveArtifactEl = document.createElement('div');
-    liveArtifactEl.innerHTML = '<div data-live-artifact-frame="true"></div>';
-    expect(hasWideExportContent(liveArtifactEl)).toBe(true);
-    expect(resolveSnapshotWidth(liveArtifactEl)).toBe('1200px');
 
     const snapshotEl = document.createElement('div');
     snapshotEl.className = 'html-preview-snapshot';

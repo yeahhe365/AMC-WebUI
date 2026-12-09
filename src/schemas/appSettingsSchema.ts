@@ -371,7 +371,6 @@ const appSettingsShape = {
   isAutoSendOnSuggestionClick: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.isAutoSendOnSuggestionClick),
   generateQuadImages: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.generateQuadImages),
   autoOpenHtmlPreview: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.autoOpenHtmlPreview),
-  unwrapMislabeledHtmlBlocks: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.unwrapMislabeledHtmlBlocks),
   showWelcomeSuggestions: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.showWelcomeSuggestions),
   isAudioCompressionEnabled: booleanWithDefault(DEFAULT_APP_SETTINGS.isAudioCompressionEnabled),
   liveArtifactsPromptMode: optionalWithDefault(
@@ -384,8 +383,6 @@ const appSettingsShape = {
     z.number().finite().min(10).max(32),
     DEFAULT_APP_SETTINGS.liveArtifactsCustomFontSize,
   ),
-  isLiveArtifactsEnabled: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.isLiveArtifactsEnabled),
-  isVisualFormattingActive: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.isVisualFormattingActive),
   visionPromptMode: optionalWithDefault(z.enum(VISION_PROMPT_MODES).nullable(), DEFAULT_APP_SETTINGS.visionPromptMode),
   taskSuggestionMode: optionalWithDefault(
     z.enum(TASK_SUGGESTION_MODES).nullable(),
@@ -443,3 +440,12 @@ const appSettingsSchema: z.ZodType<AppSettings> = z.object(appSettingsShape);
 
 export const sanitizeImportedAppSettings = (value: unknown): AppSettings =>
   appSettingsSchema.parse(migrateLegacyOpenAICompatibleInput(migrateLegacyAutoOpenHtmlPreview(value)));
+
+export const parseAppSettingsBackup = (value: unknown): Partial<AppSettings> | null => {
+  if (!isRecord(value)) return null;
+
+  const migrated = migrateLegacyOpenAICompatibleInput(migrateLegacyAutoOpenHtmlPreview(value));
+  const sanitized = appSettingsSchema.parse(migrated);
+  const entries = Object.entries(sanitized).filter(([key]) => Object.hasOwn(migrated, key));
+  return entries.length > 0 ? Object.fromEntries(entries) : null;
+};

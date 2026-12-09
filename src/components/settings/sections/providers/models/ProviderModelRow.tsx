@@ -15,8 +15,8 @@ import {
 } from 'lucide-react';
 import type { ModelOption, ThirdPartyApiProtocol, ThirdPartyTemplateId } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
-import { getModelIcon } from '@/components/shared/ModelIcon';
 import { isMusicGenerationModel } from '@/utils/model/modelCapabilities';
 import { formatContextWindow, getOrInferModelCapabilities } from '@/utils/model/knownModelsCatalog';
 import { formatLatency, getLatencyBadgeStyles, type ModelProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
@@ -106,18 +106,14 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
           </button>
         )}
 
-        {isMusic ? (
-          <span className={`mt-0.5 shrink-0 ${!isVisible ? 'grayscale opacity-75' : ''}`}>{getModelIcon(model)}</span>
-        ) : (
-          <ProviderAvatar
-            name={model.name || model.id}
-            modelId={model.id}
-            modelName={model.name}
-            templateId={templateId}
-            size={24}
-            className={`mt-0.5 shrink-0 text-[11px] ${!isVisible ? 'grayscale opacity-75' : ''}`}
-          />
-        )}
+        <ProviderAvatar
+          name={model.name || model.id}
+          modelId={model.id}
+          modelName={model.name}
+          templateId={templateId}
+          size={24}
+          className={`mt-0.5 shrink-0 text-[11px] ${!isVisible ? 'grayscale opacity-75' : ''}`}
+        />
 
         <div className="min-w-0 flex-1">
           <span
@@ -195,6 +191,9 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
                   }
                 >
                   <span className={`w-1.5 h-1.5 rounded-full ${getLatencyBadgeStyles(probeResult.grade).dot}`} />
+                  {probeResult.keyNumber != null && (
+                    <span>{t('apiConfigTestKeyNumber', { number: probeResult.keyNumber })} · </span>
+                  )}
                   <span>{formatLatency(probeResult.latencyMs)}</span>
                 </span>
               ) : (
@@ -270,7 +269,7 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex size-9 cursor-pointer items-center justify-center rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] @min-[36rem]/model-catalog:size-8"
+              className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} size-9 cursor-pointer rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] @min-[36rem]/model-catalog:size-8`}
               title={t('shortcutsMoreActionsAria') || 'More options'}
               aria-label={t('shortcutsMoreActionsAria') || 'More options'}
             >

@@ -31,7 +31,7 @@ interface UseTextFileContentResult {
   /** 首次从 dataUrl 加载期间为 true */
   isLoading: boolean;
   /** 绑定到可编辑 textarea 上的 ref */
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
 /**

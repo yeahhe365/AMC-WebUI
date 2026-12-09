@@ -161,6 +161,60 @@ describe('restoreRedactedSecrets', () => {
 
     expect(restoreRedactedSecrets(imported, current).apiKey).toBe('imported-key');
   });
+
+  it('restores MCP credentials to the matching HTTP server and keeps explicit imported headers', () => {
+    const server = {
+      id: 'remote',
+      name: 'Remote',
+      enabled: false,
+      transport: 'http',
+      url: 'https://example.invalid/mcp',
+      headers: { 'X-Api-Key': 'local-header', 'X-Client': 'amc' },
+      auth: { type: 'bearer', token: 'local-token' },
+    } as const;
+    const current = createAppSettings({ mcpServers: [server] });
+    const backup = redactExportedAppSettings(current);
+    expect(backup.mcpServers[0]).toMatchObject({ headers: { 'X-Client': 'amc' }, auth: { type: 'bearer' } });
+    expect(JSON.stringify(backup)).not.toMatch(/local-token|local-header/);
+    expect(restoreRedactedSecrets(backup, current).mcpServers[0]).toEqual(server);
+
+    const imported = backup.mcpServers[0];
+    const replaced = { ...imported, headers: { ...imported.headers, 'x-api-key': 'imported-key' } };
+    expect(restoreRedactedSecrets({ ...backup, mcpServers: [replaced] }, current).mcpServers[0].headers).toEqual(
+      replaced.headers,
+    );
+
+    const changedUrl = { ...imported, url: 'https://example.invalid/other' };
+    expect(restoreRedactedSecrets({ ...backup, mcpServers: [changedUrl] }, current).mcpServers[0]).toEqual(changedUrl);
+  });
+
+  it('keeps MCP environment credentials only when the command, arguments, and public environment match', () => {
+    const current = createAppSettings({
+      mcpServers: [
+        {
+          id: 'local',
+          name: 'Local',
+          enabled: false,
+          transport: 'stdio',
+          command: 'mcp-example',
+          args: ['connect', 'local'],
+          env: { API_TOKEN: 'local-only', DEPLOYMENT: 'local' },
+        },
+      ],
+    });
+    const backup = redactExportedAppSettings(current);
+    const [server] = backup.mcpServers;
+    expect(server.env).toEqual({ DEPLOYMENT: 'local' });
+    expect(restoreRedactedSecrets(backup, current).mcpServers).toEqual(current.mcpServers);
+
+    for (const edited of [
+      { ...server, command: 'other' },
+      { ...server, args: ['local', 'connect'] },
+      { ...server, env: { DEPLOYMENT: 'remote' } },
+    ]) {
+      expect(restoreRedactedSecrets({ ...backup, mcpServers: [edited] }, current).mcpServers).toEqual([edited]);
+    }
+  });
 });
 
 describe('redactExportedSessionSettings', () => {

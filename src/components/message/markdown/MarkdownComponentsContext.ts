@@ -15,7 +15,7 @@ export interface MarkdownComponentsContextValue {
   diagramLoadMode?: 'deferred' | 'eager';
   diagramRenderDelayMs?: number;
   liveArtifactFontSize?: number;
-  liveArtifactsMode?: boolean;
+  allowOpenUi?: boolean;
   hasPendingCodeExecution?: boolean;
   previewLabel: string;
 }

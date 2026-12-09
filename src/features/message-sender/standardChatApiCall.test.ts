@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_APP_SETTINGS, DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
 import { useMcpRuntimeStore } from '@/stores/mcp/mcpRuntimeStore';
 import type { ContentPart } from '@/types';
-import { getLiveArtifactsUserDirective } from '@/features/prompts/liveUi';
 import { performStandardChatApiCall } from './standardChatApiCall';
 
 const mocks = vi.hoisted(() => ({
@@ -118,6 +117,7 @@ describe('performStandardChatApiCall', () => {
     effectiveEditingId: null,
     isContinueMode: false,
     isRawMode: false,
+    responseFormat: 'markdown',
     sessionToUpdate: { ...DEFAULT_CHAT_SETTINGS },
     newAbortController: new AbortController(),
     textToUse: 'hi',
@@ -326,6 +326,19 @@ describe('performStandardChatApiCall', () => {
       onSeq: expect.any(Function),
     });
     expect(mocks.clearPendingStreamJob).toHaveBeenCalledWith('session-1');
+  });
+
+  it('streams 8K image responses outside the size-limited proxy journal', async () => {
+    mocks.isGeminiProxyRelativePath.mockReturnValue(true);
+    mocks.resolveChatApiRoute.mockReturnValue({ provider: null, modelId: 'gemini-nano-banana-3' });
+    mocks.buildGenerationConfig.mockResolvedValue({ imageConfig: { imageSize: '8K' } });
+    mocks.sendStatelessMessageStreamApi.mockResolvedValue(undefined);
+
+    await performStandardChatApiCall(baseParams({ imageSize: '8K' }) as never);
+
+    expect(mocks.sendStatelessMessageStreamApi.mock.lastCall?.[4]).toMatchObject({ imageConfig: { imageSize: '8K' } });
+    expect(mocks.sendStatelessMessageStreamApi.mock.lastCall?.[12]).toBeUndefined();
+    expect(mocks.recordPendingStreamJob).not.toHaveBeenCalled();
   });
 
   it('replays non-stream Gemini completion parts through the stream handlers', async () => {
@@ -573,132 +586,66 @@ describe('performStandardChatApiCall', () => {
     );
   });
 
-  it('prepends Live Artifacts layout directive to user finalParts and omits it from system instruction', async () => {
-    mocks.sendStatelessMessageStreamApi.mockImplementation(
-      async (_key, _model, _history, _parts, _config, _signal, _part, _thought, _error, onComplete) => {
-        onComplete();
-      },
-    );
-
+  it('adds OpenUI system instructions with media links and sends the original user message', async () => {
+    const parts = [{ text: '概括这份文件' }];
     const params = baseParams({
-      appSettings: {
-        ...DEFAULT_APP_SETTINGS,
-        language: 'zh',
+      responseFormat: 'live-ui',
+      sessionToUpdate: {
+        ...DEFAULT_CHAT_SETTINGS,
+        isOpenUiEnabled: true,
+        isPdfNavEnabled: true,
+        systemInstruction: 'Keep it concise.',
       },
+      enrichedFiles: [{ id: 'pdf-1', name: 'report.pdf', type: 'application/pdf', size: 100 }],
+      resolveTurn: () => ({
+        baseMessagesForApi: [],
+        finalRole: 'user',
+        finalParts: parts,
+        shouldSkipApiCall: false,
+      }),
+    });
+
+    await performStandardChatApiCall(params as never);
+
+    const systemInstruction = mocks.buildGenerationConfig.mock.calls[0][0].systemInstruction;
+    expect(systemInstruction).toContain('Keep it concise.');
+    expect(systemInstruction).toContain('openui-lang');
+    expect(systemInstruction).toContain('PDF Locate Protocol');
+    expect(systemInstruction).not.toContain('Live UI 媒体引用与跳转交互规范');
+    expect(mocks.sendStatelessMessageStreamApi.mock.calls[0][3]).toEqual(parts);
+  });
+
+  it('ignores old application and session flags for a regular Markdown reply', async () => {
+    const params = baseParams({
+      appSettings: { ...DEFAULT_APP_SETTINGS, isLiveArtifactsEnabled: true, isVisualFormattingActive: true },
       sessionToUpdate: {
         ...DEFAULT_CHAT_SETTINGS,
         isLiveArtifactsEnabled: true,
         isVisualFormattingActive: true,
-        systemInstruction: 'Custom system prompt',
+        systemInstruction: 'Stay concise.',
       },
-      resolveTurn: () => ({
-        baseMessagesForApi: [],
-        finalRole: 'user' as const,
-        finalParts: [{ text: '帮我设计一个看板' }],
-        shouldSkipApiCall: false,
-      }),
     });
 
     await performStandardChatApiCall(params as never);
 
-    expect(mocks.buildGenerationConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        systemInstruction: expect.stringContaining('Custom system prompt'),
-      }),
-    );
-    expect(mocks.buildGenerationConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        systemInstruction: expect.stringContaining('[LiveUI Inline Protocol]'),
-      }),
-    );
-
-    expect(mocks.sendStatelessMessageStreamApi).toHaveBeenCalledTimes(1);
-    const sentParts = mocks.sendStatelessMessageStreamApi.mock.calls[0][3];
-    expect(sentParts[0].text).toContain(getLiveArtifactsUserDirective('zh'));
-    expect(sentParts[0].text).toContain('帮我设计一个看板');
+    expect(mocks.buildGenerationConfig.mock.calls[0][0].systemInstruction).toBe('Stay concise.');
+    expect(mocks.sendStatelessMessageStreamApi.mock.calls[0][3]).toEqual([{ text: 'hi' }]);
   });
 
-  it('includes Live Artifacts in system instruction when isVisualFormattingActive is true even if isLiveArtifactsEnabled is false', async () => {
-    mocks.sendStatelessMessageStreamApi.mockImplementation(
-      async (_key, _model, _history, _parts, _config, _signal, _part, _thought, _error, onComplete) => {
-        onComplete();
-      },
-    );
-
+  it('formats the user source with OpenUI and ignores a saved HTML prompt', async () => {
     const params = baseParams({
-      appSettings: {
-        ...DEFAULT_APP_SETTINGS,
-        language: 'zh',
-      },
-      sessionToUpdate: {
-        ...DEFAULT_CHAT_SETTINGS,
-        isLiveArtifactsEnabled: false,
-        isVisualFormattingActive: true,
-        systemInstruction: 'Base system prompt',
-      },
-      resolveTurn: () => ({
-        baseMessagesForApi: [],
-        finalRole: 'user' as const,
-        finalParts: [{ text: '帮我设计一个看板' }],
-        shouldSkipApiCall: false,
-      }),
+      responseFormat: 'live-ui',
+      organizeUserText: true,
+      appSettings: { ...DEFAULT_APP_SETTINGS, liveArtifactsSystemPrompt: 'Custom legacy HTML rules.' },
     });
 
     await performStandardChatApiCall(params as never);
 
-    expect(mocks.buildGenerationConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        systemInstruction: expect.stringContaining('Base system prompt'),
-      }),
-    );
-    expect(mocks.buildGenerationConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        systemInstruction: expect.stringContaining('[LiveUI Inline Protocol]'),
-      }),
-    );
-
-    expect(mocks.sendStatelessMessageStreamApi).toHaveBeenCalledTimes(1);
-    const sentParts = mocks.sendStatelessMessageStreamApi.mock.calls[0][3];
-    expect(sentParts[0].text).toContain(getLiveArtifactsUserDirective('zh'));
-  });
-
-  it('does not prepend Live Artifacts layout directive when isLiveArtifactsEnabled is true but isVisualFormattingActive is false', async () => {
-    mocks.sendStatelessMessageStreamApi.mockImplementation(
-      async (_key, _model, _history, _parts, _config, _signal, _part, _thought, _error, onComplete) => {
-        onComplete();
-      },
-    );
-
-    const params = baseParams({
-      appSettings: {
-        ...DEFAULT_APP_SETTINGS,
-        language: 'zh',
-      },
-      sessionToUpdate: {
-        ...DEFAULT_CHAT_SETTINGS,
-        isLiveArtifactsEnabled: true,
-        isVisualFormattingActive: false,
-        systemInstruction: 'Custom system prompt',
-      },
-      resolveTurn: () => ({
-        baseMessagesForApi: [],
-        finalRole: 'user' as const,
-        finalParts: [{ text: '帮我设计一个看板' }],
-        shouldSkipApiCall: false,
-      }),
-    });
-
-    await performStandardChatApiCall(params as never);
-
-    expect(mocks.sendStatelessMessageStreamApi).toHaveBeenCalledTimes(1);
-    const sentParts = mocks.sendStatelessMessageStreamApi.mock.calls[0][3];
-    expect(sentParts[0].text).not.toContain(getLiveArtifactsUserDirective('zh'));
-    expect(sentParts[0].text).toBe('帮我设计一个看板');
-    expect(mocks.buildGenerationConfig).toHaveBeenCalledWith(
-      expect.objectContaining({
-        systemInstruction: expect.stringContaining('LiveUI'),
-      }),
-    );
+    const prompt = mocks.buildGenerationConfig.mock.calls[0][0].systemInstruction;
+    expect(prompt).toContain('openui-lang');
+    expect(prompt).toContain('Organize the text supplied in the latest user turn');
+    expect(prompt).not.toContain('Custom legacy HTML rules.');
+    expect(mocks.sendStatelessMessageStreamApi.mock.calls[0][3]).toEqual([{ text: 'hi' }]);
   });
 
   it('extracts PDF text and sends text part for OpenAI-compatible providers', async () => {

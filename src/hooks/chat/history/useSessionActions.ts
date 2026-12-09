@@ -85,7 +85,7 @@ export const useSessionActions = ({ updateAndPersistSessions, activeJobs }: UseS
         const duplicateTitle =
           fullSessionToDuplicate.title === 'New Chat' ? t('newChat') : fullSessionToDuplicate.title;
         const newSession = createNewSession(
-          fullSessionToDuplicate.settings,
+          { ...fullSessionToDuplicate.settings, isOpenUiEnabled: false, isOpenUiFormattingEnabled: false },
           duplicatedMessages,
           interpolate(t('historyCopyTitle'), { title: duplicateTitle }),
           null,

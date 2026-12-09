@@ -25,7 +25,7 @@ interface UseSlashCommandActionsProps {
   onRetryLastTurn: () => void;
   onAttachmentAction: (action: AttachmentAction) => void;
   setIsHelpModalOpen: (isOpen: boolean) => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   onEditLastUserMessage: () => void;
   onTogglePip: () => void;
   setInputText: Dispatch<SetStateAction<string>>;

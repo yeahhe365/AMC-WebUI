@@ -18,6 +18,7 @@ const createSubmissionParams = () => {
     setSelectedFiles: vi.fn(),
     setAppFileError: vi.fn(),
     uploadFailureMessage: 'Attachment upload failed.',
+    noModelSelectedMessage: 'No model selected.',
     isLoading: false,
     isEditing: false as boolean,
     editMode: 'resend' as 'resend' | 'update',
@@ -56,6 +57,20 @@ const createSubmissionParams = () => {
 describe('useChatInputSubmission', () => {
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it('keeps the draft when sending with no model selected', () => {
+    const params = createSubmissionParams();
+    params.currentChatSettings = createChatSettings({ modelId: '' });
+    const { result } = renderHook(() => useChatInputSubmission(params));
+
+    act(() => {
+      result.current.handleSubmit();
+    });
+
+    expect(params.submissionState.clearCurrentDraft).not.toHaveBeenCalled();
+    expect(params.submissionState.setInputText).not.toHaveBeenCalled();
+    expect(params.onSendMessage).not.toHaveBeenCalled();
   });
 
   it('clears the send animation timer when the composer unmounts', () => {

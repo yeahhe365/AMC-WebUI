@@ -7,56 +7,64 @@ import { ToggleItem } from './ToggleItem';
 describe('ToggleItem', () => {
   const renderer = setupTestRenderer({ providers: { language: 'en' } });
 
-  it('toggles from the row with keyboard activation', () => {
+  it('uses one keyboard-focusable switch for the whole row', () => {
     const onChange = vi.fn();
 
     act(() => {
       renderer.root.render(<ToggleItem label="Show thoughts" checked={false} onChange={onChange} />);
     });
 
-    const row = renderer.container.querySelector<HTMLElement>('[role="switch"]');
-    expect(row).not.toBeNull();
-    expect(row?.getAttribute('tabindex')).toBe('0');
+    const row = renderer.container.querySelector<HTMLButtonElement>('button[role="switch"]');
+    expect(renderer.container.querySelectorAll('[role="switch"]')).toHaveLength(1);
+    expect(row?.tabIndex).toBe(0);
     expect(row?.getAttribute('aria-checked')).toBe('false');
-    expect(row?.className).toContain('py-3');
-    expect(row?.className).not.toContain('py-${');
+    expect(row?.parentElement?.className).toContain('py-3');
 
     act(() => {
-      row?.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }));
+      row?.click();
     });
 
     expect(onChange).toHaveBeenCalledWith(true);
   });
 
-  it('renders Radix Switch primitive with silky styling and data-state', () => {
+  it('renders a checked visual indicator without a second control', () => {
     act(() => {
       renderer.root.render(<ToggleItem label="Streaming" checked={true} onChange={vi.fn()} />);
     });
 
     const switchBtn = renderer.container.querySelector('button[role="switch"]');
     expect(switchBtn).not.toBeNull();
-    expect(switchBtn?.getAttribute('data-state')).toBe('checked');
-    expect(switchBtn?.className).toContain('active:scale-95');
-
-    const thumb = switchBtn?.querySelector('span[data-state]');
-    expect(thumb?.className).toContain('will-change-transform');
+    expect(switchBtn?.getAttribute('aria-checked')).toBe('true');
+    expect(switchBtn?.parentElement?.querySelector('input')).toBeNull();
   });
 
-  it('allows clicking the Radix switch directly', () => {
+  it('allows a nearby action without toggling the setting', () => {
     const onChange = vi.fn();
+    const onPreview = vi.fn();
 
     act(() => {
-      renderer.root.render(<ToggleItem label="Auto scroll" checked={false} onChange={onChange} />);
+      renderer.root.render(
+        <ToggleItem
+          label="Sound"
+          checked={false}
+          onChange={onChange}
+          labelTrailing={
+            <button type="button" onClick={onPreview}>
+              Preview sound
+            </button>
+          }
+        />,
+      );
     });
 
-    const switchBtn = renderer.container.querySelector('button[role="switch"]');
-    expect(switchBtn).not.toBeNull();
+    const preview = renderer.container.querySelector('button:not([role])');
 
     act(() => {
-      fireEvent.click(switchBtn!);
+      fireEvent.click(preview!);
     });
 
-    expect(onChange).toHaveBeenCalledWith(true);
+    expect(onPreview).toHaveBeenCalledOnce();
+    expect(onChange).not.toHaveBeenCalled();
   });
 
   it('keeps tooltip icons spaced from the label', () => {
@@ -64,7 +72,9 @@ describe('ToggleItem', () => {
       renderer.root.render(<ToggleItem label="Paste button" checked={true} onChange={vi.fn()} tooltip="Help text" />);
     });
 
-    const labelRow = renderer.container.querySelector('[role="switch"] > div');
+    const switchButton = renderer.container.querySelector('[role="switch"]');
+    const labelRow = switchButton?.nextElementSibling;
     expect(labelRow?.className).toContain('gap-1.5');
+    expect(switchButton).toHaveAccessibleDescription('Help text');
   });
 });

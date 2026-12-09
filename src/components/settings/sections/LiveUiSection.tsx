@@ -4,7 +4,8 @@ import { useI18n } from '@/contexts/I18nContext';
 import { ChevronDown, RotateCcw, Wand2 } from 'lucide-react';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
-import { loadLiveArtifactsSystemPrompt } from '@/features/prompts/promptRegistry';
+import { loadOpenUiSystemPrompt } from '@/features/prompts/promptRegistry';
+import { isOpenUiCustomPrompt } from '@/utils/live-ui/openUiProtocol';
 import {
   getLiveArtifactsSystemPromptValue,
   updateLiveArtifactsSystemPromptForMode,
@@ -19,9 +20,9 @@ export interface LiveUiSectionProps {
 }
 
 export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, onUpdateSetting }) => {
-  const { language, t } = useI18n();
+  const { t } = useI18n();
   const [isPromptExpanded, setIsPromptExpanded] = useState(false);
-  const [builtInPromptState, setBuiltInPromptState] = useState({ key: '', value: '' });
+  const [builtInPrompt, setBuiltInPrompt] = useState('');
   // Local editing draft. `null` means "not mid-edit": show the persisted custom
   // prompt, or the built-in prompt when there is none. Any non-null value —
   // including an empty string — is shown verbatim so the textarea can be cleared
@@ -29,10 +30,8 @@ export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, o
   // the moment the user deletes the last character.
   const [draftPrompt, setDraftPrompt] = useState<string | null>(null);
   const liveArtifactsPromptMode = currentSettings.liveArtifactsPromptMode ?? 'inline';
-  const builtInPromptKey = `${language}:${liveArtifactsPromptMode}`;
   const customLiveArtifactsSystemPrompt = getLiveArtifactsSystemPromptValue(currentSettings, liveArtifactsPromptMode);
-  const hasCustomLiveArtifactsSystemPrompt = !!customLiveArtifactsSystemPrompt.trim();
-  const builtInPrompt = builtInPromptState.key === builtInPromptKey ? builtInPromptState.value : '';
+  const hasCustomLiveArtifactsSystemPrompt = isOpenUiCustomPrompt(customLiveArtifactsSystemPrompt);
   const displayedLiveArtifactsSystemPrompt =
     draftPrompt !== null
       ? draftPrompt
@@ -43,22 +42,23 @@ export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, o
   useEffect(() => {
     let isStale = false;
 
-    loadLiveArtifactsSystemPrompt(language, liveArtifactsPromptMode)
+    if (!isPromptExpanded || builtInPrompt) return;
+    loadOpenUiSystemPrompt()
       .then((prompt) => {
         if (!isStale) {
-          setBuiltInPromptState({ key: builtInPromptKey, value: prompt });
+          setBuiltInPrompt(prompt);
         }
       })
       .catch(() => {
         if (!isStale) {
-          setBuiltInPromptState({ key: builtInPromptKey, value: '' });
+          setBuiltInPrompt('');
         }
       });
 
     return () => {
       isStale = true;
     };
-  }, [builtInPromptKey, language, liveArtifactsPromptMode]);
+  }, [isPromptExpanded, builtInPrompt]);
 
   const updatePromptForCurrentMode = (prompt: string) => {
     onUpdateSetting('liveArtifactsSystemPrompt', '');
@@ -126,7 +126,7 @@ export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, o
                   type="button"
                   aria-label={t('settingsLiveArtifactsSystemPromptReset')}
                   title={t('settingsLiveArtifactsSystemPromptReset')}
-                  disabled={!hasCustomLiveArtifactsSystemPrompt && draftPrompt === null}
+                  disabled={!customLiveArtifactsSystemPrompt.trim() && draftPrompt === null}
                   onClick={handlePromptReset}
                   className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-border-focus)] hover:text-[var(--theme-text-primary)] disabled:cursor-not-allowed disabled:opacity-45"
                 >

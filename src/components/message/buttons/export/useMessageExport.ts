@@ -88,8 +88,6 @@ export const useMessageExport = ({ message, sessionTitle, messageIndex, themeId 
 
         const cleanedContent = await prepareElementForExport(messageContentNode, {
           expandDetails: type === 'png',
-          forPng: type === 'png',
-          themeId,
         });
 
         if (type === 'png') {
@@ -133,6 +131,7 @@ export const useMessageExport = ({ message, sessionTitle, messageIndex, themeId 
               role: message.role === 'user' ? t('exportRoleUser') : t('exportRoleAssistant'),
               timestamp: new Date(message.timestamp),
               content: markdownContent,
+              responseFormat: message.responseFormat,
               thoughts: message.thoughts,
               files: message.files?.map((file) => ({ name: file.name })),
             },

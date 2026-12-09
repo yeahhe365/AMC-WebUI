@@ -1,4 +1,4 @@
-import { normalizeProviderId, type ChatSettings, type SavedChatSession } from '@/types';
+import { GEMINI_PROVIDER_ID, normalizeProviderId, type ChatSettings, type SavedChatSession } from '@/types';
 import { DEFAULT_MODEL_ID } from '@/constants/modelConfiguration';
 import { resolveSupportedModelId } from '@/utils/model/modelSorting';
 
@@ -85,7 +85,10 @@ export function sanitizeSessionModel(
     ...session,
     settings: {
       ...foldedSettings,
-      modelId: resolveSupportedModelId(foldedSettings.modelId, fallbackModelId),
+      modelId:
+        foldedSettings.providerId === GEMINI_PROVIDER_ID && session.settings?.modelId === ''
+          ? ''
+          : resolveSupportedModelId(foldedSettings.modelId, fallbackModelId),
       // Normalize the stored per-session providerId (drops unknown values; a
       // legacy 'openai-compatible' fold resolves to gemini-native).
       providerId: normalizeProviderId(foldedSettings.providerId),

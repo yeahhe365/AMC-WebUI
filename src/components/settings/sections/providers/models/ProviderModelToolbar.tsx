@@ -56,6 +56,7 @@ export interface ProviderModelToolbarProps {
   onProbeAll: () => void;
   onStopProbe: () => void;
   onSyncModels?: () => void;
+  syncButtonRef?: React.Ref<HTMLButtonElement>;
   isSyncingModels?: boolean;
   onOpenAddModel: () => void;
   onResetDefaultModels?: () => void;
@@ -79,6 +80,7 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
   onProbeAll,
   onStopProbe,
   onSyncModels,
+  syncButtonRef,
   isSyncingModels = false,
   onOpenAddModel,
   onResetDefaultModels,
@@ -165,11 +167,13 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
 
           {onSyncModels && (
             <button
+              ref={syncButtonRef}
               type="button"
               onClick={onSyncModels}
               disabled={isSyncingModels || isCheckingBatch}
+              aria-haspopup="dialog"
               title={t('thirdPartySyncModelsTooltip') || 'Fetch remote models via /v1/models endpoint'}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/50 hover:bg-[var(--theme-bg-tertiary)] text-xs font-medium text-[var(--theme-text-primary)] transition-all cursor-pointer disabled:opacity-60 shadow-xs"
+              className={`flex min-h-10 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)]/70 bg-[var(--theme-bg-secondary)]/50 px-2.5 text-xs font-medium text-[var(--theme-text-primary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] disabled:opacity-60 [@media(pointer:fine)]:min-h-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             >
               <RefreshCw size={13} className={isSyncingModels ? 'animate-spin text-blue-500' : ''} />
               <span>

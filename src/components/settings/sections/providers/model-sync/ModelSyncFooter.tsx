@@ -1,6 +1,10 @@
 import React from 'react';
 import { AlertTriangle, Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import {
+  SETTINGS_PRIMARY_ACTION_BUTTON_CLASS,
+  SETTINGS_SECONDARY_ACTION_BUTTON_CLASS,
+} from '@/constants/buttonClasses';
 
 interface ModelSyncFooterProps {
   selectedStaleCount: number;
@@ -18,37 +22,36 @@ export const ModelSyncFooter: React.FC<ModelSyncFooterProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="px-6 py-4 border-t border-[var(--theme-border-primary)] bg-[var(--theme-bg-secondary)]/40 flex flex-col sm:flex-row items-center justify-between gap-3">
-      <div className="text-xs text-[var(--theme-text-secondary)] flex items-center gap-1.5">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t border-[var(--theme-border-secondary)]/60 bg-[var(--theme-bg-primary)] px-3 py-2.5 sm:px-4">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--theme-text-secondary)]">
         {selectedStaleCount > 0 && (
-          <span className="flex items-center gap-1 text-rose-400">
-            <AlertTriangle size={13} />
+          <span className="flex items-center gap-1 text-[var(--theme-text-danger)]">
+            <AlertTriangle size={13} className="shrink-0" aria-hidden="true" />
             {t('thirdPartyWillPruneCount', { count: selectedStaleCount })}
           </span>
         )}
-        {selectedStaleCount > 0 && selectedNewCount > 0 && <span>·</span>}
         {selectedNewCount > 0 && (
-          <span className="text-emerald-400 font-medium">
+          <span className="font-medium text-[var(--theme-text-success)]">
             {t('thirdPartyWillAddCount', { count: selectedNewCount })}
           </span>
         )}
         {selectedStaleCount === 0 && selectedNewCount === 0 && <span>{t('thirdPartyNoModelChanges')}</span>}
       </div>
 
-      <div className="flex items-center gap-2.5">
+      <div className="ml-auto flex flex-wrap items-center justify-end gap-2">
         <button
           type="button"
           onClick={onClose}
-          className="px-4 py-2 text-xs font-medium rounded-xl border border-[var(--theme-border-primary)] hover:bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors"
+          className={`${SETTINGS_SECONDARY_ACTION_BUTTON_CLASS} min-h-10 cursor-pointer`}
         >
           {t('cancel')}
         </button>
         <button
           type="button"
           onClick={onConfirm}
-          className="px-5 py-2 text-xs font-semibold rounded-xl bg-blue-600 hover:bg-blue-500 text-white shadow-sm transition-colors flex items-center gap-1.5"
+          className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} min-h-10 cursor-pointer`}
         >
-          <Check size={14} />
+          <Check size={14} aria-hidden="true" />
           <span>{t('thirdPartyApplyChanges')}</span>
         </button>
       </div>

@@ -90,6 +90,7 @@ export enum MediaResolution {
 }
 
 export type ImageOutputMode = 'IMAGE_TEXT' | 'IMAGE_ONLY';
+export type NanoBanana3Mode = 'standard' | 'transparent' | 'svg' | 'mask';
 export type ApiMode = 'gemini-native' | 'third-party';
 export type AutoTitleLength = 'concise' | 'standard' | 'detailed';
 
@@ -235,13 +236,14 @@ export interface ChatSettings {
   modelId: string;
   /** Which provider this session's modelId belongs to. Absent = gemini-native. */
   providerId?: ChatProviderId;
+  nanoBanana3Mode?: NanoBanana3Mode;
   temperature: number;
   topP: number;
   topK: number;
   showThoughts: boolean;
   systemInstruction: string;
-  isLiveArtifactsEnabled?: boolean;
-  isVisualFormattingActive?: boolean;
+  isOpenUiEnabled?: boolean;
+  isOpenUiFormattingEnabled?: boolean;
   visionPromptMode?: VisionPromptMode;
   taskSuggestionMode?: TaskSuggestionMode | null;
   ttsVoice: string;
@@ -249,6 +251,8 @@ export interface ChatSettings {
   liveProactiveVideo?: boolean;
   thinkingBudget: number;
   thinkingLevel?: ThinkingLevel;
+  /** The chat explicitly chose its thinking level. */
+  thinkingLevelOverride?: boolean;
   lockedApiKey?: string | null;
   isGoogleSearchEnabled?: boolean;
   isGoogleMapsEnabled?: boolean;
@@ -315,7 +319,10 @@ export const normalizeProviderId = (value: unknown): ChatProviderId | undefined 
 
 export type ReadingFontFamily = 'sans' | 'serif';
 
-export interface AppSettings extends ChatSettings {
+export interface AppSettings extends Omit<
+  ChatSettings,
+  'thinkingLevelOverride' | 'isOpenUiEnabled' | 'isOpenUiFormattingEnabled' | 'nanoBanana3Mode'
+> {
   themeId: 'system' | 'onyx' | 'graphite' | 'pearl' | 'sepia';
   baseFontSize: number;
   readingFontFamily?: ReadingFontFamily;
@@ -353,7 +360,6 @@ export interface AppSettings extends ChatSettings {
   autoOpenHtmlPreview?: boolean;
   /** 将语言误标为 css/text/txt/markdown/md、内容却像完整 HTML 文档或含 LA
    *  标记的代码块自动解包为实时预览。关闭后此类代码块一律按源码显示。 */
-  unwrapMislabeledHtmlBlocks?: boolean;
   showWelcomeSuggestions?: boolean;
   isAudioCompressionEnabled: boolean;
   liveArtifactsPromptMode?: LiveArtifactsPromptMode;
@@ -389,11 +395,8 @@ export type MessageAppSettings = Pick<
   | 'expandCodeBlocksByDefault'
   | 'isMermaidRenderingEnabled'
   | 'isGraphvizRenderingEnabled'
-  | 'unwrapMislabeledHtmlBlocks'
   | 'liveArtifactsCustomFontSize'
   | 'systemInstruction'
-  | 'isLiveArtifactsEnabled'
-  | 'isVisualFormattingActive'
   | 'liveArtifactsPromptMode'
   | 'liveArtifactsSystemPrompt'
   | 'liveArtifactsSystemPrompts'

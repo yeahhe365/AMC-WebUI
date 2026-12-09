@@ -65,7 +65,6 @@ export interface ChatInputRuntimeState {
   onNewChat: () => void;
   onOpenSettings: () => void;
   onToggleLiveArtifactsPrompt: () => void;
-  onDeactivateLiveArtifactsPrompt?: () => void;
   onSelectModel: (modelId: string) => void;
   availableModels: ModelOption[];
   onTogglePinCurrentSession: () => void;
@@ -117,7 +116,7 @@ export interface ChatInputState {
   setWaitingForUpload: (value: ChatInputBooleanUpdate) => void;
   isFullscreen: boolean;
   exitFullscreen: () => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   justInitiatedFileOpRef: MutableRefObject<boolean>;
   prevIsProcessingFileRef: MutableRefObject<boolean>;
   isComposingRef: MutableRefObject<boolean>;
@@ -146,7 +145,7 @@ export interface ChatInputLiveApiState {
   startCamera: () => Promise<boolean>;
   startScreenShare: () => Promise<boolean>;
   stopVideo: () => void;
-  videoRef: RefObject<HTMLVideoElement>;
+  videoRef: RefObject<HTMLVideoElement | null>;
   isReconnecting: boolean;
 }
 
@@ -174,12 +173,12 @@ export interface ChatInputModalsState {
   setShowFolderZipModal: Dispatch<SetStateAction<boolean>>;
   handleSelectFolderImport: () => void;
   handleSelectZipImport: () => void;
-  fileInputRef: RefObject<HTMLInputElement>;
-  imageInputRef: RefObject<HTMLInputElement>;
-  folderInputRef: RefObject<HTMLInputElement>;
-  zipInputRef: RefObject<HTMLInputElement>;
-  cameraInputRef: RefObject<HTMLInputElement>;
-  videoInputRef?: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  imageInputRef: RefObject<HTMLInputElement | null>;
+  folderInputRef: RefObject<HTMLInputElement | null>;
+  zipInputRef: RefObject<HTMLInputElement | null>;
+  cameraInputRef: RefObject<HTMLInputElement | null>;
+  videoInputRef?: RefObject<HTMLInputElement | null>;
   handleAttachmentAction: (action: AttachmentAction) => void;
   handleConfirmCreateTextFile: (content: string | Blob, filename: string) => Promise<void>;
   handleAudioRecord: (file: File) => Promise<void>;
@@ -325,6 +324,7 @@ export interface ChatInputToolbarContextValue {
 
 export interface ChatInputActionsContextValue {
   currentModelId: string;
+  nanoBanana3Mode?: ChatSettings['nanoBanana3Mode'];
   /** Active session routing — Gemini built-in tools are hidden on third-party routes. */
   providerId?: string;
   toolStates: ChatToolToggleStates;

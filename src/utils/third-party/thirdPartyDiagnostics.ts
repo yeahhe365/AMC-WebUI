@@ -19,7 +19,7 @@ export interface ConnectionHealthProbeResult {
   diagnosticTip?: string;
 }
 
-export type ModelProbeResult = ConnectionHealthProbeResult | { status: 'skipped' };
+export type ModelProbeResult = (ConnectionHealthProbeResult & { keyNumber?: number }) | { status: 'skipped' };
 
 /**
  * Categorizes latency into fast (< 500ms), normal (500-1500ms), slow (>= 1500ms), or error.
@@ -225,7 +225,11 @@ export const probeThirdPartyConnection = async (
   }
 
   // Auto-resolve a safe model candidate
-  let modelId = options.modelId || connection.modelId;
+  const configuredModel =
+    !connection.models.length || connection.models.some(({ id }) => id === connection.modelId)
+      ? connection.modelId
+      : '';
+  let modelId = options.modelId || configuredModel;
   if (!modelId || !getModelProbeSafety(modelId).isSafe) {
     const safeModelCandidate = connection.models.find((model) => getModelProbeSafety(model.id).isSafe);
     if (safeModelCandidate) {

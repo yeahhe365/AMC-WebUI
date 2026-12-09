@@ -1,6 +1,6 @@
 import type { RefObject } from 'react';
 
-export type ContainerRefLike = RefObject<HTMLElement> | HTMLElement | null;
+export type ContainerRefLike = RefObject<HTMLElement | null> | HTMLElement | null;
 export type SelectionBounds = Pick<DOMRect, 'top' | 'left' | 'width' | 'height' | 'bottom'>;
 
 export const resolveContainerElement = (containerRef: ContainerRefLike): HTMLElement | null => {

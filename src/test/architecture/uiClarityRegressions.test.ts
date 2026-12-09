@@ -136,7 +136,7 @@ describe('UI clarity regressions', () => {
     expect(messageActions).toContain('<button');
     expect(toolsMenu).not.toContain('role="button"');
     expect(toolsMenu).toContain('<button');
-    expect(toggleItem).toContain('onKeyDown');
+    expect(toggleItem).toMatch(/<button\s+type="button"\s+role="switch"/);
     expect(apiConfigToggle).toContain('onKeyDown');
   });
 

@@ -188,6 +188,20 @@ describe('performOptimisticSessionUpdate', () => {
     expect(result[0].messages).toHaveLength(2);
   });
 
+  it.each([true, false])('keeps the saved OpenUI switch at %s while appending a prepared turn', (isOpenUiEnabled) => {
+    const existing = makeSession({ settings: makeSettings({ isOpenUiEnabled }) });
+    const reply = makeMessage('model', '', { responseFormat: isOpenUiEnabled ? 'markdown' : 'live-ui' });
+    const result = performOptimisticSessionUpdate([existing], {
+      activeSessionId: existing.id,
+      newSessionId: existing.id,
+      newMessages: [reply],
+      settings: makeSettings({ isOpenUiEnabled: !isOpenUiEnabled }),
+    });
+
+    expect(result[0].settings.isOpenUiEnabled).toBe(isOpenUiEnabled);
+    expect(result[0].messages).toEqual([reply]);
+  });
+
   it('handles edit mode by truncating at editingMessageId', () => {
     const msg1 = makeMessage('user', 'First');
     const msg2 = makeMessage('model', 'Reply');

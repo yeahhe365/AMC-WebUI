@@ -63,7 +63,8 @@ vi.mock('./senderStoreActions', () => ({
   createSenderStoreActions: () => mockSenderStoreActions,
 }));
 
-vi.mock('@/utils/model/modelCapabilities', () => ({
+vi.mock(import('@/utils/model/modelCapabilities'), async (importOriginal) => ({
+  ...(await importOriginal()),
   getModelCapabilities: mockGetModelCapabilities,
   isOmniVideoModel: (id: string) => id.replace(/^models\//, '') === 'gemini-omni-1.2-flash',
 }));

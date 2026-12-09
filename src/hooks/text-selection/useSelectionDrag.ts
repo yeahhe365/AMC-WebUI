@@ -1,7 +1,7 @@
 import { useRef, useEffect, useCallback, type RefObject } from 'react';
 
 interface UseSelectionDragProps {
-  toolbarRef: RefObject<HTMLDivElement>;
+  toolbarRef: RefObject<HTMLDivElement | null>;
   position: { top: number; left: number } | null;
   onPositionChange: (pos: { top: number; left: number }) => void;
 }

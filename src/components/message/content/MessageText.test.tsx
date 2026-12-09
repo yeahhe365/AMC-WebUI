@@ -2,7 +2,7 @@ import { act, useState } from 'react';
 import { setupProviderTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MessageText } from './MessageText';
-import { createAppSettings, createChatSettings } from '@/test/data/factories';
+import { createAppSettings } from '@/test/data/factories';
 import { useChatStore } from '@/stores/chatStore';
 import type { UserMessageCollapseKey } from './userMessageCollapse';
 
@@ -237,75 +237,6 @@ describe('MessageText', () => {
     });
   });
 
-  it('resolves Live Artifacts mode from the active session settings, matching the header button', () => {
-    // Global defaults do NOT enable LA, but the active session has the LA prompt
-    // (via currentChatSettings from the chat store). The renderer must treat the
-    // session's ```json as a Live Artifact interaction, not fall back to the
-    // global setting — that is exactly the #1 mismatch (button on, renderer off).
-    useChatStore.setState({
-      activeSessionId: 'session-la',
-      savedSessions: [
-        {
-          id: 'session-la',
-          title: 'LA Session',
-          timestamp: Date.now(),
-          messages: [],
-          settings: createChatSettings({
-            systemInstruction: '[Live Artifacts Protocol - zh]\nBuild interactive artifacts.',
-          }),
-        },
-      ],
-    });
-
-    const LA_MARKER = '[Live Artifacts Protocol - zh]';
-    const json = JSON.stringify({
-      instruction: 'Adjust the chart',
-      schema: { type: 'object', properties: { color: { type: 'string' } } },
-    });
-    const content = `\`\`\`json\n${json}\n\`\`\``;
-
-    act(() => {
-      renderer.render(
-        <MessageText
-          message={{
-            id: 'message-la-session',
-            role: 'model',
-            content,
-            timestamp: new Date('2026-04-21T00:00:00.000Z'),
-          }}
-          showThoughts={false}
-          appSettings={createAppSettings({
-            autoOpenHtmlPreview: false,
-            hideThinkingInContext: false,
-            // No LA prompt at the global level: systemInstruction is empty.
-            systemInstruction: '',
-          })}
-          themeId="pearl"
-          baseFontSize={16}
-          onImageClick={vi.fn()}
-          onOpenHtmlPreview={vi.fn()}
-          expandCodeBlocksByDefault={false}
-          isMermaidRenderingEnabled={true}
-          isGraphvizRenderingEnabled={true}
-          onOpenSidePanel={vi.fn()}
-        />,
-      );
-    });
-
-    // The session's LA prompt flows into the rendered markdown content so
-    // CodeBlock (gated on liveArtifactsMode) renders it as an interaction form.
-    // We assert via the markdown-renderer testid that the content is unchanged
-    // (the mode flag itself is consumed downstream by CodeBlock), and that the
-    // component read the session settings without error.
-    expect(renderer.container.querySelector('[data-testid="markdown-renderer"]')?.textContent).toBe(content);
-    expect(useChatStore.getState().savedSessions[0].settings.systemInstruction).toContain(LA_MARKER);
-
-    useChatStore.setState({
-      activeSessionId: null,
-      savedSessions: [],
-    });
-  });
-
   it('omits live raw reasoning markup from the visible answer body', () => {
     mockUseMessageStream.mockReturnValue({
       streamContent: 'drafting the answer',
@@ -432,83 +363,6 @@ describe('MessageText', () => {
     ).toBe('true');
   });
 
-  it('continues to render streamed raw HTML as an artifact when LiveUI is enabled', () => {
-    const htmlFragment = '<div style="display:grid"><strong>Streaming artifact';
-    mockUseMessageStream.mockReturnValue({
-      streamContent: htmlFragment,
-      streamThoughts: '',
-    });
-
-    act(() => {
-      renderer.render(
-        <MessageText
-          message={{
-            id: 'message-streaming-html-fragment',
-            role: 'model',
-            content: '',
-            isLoading: true,
-            timestamp: new Date('2026-04-21T00:00:00.000Z'),
-          }}
-          showThoughts={false}
-          appSettings={createAppSettings({
-            isLiveArtifactsEnabled: true,
-            autoOpenHtmlPreview: false,
-            hideThinkingInContext: false,
-          })}
-          themeId="pearl"
-          baseFontSize={16}
-          onImageClick={vi.fn()}
-          onOpenHtmlPreview={vi.fn()}
-          expandCodeBlocksByDefault={false}
-          isMermaidRenderingEnabled={true}
-          isGraphvizRenderingEnabled={true}
-          onOpenSidePanel={vi.fn()}
-        />,
-      );
-    });
-
-    expect(renderer.container.querySelector('[data-testid="markdown-renderer"]')?.textContent).toBe(
-      `\`\`\`amc-live-artifact-html\n${htmlFragment}\n\`\`\``,
-    );
-  });
-
-  it('renders a full HTML document mislabeled as css inline instead of as css code', () => {
-    const document = '<!doctype html><html><body><div>Transformer 模型</div></body></html>';
-    const content = `<div style="background:#6d28d9;color:white">前置卡片</div>\n\n\`\`\`css\n${document}\n\`\`\``;
-
-    act(() => {
-      renderer.render(
-        <MessageText
-          message={{
-            id: 'message-mislabeled-document',
-            role: 'model',
-            content,
-            timestamp: new Date('2026-04-21T00:00:00.000Z'),
-          }}
-          showThoughts={false}
-          appSettings={createAppSettings({
-            isLiveArtifactsEnabled: true,
-            autoOpenHtmlPreview: false,
-            hideThinkingInContext: false,
-          })}
-          themeId="pearl"
-          baseFontSize={16}
-          onImageClick={vi.fn()}
-          onOpenHtmlPreview={vi.fn()}
-          expandCodeBlocksByDefault={false}
-          isMermaidRenderingEnabled={true}
-          isGraphvizRenderingEnabled={true}
-          onOpenSidePanel={vi.fn()}
-        />,
-      );
-    });
-
-    const renderedContent = renderer.container.querySelector('[data-testid="markdown-renderer"]')?.textContent;
-
-    expect(renderedContent).toContain('Transformer 模型');
-    expect(renderedContent).not.toContain('```css');
-  });
-
   it('keeps a bare html fragment mislabeled as css fenced (no Live Artifact marker)', () => {
     const htmlFragment =
       '<!-- 核心定义卡片 -->\n<div style="padding:20px;background:#f9fafb"><strong>Transformer</strong></div>';
@@ -576,7 +430,7 @@ describe('MessageText', () => {
     expect(renderedContent).toContain('box=100%2C200%2C300%2C400');
   });
 
-  it('preserves locate link conversions when Live Artifacts mode is enabled alongside media navigation', () => {
+  it('preserves locate link conversions alongside OpenUI', () => {
     const content =
       '<div style="color:var(--amc-live-artifact-text)">' +
       '时间为 05:59，<image-locate image="chart.png" box_2d="[100,200,300,400]">关键图表</image-locate>' +
@@ -593,7 +447,6 @@ describe('MessageText', () => {
           }}
           showThoughts={false}
           appSettings={createAppSettings({
-            isLiveArtifactsEnabled: true,
             autoOpenHtmlPreview: false,
             hideThinkingInContext: false,
           })}
@@ -643,7 +496,6 @@ describe('MessageText', () => {
           }}
           showThoughts={false}
           appSettings={createAppSettings({
-            isLiveArtifactsEnabled: false,
             autoOpenHtmlPreview: false,
             hideThinkingInContext: false,
           })}

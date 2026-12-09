@@ -1,5 +1,6 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import { resolveChatApiRoute, isUnavailableThirdPartyRoute } from '@/utils/chat/chatApiRoute';
 import { getKeyForRequest, formatApiKeyErrorMessage } from '@/utils/api/apiKeySelection';
 import { buildGenerationConfig } from '@/services/api/generationConfig';
@@ -12,9 +13,18 @@ import { getErrorMessage } from '@/utils/errorMessage';
 import { useI18n } from '@/contexts/I18nContext';
 import { interpolate } from '@/i18n/interpolate';
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
+import { GEMINI_PROVIDER_ID, type AppSettings, type ModelOption } from '@/types';
+import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
+import { findSelectionAskModel, getSelectionAskModels } from '@/utils/text-selection/selectionAskModel';
+
+const resolveSelectionAskModel = (settings: AppSettings, customModels: ModelOption[] | null) =>
+  findSelectionAskModel(settings, getSelectionAskModels(settings, customModels ?? getDefaultModelOptions()));
 
 export function useSelectionAsk() {
   const { t } = useI18n();
+  const settings = useSettingsStore((state) => state.appSettings);
+  const customModels = useModelPreferencesStore((state) => state.customModels);
+  const model = useMemo(() => resolveSelectionAskModel(settings, customModels), [settings, customModels]);
   const [answer, setAnswer] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -47,11 +57,13 @@ export function useSelectionAsk() {
       setIsLoading(true);
 
       const appSettings = useSettingsStore.getState().appSettings;
-      const selectionAskModelId = appSettings.selectionAskModelId;
-      const selectionAskProviderId = appSettings.selectionAskProviderId;
-
-      if (!selectionAskModelId || !selectionAskModelId.trim()) {
-        setError(t('selectionAskModelConfigureHint'));
+      const selectedModel = resolveSelectionAskModel(appSettings, useModelPreferencesStore.getState().customModels);
+      if (!selectedModel) {
+        setError(
+          t(
+            appSettings.selectionAskModelId?.trim() ? 'selectionAskModelUnavailable' : 'selectionAskModelConfigureHint',
+          ),
+        );
         setIsLoading(false);
         return;
       }
@@ -59,8 +71,8 @@ export function useSelectionAsk() {
       // 构造代理 ChatSettings，仅用于路由与鉴权（复用现有 resolveChatApiRoute/getKeyForRequest）
       const selectionAskSettings = {
         ...DEFAULT_CHAT_SETTINGS,
-        modelId: selectionAskModelId,
-        providerId: selectionAskProviderId,
+        modelId: selectedModel.id,
+        providerId: selectedModel.providerId ?? GEMINI_PROVIDER_ID,
         // 继承可能影响 SystemInstruction/temperature 等的 appSettings 值，保持与主对话一致
         temperature: appSettings.temperature,
         topP: appSettings.topP,
@@ -86,7 +98,7 @@ export function useSelectionAsk() {
         return;
       }
 
-      const apiModelId = apiRoute.modelId || selectionAskModelId;
+      const apiModelId = apiRoute.modelId || selectedModel.id;
       const provider = apiRoute.provider ?? null;
 
       // 超长选区截断，防止 prompt 超限 413
@@ -243,5 +255,5 @@ export function useSelectionAsk() {
     [cancel, t],
   );
 
-  return { answer, isLoading, error, ask, cancel, reset, setAnswer, setError };
+  return { model, answer, isLoading, error, ask, cancel, reset, setAnswer, setError };
 }

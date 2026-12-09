@@ -1,4 +1,7 @@
+import lyriaIconUrl from '@/assets/model-icons/lyria.svg';
+import nanoBananaIconUrl from '@/assets/model-icons/nanobanana.svg';
 import customLogoUrl from '@/assets/model-icons/providers/custom.png';
+import { isGemini3ImageModel, isMusicGenerationModel } from '@/utils/model/modelCapabilities';
 
 /**
  * Cherry Studio 图标模块动态加载 (Vite import.meta.glob)
@@ -457,6 +460,14 @@ export const resolveIconRef = (
   templateId?: string,
   modelName?: string,
 ): ResolvedIconRef => {
+  if (modelId && isMusicGenerationModel(modelId)) {
+    return { key: 'lyria', url: lyriaIconUrl };
+  }
+
+  if (modelId && isGemini3ImageModel(modelId)) {
+    return { key: 'nanobanana', url: nanoBananaIconUrl };
+  }
+
   const isCustomChannel =
     !templateId || templateId === 'custom' || templateId === 'custom-openai' || templateId === 'custom-anthropic';
 

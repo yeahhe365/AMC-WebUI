@@ -10,6 +10,8 @@ import {
   Database,
   RefreshCw,
   Network,
+  ChevronDown,
+  KeyRound,
 } from 'lucide-react';
 import { IconScenarios } from '@/components/icons';
 import type { LogViewerProps } from '@/components/log-viewer/LogViewer';
@@ -32,6 +34,14 @@ import { toastError, toastSuccess, toastWarning } from '@/stores/toastStore';
 import { interpolate } from '@/i18n/interpolate';
 import { fileToString } from '@/utils/file/fileEncoding';
 import { FileStrategyControl } from '@/components/settings/sections/appearance/FileStrategyControl';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/shared/DropdownMenu';
+
+const TRANSFER_BUTTON_CLASS = `${SETTINGS_OUTLINE_BUTTON_CLASS} min-h-10 min-w-0 gap-1 px-2.5 pointer-fine:min-h-9`;
 
 interface DataManagementSectionProps {
   onClearHistory: () => void;
@@ -176,6 +186,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
     {
       key: 'settings',
       label: t('settingsDataSettings'),
+      description: t('settingsDataSettingsDescription'),
       icon: <Settings size={16} strokeWidth={1.5} />,
       importRef: settingsImportRef,
       onImport: onImportSettings,
@@ -211,28 +222,64 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
     <div className="space-y-4">
       <div data-settings-item="data-import-export">
         <DataCard title={t('settingsDataImportsExports')} icon={<Database size={14} strokeWidth={1.5} />}>
-          {importExportRows.map(({ key, label, icon, importRef, onImport, onExport }) => (
+          {importExportRows.map(({ key, label, description, icon, importRef, onImport, onExport }) => (
             <div key={key} data-settings-item={`data-${key}`}>
-              <ActionRow label={label} icon={icon}>
-                <button type="button" onClick={onExport} className={SETTINGS_OUTLINE_BUTTON_CLASS}>
-                  <Download size={12} strokeWidth={1.5} />{' '}
-                  {t(key === 'providers' ? 'settingsExportSafeProviders' : 'export')}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => importRef.current?.click()}
-                  className={SETTINGS_OUTLINE_BUTTON_CLASS}
-                >
-                  <Upload size={12} strokeWidth={1.5} /> {t('import')}
-                </button>
-                {key === 'providers' && (
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span aria-hidden="true" className="shrink-0 text-[var(--theme-text-secondary)]">
+                    {icon}
+                  </span>
+                  <span className="min-w-0 wrap-anywhere text-sm font-medium text-[var(--theme-text-primary)]">
+                    {label}
+                  </span>
+                </div>
+                <div className="flex items-stretch gap-1.5">
+                  {key === 'providers' ? (
+                    <DropdownMenu modal={false}>
+                      <DropdownMenuTrigger asChild>
+                        <button
+                          type="button"
+                          aria-label={t('settingsDataExportAction', { target: label })}
+                          className={TRANSFER_BUTTON_CLASS}
+                        >
+                          <span>{t('export')}</span>
+                          <ChevronDown size={12} aria-hidden="true" />
+                        </button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="max-w-[calc(100vw-1rem)]">
+                        <DropdownMenuItem onSelect={onExport} className="min-h-10">
+                          <Download size={14} aria-hidden="true" />
+                          {t('settingsExportSafeProviders')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem onSelect={() => handleExportProviders(true)} className="min-h-10">
+                          <KeyRound size={14} aria-hidden="true" />
+                          {t('settingsExportFullProviders')}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onExport}
+                      aria-label={t('settingsDataExportAction', { target: label })}
+                      className={TRANSFER_BUTTON_CLASS}
+                    >
+                      <Download size={12} strokeWidth={1.5} aria-hidden="true" /> {t('export')}
+                    </button>
+                  )}
                   <button
                     type="button"
-                    onClick={() => handleExportProviders(true)}
-                    className={SETTINGS_OUTLINE_BUTTON_CLASS}
+                    onClick={() => importRef.current?.click()}
+                    aria-label={t('settingsDataImportAction', { target: label })}
+                    className={TRANSFER_BUTTON_CLASS}
                   >
-                    {t('settingsExportFullProviders')}
+                    <Upload size={12} strokeWidth={1.5} aria-hidden="true" /> {t('import')}
                   </button>
+                </div>
+                {description && (
+                  <p className="col-span-full pl-[26px] text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+                    {description}
+                  </p>
                 )}
                 <input
                   type="file"
@@ -241,7 +288,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
                   accept=".json"
                   className="hidden"
                 />
-              </ActionRow>
+              </div>
             </div>
           ))}
         </DataCard>
@@ -271,7 +318,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
             </ActionRow>
           </div>
           <div data-settings-item="data-logs">
-            <ActionRow label={t('settingsViewLogsAndUsage')} description={t('settingsClearLogsScope')}>
+            <ActionRow label={t('settingsViewLogsAndUsage')}>
               <button
                 type="button"
                 onClick={() => onOpenLogViewer({ initialTab: 'usage', initialUsageTab: 'overview' })}
@@ -279,8 +326,17 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
               >
                 {t('settingsViewLogs')}
               </button>
-              <button type="button" onClick={onClearLogs} className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}>
-                <Trash2 size={12} strokeWidth={1.5} /> {t('settingsClearLogs')}
+            </ActionRow>
+          </div>
+          <div data-settings-item="data-clear-logs">
+            <ActionRow label={t('settingsClearLogs')} description={t('settingsClearLogsScope')}>
+              <button
+                type="button"
+                onClick={onClearLogs}
+                className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}
+                aria-label={t('settingsClearLogs')}
+              >
+                <Trash2 size={12} strokeWidth={1.5} aria-hidden="true" /> {t('clear')}
               </button>
             </ActionRow>
           </div>
@@ -354,7 +410,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
     </div>
   );
 
-  function handleFileImport(ref: RefObject<HTMLInputElement>, handler: (file: File) => void) {
+  function handleFileImport(ref: RefObject<HTMLInputElement | null>, handler: (file: File) => void) {
     const file = ref.current?.files?.[0];
     if (file) handler(file);
     if (ref.current) ref.current.value = '';

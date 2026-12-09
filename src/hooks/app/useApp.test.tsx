@@ -224,7 +224,7 @@ describe('useApp', () => {
     unmount();
   });
 
-  it('re-applies the Live Artifacts prompt after the active session stabilizes', async () => {
+  it('does not write an HTML formatting toggle into global settings while the active session is stabilizing', async () => {
     currentChatState.activeChat = undefined;
     currentChatState.activeSessionId = 'session-race';
     currentChatState.savedSessions = [];
@@ -235,7 +235,6 @@ describe('useApp', () => {
       await result.current.handleSuggestionClick('organize', 'Create an interactive HTML board');
     });
 
-    expect(currentAppSettings.isLiveArtifactsEnabled).toBe(true);
     expect(currentAppSettings.systemInstruction).toBe('');
     expect(currentChatState.activeChat).toBeUndefined();
 
@@ -254,7 +253,8 @@ describe('useApp', () => {
     rerender();
     rerender();
 
-    expect(currentChatState.activeChat.settings.isLiveArtifactsEnabled).toBe(true);
+    expect(currentChatState.activeChat.settings.isOpenUiEnabled).toBeUndefined();
+    expect(currentChatState.activeChat.settings.isOpenUiFormattingEnabled).toBeUndefined();
     expect(currentChatState.activeChat.settings.systemInstruction).toBe('');
 
     unmount();

@@ -75,22 +75,35 @@ describe('UrlContextModal', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('displays warning when exceeding 20 URLs limit', () => {
+  it('requires removing extra links before inserting a batch over the 20 URL limit', () => {
+    const onInsertUrls = vi.fn();
     act(() => {
-      renderer.root.render(<UrlContextModal isOpen={true} onClose={() => {}} />);
+      renderer.root.render(<UrlContextModal isOpen={true} onClose={() => {}} onInsertUrls={onInsertUrls} />);
     });
 
     const textarea = document.body.querySelector('textarea') as HTMLTextAreaElement;
-    const urls = Array.from({ length: 22 }, (_, i) => `https://site.org/page-${i}`).join('\n');
-
-    act(() => {
-      const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
-      setter?.call(textarea, urls);
-      textarea.dispatchEvent(new Event('change', { bubbles: true }));
-    });
-
-    expect(document.body.textContent).toContain(
-      'Gemini supports up to 20 URLs per request. Extra URLs may be ignored.',
+    const urls = Array.from({ length: 21 }, (_, i) => `https://site.org/page-${i}`);
+    const setUrls = (links: string[]) => {
+      act(() => {
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLTextAreaElement.prototype, 'value')?.set;
+        setter?.call(textarea, links.join('\n'));
+        textarea.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+    };
+    const insert = Array.from(document.body.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Insert into Prompt'),
     );
+
+    setUrls(urls);
+    expect(document.body.textContent).toContain('Remove extra links before inserting.');
+    expect(insert?.disabled).toBe(true);
+    act(() => insert?.click());
+    expect(onInsertUrls).not.toHaveBeenCalled();
+
+    const allowedUrls = urls.slice(0, 20);
+    setUrls(allowedUrls);
+    expect(insert?.disabled).toBe(false);
+    act(() => insert?.click());
+    expect(onInsertUrls).toHaveBeenCalledExactlyOnceWith(allowedUrls);
   });
 });

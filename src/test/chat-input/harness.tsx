@@ -348,7 +348,7 @@ const ChatInputTestProvider = ({ value, children }: { value: ChatAreaProviderVal
   mockChatStoreState.setAppFileError = value.input.setAppFileError as typeof mockChatStoreState.setAppFileError;
   mockChatStoreState.setEditingMessageId = value.input
     .setEditingMessageId as typeof mockChatStoreState.setEditingMessageId;
-  const versionedChildren = isValidElement(children)
+  const versionedChildren = isValidElement<{ 'data-provider-version'?: string }>(children)
     ? cloneElement(children, {
         'data-provider-version': `${value.input.activeSessionId}-${value.input.isLoading}-${value.input.selectedFiles.length}`,
       })

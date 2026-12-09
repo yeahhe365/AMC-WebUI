@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test';
+import type { Page, Request } from '@playwright/test';
 import {
   DB_NAME,
   DB_STORE_DEFS,
@@ -20,6 +20,7 @@ interface SeededSession {
     id: string;
     role: 'user' | 'model' | 'error';
     content: string;
+    responseFormat?: string;
     timestamp?: string;
     files?: unknown[];
   }>;
@@ -276,7 +277,7 @@ export async function mockGeminiTextResponses(
   page: Page,
   options: {
     nonStreamText?: string;
-    streamedChunks?: string[];
+    streamedChunks?: string[] | ((request: Request) => string[]);
   },
 ) {
   await page.route('**/*', async (route) => {
@@ -289,7 +290,10 @@ export async function mockGeminiTextResponses(
     }
 
     if (normalizedUrl.includes('streamgeneratecontent') || normalizedUrl.includes('generatecontentstream')) {
-      const chunks = options.streamedChunks ?? ['Streamed ', 'response'];
+      const chunks =
+        typeof options.streamedChunks === 'function'
+          ? options.streamedChunks(route.request())
+          : (options.streamedChunks ?? ['Streamed ', 'response']);
       const body = `${chunks
         .map(
           (chunk) =>

@@ -28,7 +28,7 @@ interface UseMessageQueueParams {
   setInputText: (value: string) => void;
   setQuotes: (quotes: string[]) => void;
   setWaitingForUpload: (isWaiting: boolean) => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   setSelectedFiles: SetSelectedFiles;
   setAppFileError: (error: string | null) => void;
   uploadFailureMessage: string;
@@ -69,9 +69,8 @@ export const useMessageQueue = ({
   // to flip its isLoading to true. This closes the async gap between the flush
   // (which removes the head and calls completeSendSubmission) and the point where
   // the generation actually starts: without it, a re-render in that window would
-  // re-find the next head and double-send. React 18 StrictMode double-invokes the
-  // flush effect, so a ref alone is racy — keying on the session + observing the
-  // actual isLoading flip below makes the guard self-consistent.
+  // re-find the next head and double-send. Strict Mode can also rerun the flush
+  // effect. The guard tracks the session until its isLoading flag changes.
   //
   // The gate self-heals: if the send fails before its pipeline sets isLoading
   // (validation / key / file errors) it is released after a bounded delay so the

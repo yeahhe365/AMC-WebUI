@@ -5,7 +5,7 @@ import { SessionMenuItems } from './SessionMenuItems';
 
 export interface SessionItemMenuProps {
   session: SavedChatSession;
-  menuRef?: RefObject<HTMLDivElement>;
+  menuRef?: RefObject<HTMLDivElement | null>;
   groups: ChatGroup[];
   onMoveSessionToGroup: (sessionId: string, groupId: string | null) => void;
   onStartEdit: () => void;

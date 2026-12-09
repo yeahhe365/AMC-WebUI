@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useId, type RefObject } from 'react';
 import { Search } from 'lucide-react';
 import type { ModelOption } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { Virtuoso } from 'react-virtuoso';
+import { Modal } from '@/components/shared/Modal';
 import { useModelSyncLogic } from './model-sync/useModelSyncLogic';
 import { ModelSyncHeader } from './model-sync/ModelSyncHeader';
 import { ModelSyncFilterBar } from './model-sync/ModelSyncFilterBar';
@@ -18,6 +19,7 @@ export interface ModelSyncModalProps {
   remoteModels: ModelOption[];
   existingModels: ModelOption[];
   onApply: (reconciledModels: ModelOption[]) => void;
+  returnFocusRef?: RefObject<HTMLButtonElement | null>;
 }
 
 export const ModelSyncModal: React.FC<ModelSyncModalProps> = ({
@@ -28,8 +30,10 @@ export const ModelSyncModal: React.FC<ModelSyncModalProps> = ({
   remoteModels,
   existingModels,
   onApply,
+  returnFocusRef,
 }) => {
   const { t } = useI18n();
+  const titleId = useId();
 
   const {
     filterTab,
@@ -57,72 +61,76 @@ export const ModelSyncModal: React.FC<ModelSyncModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="model-sync-title"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      ariaLabelledBy={titleId}
+      returnFocusRef={returnFocusRef}
+      contentClassName="@container/model-sync flex h-[min(40rem,calc(100dvh-1rem))] w-full max-w-3xl flex-col overflow-hidden rounded-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-2xl sm:h-[min(40rem,calc(100dvh-2rem))]"
     >
-      <div className="relative w-full max-w-3xl max-h-[88vh] flex flex-col bg-[var(--theme-bg-primary)] border border-[var(--theme-border-primary)] rounded-2xl shadow-2xl overflow-hidden text-[var(--theme-text-primary)]">
-        <ModelSyncHeader connectionName={connectionName} totalRemote={stats.totalRemote} onClose={onClose} />
+      <ModelSyncHeader
+        titleId={titleId}
+        connectionName={connectionName}
+        totalRemote={stats.totalRemote}
+        onClose={onClose}
+      />
 
-        <ModelSyncFilterBar
-          filterTab={filterTab}
-          setFilterTab={setFilterTab}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          totalRemote={stats.totalRemote}
-          newCount={stats.newCount}
-          existingCount={stats.existingCount}
-          staleCount={stats.staleCount}
-        />
+      <ModelSyncFilterBar
+        filterTab={filterTab}
+        setFilterTab={setFilterTab}
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        totalRemote={stats.totalRemote}
+        newCount={stats.newCount}
+        existingCount={stats.existingCount}
+        staleCount={stats.staleCount}
+      />
 
-        <ModelSyncBatchActionsBar
-          newModelsCount={newModels.length}
-          staleModelsCount={staleModels.length}
-          selectedNewCount={selectedNewIds.size}
-          selectedStaleCount={selectedStaleRemoveIds.size}
-          displayItemsCount={displayItems.length}
-          toggleAllNew={toggleAllNew}
-          selectAllStaleForRemoval={selectAllStaleForRemoval}
-        />
+      <ModelSyncBatchActionsBar
+        newModelsCount={newModels.length}
+        staleModelsCount={staleModels.length}
+        selectedNewCount={selectedNewIds.size}
+        selectedStaleCount={selectedStaleRemoveIds.size}
+        displayItemsCount={displayItems.length}
+        toggleAllNew={toggleAllNew}
+        selectAllStaleForRemoval={selectAllStaleForRemoval}
+      />
 
-        <div className="flex-1 min-h-[420px] px-6 py-2">
-          {displayItems.length === 0 ? (
-            <div className="py-14 text-center text-[var(--theme-text-secondary)] flex flex-col items-center gap-2">
-              <Search size={28} className="opacity-30" />
-              <p className="text-sm">{t('thirdPartyNoMatchingModels')}</p>
-            </div>
-          ) : (
-            <Virtuoso
-              style={{ height: '100%', minHeight: '400px' }}
-              className="custom-scrollbar"
-              data={displayItems}
-              initialItemCount={Math.min(displayItems.length, 50)}
-              computeItemKey={(_index, item) => `${item.status}-${item.model.id}`}
-              itemContent={(_index, { model, status }) => (
-                <ModelSyncItemRow
-                  key={`${status}-${model.id}`}
-                  model={model}
-                  status={status}
-                  templateId={templateId}
-                  isNewChecked={status === 'new' && selectedNewIds.has(model.id)}
-                  isStaleChecked={status === 'stale' && selectedStaleRemoveIds.has(model.id)}
-                  onToggleNew={toggleNewModel}
-                  onToggleStale={toggleStaleModel}
-                />
-              )}
-            />
-          )}
-        </div>
-
-        <ModelSyncFooter
-          selectedStaleCount={selectedStaleRemoveIds.size}
-          selectedNewCount={selectedNewIds.size}
-          onClose={onClose}
-          onConfirm={handleConfirm}
-        />
+      <div className="min-h-0 flex-1 px-3 py-1.5 sm:px-4">
+        {displayItems.length === 0 ? (
+          <div className="flex h-full items-center justify-center gap-2 text-center text-[var(--theme-text-secondary)]">
+            <Search size={16} aria-hidden="true" />
+            <p className="text-sm">{t('thirdPartyNoMatchingModels')}</p>
+          </div>
+        ) : (
+          <Virtuoso
+            className="custom-scrollbar h-full overscroll-contain"
+            aria-label={t('thirdPartyModelsLabel')}
+            tabIndex={0}
+            data={displayItems}
+            initialItemCount={Math.min(displayItems.length, 50)}
+            computeItemKey={(_index, item) => `${item.status}-${item.model.id}`}
+            itemContent={(_index, { model, status }) => (
+              <ModelSyncItemRow
+                model={model}
+                status={status}
+                templateId={templateId}
+                isNewChecked={status === 'new' && selectedNewIds.has(model.id)}
+                isStaleChecked={status === 'stale' && selectedStaleRemoveIds.has(model.id)}
+                onToggleNew={toggleNewModel}
+                onToggleStale={toggleStaleModel}
+              />
+            )}
+          />
+        )}
       </div>
-    </div>
+
+      <ModelSyncFooter
+        selectedStaleCount={selectedStaleRemoveIds.size}
+        selectedNewCount={selectedNewIds.size}
+        onClose={onClose}
+        onConfirm={handleConfirm}
+      />
+    </Modal>
   );
 };

@@ -11,7 +11,7 @@ describe('AudioPlayerView', () => {
   const renderer = setupProviderTestRenderer({ providers: { language: 'en' } });
 
   it('uses custom compact controls instead of browser-native audio controls', async () => {
-    const audioRef = { current: null } as React.RefObject<HTMLAudioElement>;
+    const audioRef: React.RefObject<HTMLAudioElement | null> = { current: null };
 
     await act(async () => {
       renderer.render(
@@ -33,7 +33,7 @@ describe('AudioPlayerView', () => {
   });
 
   it('renders elapsed and duration as separate compact time readouts', async () => {
-    const audioRef = { current: null } as React.RefObject<HTMLAudioElement>;
+    const audioRef: React.RefObject<HTMLAudioElement | null> = { current: null };
 
     await act(async () => {
       renderer.render(
@@ -52,7 +52,7 @@ describe('AudioPlayerView', () => {
   });
 
   it('uses a layered player surface and custom progress presentation', async () => {
-    const audioRef = { current: null } as React.RefObject<HTMLAudioElement>;
+    const audioRef: React.RefObject<HTMLAudioElement | null> = { current: null };
 
     await act(async () => {
       renderer.render(
@@ -79,7 +79,7 @@ describe('AudioPlayerView', () => {
   });
 
   it('explicitly starts playback when metadata loads after async TTS', async () => {
-    const audioRef = { current: null } as React.RefObject<HTMLAudioElement>;
+    const audioRef: React.RefObject<HTMLAudioElement | null> = { current: null };
     const play = vi.fn().mockResolvedValue(undefined);
 
     await act(async () => {
@@ -108,7 +108,7 @@ describe('AudioPlayerView', () => {
   });
 
   it('uses the same Google spinner as the thinking module while generating audio', async () => {
-    const audioRef = { current: null } as React.RefObject<HTMLAudioElement>;
+    const audioRef: React.RefObject<HTMLAudioElement | null> = { current: null };
 
     await act(async () => {
       renderer.render(

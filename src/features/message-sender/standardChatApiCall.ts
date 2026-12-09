@@ -1,6 +1,8 @@
 import { updateSessionById } from '@/utils/chat/sessionMutations';
 import { clearPendingStreamJob } from '@/features/stream-jobs/amcStreamJobs';
 import { resolveChatApiRoute, isUnavailableThirdPartyRoute } from '@/utils/chat/chatApiRoute';
+import { isNanoBanana3Model } from '@/utils/model/modelCapabilities';
+import { isImageMimeType } from '@/utils/file/fileTypeClassification';
 import { prepareStandardChatContext } from './standardChatContext';
 import { executeThirdPartyChat } from './standardChatThirdParty';
 import { executeGeminiChat } from './standardChatGemini';
@@ -40,6 +42,8 @@ export interface PerformStandardChatApiCallParams extends StandardChatApiCallCon
   effectiveEditingId: string | null;
   isContinueMode: boolean;
   isRawMode: boolean;
+  responseFormat: NonNullable<ChatMessage['responseFormat']>;
+  organizeUserText?: boolean;
   sessionToUpdate: IndividualChatSettings;
   newAbortController: AbortController;
   textToUse: string;
@@ -83,6 +87,8 @@ export const performStandardChatApiCall = async ({
   effectiveEditingId,
   isContinueMode,
   isRawMode,
+  responseFormat,
+  organizeUserText,
   sessionToUpdate,
   newAbortController,
   textToUse,
@@ -92,12 +98,37 @@ export const performStandardChatApiCall = async ({
   const activeProvider = apiRoute.provider ?? null;
   const apiModelId = apiRoute.modelId || activeModelId;
 
-  const {
-    baseMessagesForApi,
-    finalRole,
-    finalParts: turnFinalParts,
-    shouldSkipApiCall,
-  } = resolveTurn({
+  const imageMode =
+    apiRoute.apiMode === 'gemini-native' && isNanoBanana3Model(apiModelId)
+      ? sessionToUpdate.nanoBanana3Mode
+      : undefined;
+  const resolveApiTurn: typeof resolveTurn = (params) => {
+    const turn = resolveTurn(params);
+    if (imageMode === 'svg') return { ...turn, baseMessagesForApi: [] };
+    if (imageMode !== 'mask' || params.isContinueMode || turn.shouldSkipApiCall) return turn;
+
+    const imageParts = turn.finalParts.filter((part) =>
+      isImageMimeType(part.inlineData?.mimeType ?? part.fileData?.mimeType),
+    );
+    if (
+      imageParts.length !== 2 ||
+      (imageParts[1].inlineData?.mimeType ?? imageParts[1].fileData?.mimeType) !== 'image/png'
+    ) {
+      throw new Error('The original image or PNG mask could not be read. Reattach both files.');
+    }
+    const [base, mask] = imageParts;
+    return {
+      ...turn,
+      baseMessagesForApi: [],
+      finalParts: turn.finalParts.map((part) => {
+        if (part === base) return { ...part, imageMetadata: { referenceType: 'BASE_IMAGE' } };
+        if (part === mask) return { ...part, imageMetadata: { referenceType: 'MASK' } };
+        return part;
+      }),
+    };
+  };
+
+  const { baseMessagesForApi, finalRole, finalParts, shouldSkipApiCall } = resolveApiTurn({
     messages,
     promptParts,
     textToUse,
@@ -113,11 +144,8 @@ export const performStandardChatApiCall = async ({
   }
 
   const {
-    appLanguage,
-    isVisualFormattingActive,
     shouldStripThinking,
     alwaysKeepThinking,
-    finalParts,
     historyForChat,
     effectiveSystemInstruction,
     standardClientFunctions,
@@ -130,8 +158,9 @@ export const performStandardChatApiCall = async ({
     activeProvider,
     baseMessagesForApi,
     finalRole,
-    turnFinalParts,
-    isContinueMode,
+    finalParts,
+    responseFormat,
+    organizeUserText,
     isRawMode,
     enrichedFiles,
     textToUse,
@@ -238,11 +267,9 @@ export const performStandardChatApiCall = async ({
     textToUse,
     enrichedFiles,
     effectiveEditingId,
-    resolveTurn,
+    resolveTurn: resolveApiTurn,
     shouldStripThinking,
     alwaysKeepThinking,
-    isVisualFormattingActive,
-    appLanguage,
     updateAndPersistSessions,
     insertInternalToolMessages,
     streamOnPart,

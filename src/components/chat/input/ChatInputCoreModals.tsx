@@ -21,7 +21,7 @@ interface ChatInputCoreModalsProps {
   onCreateTextFileCancel: () => void;
   isHelpModalOpen: boolean;
   onHelpModalClose: () => void;
-  helpReturnFocusRef?: RefObject<HTMLTextAreaElement>;
+  helpReturnFocusRef?: RefObject<HTMLTextAreaElement | null>;
   allCommandsForHelp: CommandInfo[];
   isProcessingFile: boolean;
   isLoading: boolean;

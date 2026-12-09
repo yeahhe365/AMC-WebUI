@@ -8,6 +8,7 @@ import { adaptGenAiResponse, mergeGroundingMetadata, type MetadataWithCitations 
 import { getHttpOptionsForContents, getModelRequestTimeoutMs, withHttpOptionHeaders } from './geminiApiVersion';
 import { createStreamIdleTimeoutError, hasStreamIdleTimeoutElapsed } from './streamIdleTimeout';
 import { withAttachmentMetadata } from './attachmentMetadata';
+import { isNanoBanana3Model } from '@/utils/model/modelCapabilities';
 
 const withAbortSignal = <T extends object>(
   config: T | undefined,
@@ -18,7 +19,7 @@ const withAbortSignal = <T extends object>(
 });
 
 const getHttpOptionsForModel = (modelId: string, contents: Array<{ parts?: Part[] }>) => {
-  const httpOptions = getHttpOptionsForContents(contents);
+  const httpOptions = isNanoBanana3Model(modelId) ? { apiVersion: 'v1beta' } : getHttpOptionsForContents(contents);
   const timeout = getModelRequestTimeoutMs(modelId);
   return timeout ? { ...(httpOptions ?? {}), timeout } : httpOptions;
 };

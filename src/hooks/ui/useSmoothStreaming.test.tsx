@@ -152,8 +152,8 @@ describe('useSmoothStreaming', () => {
     expect(animationFrames.scheduledFrameCount).toBe(0);
   });
 
-  it('bypasses character-by-character animation for streaming fenced interaction artifacts', () => {
-    const partialInteraction = '```amc-live-artifact-interaction\n{"instruction":"Collect","schema":{';
+  it('bypasses character-by-character animation for streaming OpenUI components', () => {
+    const partialInteraction = '```openui-lang\nroot = Answer([Metric("Total", "2")])';
 
     act(() => {
       renderer.root.render(<TestComponent text={partialInteraction} isStreaming />);

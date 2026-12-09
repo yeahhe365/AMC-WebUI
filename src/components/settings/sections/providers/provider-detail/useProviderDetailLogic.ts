@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useLayoutEffect, useState, useRef } from 'react';
 import type { ModelOption, ThirdPartyConnection } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { useProviderUiStore } from '@/stores/providerUiStore';
@@ -6,7 +6,7 @@ import { getProxyProviderHeader, getThirdPartyTemplateLinks } from '@/utils/thir
 import {
   probeThirdPartyConnection,
   formatLatency,
-  type ConnectionHealthProbeResult,
+  type ModelProbeResult,
 } from '@/utils/third-party/thirdPartyDiagnostics';
 import {
   probeSingleModel,
@@ -18,9 +18,14 @@ import { fetchOpenAIResponsesModels } from '@/services/api/protocols/openai-resp
 import { fetchAnthropicModels } from '@/services/api/protocols/anthropic/anthropicApi';
 import { AUTH_OPTIONAL_API_KEY, parseApiKeys } from '@/utils/api/apiKeySelection';
 import { getErrorMessage } from '@/utils/errorMessage';
-import { toastError, toastSuccess, toastWarning } from '@/stores/toastStore';
+import { getCatalogModelId } from '@/utils/model/modelSorting';
+import { toastError, toastInfo, toastSuccess, toastWarning } from '@/stores/toastStore';
 
-const EMPTY_PROBE_RESULTS: Record<string, ConnectionHealthProbeResult> = {};
+const EMPTY_PROBE_RESULTS: Record<string, ModelProbeResult> = {};
+
+type ModelSyncState =
+  | { status: 'loading'; revision: symbol | undefined }
+  | { status: 'ready'; revision: symbol | undefined; remoteModels: ModelOption[] };
 
 export interface UseProviderDetailLogicParams {
   connection: ThirdPartyConnection;
@@ -40,9 +45,17 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
   const healthStatus =
     activeHealthProbe && activeHealthProbe.revision === probeRevision ? 'testing' : (healthResult?.status ?? 'idle');
 
-  const [isSyncingModels, setIsSyncingModels] = useState(false);
-  const [isSyncModalOpen, setIsSyncModalOpen] = useState(false);
-  const [syncRemoteModels, setSyncRemoteModels] = useState<ModelOption[]>([]);
+  const [modelSync, setModelSync] = useState<ModelSyncState | null>(null);
+  const syncAbortControllerRef = useRef<AbortController | null>(null);
+  const currentSync = modelSync?.revision === probeRevision ? modelSync : null;
+
+  useLayoutEffect(() => {
+    setModelSync(null);
+    return () => {
+      syncAbortControllerRef.current?.abort();
+      syncAbortControllerRef.current = null;
+    };
+  }, [connection.id, probeRevision]);
 
   const modelProbeResults = useProviderUiStore(
     (state) => state.modelProbeResultsByConnection[connection.id] ?? EMPTY_PROBE_RESULTS,
@@ -54,12 +67,25 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     summary: BatchHealthCheckSummary;
   } | null>(null);
   const batchSummary = batchResult?.revision === probeRevision ? (batchResult?.summary ?? null) : null;
+  const failedVisibleModelIds = new Set(
+    batchSummary?.errorCount
+      ? connection.models
+          .filter(
+            ({ id, visibleInSelector }) =>
+              visibleInSelector !== false &&
+              batchSummary.results[id]?.status === 'error' &&
+              modelProbeResults[id]?.status === 'error',
+          )
+          .map(({ id }) => id)
+      : [],
+  );
   const [probingModelIds, setProbingModelIds] = useState<Set<string>>(new Set());
   const batchAbortControllerRef = useRef<AbortController | null>(null);
 
   const templateLinks = getThirdPartyTemplateLinks(connection.templateId);
 
   const handleBatchHealthCheck = async (targetModels?: ModelOption[]) => {
+    if (batchAbortControllerRef.current || !isCurrentProbe()) return;
     const modelsToProbe = targetModels && targetModels.length > 0 ? targetModels : connection.models;
     if (modelsToProbe.length === 0) {
       toastWarning(t('thirdPartyToastNoModelsToProbe'));
@@ -87,7 +113,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
 
       if (!controller.signal.aborted && isCurrentProbe()) {
         setBatchResult({ revision: probeRevision, summary });
-        if (summary.errorCount === 0) {
+        if (summary.errorCount === 0 && summary.skippedCount === 0) {
           toastSuccess(
             t('thirdPartyToastProbeAllSuccess', {
               count: summary.successCount,
@@ -95,11 +121,12 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
             }),
           );
         } else {
-          toastWarning(
-            t('thirdPartyToastProbePartialSuccess', {
-              successCount: summary.successCount,
-              errorCount: summary.errorCount,
-              latency: summary.avgLatencyMs,
+          const announce = summary.errorCount > 0 ? toastWarning : toastInfo;
+          announce(
+            t('thirdPartyToastBatchProbeComplete', {
+              success: summary.successCount,
+              error: summary.errorCount,
+              skipped: summary.skippedCount,
             }),
           );
         }
@@ -135,10 +162,12 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         toastSuccess(
           t('thirdPartyToastSingleProbeSuccess', { modelId, latency: formatLatency(probeResult.latencyMs) }),
         );
-      } else {
+      } else if (probeResult.status === 'error') {
         toastError(
           t('thirdPartyToastSingleProbeFailed', { modelId, error: probeResult.errorMessage || t('thirdPartyFailed') }),
         );
+      } else {
+        toastInfo(t('thirdPartyProbeSkippedHint'));
       }
     } catch (probeError) {
       if (isCurrentProbe()) toastError(getErrorMessage(probeError));
@@ -152,18 +181,13 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
   };
 
   const handleDisableFailedModels = () => {
-    const failedIds = new Set(
-      Object.entries(modelProbeResults)
-        .filter(([, probeResult]) => probeResult.status === 'error')
-        .map(([id]) => id),
-    );
-    if (failedIds.size === 0) return;
+    if (!isCurrentProbe() || failedVisibleModelIds.size === 0) return;
 
     const updated = connection.models.map((model) =>
-      failedIds.has(model.id) ? { ...model, visibleInSelector: false } : model,
+      failedVisibleModelIds.has(model.id) ? { ...model, visibleInSelector: false } : model,
     );
     onUpdateConnection({ models: updated });
-    toastSuccess(t('thirdPartyToastDisabledFailedModels', { count: failedIds.size }));
+    toastSuccess(t('thirdPartyToastDisabledFailedModels', { count: failedVisibleModelIds.size }));
     setBatchResult(null);
   };
 
@@ -171,9 +195,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     const probe = { revision: probeRevision };
     setActiveHealthProbe(probe);
     try {
-      const result = await probeThirdPartyConnection(connection, {
-        modelId: connection.modelId || connection.models[0]?.id,
-      });
+      const result = await probeThirdPartyConnection(connection);
       if (!isCurrentProbe()) return;
       setConnectionHealthResult(connection.id, result);
       if (result.status === 'success') {
@@ -199,16 +221,18 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
   };
 
   const handleSyncModels = async () => {
+    if (syncAbortControllerRef.current || !isCurrentProbe()) return;
     const activeKey = parseApiKeys(connection.apiKey)[0] || '';
     if (!activeKey && !connection.authOptional) {
       toastWarning(t('thirdPartyToastKeyRequired'));
       return;
     }
 
-    setIsSyncingModels(true);
+    const controller = new AbortController();
+    syncAbortControllerRef.current = controller;
+    setModelSync({ status: 'loading', revision: probeRevision });
     try {
       let fetchedModels: ModelOption[] = [];
-      const controller = new AbortController();
       // The proxy resolves its route table by templateId, not by connection id —
       // a connection UUID misses every entry and silently falls back to the
       // `openai` route, which would send this provider's key to OpenAI.
@@ -240,41 +264,29 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
         );
       }
 
-      setSyncRemoteModels(fetchedModels);
-      setIsSyncModalOpen(true);
+      if (!controller.signal.aborted && isCurrentProbe()) {
+        setModelSync({ status: 'ready', revision: probeRevision, remoteModels: fetchedModels });
+      }
     } catch (fetchError) {
-      toastError(t('thirdPartyToastFetchModelsFailed', { error: getErrorMessage(fetchError) }));
+      if (!controller.signal.aborted && isCurrentProbe()) {
+        setModelSync(null);
+        toastError(t('thirdPartyToastFetchModelsFailed', { error: getErrorMessage(fetchError) }));
+      }
     } finally {
-      setIsSyncingModels(false);
+      if (syncAbortControllerRef.current === controller) syncAbortControllerRef.current = null;
     }
+  };
+
+  const handleUpdateModels = (models: ModelOption[]) => {
+    const modelId = getCatalogModelId(models, connection.modelId) ?? '';
+    const writesDefault = modelId !== connection.modelId || models.length < connection.models.length;
+    onUpdateConnection(writesDefault ? { models, modelId } : { models });
   };
 
   const handleApplySyncModels = (reconciledModels: ModelOption[]) => {
-    onUpdateConnection({
-      models: reconciledModels,
-      modelId: connection.modelId || reconciledModels[0]?.id || '',
-    });
+    if (currentSync?.status !== 'ready' || !isCurrentProbe()) return;
+    handleUpdateModels(reconciledModels);
     toastSuccess(t('thirdPartyToastSyncSuccess', { count: reconciledModels.length }));
-  };
-
-  const handleUpdateModels = (updatedModels: ModelOption[]) => {
-    if (updatedModels.length < connection.models.length) {
-      const remainingIds = new Set(updatedModels.map((model) => model.id));
-      const nextModelId = remainingIds.has(connection.modelId) ? connection.modelId : (updatedModels[0]?.id ?? '');
-      onUpdateConnection({
-        models: updatedModels,
-        modelId: nextModelId,
-      });
-    } else if (updatedModels.length > connection.models.length && !connection.modelId) {
-      onUpdateConnection({
-        models: updatedModels,
-        modelId: updatedModels[0]?.id ?? '',
-      });
-    } else {
-      onUpdateConnection({
-        models: updatedModels,
-      });
-    }
   };
 
   return {
@@ -284,10 +296,9 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     healthResult,
     setConnectionHealthResult,
     healthStatus,
-    isSyncingModels,
-    isSyncModalOpen,
-    setIsSyncModalOpen,
-    syncRemoteModels,
+    isSyncingModels: currentSync?.status === 'loading',
+    syncRemoteModels: currentSync?.status === 'ready' ? currentSync.remoteModels : null,
+    closeSyncModal: () => setModelSync(null),
     modelProbeResults,
     isCheckingBatch,
     batchProgress,
@@ -298,7 +309,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
     handleBatchHealthCheck,
     handleStopBatchHealthCheck,
     handleSingleModelProbe,
-    handleDisableFailedModels,
+    handleDisableFailedModels: failedVisibleModelIds.size > 0 ? handleDisableFailedModels : undefined,
     handleTestConnection,
     handleSyncModels,
     handleApplySyncModels,

@@ -30,14 +30,14 @@ interface UseChatInputFileUiOptions {
   onProcessFiles: (files: FileList | File[]) => Promise<void>;
   onOpenFolderPicker: () => Promise<void>;
   onScreenshot: () => Promise<void>;
-  fileInputRef: RefObject<HTMLInputElement>;
-  imageInputRef: RefObject<HTMLInputElement>;
-  folderInputRef: RefObject<HTMLInputElement>;
-  zipInputRef: RefObject<HTMLInputElement>;
-  cameraInputRef: RefObject<HTMLInputElement>;
-  videoInputRef?: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  imageInputRef: RefObject<HTMLInputElement | null>;
+  folderInputRef: RefObject<HTMLInputElement | null>;
+  zipInputRef: RefObject<HTMLInputElement | null>;
+  cameraInputRef: RefObject<HTMLInputElement | null>;
+  videoInputRef?: RefObject<HTMLInputElement | null>;
   justInitiatedFileOpRef: MutableRefObject<boolean>;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   isConverting: boolean;
   setIsConverting: Dispatch<SetStateAction<boolean>>;
 }

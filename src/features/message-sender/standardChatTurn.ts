@@ -49,7 +49,7 @@ export const resolveStandardChatTurn = ({
     // Gemini 3.6+ rejects non-empty prefilled model turns. Continue via a user nudge instead.
     if (bansModelTurnPrefill(apiModelId)) {
       return {
-        baseMessagesForApi,
+        baseMessagesForApi: targetMessage?.content.trim() ? [...baseMessagesForApi, targetMessage] : baseMessagesForApi,
         finalRole: 'user',
         finalParts: [{ text: 'Please continue from where you left off.' }],
         shouldSkipApiCall: false,

@@ -4,7 +4,14 @@ import { useI18n } from '@/contexts/I18nContext';
 import { copyTextToClipboard } from '@/utils/clipboard';
 import { toastError, toastSuccess } from '@/stores/toastStore';
 import { getOrInferModelCapabilities } from '@/utils/model/knownModelsCatalog';
-import { isGemini3Model } from '@/utils/model/modelCapabilities';
+import {
+  isGemini3Model,
+  isGemini4Model,
+  isGeminiRoboticsModel,
+  normalizeThinkingLevelForModel,
+} from '@/utils/model/modelCapabilities';
+import { getGeminiThinkingLevels } from '@/utils/model/modelThinkingSettings';
+import { getParameterWithinLimits, MODEL_PARAMETER_LIMITS } from '@/constants/modelParameterLimits';
 
 export type TabType = 'info' | 'parameters';
 
@@ -26,6 +33,7 @@ export function useModelConfigLogic({
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('info');
   const [copiedId, setCopiedId] = useState(false);
+  const [showValidation, setShowValidation] = useState(false);
 
   const [name, setName] = useState('');
   const [id, setId] = useState('');
@@ -47,6 +55,7 @@ export function useModelConfigLogic({
 
   useEffect(() => {
     if (model) {
+      setShowValidation(false);
       setName(model.name || model.id);
       setId(model.id);
       setIsPinned(Boolean(model.isPinned));
@@ -74,7 +83,46 @@ export function useModelConfigLogic({
 
   const isOpenAI = protocol === 'openai-compatible' || protocol === 'openai-responses';
   const isGemini = protocol === 'gemini' || model?.providerId === 'gemini' || (!protocol && !model?.providerId);
-  const isGemini3 = isGemini && isGemini3Model(id.trim() || model?.id || '');
+  const modelId = id.trim() || model?.id || '';
+  const thinkingLevels = isGemini && !isGeminiRoboticsModel(modelId) ? getGeminiThinkingLevels(modelId) : [];
+  const normalizedThinkingLevel =
+    thinkingLevel && thinkingLevels.length > 0 ? normalizeThinkingLevelForModel(modelId, thinkingLevel) : undefined;
+  const selectedThinkingLevel =
+    normalizedThinkingLevel && thinkingLevels.includes(normalizedThinkingLevel) ? normalizedThinkingLevel : undefined;
+  const showThinkingBudget = !isOpenAI && !thinkingLevels.length && !(isGemini && isGemini3Model(modelId));
+  const showSamplingControls = !isGemini || !isGemini4Model(modelId);
+  const limits = MODEL_PARAMETER_LIMITS;
+  const invalidParameter = [
+    { value: contextWindow, range: limits.contextWindow, label: 'settingsModelConfigContextWindow', tab: 'info' },
+    ...(showSamplingControls
+      ? [
+          { value: temperature, range: limits.temperature, label: 'settingsTemperature', tab: 'parameters' },
+          { value: topP, range: limits.topP, label: 'settingsTopP', tab: 'parameters' },
+          { value: topK, range: limits.topK, label: 'settingsTopK', tab: 'parameters' },
+        ]
+      : []),
+    { value: maxOutputTokens, range: limits.maxOutputTokens, label: 'settingsMaxOutputTokens', tab: 'parameters' },
+    ...(!isGemini
+      ? [
+          { value: presencePenalty, range: limits.penalty, label: 'settingsPresencePenalty', tab: 'parameters' },
+          { value: frequencyPenalty, range: limits.penalty, label: 'settingsFrequencyPenalty', tab: 'parameters' },
+        ]
+      : []),
+    ...(showThinkingBudget
+      ? [
+          {
+            value: thinkingBudget,
+            range: limits.thinkingBudget,
+            label: 'settingsModelConfigThinkingBudget',
+            tab: 'parameters',
+          },
+        ]
+      : []),
+  ].find(({ value, range }) => value !== undefined && getParameterWithinLimits(value, range) === undefined);
+  const validationMessage =
+    showValidation && invalidParameter
+      ? t('settingsModelConfigRangeError', { field: t(invalidParameter.label), ...invalidParameter.range })
+      : undefined;
 
   const handleCopyId = async () => {
     await copyTextToClipboard(id);
@@ -117,6 +165,12 @@ export function useModelConfigLogic({
       return;
     }
 
+    if (invalidParameter) {
+      setShowValidation(true);
+      setActiveTab(invalidParameter.tab === 'info' ? 'info' : 'parameters');
+      return;
+    }
+
     const trimmedStops = stopSequencesStr
       .split(/[,，\n]+/)
       .map((stopSequence) => stopSequence.trim())
@@ -134,8 +188,13 @@ export function useModelConfigLogic({
     if (trimmedStops.length > 0) params.stopSequences = trimmedStops;
     if (Number.isFinite(seed)) params.seed = seed;
     if (reasoningEffort) params.reasoningEffort = reasoningEffort;
-    if (thinkingLevel) params.thinkingLevel = thinkingLevel;
-    if (typeof thinkingBudget === 'number' && Number.isFinite(thinkingBudget) && thinkingBudget > 0) {
+    if (selectedThinkingLevel) params.thinkingLevel = selectedThinkingLevel;
+    if (
+      showThinkingBudget &&
+      typeof thinkingBudget === 'number' &&
+      Number.isFinite(thinkingBudget) &&
+      thinkingBudget > 0
+    ) {
       params.thinkingBudget = thinkingBudget;
     }
 
@@ -186,11 +245,14 @@ export function useModelConfigLogic({
     setReasoningEffort,
     thinkingBudget,
     setThinkingBudget,
-    thinkingLevel,
+    thinkingLevel: selectedThinkingLevel,
     setThinkingLevel,
+    thinkingLevels,
+    showThinkingBudget,
     isOpenAI,
     isGemini,
-    isGemini3,
+    showSamplingControls,
+    validationMessage,
     handleCopyId,
     handleResetParameters,
     toggleCapability,

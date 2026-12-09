@@ -101,7 +101,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
           setIsEditingList={setIsEditingList}
         />
       ) : (
-        <div data-testid="settings-selected-model-card">
+        <div data-testid="settings-selected-model-card" className="@container/selected-model">
           <Picker open={isDropdownOpen} onOpenChange={setIsDropdownOpen}>
             <PickerTrigger asChild>
               <button
@@ -114,7 +114,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
                   event.preventDefault();
                   setIsDropdownOpen(true);
                 }}
-                className="group flex w-full cursor-pointer select-none items-center justify-between gap-3 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)]/30 p-3 text-left transition-colors hover:bg-[var(--theme-bg-input)]/50 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+                className="group flex w-full cursor-pointer select-none flex-col items-stretch justify-between gap-3 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)]/30 p-3 text-left transition-colors hover:bg-[var(--theme-bg-input)]/50 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] @min-[20rem]/selected-model:flex-row @min-[20rem]/selected-model:items-center"
               >
                 <span className="flex min-w-0 flex-1 items-center gap-3">
                   <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-secondary)] text-[var(--theme-text-primary)]">
@@ -125,18 +125,18 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
                       <span
                         id={`${dropdownId}-model-name`}
                         data-testid="settings-default-model-name"
-                        className="text-sm font-semibold text-[var(--theme-text-primary)] truncate"
+                        className="min-w-0 text-sm font-semibold text-[var(--theme-text-primary)] wrap-anywhere"
                       >
                         {selectedModel?.name || selectedModelId || t('appNoModelsAvailable')}
                       </span>
                       <span
                         data-testid="settings-default-model-badge"
-                        className="px-1.5 py-0.5 text-[10px] font-medium rounded-full bg-[var(--theme-text-link)]/15 text-[var(--theme-text-link)] border border-[var(--theme-text-link)]/30 shrink-0"
+                        className="max-w-full rounded-full border border-[var(--theme-text-link)]/30 bg-[var(--theme-text-link)]/15 px-1.5 py-0.5 text-[10px] font-medium text-[var(--theme-text-link)] wrap-anywhere"
                       >
                         {activeBadgeLabel ?? t('settingsDefaultModelBadge')}
                       </span>
                     </span>
-                    <span className="mt-0.5 block truncate font-mono text-xs text-[var(--theme-text-tertiary)]">
+                    <span className="mt-0.5 block font-mono text-xs text-[var(--theme-text-tertiary)] wrap-anywhere">
                       {selectedModel?.apiMode && selectedModel.apiMode !== 'gemini-native' ? (
                         <span className="capitalize">
                           {selectedModel.apiMode}: {selectedModelId}
@@ -148,12 +148,12 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
                   </span>
                 </span>
 
-                <span className="flex shrink-0 items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-2.5 py-1.5 text-xs font-medium text-[var(--theme-text-primary)] group-hover:bg-[var(--theme-bg-tertiary)]">
+                <span className="flex max-w-full shrink-0 items-center gap-1.5 self-end rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-2.5 py-1.5 text-xs font-medium text-[var(--theme-text-primary)] group-hover:bg-[var(--theme-bg-tertiary)] @min-[20rem]/selected-model:max-w-[45%] @min-[20rem]/selected-model:self-auto">
                   <span>{t('settingsChangeModel')}</span>
                   <ChevronDown
                     size={14}
                     aria-hidden="true"
-                    className={`text-[var(--theme-text-secondary)] transition-transform duration-200 ${
+                    className={`shrink-0 text-[var(--theme-text-secondary)] transition-transform duration-200 ${
                       isDropdownOpen ? 'rotate-180' : ''
                     }`}
                   />

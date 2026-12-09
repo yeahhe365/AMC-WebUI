@@ -609,6 +609,21 @@ describe('createChatHistoryForApi', () => {
     });
   });
 
+  it('keeps inline and YouTube video references in follow-up Nano Banana 3 requests', async () => {
+    const videoParts = [
+      {
+        inlineData: { mimeType: 'video/mp4', data: 'video-data' },
+        videoMetadata: { startOffset: '5s', endOffset: '12s' },
+      },
+      { fileData: { fileUri: 'https://www.youtube.com/watch?v=UTdfxFyOQTI' }, videoMetadata: { fps: 0.5 } },
+    ];
+    const messages = [makeMessage('user', 'Use these videos.', { apiParts: videoParts })];
+
+    const history = await createChatHistoryForApi(messages, false, 'gemini-nano-banana-3');
+
+    expect(history).toEqual([{ role: 'user', parts: videoParts }]);
+  });
+
   it('blocks Gemini image turns when generated media cannot be rehydrated', async () => {
     const msgs = [
       makeMessage('model', '', {

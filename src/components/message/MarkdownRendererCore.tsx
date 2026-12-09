@@ -27,8 +27,7 @@ export const MarkdownRendererCore: React.FC<MarkdownRendererCoreProps> = React.m
     interactiveMode = 'enabled',
     contentPreNormalized = false,
     liveArtifactFontSize,
-    liveArtifactsMode,
-    unwrapMislabeledHtmlBlocks = true,
+    allowOpenUi,
     hasPendingCodeExecution = false,
     remarkPlugins,
     rehypePlugins,
@@ -54,7 +53,7 @@ export const MarkdownRendererCore: React.FC<MarkdownRendererCoreProps> = React.m
       diagramLoadMode,
       diagramRenderDelayMs,
       liveArtifactFontSize,
-      liveArtifactsMode,
+      allowOpenUi,
       hasPendingCodeExecution,
       previewLabel: t('preview'),
     });
@@ -63,8 +62,6 @@ export const MarkdownRendererCore: React.FC<MarkdownRendererCoreProps> = React.m
       content,
       contentPreNormalized,
       isLoading,
-      liveArtifactsMode,
-      unwrapMislabeledHtmlBlocks,
       hideThinkingInContext,
       thinkingRawProcessLabel: t('thinkingRawProcess'),
     });

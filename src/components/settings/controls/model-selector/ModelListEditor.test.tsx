@@ -141,19 +141,25 @@ describe('ModelListEditor', () => {
     expect(renderer.container.textContent).toContain('Model IDs must be unique.');
   });
 
-  it('preserves provider metadata when saving a combined model list', () => {
+  it('preserves routing, visibility, capabilities, and parameters when saving a combined model list', () => {
     const onSave = vi.fn();
+    const customModel = {
+      id: 'gemini-3-flash-preview',
+      name: 'Gemini 3 Flash',
+      isPinned: true,
+      apiMode: 'gemini-native',
+      visibleInSelector: false,
+      enableThinking: true,
+      contextWindow: 1048576,
+      capabilities: { vision: true },
+      parameters: { temperature: 0.25 },
+    } as const;
 
     act(() => {
       renderer.root.render(
         <ModelListEditor
           availableModels={[
-            {
-              id: 'gemini-3-flash-preview',
-              name: 'Gemini 3 Flash',
-              isPinned: true,
-              apiMode: 'gemini-native',
-            },
+            customModel,
             { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', isPinned: false, apiMode: 'openai-compatible' as ApiMode },
           ]}
           onSave={onSave}
@@ -170,7 +176,7 @@ describe('ModelListEditor', () => {
     });
 
     expect(onSave).toHaveBeenCalledWith([
-      { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash', isPinned: true, apiMode: 'gemini-native' },
+      customModel,
       { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', isPinned: false, apiMode: 'openai-compatible' },
     ]);
   });

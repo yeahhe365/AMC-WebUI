@@ -1,6 +1,6 @@
 import { act } from 'react';
 import type { SupportedLanguage } from '@/i18n/languageRegistry';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, within } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -49,8 +49,8 @@ describe('AppearanceSection', () => {
     expect(renderer.container.textContent).toContain('System');
     expect(renderer.container.textContent).toContain('Reading Font');
     expect(renderer.container.textContent).toContain('Reading Size');
-    expect(renderer.container.textContent).toContain('LiveUI Base Size');
-    expect(renderer.container.textContent).toContain('default font size for inline LiveUI in chat');
+    expect(renderer.container.textContent).toContain('OpenUI Base Size');
+    expect(renderer.container.textContent).toContain('base font size of OpenUI replies in chat');
     expect(renderer.container.textContent).toContain('Input Toolbar');
     expect(renderer.container.textContent).toContain('Chat Behavior');
     expect(renderer.container.textContent).toContain('Clipboard & Paste');
@@ -72,8 +72,8 @@ describe('AppearanceSection', () => {
     expect(renderer.container.textContent).toContain('系统');
     expect(renderer.container.textContent).toContain('阅读字体');
     expect(renderer.container.textContent).toContain('阅读字号');
-    expect(renderer.container.textContent).toContain('LiveUI 基础字号');
-    expect(renderer.container.textContent).toContain('设置聊天内嵌 LiveUI 的默认字号');
+    expect(renderer.container.textContent).toContain('OpenUI 基础字号');
+    expect(renderer.container.textContent).toContain('设置聊天中 OpenUI 回复的基础字号');
     expect(renderer.container.textContent).toContain('输入框工具栏');
     expect(renderer.container.textContent).toContain('对话行为');
     expect(renderer.container.textContent).toContain('剪贴板与粘贴');
@@ -138,17 +138,13 @@ describe('AppearanceSection', () => {
     const toolbarHeading = Array.from(renderer.container.querySelectorAll('label')).find(
       (element) => element.textContent?.trim() === '输入框工具栏',
     );
-    const toggleRow = Array.from(renderer.container.querySelectorAll('div')).find((element) =>
-      element.textContent?.trim().startsWith('显示翻译按钮'),
-    ) as HTMLDivElement | undefined;
-    const toggle = toggleRow?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined;
+    const toggle = within(renderer.container).getByRole('switch', { name: '显示翻译按钮' });
 
     expect(toolbarHeading).not.toBeUndefined();
-    expect(toggle).not.toBeUndefined();
-    expect(toggle?.checked).toBe(false);
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     act(() => {
-      toggle?.click();
+      toggle.click();
     });
 
     expect(onUpdate).toHaveBeenCalledWith('showInputTranslationButton', true);
@@ -165,16 +161,11 @@ describe('AppearanceSection', () => {
       onUpdate,
     });
 
-    const toggleRow = Array.from(renderer.container.querySelectorAll('div')).find((element) =>
-      element.textContent?.trim().startsWith('显示粘贴按钮'),
-    ) as HTMLDivElement | undefined;
-    const toggle = toggleRow?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined;
-
-    expect(toggle).not.toBeUndefined();
-    expect(toggle?.checked).toBe(false);
+    const toggle = within(renderer.container).getByRole('switch', { name: '显示粘贴按钮' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     act(() => {
-      toggle?.click();
+      toggle.click();
     });
 
     expect(onUpdate).toHaveBeenCalledWith('showInputPasteButton', true);
@@ -191,16 +182,11 @@ describe('AppearanceSection', () => {
       onUpdate,
     });
 
-    const toggleRow = Array.from(renderer.container.querySelectorAll('div')).find((element) =>
-      element.textContent?.trim().startsWith('显示清空输入框按钮'),
-    ) as HTMLDivElement | undefined;
-    const toggle = toggleRow?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined;
-
-    expect(toggle).not.toBeUndefined();
-    expect(toggle?.checked).toBe(false);
+    const toggle = within(renderer.container).getByRole('switch', { name: '显示清空输入框按钮' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     act(() => {
-      toggle?.click();
+      toggle.click();
     });
 
     expect(onUpdate).toHaveBeenCalledWith('showInputClearButton', true);
@@ -216,16 +202,11 @@ describe('AppearanceSection', () => {
       },
     });
 
-    const findToggle = (label: string) => {
-      const toggleRow = Array.from(renderer.container.querySelectorAll('div')).find((element) =>
-        element.textContent?.trim().startsWith(label),
-      ) as HTMLDivElement | undefined;
-      return toggleRow?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined;
-    };
+    const findToggle = (name: string) => within(renderer.container).getByRole('switch', { name });
 
-    expect(findToggle('显示翻译按钮')?.checked).toBe(false);
-    expect(findToggle('显示粘贴按钮')?.checked).toBe(true);
-    expect(findToggle('显示清空输入框按钮')?.checked).toBe(true);
+    expect(findToggle('显示翻译按钮')).toHaveAttribute('aria-checked', 'false');
+    expect(findToggle('显示粘贴按钮')).toHaveAttribute('aria-checked', 'true');
+    expect(findToggle('显示清空输入框按钮')).toHaveAttribute('aria-checked', 'true');
   });
 
   it('updates the selected-text formatting copy preference', async () => {
@@ -239,16 +220,11 @@ describe('AppearanceSection', () => {
       onUpdate,
     });
 
-    const toggleRow = Array.from(renderer.container.querySelectorAll('div')).find((element) =>
-      element.textContent?.trim().startsWith('复制选区时保留格式'),
-    ) as HTMLDivElement | undefined;
-    const toggle = toggleRow?.querySelector('input[type="checkbox"]') as HTMLInputElement | undefined;
-
-    expect(toggle).not.toBeUndefined();
-    expect(toggle?.checked).toBe(false);
+    const toggle = within(renderer.container).getByRole('switch', { name: '复制选区时保留格式' });
+    expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     act(() => {
-      toggle?.click();
+      toggle.click();
     });
 
     expect(onUpdate).toHaveBeenCalledWith('isCopySelectionFormattingEnabled', true);

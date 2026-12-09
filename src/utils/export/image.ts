@@ -81,7 +81,7 @@ export const wrapGetComputedStyleWithColorSanitizer = (targetWindow: Window): ((
  */
 export const hasWideExportContent = (element: HTMLElement): boolean => {
   const selector =
-    '.html-preview-snapshot, .html-preview-body, [data-live-artifact-frame], [data-amc-chart], [data-amc-echarts], [data-amc-graphviz], table';
+    '.html-preview-snapshot, .html-preview-body, [data-amc-chart], [data-amc-echarts], [data-amc-graphviz], table';
   return Boolean(element.matches?.(selector) || element.querySelector(selector));
 };
 

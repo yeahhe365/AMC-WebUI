@@ -50,6 +50,7 @@ describe('settings search anchors', () => {
         onClose: vi.fn(),
         currentSettings: {
           ...DEFAULT_APP_SETTINGS,
+          useCustomApiConfig: true,
           modelId: 'gemini-3-flash-preview',
           mcpServers: [TEST_MCP_SERVER],
           thirdPartyApi: {

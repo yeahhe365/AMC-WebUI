@@ -7,7 +7,6 @@ import { getThinkingStreamTail, parseThinkingSections } from '@/utils/chat/parsi
 import { THINKING_STRIP_MAX_SOURCE_LINES } from './thoughts/thinkingStripMetrics';
 import { translateTextApi } from '@/services/api/generation/textApi';
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
-import { DEFAULT_THOUGHT_TRANSLATION_MODEL_ID } from '@/constants/modelConfiguration';
 import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
 import { ThinkingHeader } from './thoughts/ThinkingHeader';
 import { ThinkingStrip } from './thoughts/ThinkingStrip';
@@ -16,6 +15,10 @@ import { ThoughtContent } from './thoughts/ThoughtContent';
 import { useMessageStream } from '@/hooks/ui/useMessageStream';
 import { extractRawThinkingBlocks } from '@/utils/chat/reasoning';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { toastError } from '@/stores/toastStore';
+import { useI18n } from '@/contexts/I18nContext';
+import { resolveGeminiTranslationModelId } from '@/utils/model/modelTranslation';
 
 interface MessageThoughtsProps {
   message: ChatMessage;
@@ -40,6 +43,7 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
   expandCodeBlocksByDefault,
   onOpenSidePanel,
 }) => {
+  const { t } = useI18n();
   const { content, thoughts, isLoading, role, id: messageId } = message;
 
   // Subscribe to live thoughts if loading to check visibility
@@ -106,6 +110,15 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
 
     if (!effectiveThoughts || isTranslatingThoughts) return;
 
+    const modelId = resolveGeminiTranslationModelId(
+      appSettings.thoughtTranslationModelId,
+      useModelPreferencesStore.getState().customModels,
+    );
+    if (!modelId) {
+      toastError(t('messageSenderNoModelSelected'));
+      return;
+    }
+
     setIsTranslatingThoughts(true);
     try {
       const currentAppSettings = useSettingsStore.getState().appSettings;
@@ -120,7 +133,7 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
         keyResult.key,
         effectiveThoughts,
         appSettings.thoughtTranslationTargetLanguage || 'Simplified Chinese',
-        appSettings.thoughtTranslationModelId || DEFAULT_THOUGHT_TRANSLATION_MODEL_ID,
+        modelId,
       );
       setTranslatedThoughts(result);
       setIsShowingTranslation(true);
@@ -210,7 +223,6 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
                 expandCodeBlocksByDefault={expandCodeBlocksByDefault}
                 themeId={themeId}
                 onOpenSidePanel={onOpenSidePanel}
-                unwrapMislabeledHtmlBlocks={appSettings.unwrapMislabeledHtmlBlocks ?? true}
               />
             </div>
           </div>

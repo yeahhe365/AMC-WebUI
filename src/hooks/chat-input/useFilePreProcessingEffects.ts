@@ -9,10 +9,10 @@ import { createProcessingPlaceholderFile, DIRECTORY_PLACEHOLDER_MIME_TYPE } from
 import { formatI18nErrorMessage, interpolate } from '@/i18n/interpolate';
 
 interface UseFilePreProcessingEffectsParams {
-  fileInputRef: RefObject<HTMLInputElement>;
-  imageInputRef: RefObject<HTMLInputElement>;
-  folderInputRef: RefObject<HTMLInputElement>;
-  zipInputRef: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  imageInputRef: RefObject<HTMLInputElement | null>;
+  folderInputRef: RefObject<HTMLInputElement | null>;
+  zipInputRef: RefObject<HTMLInputElement | null>;
   justInitiatedFileOpRef: MutableRefObject<boolean>;
   onProcessFiles: (files: FileList | File[]) => Promise<void>;
   setSelectedFiles: SetSelectedFiles;

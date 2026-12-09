@@ -1,13 +1,17 @@
 import type { HttpOptions, Part } from '@google/genai';
+import { isNanoBanana3Model } from '@/utils/model/modelCapabilities';
 
 export type GeminiClientHttpOptions = Pick<HttpOptions, 'apiVersion' | 'baseUrl' | 'headers' | 'timeout'>;
 
 // Gemini 4 long-decode / agentic turns can legitimately run far past the SDK's
 // default timeout, so the whole Gemini 4 family gets the extended budget.
 const GEMINI_4_REQUEST_TIMEOUT_MS = 20 * 60 * 1000;
+const NANO_BANANA_3_REQUEST_TIMEOUT_MS = 5 * 60 * 1000;
 
-export const getModelRequestTimeoutMs = (modelId: string): number | undefined =>
-  modelId.toLowerCase().includes('gemini-4-') ? GEMINI_4_REQUEST_TIMEOUT_MS : undefined;
+export const getModelRequestTimeoutMs = (modelId: string): number | undefined => {
+  if (isNanoBanana3Model(modelId)) return NANO_BANANA_3_REQUEST_TIMEOUT_MS;
+  return modelId.toLowerCase().includes('gemini-4-') ? GEMINI_4_REQUEST_TIMEOUT_MS : undefined;
+};
 
 // Per-part media resolution is supported in the standard v1beta API version used
 // by the @google/genai SDK by default. No v1alpha override is needed.

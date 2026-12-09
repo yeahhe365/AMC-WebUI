@@ -1,25 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { GeminiProviderDetail } from './GeminiProviderDetail';
-import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { useProviderUiStore } from '@/stores/providerUiStore';
+
+const models = [
+  { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', visibleInSelector: true },
+  { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', visibleInSelector: true },
+];
+
+const renderDetail = (onUpdateModels = vi.fn()) =>
+  render(
+    <GeminiProviderDetail
+      settings={{ ...DEFAULT_APP_SETTINGS, apiKey: 'test-key', useCustomApiConfig: true }}
+      models={models}
+      onUpdateModels={onUpdateModels}
+      onUpdateSettings={vi.fn()}
+    />,
+  );
 
 describe('GeminiProviderDetail', () => {
   beforeEach(() => {
     useProviderUiStore.getState().resetProviderUiState();
-    useModelPreferencesStore.getState().setCustomModels([
-      { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', visibleInSelector: true },
-      { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', visibleInSelector: true },
-    ]);
   });
 
   it('renders ApiConfigSection at top and model list at bottom', () => {
-    const { container } = render(
-      <GeminiProviderDetail
-        settings={{ apiKey: 'test-key', useCustomApiConfig: true } as any}
-        onUpdateSettings={vi.fn()}
-      />,
-    );
+    const { container } = renderDetail();
 
     // API config comes before the model list.
     const apiConfig = container.querySelector('[data-settings-item="api-config"]');
@@ -32,30 +38,18 @@ describe('GeminiProviderDetail', () => {
     expect(screen.getByText('Gemini 2.5 Pro')).toBeInTheDocument();
   });
 
-  it('updates model preferences when toggling visibility in model list', () => {
-    render(
-      <GeminiProviderDetail
-        settings={{ apiKey: 'test-key', useCustomApiConfig: true } as any}
-        onUpdateSettings={vi.fn()}
-      />,
-    );
+  it('reports visibility changes through the shared catalog handler', () => {
+    const onUpdateModels = vi.fn();
+    renderDetail(onUpdateModels);
 
     const eyeButtons = screen.getAllByTitle(/visible|hidden|隐藏|显示/i);
     fireEvent.click(eyeButtons[0]);
 
-    const updated = useModelPreferencesStore.getState().customModels;
-    expect(updated).toEqual(
-      expect.arrayContaining([expect.objectContaining({ id: 'gemini-2.5-flash', visibleInSelector: false })]),
-    );
+    expect(onUpdateModels).toHaveBeenCalledWith([{ ...models[0], visibleInSelector: false }, models[1]]);
   });
 
   it('allows configuring thinking budget tokens instead of reasoning effort', () => {
-    render(
-      <GeminiProviderDetail
-        settings={{ apiKey: 'test-key', useCustomApiConfig: true } as any}
-        onUpdateSettings={vi.fn()}
-      />,
-    );
+    renderDetail();
 
     const configButtons = screen.getAllByTitle(/model configuration|settingsmodelconfigtitle/i);
     fireEvent.click(configButtons[0]);
@@ -68,12 +62,7 @@ describe('GeminiProviderDetail', () => {
   });
 
   it('renders Gemini safety settings and does not render duplicate LiveUI section', () => {
-    const { container } = render(
-      <GeminiProviderDetail
-        settings={{ apiKey: 'test-key', useCustomApiConfig: true } as any}
-        onUpdateSettings={vi.fn()}
-      />,
-    );
+    const { container } = renderDetail();
 
     expect(container.querySelector('[data-settings-item="gemini-safety"]')).toBeInTheDocument();
     expect(container.querySelector('[data-settings-item="models-live-artifacts"]')).not.toBeInTheDocument();

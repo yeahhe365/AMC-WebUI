@@ -4,6 +4,7 @@ import type { ModelOption } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { formatContextWindow, getOrInferModelCapabilities } from '@/utils/model/knownModelsCatalog';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 
 interface ModelSyncItemRowProps {
   model: ModelOption;
@@ -34,12 +35,11 @@ export const ModelSyncItemRow: React.FC<ModelSyncItemRowProps> = ({
 
   return (
     <div
-      key={`${status}-${model.id}`}
       onClick={() => {
         if (isNew) onToggleNew(model.id);
         if (isStale) onToggleStale(model.id);
       }}
-      className={`group flex items-center justify-between gap-3 py-2.5 px-3 my-1 rounded-xl transition-colors cursor-pointer select-none border border-[var(--theme-border-primary)]/40 ${
+      className={`group my-1 flex cursor-pointer select-none items-center justify-between gap-2 rounded-xl border border-[var(--theme-border-primary)]/40 px-2.5 py-2 transition-colors sm:gap-3 sm:px-3 ${
         isNewChecked
           ? 'bg-emerald-500/5 hover:bg-emerald-500/10 border-emerald-500/25'
           : isStaleChecked
@@ -47,29 +47,31 @@ export const ModelSyncItemRow: React.FC<ModelSyncItemRowProps> = ({
             : 'hover:bg-[var(--theme-bg-secondary)]/40'
       }`}
     >
-      <div className="flex items-center gap-3 min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
         <div className="shrink-0 flex items-center">
           {isNew && (
             <input
               type="checkbox"
+              aria-label={model.name || model.id}
               checked={isNewChecked}
               onChange={() => onToggleNew(model.id)}
               onClick={(event) => event.stopPropagation()}
-              className="w-4 h-4 rounded text-emerald-600 focus:ring-0 cursor-pointer"
+              className={`size-4 cursor-pointer accent-[var(--theme-bg-accent)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             />
           )}
           {isStale && (
             <input
               type="checkbox"
+              aria-label={model.name || model.id}
               checked={isStaleChecked}
               onChange={() => onToggleStale(model.id)}
               onClick={(event) => event.stopPropagation()}
-              className="w-4 h-4 rounded text-rose-600 focus:ring-0 cursor-pointer"
+              className={`size-4 cursor-pointer accent-[var(--theme-text-danger)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             />
           )}
           {isExisting && (
             <div className="w-4 h-4 flex items-center justify-center text-[var(--theme-text-secondary)]/50">
-              <Check size={14} />
+              <Check size={14} aria-hidden="true" />
             </div>
           )}
         </div>
@@ -80,12 +82,14 @@ export const ModelSyncItemRow: React.FC<ModelSyncItemRowProps> = ({
           templateId={templateId}
           name={model.name || model.id}
           size={24}
-          className="text-[11px]"
+          className="hidden text-[11px] @min-[24rem]/model-sync:flex"
         />
 
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-sm font-semibold text-[var(--theme-text-primary)] truncate">{model.name}</span>
+            <span className="truncate text-sm font-semibold text-[var(--theme-text-primary)]" title={model.name}>
+              {model.name}
+            </span>
 
             {isNew && (
               <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-500/15 text-emerald-500 border border-emerald-500/20">
@@ -183,7 +187,8 @@ export const ModelSyncItemRow: React.FC<ModelSyncItemRowProps> = ({
               event.stopPropagation();
               onToggleNew(model.id);
             }}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            aria-label={`${isNewChecked ? t('thirdPartyWillImport') : t('thirdPartyIgnore')} ${model.name || model.id}`}
+            className={`max-w-24 cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors ${FOCUS_VISIBLE_RING_INSET_CLASS} ${
               isNewChecked
                 ? 'bg-emerald-500/15 text-emerald-500 hover:bg-emerald-500/25'
                 : 'bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'
@@ -199,7 +204,8 @@ export const ModelSyncItemRow: React.FC<ModelSyncItemRowProps> = ({
               event.stopPropagation();
               onToggleStale(model.id);
             }}
-            className={`px-2.5 py-1 rounded-lg text-xs font-medium transition-colors ${
+            aria-label={`${isStaleChecked ? t('thirdPartyWillRemove') : t('thirdPartyKeep')} ${model.name || model.id}`}
+            className={`max-w-24 cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-colors ${FOCUS_VISIBLE_RING_INSET_CLASS} ${
               isStaleChecked
                 ? 'bg-rose-500/15 text-rose-500 hover:bg-rose-500/25'
                 : 'bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'

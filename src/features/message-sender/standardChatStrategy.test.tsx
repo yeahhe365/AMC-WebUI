@@ -2,11 +2,11 @@ import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendStandardMessage } from './standardChatStrategy';
 import { createStandardChatProps, type StandardChatPropsOverrides } from '@/test/hooks/factories';
-import { MediaResolution } from '@/types';
+import { MediaResolution, type ChatMessage } from '@/types';
 import { createThirdPartyConnection } from '@/test/data/factories';
 import { createMessage } from '@/utils/chat/session';
 import { useMcpRuntimeStore } from '@/stores/mcp/mcpRuntimeStore';
-import { getLiveArtifactsUserDirective } from '@/features/prompts/liveUi';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import type { PreparedModelRequest } from './useModelRequestRunner';
 
 const {
@@ -39,6 +39,7 @@ const {
   mockModelCapabilities: vi.fn((id: string) => ({
     isGemini3: id.includes('gemini-3'),
     supportsRawReasoningPrefill: false,
+    permissions: { canGenerateSuggestions: !id.includes('image') },
   })),
 }));
 
@@ -69,7 +70,8 @@ vi.mock('@/utils/chat/session', () => ({
   rehydrateSessionFiles: vi.fn((session) => session),
 }));
 
-vi.mock('@/utils/model/modelCapabilities', () => ({
+vi.mock('@/utils/model/modelCapabilities', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/utils/model/modelCapabilities')>()),
   isGemini3Model: vi.fn((id: string) => id.includes('gemini-3')),
   isGemmaModel: vi.fn((id: string) => id?.toLowerCase().includes('gemma')),
   isImageGenerationModel: vi.fn((id: string) => id.includes('image')),
@@ -224,6 +226,7 @@ describe('standardChatStrategy', () => {
     mockModelCapabilities.mockImplementation((id: string) => ({
       isGemini3: id.includes('gemini-3'),
       supportsRawReasoningPrefill: false,
+      permissions: { canGenerateSuggestions: !id.includes('image') },
     }));
   });
 
@@ -278,6 +281,45 @@ describe('standardChatStrategy', () => {
     unmount();
   });
 
+  it.each([
+    { name: 'the model default', thinkingLevelOverride: false, isFastMode: false, expectedLevel: 'HIGH' },
+    { name: 'the chat selection', thinkingLevelOverride: true, isFastMode: false, expectedLevel: 'LOW' },
+    { name: 'fast mode', thinkingLevelOverride: false, isFastMode: true, expectedLevel: 'LOW' },
+  ])(
+    'uses $name for Gemini thinking and ignores invalid legacy sampling overrides',
+    async ({ thinkingLevelOverride, isFastMode, expectedLevel }) => {
+      const modelId = 'gemini-3-flash-preview';
+      const previousModels = useModelPreferencesStore.getState().customModels;
+      useModelPreferencesStore.setState({
+        customModels: [
+          { id: modelId, name: modelId, parameters: { thinkingLevel: 'HIGH', temperature: 3, topP: 1.4 } },
+        ],
+      });
+      try {
+        const { result } = renderStandardChat({ currentChatSettings: { thinkingLevelOverride } });
+        await act(async () => {
+          await result.current.sendStandardMessage({
+            text: 'Hello',
+            files: [],
+            editingMessageId: null,
+            activeModelId: modelId,
+            isFastMode,
+            request: createPreparedRequest(),
+          });
+        });
+
+        expect(mockBuildGenerationConfig).toHaveBeenCalledWith(
+          expect.objectContaining({
+            modelId,
+            settings: expect.objectContaining({ thinkingLevel: expectedLevel, temperature: 1, topP: 0.95 }),
+          }),
+        );
+      } finally {
+        useModelPreferencesStore.setState({ customModels: previousModels });
+      }
+    },
+  );
+
   it('stores the sent protocol parts on the user message', async () => {
     const promptParts = [{ fileData: { mimeType: 'image/png', fileUri: 'files/abc' } }, { text: 'analyze the csv' }];
     mockBuildContentParts.mockResolvedValue({
@@ -308,26 +350,22 @@ describe('standardChatStrategy', () => {
     unmount();
   });
 
-  it('visibly prepends Live Artifacts directive to user message and protocol parts when active', async () => {
-    const promptParts = [{ text: '帮我设计架构' }];
+  it.each([
+    [{ isOpenUiEnabled: true }, 'live-ui'],
+    [{ isOpenUiEnabled: true, isOpenUiFormattingEnabled: true }, 'live-ui'],
+    [{}, 'markdown'],
+  ] as const)('keeps the user bubble and records the reply format (%j)', async (settings, format) => {
+    const sourceText = 'LiveUI 周一上线';
+    const promptParts = [{ text: sourceText }];
     mockBuildContentParts.mockResolvedValue({
       contentParts: promptParts,
       enrichedFiles: [],
     });
-
-    const { result, unmount } = renderStandardChat({
-      appSettings: {
-        language: 'zh',
-      },
-      currentChatSettings: {
-        isLiveArtifactsEnabled: true,
-        isVisualFormattingActive: true,
-      },
-    });
+    const { result, unmount } = renderStandardChat({ currentChatSettings: settings, language: 'zh' });
 
     await act(async () => {
       await result.current.sendStandardMessage({
-        text: '帮我设计架构',
+        text: sourceText,
         files: [],
         editingMessageId: null,
         activeModelId: 'gemini-3-flash-preview',
@@ -335,103 +373,83 @@ describe('standardChatStrategy', () => {
       });
     });
 
-    expect(createMessage).toHaveBeenCalledWith(
-      'user',
-      expect.stringContaining(getLiveArtifactsUserDirective('zh')),
-      expect.objectContaining({
-        apiParts: promptParts,
-      }),
-    );
+    expect(createMessage).toHaveBeenCalledWith('user', sourceText, expect.objectContaining({ apiParts: promptParts }));
+    expect(createMessage).toHaveBeenCalledWith('model', '', expect.objectContaining({ responseFormat: format }));
     expect(mockBuildContentParts).toHaveBeenCalledWith(
-      expect.stringContaining(getLiveArtifactsUserDirective('zh')),
+      sourceText,
       expect.anything(),
       expect.anything(),
       expect.anything(),
       expect.anything(),
     );
-
     unmount();
   });
 
-  it('does not prepend Live Artifacts directive when isLiveArtifactsEnabled is true but isVisualFormattingActive is false', async () => {
-    const promptParts = [{ text: '帮我设计架构' }];
-    mockBuildContentParts.mockResolvedValue({
-      contentParts: promptParts,
-      enrichedFiles: [],
-    });
-
-    const { result, unmount } = renderStandardChat({
-      appSettings: {
-        language: 'zh',
-      },
-      currentChatSettings: {
-        isLiveArtifactsEnabled: true,
-        isVisualFormattingActive: false,
-      },
-    });
-
+  it('uses Markdown for a retry of a retired HTML response', async () => {
+    const source = {
+      id: 'source',
+      role: 'user' as const,
+      content: 'Due Tuesday.',
+      timestamp: new Date(),
+    };
+    const targetResponse = {
+      id: 'retired',
+      role: 'model',
+      responseFormat: 'live-html',
+      content: '<div>Tuesday</div>',
+      timestamp: new Date(),
+    } as unknown as ChatMessage;
+    const { result, unmount } = renderStandardChat({ messages: [source] });
     await act(async () => {
       await result.current.sendStandardMessage({
-        text: '帮我设计架构',
+        text: source.content,
         files: [],
-        editingMessageId: null,
+        editingMessageId: source.id,
+        retryModelMessageId: targetResponse.id,
+        targetResponse,
         activeModelId: 'gemini-3-flash-preview',
         request: createPreparedRequest(),
       });
     });
-
-    expect(createMessage).toHaveBeenCalledWith(
-      'user',
-      '帮我设计架构',
-      expect.objectContaining({
-        apiParts: promptParts,
-      }),
-    );
-    expect(mockBuildContentParts).toHaveBeenCalledWith(
-      '帮我设计架构',
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-      expect.anything(),
-    );
-
+    expect(createMessage).toHaveBeenCalledWith('model', '', expect.objectContaining({ responseFormat: 'markdown' }));
     unmount();
   });
 
-  it('does not prepend Live Artifacts directive when isLiveArtifactsEnabled is true and isVisualFormattingActive is undefined', async () => {
-    const promptParts = [{ text: '帮我设计架构' }];
-    mockBuildContentParts.mockResolvedValue({
-      contentParts: promptParts,
-      enrichedFiles: [],
-    });
-
+  it.each([
+    ['live-ui', false, 'openui-lang'],
+    ['markdown', true, 'Custom system instruction'],
+  ] as const)('uses the original %s format when retrying or continuing', async (format, isOpenUiEnabled, prompt) => {
+    const targetResponse = {
+      id: 'old-reply',
+      role: 'model' as const,
+      responseFormat: format,
+      content: 'Initial reply',
+      timestamp: new Date(),
+    };
     const { result, unmount } = renderStandardChat({
-      appSettings: {
-        language: 'zh',
-      },
-      currentChatSettings: {
-        isLiveArtifactsEnabled: true,
-      },
+      currentChatSettings: { isOpenUiEnabled },
+      messages: [targetResponse],
     });
 
-    await act(async () => {
-      await result.current.sendStandardMessage({
-        text: '帮我设计架构',
-        files: [],
-        editingMessageId: null,
-        activeModelId: 'gemini-3-flash-preview',
-        request: createPreparedRequest(),
+    for (const isContinueMode of [false, true]) {
+      await act(async () => {
+        await result.current.sendStandardMessage({
+          text: 'Continue',
+          files: [],
+          editingMessageId: targetResponse.id,
+          retryModelMessageId: isContinueMode ? undefined : targetResponse.id,
+          isContinueMode,
+          targetResponse,
+          activeModelId: 'gemini-3-flash-preview',
+          request: createPreparedRequest(),
+        });
       });
-    });
 
-    expect(createMessage).toHaveBeenCalledWith(
-      'user',
-      '帮我设计架构',
-      expect.objectContaining({
-        apiParts: promptParts,
-      }),
-    );
-
+      expect(createMessage).toHaveBeenLastCalledWith('model', '', expect.objectContaining({ responseFormat: format }));
+      const systemInstruction = mockBuildGenerationConfig.mock.calls.at(-1)?.[0].systemInstruction;
+      expect(systemInstruction).toContain(prompt);
+      if (format === 'markdown') expect(systemInstruction).not.toContain('openui-lang');
+    }
     unmount();
   });
 
@@ -955,6 +973,7 @@ describe('standardChatStrategy', () => {
     mockModelCapabilities.mockImplementation((id: string) => ({
       isGemini3: id.includes('gemini-3'),
       supportsRawReasoningPrefill: id === 'gemini-3-flash-preview',
+      permissions: { canGenerateSuggestions: true },
     }));
     mockCreateStandardClientFunctions.mockReturnValue({});
     mockSendMessageNonStream.mockImplementation(

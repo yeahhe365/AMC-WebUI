@@ -11,7 +11,7 @@ interface UseChatInputGlobalEffectsParams {
   isAddingById: boolean;
   selectedFileCount: number;
   targetDocument: Document;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   prevIsProcessingFileRef: MutableRefObject<boolean>;
   justInitiatedFileOpRef: MutableRefObject<boolean>;
   setInputText: Dispatch<SetStateAction<string>>;

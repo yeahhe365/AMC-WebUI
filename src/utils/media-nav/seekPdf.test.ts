@@ -106,7 +106,7 @@ describe('seekSessionPdf', () => {
     expect(state.highlight?.snippet).toBe('电气参数');
   });
 
-  it('sets isPdfNavEnabled to true and clears Live Artifacts from chat settings', () => {
+  it('sets isPdfNavEnabled to true and leaves the system instruction intact', () => {
     const pdf = makePdf('pdf-3', 'guide.pdf');
     const setCurrentChatSettings = vi.fn();
     useChatStore.setState({
@@ -127,7 +127,7 @@ describe('seekSessionPdf', () => {
     });
     expect(updated.isPdfNavEnabled).toBe(true);
     expect(updated.isVideoNavEnabled).toBe(false);
-    expect(updated.systemInstruction).toBe('');
+    expect(updated.systemInstruction).toBe('[LiveUI Inline Protocol]\nPrompt content');
   });
 
   it('accurately selects docB when docName is specified in multi-PDF session', () => {

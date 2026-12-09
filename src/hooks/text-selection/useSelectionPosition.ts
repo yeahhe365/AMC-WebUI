@@ -24,7 +24,7 @@ export interface UseSelectionPositionProps {
   isAudioActive: boolean;
   /** Synchronous hold flag so TTS can pin the toolbar before React re-renders. */
   isAudioActiveRef?: RefObject<boolean>;
-  toolbarRef: RefObject<HTMLDivElement>;
+  toolbarRef: RefObject<HTMLDivElement | null>;
   onCopySuccess?: (text: string) => void;
   preserveFormattingOnCopy?: boolean;
 }

@@ -1,4 +1,4 @@
-import type { UploadedFile } from '@/types';
+import type { NanoBanana3Mode, UploadedFile } from '@/types';
 import { logService } from '@/services/logService';
 import { CODE_EXECUTION_TEXT_FILE_LIMIT_BYTES } from '@/utils/code/codeExecution';
 import {
@@ -7,10 +7,14 @@ import {
   isPdfMimeType,
   isTextFile,
   isVideoFile,
-  isVideoMimeType,
 } from '@/utils/file/fileTypeClassification';
+import { isNavigableVideoFile } from '@/utils/media-nav/sessionMediaFiles';
 import { normalizeModelId } from '@/utils/model/modelId';
-import { isOmniVideoModel } from '@/utils/model/modelCapabilities';
+import {
+  isNanoBanana3Model,
+  isOmniVideoModel,
+  supportsGeminiImageVideoReferences,
+} from '@/utils/model/modelCapabilities';
 import type { MessageSenderTranslator } from './messageSenderTypes';
 
 interface MessageSendPermissions {
@@ -25,6 +29,7 @@ interface ValidateMessageBeforeSendOptions {
   isContinueMode: boolean;
   isServerCodeExecutionEnabled: boolean;
   isGemini3Image: boolean;
+  nanoBanana3Mode?: NanoBanana3Mode;
   isTranscribeModel?: boolean;
   isMusicModel?: boolean;
   activeModelId: string;
@@ -42,6 +47,7 @@ export const validateMessageBeforeSend = ({
   isContinueMode,
   isServerCodeExecutionEnabled,
   isGemini3Image,
+  nanoBanana3Mode,
   isTranscribeModel,
   isMusicModel,
   activeModelId,
@@ -91,17 +97,14 @@ export const validateMessageBeforeSend = ({
   }
 
   if (isGemini3Image) {
-    const normalizedImageModelId = normalizeModelId(activeModelId);
+    const nanoBanana3 = isNanoBanana3Model(activeModelId);
     // The 3.1 image models and Nano Banana 2.1 document image, PDF and video
     // input; Gemini 3 Pro Image takes only images.
-    const acceptsRichReferences =
-      normalizedImageModelId === 'gemini-3.1-flash-image' ||
-      normalizedImageModelId === 'gemini-3.1-flash-lite-image' ||
-      normalizedImageModelId.startsWith('gemini-nano-banana');
+    const acceptsVideo = supportsGeminiImageVideoReferences(activeModelId);
+    const acceptsPdf = acceptsVideo && !nanoBanana3;
     const hasUnsupportedAttachments = files.some((file) => {
       if (isImageMimeType(file.type)) return false;
-      if (acceptsRichReferences && (isPdfMimeType(file.type) || isVideoMimeType(file.type))) return false;
-      return true;
+      return !((acceptsPdf && isPdfMimeType(file.type)) || (acceptsVideo && isNavigableVideoFile(file)));
     });
 
     if (hasUnsupportedAttachments) {
@@ -111,11 +114,20 @@ export const validateMessageBeforeSend = ({
       });
       return {
         ok: false,
-        fileError: acceptsRichReferences
+        fileError: acceptsPdf
           ? t('messageSenderImageModelSupportsImagePdfVideoOnly')
-          : t('messageSenderImageModelSupportsImageOnly'),
+          : acceptsVideo
+            ? t('messageSenderImageModelSupportsImageVideoOnly')
+            : t('messageSenderImageModelSupportsImageOnly'),
       };
     }
+  }
+
+  if (
+    nanoBanana3Mode === 'mask' &&
+    (files.length !== 2 || !isImageMimeType(files[0].type) || files[1].type !== 'image/png')
+  ) {
+    return { ok: false, fileError: t('nanoBanana3MaskHint') };
   }
 
   const imageReferenceCount = files.filter((file) => isImageMimeType(file.type)).length;

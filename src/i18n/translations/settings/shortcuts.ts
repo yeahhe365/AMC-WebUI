@@ -352,6 +352,15 @@ const shortcutsSettings = {
     fr: "Plus d'actions",
     de: 'Weitere Aktionen',
   },
+  shortcutsBindingConflict: {
+    en: '{action} already uses {key}.',
+    zh: '「{action}」已使用 {key}。',
+    ja: '「{action}」にはすでに {key} が割り当てられています。',
+    ko: '‘{action}’에서 이미 {key}를 사용 중입니다.',
+    es: '{action} ya utiliza {key}.',
+    fr: '{action} utilise déjà {key}.',
+    de: '„{action}“ verwendet bereits {key}.',
+  },
   shortcutsEnableAllVisible: {
     en: 'Enable all visible',
     zh: '启用所有可见项',

@@ -17,7 +17,7 @@ interface SidebarActionsProps {
   onAddNewGroup: () => void;
   isSearching: boolean;
   searchQuery: string;
-  searchInputRef?: RefObject<HTMLInputElement>;
+  searchInputRef?: RefObject<HTMLInputElement | null>;
   setIsSearching: (isSearching: boolean) => void;
   setSearchQuery: (query: string) => void;
   newChatShortcut?: string;

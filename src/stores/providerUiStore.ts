@@ -1,6 +1,5 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { DEFAULT_LIVE_ARTIFACTS_MODEL_ID } from '@/constants/modelConfiguration';
 import type {
   ConnectionHealthProbeResult,
   LatencyGrade,
@@ -8,13 +7,25 @@ import type {
 } from '@/utils/third-party/thirdPartyDiagnostics';
 import { createSyncedPersist } from './syncedPersist';
 
-export type ProviderListFilterMode = 'all' | 'enabled' | 'disabled';
+export type ProviderListFilterMode = 'all' | 'enabled' | 'disabled' | 'presets';
+
+// Preserve the key used by existing settings for the Gemini catalog.
+export const GEMINI_PROVIDER_UI_ID = 'gemini';
+
+export interface GeminiKeyTestResult {
+  status: 'success' | 'error';
+  latencyMs: number;
+  messageKey?: string;
+}
 
 export interface GeminiTestResult {
-  status: 'success' | 'error';
+  modelId: string;
+  status: 'success' | 'partial' | 'error';
   latencyMs: number | null;
   grade: LatencyGrade | null;
   message: string | null;
+  messageKey?: string;
+  keyResults?: GeminiKeyTestResult[];
 }
 
 const PROVIDER_UI_STORE_STORAGE_KEY = 'all_model_chat_provider_ui_v1';
@@ -34,7 +45,7 @@ export interface ProviderUiState {
   modelProbeResultsByConnection: Record<string, Record<string, ModelProbeResult>>;
   healthResultByConnection: Record<string, ConnectionHealthProbeResult>;
   probeRevisionByConnection: Record<string, symbol>;
-  geminiTestModelId: string;
+  geminiTestModelId: string | null;
   geminiTestResult: GeminiTestResult | null;
 }
 
@@ -70,7 +81,7 @@ const DEFAULT_PROVIDER_UI_STATE: ProviderUiState = {
   modelProbeResultsByConnection: {},
   healthResultByConnection: {},
   probeRevisionByConnection: {},
-  geminiTestModelId: DEFAULT_LIVE_ARTIFACTS_MODEL_ID,
+  geminiTestModelId: null,
   geminiTestResult: null,
 };
 
@@ -195,6 +206,7 @@ export const useProviderUiStore = create<ProviderUiState & ProviderUiActions>()(
             healthResultByConnection,
             modelProbeResultsByConnection,
             probeRevisionByConnection: { ...state.probeRevisionByConnection, [connectionId]: Symbol() },
+            ...(connectionId === GEMINI_PROVIDER_UI_ID ? { geminiTestResult: null } : {}),
           };
         }),
 

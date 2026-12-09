@@ -18,7 +18,7 @@ AMC WebUI 深度集成了 Google 官方最新的 Gemini 4 / Gemini 3.x、Robotic
 ### 1. 旗舰推理：`gemini-4-carbon` / `gemini-4-neon` / `gemini-4-argon`
 
 - **定位**：最困难的长程推理、数理与科学攻坚、自主多步 Agent，以及需要超长输出的重构任务。
-- **优势**：100 万 Token 上下文，支持深度思考与 Live Artifacts 生成。AMC 当前支持最多 65,536 Token 同步输出，尚未实现长解码。
+- **优势**：100 万 Token 上下文，支持深度思考与 OpenUI 可视化回复。AMC 当前支持最多 65,536 Token 同步输出，尚未实现长解码。
 - **如何取舍**：`gemini-4-carbon` 是 Google 当前最强推理模型（事实准确性与复杂工程能力更强）；`gemini-4-argon` 更快、单轮 Token 消耗更低，适合时延敏感的高难任务。
 
 - **Neon**：快速前沿模型，支持最高 XHIGH 思考档位，标准同步输出上限为 65,536 token。
@@ -52,8 +52,9 @@ AMC WebUI 深度集成了 Google 官方最新的 Gemini 4 / Gemini 3.x、Robotic
   - Google 官方强制要求：调用该模型的 API Key **必须已在 [Google AI Studio](https://aistudio.google.com/api-keys) 添加限制 (API Restriction)**（例如限制使用项目或来源），未设置限制的 Key 请求会直接被服务端拦截并返回 `403 Forbidden`。
   - 建议将 `Thinking Level` 设为 `Medium` 以平衡空间几何解算的耗时与精度。
 
-### 7. 图像生成：`gemini-nano-banana-2.1`
+### 7. 图像生成
 
-- **定位**：需要高分辨率出图、画面比例定制与文字排版的绘图任务，也是官方为 `gemini-3.1-flash-image` 用户标注的推荐升级目标。
-- **优势**：可选 `1K` / `2K` / `4K` 输出（默认 `1K`），支持 14 种画面比例；可读取文本、图片、视频与 PDF 作为参考；支持 Thinking Level（`Minimal` / `Medium` / `High`，默认 `Medium`），并可用 Google 网页搜索与图片搜索补充素材。
-- **怎么选**：默认首选 `gemini-nano-banana-2.1`（`gemini-3.1-flash-image` 已被官方弃用，应用不再列出）；坚持「图片 + 文本」输入、需要稳定四图并发的沿用 `gemini-3-pro-image`；成本优先选 `gemini-3.1-flash-lite-image`。
+- `gemini-nano-banana-3` 支持文本、图片和视频输入，可选择 `1K`、`2K`、`4K` 或 `8K`，以及自动比例或 14 种固定比例。可选 `Minimal`、`Medium`、`High` 思考级别，也可使用 Google 网页和图片搜索。Google Gemini API 需要付费配额。
+- 在聊天输入框的「生图模式」中可选透明 PNG、可编辑 SVG 或遮罩编辑。SVG 模式会返回可编辑文件和 PNG 预览。使用遮罩时，依次添加原图和与原图尺寸相同的黑白 PNG，白色区域为编辑范围。视频参考支持本地文件和公开的 YouTube 链接。更多说明见 [Google 生图指南](https://ai.google.dev/gemini-api/docs/generate-content/image-generation)。
+- `gemini-nano-banana-2.1` 支持把 PDF 作为参考，最高可输出 `4K`。
+- `gemini-3.1-flash-lite-image` 适合优先考虑成本的 `1K` 生图任务。

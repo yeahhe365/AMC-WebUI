@@ -82,7 +82,7 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
 
         <div className="min-w-0 flex-1">
           <span
-            className={`block truncate text-sm ${
+            className={`block wrap-anywhere text-sm leading-snug ${
               isSelected
                 ? 'text-[var(--theme-text-primary)] font-semibold'
                 : connection.enabled
@@ -95,7 +95,7 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
           </span>
           {connection.notes && (
             <span
-              className="block truncate text-[11px] font-normal text-[var(--theme-text-secondary)]"
+              className="mt-0.5 line-clamp-2 wrap-anywhere text-xs font-normal leading-snug text-[var(--theme-text-secondary)]"
               title={connection.notes}
             >
               {connection.notes}

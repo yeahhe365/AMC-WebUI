@@ -17,6 +17,7 @@ import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { getChatToolsForSurface, type ChatToolIconKey } from '@/features/chat-tools/toolRegistry';
 import { interpolate } from '@/i18n/interpolate';
 import type {
+  ChatSettings,
   ChatToolId,
   ChatToolToggleStates,
   ChatToolUtilityActions,
@@ -30,6 +31,7 @@ import { useChatStore } from '@/stores/chatStore';
 
 interface ToolsMenuProps {
   currentModelId: string;
+  nanoBanana3Mode?: ChatSettings['nanoBanana3Mode'];
   /** Active session routing — Gemini built-in tools are hidden on third-party routes. */
   providerId?: string;
   toolStates: ChatToolToggleStates;
@@ -135,6 +137,7 @@ const renderToolIcon = (icon: ChatToolIconKey, size: number) => {
 
 export const ToolsMenu: React.FC<ToolsMenuProps> = ({
   currentModelId,
+  nanoBanana3Mode,
   providerId,
   toolStates,
   toolUtilityActions,
@@ -165,7 +168,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
     }
   };
 
-  const capabilities = getCachedModelCapabilities(currentModelId);
+  const capabilities = getCachedModelCapabilities(currentModelId, nanoBanana3Mode);
   const runMenuAction = (action?: () => void) => {
     if (!action) return;
     isItemActionTriggeredRef.current = true;

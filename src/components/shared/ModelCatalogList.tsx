@@ -8,6 +8,7 @@ import {
   type ModelCatalogEntry,
   type ModelCatalogSection,
 } from '@/utils/model/modelCatalog';
+import surface from './ModelPickerSurface.module.css';
 
 type ModelCatalogListVariant = 'picker' | 'compact-picker' | 'settings';
 
@@ -27,6 +28,8 @@ interface ModelCatalogListProps {
   activeBadgeLabel?: string;
   /** Keyboard highlight while focus stays on the search field. */
   activeEntry?: ModelCatalogEntry;
+  /** Row shown in the compact picker's details panel. */
+  previewEntry?: ModelCatalogEntry;
   /** Click behavior for an available entry; unavailable entries stay inert. */
   onSelectEntry: (entry: ModelCatalogEntry) => void;
   /** Optional hover callback for showing detailed model specifications card. */
@@ -47,6 +50,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
   isEntrySelected,
   activeBadgeLabel,
   activeEntry,
+  previewEntry,
   onSelectEntry,
   onHoverEntry,
 }) => {
@@ -83,7 +87,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
           >
             {label && (
               <div
-                className={`px-2 pt-1 pb-1 text-xs font-semibold ${isCompact ? 'tracking-wide' : 'uppercase tracking-[0.08em]'} ${mutedTextClass}`}
+                className={`pt-1 pb-1 font-semibold ${isCompact ? 'px-2.5 text-[11px] leading-4' : 'px-2 text-xs uppercase tracking-[0.08em]'} ${mutedTextClass}`}
               >
                 {label}
                 {section.unavailable ? ` · ${t('thirdPartyConnectionUnavailable')}` : ''}
@@ -108,6 +112,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                     type="button"
                     aria-selected={isSelected}
                     aria-disabled={isUnavailable}
+                    data-previewed={isCompact && previewEntry === entry ? true : undefined}
                     disabled={isUnavailable}
                     tabIndex={isCompact ? -1 : undefined}
                     title={isCompact ? `${entry.name} · ${entry.id}` : undefined}
@@ -117,18 +122,18 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                     onPointerEnter={() => onHoverEntry?.(entry)}
                     onFocus={() => onHoverEntry?.(entry)}
                     onBlur={() => onHoverEntry?.(null)}
-                    className={`group w-full text-left text-sm flex justify-between transition-colors outline-none border ${
+                    className={`group w-full text-left text-sm flex justify-between transition-colors outline-none ${
                       isCompact
-                        ? 'min-h-11 items-center rounded-lg px-2.5 py-1.5'
-                        : 'items-start rounded-xl px-3 py-2.5'
-                    } ${
-                      isUnavailable
-                        ? 'opacity-50 cursor-not-allowed border-transparent'
-                        : `cursor-pointer ${
-                            isSelected
-                              ? 'bg-[var(--theme-bg-tertiary)]/60 border-[var(--theme-border-secondary)]'
-                              : 'bg-transparent border-transparent hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-secondary)]'
-                          } ${isActive && !isSelected ? 'bg-[var(--theme-bg-tertiary)] border-[var(--theme-border-secondary)]' : ''}`
+                        ? `${surface.option} min-h-9 items-center rounded-lg px-2.5 py-1.5 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] [@media(pointer:coarse)]:min-h-11`
+                        : `items-start rounded-xl border px-3 py-2.5 ${
+                            isUnavailable
+                              ? 'opacity-50 cursor-not-allowed border-transparent'
+                              : `cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[var(--theme-bg-tertiary)]/60 border-[var(--theme-border-secondary)]'
+                                    : 'bg-transparent border-transparent hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-secondary)]'
+                                } ${isActive && !isSelected ? 'bg-[var(--theme-bg-tertiary)] border-[var(--theme-border-secondary)]' : ''}`
+                          }`
                     }`}
                   >
                     <div
@@ -146,7 +151,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                           {entry.model.isPinned && (
                             <Pin
                               size={11}
-                              className="text-[var(--theme-border-focus)] fill-current shrink-0"
+                              className={`shrink-0 ${isCompact ? 'text-[var(--theme-text-tertiary)]' : 'text-[var(--theme-border-focus)] fill-current'}`}
                               data-testid="model-pinned-icon"
                             />
                           )}
@@ -165,7 +170,9 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                     </div>
 
                     <div className={`flex items-center gap-1 flex-shrink-0 ${isCompact ? 'pl-1' : 'pl-3 pt-0.5'}`}>
-                      {isSelected && <Check size={14} className="text-[var(--theme-text-link)]" strokeWidth={1.5} />}
+                      {isSelected && (
+                        <Check size={14} className="text-[var(--theme-text-link)]" strokeWidth={isCompact ? 2 : 1.5} />
+                      )}
                     </div>
                   </button>
                 );

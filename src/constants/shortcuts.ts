@@ -1,10 +1,11 @@
 import { type translations } from '@/i18n/translations';
 
-interface ShortcutDefinition {
+export interface ShortcutDefinition {
   id: string;
   labelKey: keyof typeof translations | string;
   defaultKey: string;
   category: 'general' | 'input' | 'global';
+  context?: 'scenario-editor' | 'file-preview';
 }
 
 export const SHORTCUT_REGISTRY: ShortcutDefinition[] = [
@@ -35,9 +36,27 @@ export const SHORTCUT_REGISTRY: ShortcutDefinition[] = [
 
   // Global / Dialogs
   { id: 'global.stopCancel', labelKey: 'shortcutsStopCancel', defaultKey: 'escape', category: 'global' },
-  { id: 'global.saveConfirm', labelKey: 'shortcutsSaveConfirm', defaultKey: 'mod+enter', category: 'global' },
-  { id: 'global.prevFile', labelKey: 'shortcutsPrevFile', defaultKey: 'arrowleft', category: 'global' },
-  { id: 'global.nextFile', labelKey: 'shortcutsNextFile', defaultKey: 'arrowright', category: 'global' },
+  {
+    id: 'global.saveConfirm',
+    labelKey: 'shortcutsSaveConfirm',
+    defaultKey: 'mod+enter',
+    category: 'global',
+    context: 'scenario-editor',
+  },
+  {
+    id: 'global.prevFile',
+    labelKey: 'shortcutsPrevFile',
+    defaultKey: 'arrowleft',
+    category: 'global',
+    context: 'file-preview',
+  },
+  {
+    id: 'global.nextFile',
+    labelKey: 'shortcutsNextFile',
+    defaultKey: 'arrowright',
+    category: 'global',
+    context: 'file-preview',
+  },
 ];
 
 export const DEFAULT_SHORTCUTS: Record<string, string> = SHORTCUT_REGISTRY.reduce(

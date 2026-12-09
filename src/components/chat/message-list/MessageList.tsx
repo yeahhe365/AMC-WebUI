@@ -93,11 +93,11 @@ const MessageListComponent: React.FC = () => {
     (payload: LiveArtifactFollowupPayload) => {
       const followupPrompt = formatLiveArtifactFollowupPrompt(payload, language);
       if (!followupPrompt) {
-        logService.warn('Ignored invalid Live Artifact follow-up payload.');
+        logService.warn('Ignored invalid OpenUI follow-up payload.');
         return;
       }
 
-      onSendMessage(followupPrompt);
+      onSendMessage(followupPrompt, { isOpenUiFollowUp: true });
     },
     [language, onSendMessage],
   );

@@ -105,11 +105,11 @@ test.describe('phone layout', () => {
     const settings = page.getByRole('dialog', { name: '设置' });
     const apiToggle = settings.getByRole('switch', { name: '使用自定义 API 设置' });
     const title = apiToggle.getByText('使用自定义 API 设置', { exact: true });
-    const status = settings.getByText('服务端全局密钥生效中', { exact: true });
+    const keySource = settings.getByRole('definition').filter({ hasText: /^服务端全局密钥$/ });
     await expect(apiToggle).toHaveAttribute('aria-checked', 'true');
-    await expect(status).toBeVisible();
+    await expect(keySource).toBeVisible();
     expect((await title.boundingBox())!.y).toBeGreaterThanOrEqual(
-      (await status.boundingBox())!.y + (await status.boundingBox())!.height,
+      (await keySource.boundingBox())!.y + (await keySource.boundingBox())!.height,
     );
 
     const key = settings.getByRole('textbox', { name: 'Gemini API 密钥', exact: true });
@@ -509,7 +509,11 @@ test.describe('phone layout', () => {
     await expect(heading).toBeHidden();
 
     await (await openSettingsSearch(settings)).fill('模型目录');
-    await settings.getByRole('option').filter({ hasText: '模型目录' }).filter({ hasText: '第三方服务商' }).tap();
+    await settings.getByRole('option', { name: /Google 原生模型/ }).tap();
+    await expect(settings.locator('[data-settings-item="gemini-models"]')).toBeVisible();
+
+    await (await openSettingsSearch(settings)).fill('模型目录');
+    await settings.getByRole('option', { name: /第三方模型/ }).tap();
     await expect(syncModels).toBeVisible();
     await expect(back).toBeVisible();
 
@@ -900,21 +904,43 @@ test('moves focus into draft discard confirmation without changing the draft whe
   await expect(content).toHaveValue('会议材料和路线说明');
 });
 
-test('aligns desktop replies with the composer and applies a saved reading width to both', async ({ page }) => {
+test('aligns desktop replies by default and caps the composer when the reading width increases', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await openTableChat(page);
 
   const reply = page.locator('[data-message-role="model"] .markdown-body');
   const editor = page.locator('[data-composer-inputbar]');
+  const widthHandle = page.locator('[data-width-handle="left"]');
   await expect(reply).toBeVisible();
   await expect(editor).toBeVisible();
   await expect.poll(async () => Math.abs((await leftEdge(reply)) - (await leftEdge(editor)))).toBeLessThanOrEqual(8);
   const defaultWidth = (await reply.boundingBox())!.width;
-  expect(defaultWidth).toBeLessThan(720);
+  const defaultEditor = (await editor.boundingBox())!;
+  const handleBounds = (await widthHandle.boundingBox())!;
+  const dragX = handleBounds.x + handleBounds.width / 2;
+  const dragY = handleBounds.y + 100;
 
-  await page.evaluate(() => localStorage.setItem('amc.chat.contentWidth.v4', '850'));
+  await page.mouse.move(dragX, dragY);
+  await page.mouse.down();
+  await page.mouse.move(dragX - 75, dragY, { steps: 8 });
+  await expect.poll(async () => (await reply.boundingBox())!.width).toBeGreaterThan(defaultWidth + 120);
+  await expect.poll(() => leftEdge(editor)).toBeCloseTo(defaultEditor.x);
+  await expect.poll(async () => (await editor.boundingBox())!.width).toBeCloseTo(defaultEditor.width);
+  await page.mouse.up();
   await page.reload();
   await expect(reply).toBeVisible();
-  await expect.poll(async () => (await reply.boundingBox())!.width).toBeGreaterThan(defaultWidth + 80);
-  await expect.poll(async () => Math.abs((await leftEdge(reply)) - (await leftEdge(editor)))).toBeLessThanOrEqual(8);
+  await expect.poll(async () => (await reply.boundingBox())!.width).toBeGreaterThan(defaultWidth + 120);
+  await expect.poll(() => leftEdge(editor)).toBeCloseTo(defaultEditor.x);
+  await expect.poll(async () => (await editor.boundingBox())!.width).toBeCloseTo(defaultEditor.width);
+
+  await widthHandle.dblclick();
+  await expect.poll(async () => (await reply.boundingBox())!.width).toBeCloseTo(defaultWidth);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(widthHandle).toBeHidden();
+  const narrowEditor = (await editor.boundingBox())!;
+  expect(narrowEditor.x).toBeGreaterThanOrEqual(8);
+  expect(narrowEditor.x + narrowEditor.width).toBeLessThanOrEqual(382);
+  expect(narrowEditor.width).toBeLessThan(defaultEditor.width);
 });

@@ -6,6 +6,9 @@ import { resolveModelSwitchSettings } from '@/utils/model/modelSwitchSettings';
 import { type translations } from '@/i18n/translations';
 import { useSettingsUiStore, type SettingsTabDescriptor } from '@/stores/settingsUiStore';
 import { SETTINGS_TABS, SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
+import { APP_SETTINGS_CREDENTIAL_FIELDS } from '@/utils/secretRedaction';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { getCatalogModelId } from '@/utils/model/modelSorting';
 
 interface UseSettingsLogicProps {
   isOpen: boolean;
@@ -29,18 +32,15 @@ export const ANCHOR_SCROLL_LOCK_MS = 1200;
 /** Connection, credential, and integration data that "Reset Settings Only"
  * carries over: resetting app preferences must not wipe API keys, deployment
  * flags, third-party providers, or MCP servers. */
-const SETTINGS_RESET_PRESERVED_KEYS: ReadonlyArray<keyof AppSettings> = [
-  'apiKey',
-  'liveApiKey',
-  'embeddingApiKey',
-  'serverAccessPassword',
+const SETTINGS_RESET_PRESERVED_KEYS = [
+  ...APP_SETTINGS_CREDENTIAL_FIELDS,
   'useCustomApiConfig',
   'serverManagedApi',
   'useApiProxy',
   'apiProxyUrl',
   'mcpServers',
   'thirdPartyApi',
-];
+] as const satisfies ReadonlyArray<keyof AppSettings>;
 
 export const useSettingsLogic = ({
   isOpen,
@@ -121,7 +121,13 @@ export const useSettingsLogic = ({
         const preserved = Object.fromEntries(
           SETTINGS_RESET_PRESERVED_KEYS.map((key) => [key, latestSettingsRef.current[key]]),
         ) as Pick<AppSettings, (typeof SETTINGS_RESET_PRESERVED_KEYS)[number]>;
-        onSave({ ...DEFAULT_APP_SETTINGS, ...preserved });
+        const { customModels } = useModelPreferencesStore.getState();
+        const modelId = customModels
+          ? (getCatalogModelId(customModels, DEFAULT_APP_SETTINGS.modelId) ?? '')
+          : DEFAULT_APP_SETTINGS.modelId;
+        const nextSettings = { ...DEFAULT_APP_SETTINGS, ...preserved, modelId };
+        latestSettingsRef.current = nextSettings;
+        onSave(nextSettings);
       },
       isDanger: true,
       confirmLabel: t('settingsReset'),

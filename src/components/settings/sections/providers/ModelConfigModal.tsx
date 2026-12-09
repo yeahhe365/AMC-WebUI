@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import type { ModelOption, ThirdPartyApiProtocol } from '@/types';
 import { Modal } from '@/components/shared/Modal';
 import { useI18n } from '@/contexts/I18nContext';
@@ -7,6 +7,7 @@ import { ModelConfigHeader } from './model-config/ModelConfigHeader';
 import { ModelConfigInfoTab } from './model-config/ModelConfigInfoTab';
 import { ModelConfigParametersTab } from './model-config/ModelConfigParametersTab';
 import { ModelConfigFooter } from './model-config/ModelConfigFooter';
+import { SETTINGS_ERROR_NOTICE_CLASS } from '@/constants/designTokens';
 
 export interface ModelConfigModalProps {
   isOpen: boolean;
@@ -26,6 +27,7 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
   onSave,
 }) => {
   const { t } = useI18n();
+  const tabsId = useId();
   const logic = useModelConfigLogic({
     model,
     protocol,
@@ -48,12 +50,19 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
         modelName={model.name}
         name={logic.name}
         id={logic.id}
+        tabsId={tabsId}
         activeTab={logic.activeTab}
         setActiveTab={logic.setActiveTab}
         onClose={onClose}
       />
 
-      <div className="custom-scrollbar min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
+      <div
+        key={logic.activeTab}
+        role="tabpanel"
+        id={`${tabsId}-panel`}
+        aria-labelledby={`${tabsId}-${logic.activeTab}`}
+        className="custom-scrollbar min-h-0 flex-1 overflow-y-auto pr-1"
+      >
         {logic.activeTab === 'info' ? (
           <ModelConfigInfoTab
             name={logic.name}
@@ -93,14 +102,25 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
             setThinkingBudget={logic.setThinkingBudget}
             thinkingLevel={logic.thinkingLevel}
             setThinkingLevel={logic.setThinkingLevel}
+            thinkingLevels={logic.thinkingLevels}
+            showThinkingBudget={logic.showThinkingBudget}
             isOpenAI={logic.isOpenAI}
             isGemini={logic.isGemini}
-            isGemini3={logic.isGemini3}
+            showSamplingControls={logic.showSamplingControls}
           />
         )}
       </div>
 
-      <ModelConfigFooter onResetParameters={logic.handleResetParameters} onClose={onClose} onSave={logic.handleSave} />
+      {logic.validationMessage && (
+        <p role="alert" className={`${SETTINGS_ERROR_NOTICE_CLASS} shrink-0 p-2 text-xs leading-relaxed`}>
+          {logic.validationMessage}
+        </p>
+      )}
+      <ModelConfigFooter
+        onResetParameters={logic.activeTab === 'parameters' ? logic.handleResetParameters : undefined}
+        onClose={onClose}
+        onSave={logic.handleSave}
+      />
     </Modal>
   );
 };

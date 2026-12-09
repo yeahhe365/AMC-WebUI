@@ -160,6 +160,17 @@ describe('modelSpecifications', () => {
     expect(spec.capabilities.some((c) => c.id === 'pdf')).toBe(true);
   });
 
+  it('shows Nano Banana 3 output limits and supported reference media', () => {
+    const spec = getModelSpecification({ id: 'models/gemini-nano-banana-3', name: 'Nano Banana 3' });
+
+    expect(spec.contextWindow).toContain((131_072).toLocaleString());
+    expect(spec.maxOutput).toContain((65_536).toLocaleString());
+    expect(spec.modalities.map(({ id }) => id)).toEqual(['vision', 'video']);
+    expect(spec.capabilities.some(({ id }) => id === 'pdf')).toBe(false);
+    expect(spec.isReasoning).toBe(true);
+    expect(spec.isToolSupported).toBe(false);
+  });
+
   it('resolves input modalities (vision, audio, video) and pdf capability for multimodal models', () => {
     const flashModel = getModelSpecification({ id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash' });
     expect(flashModel.modalities.map((m) => m.id)).toEqual(['vision', 'audio', 'video']);

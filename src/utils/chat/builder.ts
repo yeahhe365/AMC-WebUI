@@ -1,10 +1,21 @@
+import { stripLegacyLayoutDirective } from '@/utils/live-ui/stripLegacyLayoutDirective';
 import { type ChatMessage, type ContentPart, type UploadedFile, type ChatHistoryItem, MediaResolution } from '@/types';
 import type { PartMediaResolutionLevel } from '@google/genai';
 import { logService } from '@/services/logService';
-import { isGemini3ImageModel, isGemini3Model } from '@/utils/model/modelCapabilities';
+import {
+  isGemini3ImageModel,
+  isGemini3Model,
+  supportsGeminiImageVideoReferences,
+} from '@/utils/model/modelCapabilities';
 import { blobToBase64, fileToString } from '@/utils/file/fileEncoding';
 import { buildAttachmentTextCacheKey, withAttachmentTextCache } from '@/utils/file/attachmentTextCache';
-import { getFileKindFlags, isImageMimeType, isTextFile } from '@/utils/file/fileTypeClassification';
+import {
+  getFileKindFlags,
+  isImageMimeType,
+  isTextFile,
+  isVideoMimeType,
+  normalizeMimeType,
+} from '@/utils/file/fileTypeClassification';
 import { getGeminiDocumentKind } from '@/utils/file/geminiDocumentTypes';
 import { EXTENSION_TO_MIME } from '@/constants/fileTypeSupport';
 import { normalizeYoutubeUrl } from '@/utils/file/youtubeUrl';
@@ -331,6 +342,10 @@ export const createChatHistoryForApi = async (
   alwaysKeepThinkingInContext: boolean = false,
 ): Promise<ChatHistoryItem[]> => {
   const historyItems: ChatHistoryItem[] = [];
+  const imageHistoryTarget = isGeminiImageHistoryTarget(modelId);
+  const preserveVideoReferences = Boolean(modelId && supportsGeminiImageVideoReferences(modelId));
+  const keepHistoryMedia = (part: ContentPart) =>
+    !imageHistoryTarget || normalizeMimeType(part.inlineData?.mimeType ?? part.fileData?.mimeType) !== 'image/svg+xml';
 
   for (const message of messages) {
     if (message.excludeFromContext) continue;
@@ -357,9 +372,14 @@ export const createChatHistoryForApi = async (
 
           return Promise.all(
             apiParts
+              .filter(keepHistoryMedia)
               .filter((apiPart) => !(stripThinking && apiPart.thought))
               .map(async (apiPart) => {
                 const partCopy = structuredClone(apiPart);
+
+                if (message.role === 'user' && typeof partCopy.text === 'string') {
+                  partCopy.text = stripLegacyLayoutDirective(partCopy.text);
+                }
 
                 if (stripThinking && message.role === 'model' && typeof partCopy.text === 'string') {
                   const strippedText = stripReasoningMarkup(partCopy.text);
@@ -372,20 +392,21 @@ export const createChatHistoryForApi = async (
                 }
 
                 if (partCopy.inlineData) {
+                  const mimeType = partCopy.inlineData.mimeType || 'unknown';
                   if (
                     message.role === 'user' &&
                     partCopy.inlineData.data &&
-                    modelId &&
-                    isGemini3Model(modelId) &&
-                    (partCopy.documentMetadata ||
-                      partCopy.spreadsheetMetadata ||
-                      partCopy.audioMetadata ||
-                      getGeminiDocumentKind({ name: '', type: partCopy.inlineData.mimeType ?? '' }))
+                    ((preserveVideoReferences && isVideoMimeType(mimeType)) ||
+                      (modelId &&
+                        isGemini3Model(modelId) &&
+                        (partCopy.documentMetadata ||
+                          partCopy.spreadsheetMetadata ||
+                          partCopy.audioMetadata ||
+                          getGeminiDocumentKind({ name: '', type: mimeType }))))
                   ) {
                     return partCopy;
                   }
-                  const mimeType = partCopy.inlineData.mimeType || 'unknown';
-                  const isGeminiImageHistoryPart = isImageMimeType(mimeType) && isGeminiImageHistoryTarget(modelId);
+                  const isGeminiImageHistoryPart = isImageMimeType(mimeType) && imageHistoryTarget;
                   const canRehydrateGeneratedMedia =
                     isImageMimeType(mimeType) && (hasCodeExecutionArtifacts || isGeminiImageHistoryPart);
                   if (partCopy.inlineData.data && canRehydrateGeneratedMedia) {
@@ -423,7 +444,7 @@ export const createChatHistoryForApi = async (
           ).then((candidateParts) => candidateParts.filter((part) => Object.keys(part).length > 0));
         })()
       : await (async () => {
-          let contentToUse = message.content;
+          let contentToUse = message.role === 'user' ? stripLegacyLayoutDirective(message.content) : message.content;
           if (stripThinking) {
             contentToUse = stripReasoningMarkup(contentToUse);
           }
@@ -434,7 +455,7 @@ export const createChatHistoryForApi = async (
             undefined,
             preferCodeExecutionFileInputs,
           );
-          return contentParts;
+          return contentParts.filter(keepHistoryMedia);
         })();
 
     // Fallback for older sessions that only stored a flat list of signatures.

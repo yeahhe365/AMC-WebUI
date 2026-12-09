@@ -4,8 +4,8 @@ import { useI18n } from '@/contexts/I18nContext';
 import type { MultimodalMediaCategory } from '@/services/embedding/embeddingTypes';
 
 export interface MultimodalSearchInputBarProps {
-  searchInputRef: RefObject<HTMLInputElement>;
-  fileInputRef: RefObject<HTMLInputElement>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
   searchQuery: string;
   setSearchQuery: (query: string) => void;
   searchImagePreviewUrl: string | null;

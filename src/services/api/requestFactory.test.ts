@@ -157,6 +157,37 @@ describe('fetchProviderModelOptions', () => {
     ).rejects.toThrow('invalid key');
   });
 
+  it.each([
+    { payload: { error: { message: 'Invalid API key' }, data: [] }, message: 'Invalid API key' },
+    {
+      payload: { success: false, message: 'Model catalog unavailable', models: [] },
+      message: 'Model catalog unavailable',
+    },
+    { payload: { result: [] }, message: 'invalid model catalog' },
+    { payload: { data: [{ object: 'model' }] }, message: 'invalid model catalog' },
+  ])('rejects an HTTP 200 response with $message', async ({ payload, message }) => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockImplementation(async () => jsonResponse(payload)),
+    );
+    await expect(
+      fetchProviderModelOptions({ url: 'https://example.com/models', requestInit: {}, errorContextLabel: 'Test' }),
+    ).rejects.toThrow(message);
+  });
+
+  it.each([{ payload: [] }, { payload: { data: [], error: null } }, { payload: { models: [] } }])(
+    'accepts an explicitly empty catalog in $payload',
+    async ({ payload }) => {
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation(async () => jsonResponse(payload)),
+      );
+      await expect(
+        fetchProviderModelOptions({ url: 'https://example.com/models', requestInit: {}, errorContextLabel: 'Test' }),
+      ).resolves.toEqual([]);
+    },
+  );
+
   it('supports Ollama style { models: [{ name }] } and raw array payloads with ownedBy', async () => {
     vi.stubGlobal(
       'fetch',

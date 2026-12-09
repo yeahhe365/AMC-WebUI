@@ -76,7 +76,7 @@ export const MarkdownPre: React.FC<MarkdownPreProps> = (props) => {
       isLoading={ctx.isLoading}
       liveArtifactFontSize={ctx.liveArtifactFontSize}
       themeId={ctx.themeId}
-      liveArtifactsMode={ctx.liveArtifactsMode}
+      allowOpenUi={ctx.allowOpenUi}
       hasPendingCodeExecution={ctx.hasPendingCodeExecution}
       isMermaidRenderingEnabled={ctx.isMermaidRenderingEnabled}
       isGraphvizRenderingEnabled={ctx.isGraphvizRenderingEnabled}

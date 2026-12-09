@@ -6,10 +6,12 @@ import { useListboxNavigation } from '@/hooks/ui/useListboxNavigation';
 
 export interface SelectProps {
   id?: string;
+  settingsItemId?: string;
   label: string;
   children: React.ReactNode;
   labelContent?: React.ReactNode;
   value?: string | number;
+  placeholder?: string;
   onChange: (event: { target: { value: string } }) => void;
   disabled?: boolean;
   className?: string;
@@ -33,10 +35,12 @@ type SelectOption = {
 
 export const Select: React.FC<SelectProps> = ({
   id,
+  settingsItemId,
   label,
   children,
   labelContent,
   value,
+  placeholder,
   onChange,
   disabled,
   className,
@@ -116,13 +120,15 @@ export const Select: React.FC<SelectProps> = ({
   const { isOpen, activeIndex } = navigation;
 
   const containerClasses =
-    layout === 'horizontal' ? `flex items-center justify-between py-1 ${className || ''}` : className;
+    layout === 'horizontal'
+      ? `flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5 py-1 ${className || ''}`
+      : className;
 
   const labelClasses =
     layout === 'horizontal'
-      ? 'text-sm font-medium text-[var(--theme-text-primary)] mr-4 flex-shrink-0'
+      ? 'min-w-0 max-w-full text-sm font-medium text-[var(--theme-text-primary)]'
       : 'block text-xs font-medium text-[var(--theme-text-secondary)] mb-1.5';
-  const defaultWrapperClasses = layout === 'horizontal' ? 'relative w-full sm:w-64' : 'relative';
+  const defaultWrapperClasses = layout === 'horizontal' ? 'relative w-full sm:w-64 sm:max-w-full' : 'relative';
 
   const finalWrapperClasses = wrapperClassName || defaultWrapperClasses;
 
@@ -155,6 +161,7 @@ export const Select: React.FC<SelectProps> = ({
           <SelectPrimitive.Trigger
             ref={triggerRef}
             id={id}
+            data-settings-item={settingsItemId}
             aria-label={label}
             aria-haspopup="listbox"
             disabled={disabled}
@@ -172,7 +179,7 @@ export const Select: React.FC<SelectProps> = ({
               {selectedOption ? (
                 selectedOption.label
               ) : (
-                <span className="text-[var(--theme-text-tertiary)]">{t('selectPlaceholder')}</span>
+                <span className="text-[var(--theme-text-tertiary)]">{placeholder ?? t('selectPlaceholder')}</span>
               )}
             </div>
             <SelectPrimitive.Icon asChild>

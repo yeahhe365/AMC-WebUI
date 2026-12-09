@@ -16,7 +16,8 @@ import {
 } from '@/utils/chat/builder';
 import { createUploadedFileFromBase64 } from '@/utils/chat/parsing';
 import { shouldStripThinkingFromContext } from '@/utils/model/modelCapabilities';
-import { isImageMimeType } from '@/utils/file/fileTypeClassification';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { resolveChatThinkingLevel } from '@/utils/model/modelThinkingSettings';
 import { appendApiPart } from '@/features/chat-streaming/messageStreamParts';
 import { formatMessageSenderText } from './i18nFormat';
 import { runOptimisticMessagePipeline, type MessageLifecycleRunner } from './messagePipeline';
@@ -84,8 +85,7 @@ export const sendImageEditMessage = async ({
   runMessageLifecycle,
   t,
 }: SendImageEditMessageParams) => {
-  const imageFiles = files.filter((file) => isImageMimeType(file.type));
-  const { contentParts: promptParts } = await buildContentParts(text, imageFiles, currentChatSettings.modelId);
+  const { contentParts: promptParts } = await buildContentParts(text, files, currentChatSettings.modelId);
 
   await runOptimisticMessagePipeline({
     activeSessionId,
@@ -134,6 +134,9 @@ export const sendImageEditMessage = async ({
         throw translateImageHistoryError(historyError, t);
       }
 
+      const modelDefault = useModelPreferencesStore
+        .getState()
+        .customModels?.find((model) => model.id === currentChatSettings.modelId)?.parameters?.thinkingLevel;
       const callApi = () =>
         editImageApi(
           keyToUse,
@@ -147,11 +150,12 @@ export const sendImageEditMessage = async ({
             systemInstruction: currentChatSettings.systemInstruction,
             showThoughts: currentChatSettings.showThoughts,
             thinkingBudget: currentChatSettings.thinkingBudget,
-            thinkingLevel: currentChatSettings.thinkingLevel,
+            thinkingLevel: resolveChatThinkingLevel(currentChatSettings, modelDefault),
             isGoogleSearchEnabled: !!currentChatSettings.isGoogleSearchEnabled,
             isDeepSearchEnabled: !!currentChatSettings.isDeepSearchEnabled,
             safetySettings: currentChatSettings.safetySettings,
             imageOutputMode,
+            nanoBanana3Mode: currentChatSettings.nanoBanana3Mode,
           },
         );
 

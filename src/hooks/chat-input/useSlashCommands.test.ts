@@ -85,6 +85,18 @@ describe('useSlashCommands', () => {
     unmount();
   });
 
+  it.each([
+    ['gemini-3.1-flash-lite-image', undefined, false],
+    ['gemini-nano-banana-3', 'svg', false],
+    ['gemini-nano-banana-3', 'transparent', true],
+  ] as const)('matches /online availability to %s and image mode %s', (currentModelId, nanoBanana3Mode, available) => {
+    const props = createProps({ currentModelId, nanoBanana3Mode });
+    const { result, unmount } = renderHook(() => useSlashCommands(props));
+
+    expect(result.current.allCommandsForHelp.some(({ name }) => name === '/online')).toBe(available);
+    unmount();
+  });
+
   it('returns false for slash-prefixed text that is not an exact command', () => {
     const props = createProps();
     const { result, unmount } = renderHook(() => useSlashCommands(props));

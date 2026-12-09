@@ -4,6 +4,8 @@ import type { Tool } from '@google/genai';
 import { LOCAL_PYTHON_SYSTEM_PROMPT } from '@/features/prompts/localPython';
 import { stripLegacyFeatureMarkers } from '@/features/prompts/promptCompositor';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { resolveChatThinkingLevel } from '@/utils/model/modelThinkingSettings';
 import { buildLiveTranslateConfig } from './useLiveTranslateConfig';
 import {
   isGemini4LiveModel,
@@ -63,6 +65,9 @@ export const useLiveConfig = ({
   isPushToTalk,
   allowBargeIn,
 }: UseLiveConfigProps) => {
+  const modelDefault = useModelPreferencesStore(
+    (state) => state.customModels?.find((model) => model.id === chatSettings.modelId)?.parameters?.thinkingLevel,
+  );
   return useMemo(() => {
     const capabilities = getCachedModelCapabilities(chatSettings.modelId);
 
@@ -97,8 +102,9 @@ export const useLiveConfig = ({
 
     const isGemini38Live = capabilities.isGemini38LiveModel;
     const isGemini4Live = isGemini4LiveModel(chatSettings.modelId);
+    const selectedThinkingLevel = resolveChatThinkingLevel(chatSettings, modelDefault);
     const gemini4LiveThinkingLevel = isGemini4Live
-      ? normalizeThinkingLevelForModel(chatSettings.modelId, chatSettings.thinkingLevel)
+      ? normalizeThinkingLevelForModel(chatSettings.modelId, selectedThinkingLevel)
       : undefined;
     const usesBackgroundThinking =
       capabilities.isGemini38LiveExtendedThinkingModel ||
@@ -161,7 +167,7 @@ export const useLiveConfig = ({
         liveConfig.thinkingConfig = { thinkingLevel: gemini4LiveThinkingLevel, includeThoughts: true };
       }
     } else if (capabilities.isGemini38LiveExtendedThinkingModel) {
-      const rawLevel = chatSettings.thinkingLevel?.toUpperCase();
+      const rawLevel = selectedThinkingLevel?.toUpperCase();
       const thinkingLevel = (rawLevel === 'MEDIUM' || rawLevel === 'HIGH' ? rawLevel : 'LOW') as
         'LOW' | 'MEDIUM' | 'HIGH';
       liveConfig.thinkingConfig = {
@@ -188,5 +194,5 @@ export const useLiveConfig = ({
     }
 
     return { liveConfig, tools };
-  }, [chatSettings, sessionHandle, clientFunctions, liveTranslateConfig, isPushToTalk, allowBargeIn]);
+  }, [chatSettings, modelDefault, sessionHandle, clientFunctions, liveTranslateConfig, isPushToTalk, allowBargeIn]);
 };

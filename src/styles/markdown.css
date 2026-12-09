@@ -46,7 +46,7 @@
   font-size: 1.45em !important;
   font-weight: 700 !important;
 }
-.markdown-body h3 {
+.markdown-body h3:not(:where([data-openui-answer] *)) {
   font-size: 1.25em !important;
   font-weight: 600 !important;
 }
@@ -264,12 +264,7 @@
 }
 
 /* Tighter line height for headers */
-.markdown-body h1,
-.markdown-body h2,
-.markdown-body h3,
-.markdown-body h4,
-.markdown-body h5,
-.markdown-body h6 {
+.markdown-body :is(h1, h2, h3, h4, h5, h6):not(:where([data-openui-answer] *)) {
   line-height: 1.3 !important;
   margin-top: 1.5em !important;
   margin-bottom: 0.5em !important;
@@ -297,7 +292,7 @@
   transform-origin: left bottom;
 }
 
-.markdown-body p {
+.markdown-body p:not(:where([data-openui-answer] *)) {
   color: inherit !important;
   margin-bottom: 1em !important; /* Ensure paragraph spacing matches line height rhythm */
 }
@@ -370,19 +365,19 @@
 }
 
 /* Ensure lists are visible */
-.markdown-body ol {
+.markdown-body ol:not(:where([data-openui-answer] *)) {
   list-style-type: decimal !important;
   padding-left: 1.5em !important;
   margin-bottom: 1em !important;
 }
 
-.markdown-body ul {
+.markdown-body ul:not(:where([data-openui-answer] *)) {
   list-style-type: disc !important;
   padding-left: 1.5em !important;
   margin-bottom: 1em !important;
 }
 
-.markdown-body li {
+.markdown-body li:not(:where([data-openui-answer] *)) {
   display: list-item !important;
   margin-bottom: 0.25em !important;
 }
@@ -476,7 +471,8 @@ code.hljs {
 }
 
 /* Body rows: hairline separators, generous padding, no eager word-break. */
-.markdown-body table:not(.rich-html-table) tbody td {
+.markdown-body table:not(.rich-html-table) tbody td,
+.markdown-body table.openui-comparison tbody th {
   padding: 0.75rem 1rem;
   border: none;
   border-bottom: 1px solid color-mix(in srgb, var(--theme-border-secondary) 30%, transparent);
@@ -488,8 +484,14 @@ code.hljs {
   font-variant-numeric: tabular-nums;
 }
 
-.markdown-body table:not(.rich-html-table) tbody tr:last-child td {
+.markdown-body table:not(.rich-html-table) tbody tr:last-child td,
+.markdown-body table.openui-comparison tbody tr:last-child th {
   border-bottom: none;
+}
+
+.markdown-body table.openui-comparison :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Hover: soft lift only, no hard fill. */
@@ -545,6 +547,15 @@ code.hljs {
     padding-inline: 0.75rem;
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+
+  .markdown-body table.openui-comparison {
+    width: 100%;
+  }
+
+  .markdown-body table.openui-comparison :is(th, td) {
+    min-width: 4rem;
+    padding-inline: 0.625rem;
   }
 }
 

@@ -1,24 +1,22 @@
-import React, { useState, useMemo, useRef } from 'react';
+import React, { useState, useRef, useMemo, useLayoutEffect } from 'react';
 import { SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import type { AppSettings, ModelOption } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
 import { getModelCapabilities, isOmniVideoModel } from '@/utils/model/modelCapabilities';
 import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
-import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
-import { useProviderUiStore } from '@/stores/providerUiStore';
+import { GEMINI_PROVIDER_UI_ID, useProviderUiStore } from '@/stores/providerUiStore';
 import { useSettingsUiStore } from '@/stores/settingsUiStore';
 import { ApiConfigSection } from '@/components/settings/sections/ApiConfigSection';
 import { ProviderModelListSection } from './models/ProviderModelListSection';
 import { SafetySection } from '@/components/settings/sections/SafetySection';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
-import { getConfiguredApiClient } from '@/services/api/apiClient';
-import { generateMusic } from '@/services/api/generation/musicApi';
 import {
-  isServerManagedApiEnabledForProxyRequests,
-  parseApiKeys,
-  SERVER_MANAGED_API_KEY,
-} from '@/utils/api/apiKeySelection';
+  getGeminiProbeCredentials,
+  probeGeminiTextModelWithFallback,
+  redactGeminiProbeMessage,
+} from '@/services/api/geminiModelProbe';
+import { generateMusic } from '@/services/api/generation/musicApi';
 import {
   formatLatency,
   getLatencyGrade,
@@ -51,111 +49,126 @@ function getProbeMode(modelId: string): 'text' | 'music' | 'specialized' {
 
 export interface GeminiProviderDetailProps {
   settings: AppSettings;
+  models: ModelOption[];
+  onUpdateModels: (models: ModelOption[]) => void;
   onUpdateSettings: (updates: Partial<AppSettings>) => void;
   onCloseModal?: () => void;
 }
 
 export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
   settings,
+  models,
+  onUpdateModels,
   onUpdateSettings,
   onCloseModal: _onCloseModal,
 }) => {
   const { t } = useI18n();
-
-  // Models from store or default
-  const customModels = useModelPreferencesStore((state) => state.customModels);
-  const effectiveModels = useMemo(
-    () => (customModels && customModels.length > 0 ? customModels : getDefaultModelOptions()),
-    [customModels],
+  const testModels = useMemo(
+    () =>
+      models.filter(
+        (model) => !model.unavailable && !model.capabilities?.embedding && getProbeMode(model.id) === 'text',
+      ),
+    [models],
   );
 
-  // Model probe results and probing state
+  const probeRevision = useProviderUiStore((state) => state.probeRevisionByConnection[GEMINI_PROVIDER_UI_ID]);
+  const isCurrentProbe = () =>
+    probeRevision === useProviderUiStore.getState().probeRevisionByConnection[GEMINI_PROVIDER_UI_ID];
   const modelProbeResults = useProviderUiStore(
-    (state) => state.modelProbeResultsByConnection['gemini'] ?? EMPTY_PROBE_RESULTS,
+    (state) => state.modelProbeResultsByConnection[GEMINI_PROVIDER_UI_ID] ?? EMPTY_PROBE_RESULTS,
   );
   const [probingModelIds, setProbingModelIds] = useState<Set<string>>(new Set());
-  const activeModelProbes = useRef(new Map<string, AbortSignal | null>());
+  const activeModelProbes = useRef(new Map<string, { controller: AbortController; signal: AbortSignal }>());
   const [isCheckingBatch, setIsCheckingBatch] = useState(false);
   const [batchProgress, setBatchProgress] = useState<{ completed: number; total: number } | null>(null);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const batchAbortControllerRef = useRef<AbortController | null>(null);
 
-  const handleUpdateModels = (updated: ModelOption[]) => {
-    useModelPreferencesStore.getState().setCustomModels(updated);
-  };
+  useLayoutEffect(() => {
+    const probes = activeModelProbes.current;
+    setProbingModelIds(new Set());
+    setIsCheckingBatch(false);
+    setBatchProgress(null);
+    return () => {
+      batchAbortControllerRef.current?.abort();
+      batchAbortControllerRef.current = null;
+      for (const { controller } of probes.values()) controller.abort();
+      probes.clear();
+    };
+  }, [
+    probeRevision,
+    settings.apiKey,
+    settings.apiProxyUrl,
+    settings.serverAccessPassword,
+    settings.serverManagedApi,
+    settings.useApiProxy,
+    settings.useCustomApiConfig,
+  ]);
 
   const handleConfirmResetModels = () => {
-    const defaults = getDefaultModelOptions();
-    handleUpdateModels(defaults);
+    onUpdateModels(getDefaultModelOptions());
     toastSuccess(t('thirdPartyResetDefaultModelsSuccess') || '已恢复官方预设模型列表');
     setIsResetConfirmOpen(false);
   };
 
   const probeModel = async (modelId: string, batchSignal?: AbortSignal) => {
+    if (batchSignal?.aborted || !isCurrentProbe()) return 'skipped';
     const { setModelProbeResult } = useProviderUiStore.getState();
-    const runningBatch = activeModelProbes.current.get(modelId);
-    if (runningBatch === null || (runningBatch && !runningBatch.aborted)) return 'skipped';
+    const runningProbe = activeModelProbes.current.get(modelId);
+    if (runningProbe && !runningProbe.signal.aborted) return 'skipped';
     const mode = getProbeMode(modelId);
     if (mode === 'specialized' || (batchSignal && mode !== 'text')) {
-      setModelProbeResult('gemini', modelId, { status: 'skipped' });
+      setModelProbeResult(GEMINI_PROVIDER_UI_ID, modelId, { status: 'skipped' });
       return 'skipped';
     }
-    const batch = batchSignal ?? null;
-    activeModelProbes.current.set(modelId, batch);
+    const controller = new AbortController();
+    const signal = batchSignal ? AbortSignal.any([controller.signal, batchSignal]) : controller.signal;
+    const probe = { controller, signal };
+    activeModelProbes.current.set(modelId, probe);
     setProbingModelIds(new Set(activeModelProbes.current.keys()));
 
+    const { keys } = getGeminiProbeCredentials(settings);
     const startTime = performance.now();
     try {
-      const canUseServerManaged = isServerManagedApiEnabledForProxyRequests({
-        serverManagedApi: settings.serverManagedApi ?? false,
-        useCustomApiConfig: settings.useCustomApiConfig,
-        useApiProxy: settings.useApiProxy ?? false,
-        apiProxyUrl: settings.apiProxyUrl,
-      });
-
-      const keyToTest = settings.useCustomApiConfig ? settings.apiKey : (import.meta.env.VITE_GEMINI_API_KEY ?? null);
-      const firstKey = parseApiKeys(keyToTest)[0];
-      if (!firstKey && !canUseServerManaged) {
+      if (!keys.length) {
         throw new Error(t('apiConfigNoKeyProvided') || 'No API key provided');
       }
 
-      const apiKey = firstKey || SERVER_MANAGED_API_KEY;
-      const timeout = AbortSignal.timeout(mode === 'music' ? 120_000 : 20_000);
-      const signal = batchSignal ? AbortSignal.any([batchSignal, timeout]) : timeout;
+      let latencyMs: number;
+      let keyNumber: number | undefined;
       if (mode === 'music') {
         await generateMusic({
-          apiKey,
+          apiKey: keys[0],
           appSettings: settings,
           modelId,
           text: 'A short, simple instrumental melody played on a soft piano.',
           files: [],
-          signal,
+          signal: AbortSignal.any([signal, AbortSignal.timeout(120_000)]),
         });
+        latencyMs = Math.round(performance.now() - startTime);
       } else {
-        const ai = await getConfiguredApiClient(apiKey, undefined, { settings });
-        signal.throwIfAborted();
-        await ai.models.generateContent({ model: modelId, contents: 'Hello', config: { abortSignal: signal } });
+        ({ latencyMs, keyNumber } = await probeGeminiTextModelWithFallback(keys, modelId, settings, signal));
       }
-      if (batchSignal?.aborted) return 'skipped';
-      const latency = Math.round(performance.now() - startTime);
-      setModelProbeResult('gemini', modelId, {
-        connectionId: 'gemini',
+      if (signal.aborted || !isCurrentProbe()) return 'skipped';
+      setModelProbeResult(GEMINI_PROVIDER_UI_ID, modelId, {
+        connectionId: GEMINI_PROVIDER_UI_ID,
         modelId,
         status: 'success',
-        latencyMs: latency,
-        grade: getLatencyGrade(latency, true),
+        latencyMs,
+        keyNumber,
+        grade: getLatencyGrade(latencyMs, true),
         timestamp: Date.now(),
       });
       if (!batchSignal) {
-        toastSuccess(t('thirdPartyToastSingleProbeSuccess', { modelId, latency: formatLatency(latency) }));
+        toastSuccess(t('thirdPartyToastSingleProbeSuccess', { modelId, latency: formatLatency(latencyMs) }));
       }
       return 'success';
     } catch (probeError) {
-      if (batchSignal?.aborted) return 'skipped';
+      if (signal.aborted || !isCurrentProbe()) return 'skipped';
       const latency = Math.round(performance.now() - startTime);
-      const errorMessage = getErrorMessage(probeError);
-      setModelProbeResult('gemini', modelId, {
-        connectionId: 'gemini',
+      const errorMessage = redactGeminiProbeMessage(getErrorMessage(probeError), keys, settings.serverAccessPassword);
+      setModelProbeResult(GEMINI_PROVIDER_UI_ID, modelId, {
+        connectionId: GEMINI_PROVIDER_UI_ID,
         modelId,
         status: 'error',
         latencyMs: latency,
@@ -166,7 +179,7 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
       if (!batchSignal) toastError(t('thirdPartyToastSingleProbeFailed', { modelId, error: errorMessage }));
       return 'error';
     } finally {
-      if (activeModelProbes.current.get(modelId) === batch) {
+      if (activeModelProbes.current.get(modelId) === probe) {
         activeModelProbes.current.delete(modelId);
         setProbingModelIds(new Set(activeModelProbes.current.keys()));
       }
@@ -174,7 +187,7 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
   };
 
   const handleBatchHealthCheck = async (targetModels: ModelOption[]) => {
-    if (targetModels.length === 0 || batchAbortControllerRef.current) return;
+    if (targetModels.length === 0 || batchAbortControllerRef.current || !isCurrentProbe()) return;
     const controller = new AbortController();
     batchAbortControllerRef.current = controller;
     setIsCheckingBatch(true);
@@ -184,19 +197,19 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
       const counts = { success: 0, error: 0, skipped: 0 };
       let completed = 0;
       for (const model of targetModels) {
-        if (controller.signal.aborted) break;
+        if (controller.signal.aborted || !isCurrentProbe()) break;
         const status = await probeModel(model.id, controller.signal);
-        if (controller.signal.aborted) break;
+        if (controller.signal.aborted || !isCurrentProbe()) break;
         counts[status]++;
         completed++;
         setBatchProgress({ completed, total: targetModels.length });
       }
-      if (!controller.signal.aborted) {
+      if (!controller.signal.aborted && isCurrentProbe()) {
         const announce = counts.error > 0 ? toastWarning : counts.success > 0 ? toastSuccess : toastInfo;
         announce(t('thirdPartyToastBatchProbeComplete', counts));
       }
     } catch (batchError) {
-      toastError(getErrorMessage(batchError));
+      if (!controller.signal.aborted && isCurrentProbe()) toastError(getErrorMessage(batchError));
     } finally {
       if (batchAbortControllerRef.current === controller) {
         setIsCheckingBatch(false);
@@ -229,6 +242,7 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
             setUseApiProxy={(val) => onUpdateSettings({ useApiProxy: val })}
             serverManagedApi={settings.serverManagedApi ?? false}
             settings={settings}
+            testModels={testModels}
             onUpdate={(key, val) => onUpdateSettings({ [key]: val } as any)}
             hideProviderRedirect={true}
           />
@@ -251,11 +265,11 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
 
         <div className="space-y-2">
           <ProviderModelListSection
-            providerId="gemini"
+            providerId={GEMINI_PROVIDER_UI_ID}
             providerName="Gemini"
             protocol="gemini"
-            models={effectiveModels}
-            onUpdateModels={handleUpdateModels}
+            models={models}
+            onUpdateModels={onUpdateModels}
 
             onProbeSingleModel={async (modelId) => {
               await probeModel(modelId);
@@ -272,7 +286,7 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
 
         <div
           data-settings-item="gemini-safety"
-          className="rounded-2xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/10 p-5"
+          className="rounded-2xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/10 p-3 sm:p-5"
         >
           <SafetySection
             safetySettings={settings.safetySettings}
@@ -286,10 +300,7 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
           onClose={() => setIsResetConfirmOpen(false)}
           onConfirm={handleConfirmResetModels}
           title={t('thirdPartyResetDefaultModelsConfirmTitle') || '恢复官方预设模型列表'}
-          message={
-            t('thirdPartyResetDefaultModelsConfirmMessage') ||
-            '确定要将模型列表恢复为 Google Gemini 官方推荐预设吗？这将还原官方的 15 个核心模型及其默认可见性与能力配置，并移除您手动添加的自定义模型。'
-          }
+          message={t('thirdPartyResetDefaultModelsConfirmMessage')}
           confirmLabel={t('thirdPartyResetDefaultModelsConfirmTitle') || '恢复预设'}
           cancelLabel={t('cancel') || '取消'}
           isDanger={false}

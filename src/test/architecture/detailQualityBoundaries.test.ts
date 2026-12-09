@@ -118,7 +118,6 @@ describe('detail quality boundaries', () => {
       'src/utils/html-preview/previewMessageProtocol.ts',
       'src/utils/html-preview/previewSanitizer.ts',
       'src/utils/html-preview/previewBridgeScript.ts',
-      'src/utils/html-preview/streamingPreviewRunnerScript.ts',
     ];
 
     for (const relativePath of expectedFiles) {

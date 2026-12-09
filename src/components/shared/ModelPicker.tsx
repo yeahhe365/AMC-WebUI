@@ -24,6 +24,7 @@ import { getModelIcon } from './ModelIcon';
 import { ModelCatalogList } from './ModelCatalogList';
 import { ModelDetailCard } from './ModelDetailCard';
 import { ModelPickerSearchInput } from './ModelPickerSearchInput';
+import surface from './ModelPickerSurface.module.css';
 
 interface ModelPickerProps {
   models: ModelOption[];
@@ -35,7 +36,7 @@ interface ModelPickerProps {
     isOpen: boolean;
     setIsOpen: (open: boolean, focusSearch?: boolean) => void;
     selectedModel: ModelOption | undefined;
-    ref: RefObject<HTMLDivElement>;
+    ref: RefObject<HTMLDivElement | null>;
     listboxId: string;
     activeDescendantId: string | undefined;
   }) => React.ReactNode;
@@ -282,7 +283,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
             marginTop: dropdownPosition.above ? 0 : 4,
             marginBottom: dropdownPosition.above ? 4 : 0,
           }}
-          className={`absolute top-full left-0 mt-1 bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-primary)] rounded-xl shadow-premium z-50 flex flex-col modal-enter-animation overflow-hidden ${dropdownClassName || 'w-full min-w-[280px] max-h-[300px]'}`}
+          className={`absolute top-full left-0 mt-1 z-50 flex flex-col modal-enter-animation overflow-hidden ${compact ? surface.panel : 'rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-secondary)] shadow-premium'} ${dropdownClassName || 'w-full min-w-[280px] max-h-[300px]'}`}
         >
           {!models.length ? (
             <div className="p-4 text-center">
@@ -292,6 +293,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
             <>
               {compact && effectiveModels.length > 1 && (
                 <ModelPickerSearchInput
+                  compact
                   inputRef={searchRef}
                   listboxId={listboxId}
                   activeDescendantId={activeDescendantId}
@@ -308,7 +310,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                 id={listboxId}
                 ref={listRef}
                 onScroll={compact ? undefined : updateBottomFade}
-                className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar p-1.5 flex-grow space-y-2 ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
+                className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex-grow ${compact ? 'space-y-3 px-2 pt-0.5 pb-2' : 'space-y-2 p-1.5'} ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
                 role="listbox"
                 aria-activedescendant={activeDescendantId}
               >
@@ -324,6 +326,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                     renderModelIcon={getModelIcon}
                     isEntrySelected={(entry) => entry.model === selectedModel}
                     activeEntry={activeEntry}
+                    previewEntry={compact ? (hoveredEntry ?? activeEntry) : undefined}
                     onSelectEntry={handleSelectModel}
                     onHoverEntry={(entry) => {
                       // Keep the preview while the pointer crosses to its card for reading or scrolling.

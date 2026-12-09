@@ -30,10 +30,8 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
   const { t } = useI18n();
   const { document: targetDocument, window: targetWindow } = useWindowContext();
   const themeId = useSettingsStore((state) => state.currentTheme.id);
-  const selectionAskModelId = useSettingsStore((state) => state.appSettings.selectionAskModelId);
-  const selectionAskProviderId = useSettingsStore((state) => state.appSettings.selectionAskProviderId);
 
-  const { answer, isLoading, error, ask, cancel, reset } = useSelectionAsk();
+  const { model, answer, isLoading, error, ask, cancel, reset } = useSelectionAsk();
   const [question, setQuestion] = useState('');
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -193,8 +191,8 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
         <AskPanelHeader
           isDragging={isDragging}
           isResizing={Boolean(isResizing)}
-          selectionAskModelId={selectionAskModelId}
-          selectionAskProviderId={selectionAskProviderId}
+          selectionAskModelId={model?.id}
+          selectionAskProviderId={model?.providerId}
           handlePointerDown={handlePointerDown}
           handleResetSize={handleResetSize}
           onClose={onClose}

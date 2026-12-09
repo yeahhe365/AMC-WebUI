@@ -1,8 +1,9 @@
 import React, { type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
+import type { CodeElementProps } from '@/utils/format/reactNodeText';
 
 interface CodeBlockPreProps {
-  preRef: RefObject<HTMLPreElement>;
+  preRef: RefObject<HTMLPreElement | null>;
   className?: string;
   isWrapped: boolean;
   isExpanded: boolean;
@@ -12,7 +13,7 @@ interface CodeBlockPreProps {
   bottomPaddingClass: string;
   bottomPaddingPlainClass: string;
   collapseThresholdPx: number;
-  codeElement?: React.ReactElement | null;
+  codeElement?: React.ReactElement<CodeElementProps> | null;
   children: React.ReactNode;
   onLineMouseDown: (num: number, e: React.MouseEvent) => void;
   onLineMouseEnter: (num: number) => void;
@@ -68,7 +69,7 @@ export const CodeBlockPre: React.FC<CodeBlockPreProps> = ({
             ))}
           </div>
           {codeElement ? (
-            React.cloneElement(codeElement as React.ReactElement, {
+            React.cloneElement(codeElement, {
               'data-code-content': 'true',
               className: `${codeElement.props.className || ''} !py-4 !pl-3.5 !pr-4 ${bottomPaddingClass} ${
                 isWrapped ? '!whitespace-pre-wrap !break-all min-w-0' : '!whitespace-pre'
@@ -88,7 +89,7 @@ export const CodeBlockPre: React.FC<CodeBlockPreProps> = ({
           )}
         </div>
       ) : codeElement ? (
-        React.cloneElement(codeElement as React.ReactElement, {
+        React.cloneElement(codeElement, {
           className: `${codeElement.props.className || ''} !p-4 ${bottomPaddingClass} ${
             isWrapped ? '!whitespace-pre-wrap !break-all' : '!whitespace-pre'
           } !block font-mono text-[13px] sm:text-sm leading-relaxed !cursor-text text-[var(--theme-text-primary)]`,

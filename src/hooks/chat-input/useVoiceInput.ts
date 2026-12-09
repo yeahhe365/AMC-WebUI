@@ -11,7 +11,7 @@ interface UseVoiceInputProps {
   onTranscribeAudio: (file: File) => Promise<string | null>;
   setInputText: Dispatch<SetStateAction<string>>;
   setAppFileError?: (error: string | null) => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
 export const useVoiceInput = ({

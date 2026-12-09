@@ -25,7 +25,6 @@ interface HeaderProps {
   isHistorySidebarOpen: boolean;
   onLoadLiveArtifactsPrompt: () => void;
   isLiveArtifactsPromptActive: boolean;
-  isLiveArtifactsPromptBusy?: boolean;
   isPipSupported: boolean;
   isPipActive: boolean;
   onTogglePip: () => void;
@@ -49,7 +48,6 @@ export const Header: React.FC<HeaderProps> = ({
   isHistorySidebarOpen,
   onLoadLiveArtifactsPrompt,
   isLiveArtifactsPromptActive,
-  isLiveArtifactsPromptBusy = false,
   isPipSupported,
   isPipActive,
   onTogglePip,
@@ -65,10 +63,11 @@ export const Header: React.FC<HeaderProps> = ({
   const headerButtonActive =
     'text-[var(--theme-text-link)] bg-[var(--theme-bg-accent)]/10 hover:bg-[var(--theme-bg-accent)]/20';
 
-  const liveArtifactsPromptAriaLabel = isLiveArtifactsPromptActive
-    ? t('liveArtifactsPromptActiveAria')
-    : t('liveArtifactsPromptInactiveAria');
-  const liveArtifactsPromptTitle = isLiveArtifactsPromptActive
+  const isWandActive = isLiveArtifactsPromptActive;
+  const liveArtifactsPromptAriaLabel = t(
+    isWandActive ? 'liveArtifactsPromptActiveAria' : 'liveArtifactsPromptInactiveAria',
+  );
+  const liveArtifactsPromptTitle = isWandActive
     ? t('liveArtifactsPromptActiveTitle')
     : t('liveArtifactsPromptInactiveTitle');
 
@@ -112,8 +111,9 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             type="button"
             onClick={onLoadLiveArtifactsPrompt}
-            disabled={isLoading || isLiveArtifactsPromptBusy}
-            className={`${headerButtonBase} ${isLiveArtifactsPromptActive ? headerButtonActive : headerButtonInactive}`}
+            disabled={isLoading}
+            className={`${headerButtonBase} ${isWandActive ? headerButtonActive : headerButtonInactive}`}
+            aria-pressed={isWandActive}
             aria-label={liveArtifactsPromptAriaLabel}
             title={liveArtifactsPromptTitle}
           >

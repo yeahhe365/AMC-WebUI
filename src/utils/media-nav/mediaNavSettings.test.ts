@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { applyMediaNavKindToSettings, hasActiveMediaNavSettings } from './mediaNavSettings';
-import { DEFAULT_APP_SETTINGS, DEFAULT_SYSTEM_INSTRUCTION } from '@/constants/settingsDefaults';
+import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 
 describe('mediaNavSettings', () => {
   describe('hasActiveMediaNavSettings', () => {
@@ -57,7 +57,7 @@ describe('mediaNavSettings', () => {
       expect(updated.isImageNavEnabled).toBe(false);
     });
 
-    it('resets Live Artifacts system instruction to default when enabling a media kind', () => {
+    it('keeps settings updates scoped to media navigation', () => {
       const initial = {
         ...DEFAULT_APP_SETTINGS,
         systemInstruction: '[LiveUI Inline Protocol]',
@@ -65,20 +65,7 @@ describe('mediaNavSettings', () => {
 
       const updated = applyMediaNavKindToSettings(initial, 'image');
       expect(updated.isImageNavEnabled).toBe(true);
-      expect(updated.systemInstruction).toBe(DEFAULT_SYSTEM_INSTRUCTION);
-    });
-
-    it('preserves Live Artifacts settings when preserveLiveArtifacts is true', () => {
-      const initial = {
-        ...DEFAULT_APP_SETTINGS,
-        isLiveArtifactsEnabled: true,
-        systemInstruction: '[LiveUI Inline Protocol]',
-      };
-
-      const updated = applyMediaNavKindToSettings(initial, 'image', { preserveLiveArtifacts: true });
-      expect(updated.isImageNavEnabled).toBe(true);
-      expect(updated.isLiveArtifactsEnabled).toBe(true);
-      expect(updated.systemInstruction).toBe('[LiveUI Inline Protocol]');
+      expect(updated.systemInstruction).toBe(initial.systemInstruction);
     });
 
     it('preserves custom system instruction when enabling a media kind', () => {

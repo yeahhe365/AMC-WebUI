@@ -1,3 +1,4 @@
+import { isRetiredHtmlReply } from '@/utils/live-ui/openUiProtocol';
 import React, { useRef, useState } from 'react';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
@@ -109,7 +110,12 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
     (activeModelId && getGeminiSpecializedMode(activeModelId));
   const hasTextContent = Boolean(message.content && message.content.trim());
   const showContinueGenerationAction =
-    message.role === 'model' && !message.isLoading && !isSpecialMediaModel && hasTextContent && !message.audioSrc;
+    message.role === 'model' &&
+    !message.isLoading &&
+    !isSpecialMediaModel &&
+    hasTextContent &&
+    !message.audioSrc &&
+    !isRetiredHtmlReply(message.responseFormat);
 
   const handleRetryClick = async () => {
     if (isRetrying) return;

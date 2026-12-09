@@ -1,6 +1,6 @@
 import { type Dispatch, type RefObject, type SetStateAction, useState, useMemo, useCallback, useEffect } from 'react';
 import { type translations } from '@/i18n/translations';
-import { type AttachmentAction, type ModelOption, type ThinkingLevel } from '@/types';
+import type { AttachmentAction, ChatSettings, ModelOption, ThinkingLevel } from '@/types';
 import type { SlashCommand as Command } from '@/types/slashCommands';
 import type { ChatToolToggleStates } from '@/types/chatTools';
 import { getChatToolsForSurface } from '@/features/chat-tools/toolRegistry';
@@ -47,11 +47,12 @@ interface UseSlashCommandsProps {
   onSelectModel: (modelId: string) => void;
   onMessageSent: () => void;
   setIsHelpModalOpen: (isOpen: boolean) => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   onEditLastUserMessage: () => void;
   onTogglePip: () => void;
   setInputText: Dispatch<SetStateAction<string>>;
   currentModelId: string;
+  nanoBanana3Mode?: ChatSettings['nanoBanana3Mode'];
   /** Active session routing — Gemini built-in tool commands are hidden on third-party routes. */
   providerId?: string;
   onSetThinkingLevel: (level: ThinkingLevel) => void;
@@ -78,6 +79,7 @@ export const useSlashCommands = ({
   onTogglePip,
   setInputText,
   currentModelId,
+  nanoBanana3Mode,
   providerId,
   onSetThinkingLevel,
   thinkingLevel,
@@ -86,7 +88,7 @@ export const useSlashCommands = ({
   const [slashCommandState, setSlashCommandState] = useState<SlashCommandState>(CLOSED_SLASH_COMMAND_STATE);
 
   const commandDefinitions = useMemo<CommandDefinition[]>(() => {
-    const capabilities = getCachedModelCapabilities(currentModelId);
+    const capabilities = getCachedModelCapabilities(currentModelId, nanoBanana3Mode);
     const toolCommands = getChatToolsForSurface({
       surface: 'slash-command',
       capabilities,
@@ -122,7 +124,7 @@ export const useSlashCommands = ({
       { name: 'pip', description: t('helpCmdPip'), icon: 'pip' },
       ...(canUseThinking ? [{ name: 'fast', description: t('helpCmdFast'), icon: 'fast' }] : []),
     ];
-  }, [t, currentModelId, providerId]);
+  }, [t, currentModelId, nanoBanana3Mode, providerId]);
 
   const { commands, allCommandsForHelp } = useSlashCommandActions({
     commandDefinitions,

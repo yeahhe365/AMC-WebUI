@@ -32,15 +32,13 @@ export const useProviderListLogic = ({ connections, onReorder }: UseProviderList
     return connections.filter((conn) => conn.enabled).length;
   }, [connections]);
 
-  const allCount = useMemo(() => {
-    return connections.length + unconfiguredPresets.length;
-  }, [connections.length, unconfiguredPresets.length]);
-
-  const disabledCount = useMemo(() => {
-    return Math.max(0, allCount - enabledCount);
-  }, [allCount, enabledCount]);
+  const presetsCount = unconfiguredPresets.length;
+  const allCount = connections.length + presetsCount;
+  const disabledCount = connections.length - enabledCount;
+  const query = search.trim().toLowerCase();
 
   const filteredConnections = useMemo(() => {
+    if (filterMode === 'presets') return [];
     return connections
       .filter((conn) => {
         if (filterMode === 'enabled') return conn.enabled;
@@ -48,8 +46,7 @@ export const useProviderListLogic = ({ connections, onReorder }: UseProviderList
         return true;
       })
       .filter((conn) => {
-        if (!search.trim()) return true;
-        const query = search.trim().toLowerCase();
+        if (!query) return true;
         return (
           conn.name.toLowerCase().includes(query) ||
           (conn.notes && conn.notes.toLowerCase().includes(query)) ||
@@ -60,20 +57,19 @@ export const useProviderListLogic = ({ connections, onReorder }: UseProviderList
           )
         );
       });
-  }, [connections, filterMode, search]);
+  }, [connections, filterMode, query]);
 
   const filteredPresets = useMemo(() => {
-    if (filterMode === 'enabled') return [];
+    if (filterMode === 'enabled' || filterMode === 'disabled') return [];
     return unconfiguredPresets.filter((preset) => {
-      if (!search.trim()) return true;
-      const query = search.trim().toLowerCase();
+      if (!query) return true;
       return (
         preset.name.toLowerCase().includes(query) ||
         preset.id.toLowerCase().includes(query) ||
         (preset.description && preset.description.toLowerCase().includes(query))
       );
     });
-  }, [filterMode, unconfiguredPresets, search]);
+  }, [filterMode, unconfiguredPresets, query]);
 
   const handleDragEnd = useCallback(
     (event: DragEndEvent) => {
@@ -102,6 +98,7 @@ export const useProviderListLogic = ({ connections, onReorder }: UseProviderList
     enabledCount,
     allCount,
     disabledCount,
+    presetsCount,
     filteredConnections,
     filteredPresets,
     handleDragEnd,

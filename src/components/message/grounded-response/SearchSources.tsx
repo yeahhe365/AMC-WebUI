@@ -1,6 +1,7 @@
 import React from 'react';
 import { Globe } from 'lucide-react';
-import { getDomain, getFavicon } from './groundingSources';
+import { getDomain } from './groundingSources';
+import { getFavicon } from '@/utils/groundingFavicon';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 

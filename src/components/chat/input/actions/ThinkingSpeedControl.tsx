@@ -1,36 +1,35 @@
 import React, { useCallback, useRef } from 'react';
-import { Check, ChevronDown, Gauge } from 'lucide-react';
+import { Check, ChevronDown, Gauge, RotateCcw } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { useChatInputContext } from '@/components/chat/input/ChatInputContext';
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuItemIndicator,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shared/DropdownMenu';
 import { FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS } from '@/constants/focusClasses';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import {
   getDefaultThinkingLevelForModel,
-  isGemini4LiveModel,
-  isGemini4Model,
   isReasoningModel,
+  normalizeThinkingLevelForModel,
 } from '@/utils/model/modelCapabilities';
+import {
+  getGeminiThinkingLevels,
+  resolveChatThinkingLevel,
+  resolveGemmaThinkingLevel,
+  THINKING_LEVEL_LABEL_KEYS,
+} from '@/utils/model/modelThinkingSettings';
+import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import type { ThinkingLevel } from '@/types';
-
-const LEVEL_LABEL_KEYS: Record<ThinkingLevel, string> = {
-  NONE: 'thinkingLevelNone',
-  MINIMAL: 'thinkingLevelMinimal',
-  LOW: 'thinkingLevelLow',
-  MEDIUM: 'thinkingLevelMedium',
-  HIGH: 'thinkingLevelHigh',
-  XHIGH: 'thinkingLevelXHigh',
-  MAX: 'thinkingLevelMax',
-};
 
 const LEVEL_FALLBACK: Record<ThinkingLevel, string> = {
   NONE: 'Off',
@@ -99,9 +98,16 @@ interface ThinkingLevelMenuProps {
   selectedIndex: number;
   defaultLevel: ThinkingLevel;
   onLevelChange: (index: number) => void;
+  onResetLevel?: () => void;
 }
 
-function ThinkingLevelMenu({ levels, selectedIndex, defaultLevel, onLevelChange }: ThinkingLevelMenuProps) {
+function ThinkingLevelMenu({
+  levels,
+  selectedIndex,
+  defaultLevel,
+  onLevelChange,
+  onResetLevel,
+}: ThinkingLevelMenuProps) {
   const { t } = useI18n();
   const { document: targetDocument } = useWindowContext();
   const wheelTargetRef = useWheelStep(selectedIndex, levels.length - 1, onLevelChange);
@@ -109,7 +115,7 @@ function ThinkingLevelMenu({ levels, selectedIndex, defaultLevel, onLevelChange 
   const selectedLevel = levels[selectedIndex];
 
   const levelLabel = (level: ThinkingLevel) => {
-    const key = LEVEL_LABEL_KEYS[level];
+    const key = THINKING_LEVEL_LABEL_KEYS[level];
     const label = t(key);
     return label && label !== key ? label : LEVEL_FALLBACK[level];
   };
@@ -170,6 +176,15 @@ function ThinkingLevelMenu({ levels, selectedIndex, defaultLevel, onLevelChange 
             );
           })}
         </DropdownMenuRadioGroup>
+        {onResetLevel && (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={onResetLevel}>
+              <RotateCcw size={14} aria-hidden="true" />
+              {t('thinkingUseModelDefault')}
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -177,39 +192,41 @@ function ThinkingLevelMenu({ levels, selectedIndex, defaultLevel, onLevelChange 
 
 export const ThinkingSpeedControl: React.FC = () => {
   const { chatInput } = useChatInputContext();
-  const { currentChatSettings, setCurrentChatSettings } = chatInput;
+  const { appSettings, currentChatSettings, setCurrentChatSettings } = chatInput;
   const { modelId } = currentChatSettings;
-
+  const isGemini = resolveChatApiRoute(appSettings, currentChatSettings).apiMode === 'gemini-native';
+  const modelDefault = useModelPreferencesStore((state) =>
+    isGemini ? state.customModels?.find((model) => model.id === modelId)?.parameters?.thinkingLevel : undefined,
+  );
   const caps = getCachedModelCapabilities(modelId);
-  const isReasoning = isReasoningModel(modelId);
-  if (caps.isTtsModel || (!caps.supportsThinkingLevel && !caps.isGemmaModel && !isReasoning)) return null;
+  const levels: ThinkingLevel[] = isReasoningModel(modelId)
+    ? ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'XHIGH', 'MAX']
+    : getGeminiThinkingLevels(modelId, caps);
+  if (!levels.length || caps.isTtsModel) return null;
 
-  const normalizedModelId = modelId.toLowerCase();
-  let levels: ThinkingLevel[];
-  if (caps.isGemmaModel || caps.isGemini31FlashImageModel) {
-    levels = ['MINIMAL', 'HIGH'];
-  } else if (isGemini4LiveModel(modelId)) {
-    levels = ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH'];
-  } else if (normalizedModelId.includes('gemini-4-hydrogen') || normalizedModelId.includes('gemini-4-neon')) {
-    levels = ['LOW', 'MEDIUM', 'HIGH', 'XHIGH'];
-  } else if (isReasoning) {
-    levels = ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'XHIGH', 'MAX'];
-  } else {
-    levels =
-      (caps.isGemini3FlashModel || caps.isGeminiRoboticsModel) && caps.supportsMinimalThinkingLevel
-        ? ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH']
-        : ['LOW', 'MEDIUM', 'HIGH'];
-  }
-
-  const defaultLevel = getDefaultThinkingLevelForModel(modelId);
-  const thinkingLevel = currentChatSettings.thinkingLevel ?? (isGemini4Model(modelId) ? defaultLevel : 'HIGH');
+  const defaultLevel = modelDefault
+    ? normalizeThinkingLevelForModel(modelId, modelDefault)
+    : getDefaultThinkingLevelForModel(modelId);
+  const resolvedLevel = resolveChatThinkingLevel(currentChatSettings, modelDefault);
+  const thinkingLevel = isGemini
+    ? caps.isGemmaModel
+      ? resolveGemmaThinkingLevel(resolvedLevel, currentChatSettings.showThoughts)
+      : normalizeThinkingLevelForModel(modelId, resolvedLevel)
+    : (resolvedLevel ?? 'HIGH');
   const currentIndex = levels.indexOf(thinkingLevel);
   const selectedIndex = currentIndex >= 0 ? currentIndex : levels.indexOf('HIGH');
 
   const handleLevelChange = (index: number) => {
     const next = levels[index];
-    if (next) setCurrentChatSettings((previous) => ({ ...previous, thinkingLevel: next }));
+    if (next) setCurrentChatSettings((previous) => ({ ...previous, thinkingLevel: next, thinkingLevelOverride: true }));
   };
+
+  const resetToModelDefault = () =>
+    setCurrentChatSettings((previous) => ({
+      ...previous,
+      thinkingLevel: modelDefault,
+      thinkingLevelOverride: undefined,
+    }));
 
   return (
     <ThinkingLevelMenu
@@ -217,6 +234,7 @@ export const ThinkingSpeedControl: React.FC = () => {
       selectedIndex={selectedIndex}
       defaultLevel={defaultLevel}
       onLevelChange={handleLevelChange}
+      onResetLevel={modelDefault && currentChatSettings.thinkingLevelOverride ? resetToModelDefault : undefined}
     />
   );
 };

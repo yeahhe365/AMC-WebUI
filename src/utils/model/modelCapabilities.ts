@@ -1,5 +1,5 @@
 import { REQUIRED_THINKING_MODEL_IDS, MODELS_SUPPORTING_RAW_MODE } from '@/constants/modelConfiguration';
-import type { ThinkingLevel } from '@/types';
+import type { NanoBanana3Mode, ThinkingLevel } from '@/types';
 import { normalizeModelId } from './modelId';
 import { getGeminiSpecializedMode } from './geminiSpecializedMode';
 
@@ -102,7 +102,26 @@ const isGemini31FlashLiteImageModel = (modelId: string): boolean =>
  * Google renamed the image family in October 2026: gemini-nano-banana-2.1 no
  * longer contains "image" in its id, so every `includes('image')` test missed it.
  */
-const isNanoBananaImageModel = (modelId: string): boolean => modelId.toLowerCase().includes('nano-banana');
+export const isNanoBananaImageModel = (modelId: string): boolean => modelId.toLowerCase().includes('nano-banana');
+
+export const isNanoBanana3Model = (modelId: string): boolean => normalizeModelId(modelId) === 'gemini-nano-banana-3';
+
+const FLASH_IMAGE_ASPECT_RATIOS = [
+  '1:1',
+  '1:4',
+  '1:8',
+  '16:9',
+  '9:16',
+  '4:1',
+  '4:3',
+  '3:4',
+  '3:2',
+  '2:3',
+  '4:5',
+  '5:4',
+  '8:1',
+  '21:9',
+];
 
 const isTtsModel = (modelId: string): boolean => modelId.toLowerCase().includes('tts');
 
@@ -288,6 +307,14 @@ export const isGemini3ImageModel = (modelId: string): boolean => {
   );
 };
 
+export const supportsGeminiImageVideoReferences = (modelId: string): boolean =>
+  isGemini31FlashImageModel(modelId) || normalizeModelId(modelId).startsWith('gemini-nano-banana');
+
+export const supportsGeminiImageGoogleSearch = (modelId: string, imageMode?: NanoBanana3Mode): boolean =>
+  isGemini3ImageModel(modelId) &&
+  !isGemini31FlashLiteImageModel(modelId) &&
+  !(isNanoBanana3Model(modelId) && imageMode === 'svg');
+
 export const isImageGenerationModel = (modelId: string): boolean => {
   const lowerId = modelId.toLowerCase();
   return lowerId.includes('image') || lowerId.includes('nano-banana');
@@ -336,7 +363,7 @@ export interface ModelCapabilities {
   supportedImageSizes?: string[];
 }
 
-export const getModelCapabilities = (modelId: string): ModelCapabilities => {
+export const getModelCapabilities = (modelId: string, imageMode?: NanoBanana3Mode): ModelCapabilities => {
   const lowerId = modelId.toLowerCase();
   const isGemini3 = isGemini3Model(modelId);
   const specializedMode = getGeminiSpecializedMode(modelId);
@@ -367,7 +394,7 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
   const canUseSearchFamily =
     (canUseTextChatTools ||
       (nativeAudioModel && !isLiveTranslateModel(modelId) && !isLiveTranscribeModel(modelId)) ||
-      gemini3ImageModel) &&
+      supportsGeminiImageGoogleSearch(modelId, imageMode)) &&
     !gemmaModel;
   const permissions: ModelInteractionPermissions = {
     canAcceptAttachments: !ttsModel && !nativeAudioModel && specializedMode !== 'robotics-streaming',
@@ -386,7 +413,7 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
       (nativeAudioModel && !isLiveTranslateModel(modelId) && !isLiveTranscribeModel(modelId)),
     canUseUrlContext: canUseTextChatTools && !gemmaModel,
     canUseTokenCount: !nativeAudioModel && !omniVideoModel && !specializedMode,
-    canUseYouTubeUrl: canUseTextChatTools,
+    canUseYouTubeUrl: canUseTextChatTools || supportsGeminiImageVideoReferences(modelId),
     canGenerateSuggestions: canUseTextChatTools,
     canUseVoiceInput: !nativeAudioModel && !imageGenerationModel && !ttsModel && !musicGenerationModel,
     canUseLiveControls: nativeAudioModel,
@@ -394,55 +421,22 @@ export const getModelCapabilities = (modelId: string): ModelCapabilities => {
   };
 
   let supportedAspectRatios: string[] | undefined;
-  if (isNanoBananaImageModel(modelId)) {
-    // gemini-nano-banana-2.1: 14 documented ratios, including the wide/tall
-    // 1:4, 1:8, 4:1 and 8:1 that the 2K/4K tiling fix targets. No "Auto".
-    supportedAspectRatios = [
-      '1:1',
-      '1:4',
-      '1:8',
-      '16:9',
-      '9:16',
-      '4:1',
-      '4:3',
-      '3:4',
-      '3:2',
-      '2:3',
-      '4:5',
-      '5:4',
-      '8:1',
-      '21:9',
-    ];
-  } else if (isGemini31FlashImageModel(modelId)) {
-    if (isGemini31FlashLiteImageModel(modelId)) {
-      // gemini-3.1-flash-lite-image: only 1K resolution, 10 aspect ratios (no Auto, no 1:4/1:8/4:1/8:1)
-      supportedAspectRatios = ['1:1', '3:2', '2:3', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
-    } else {
-      // gemini-3.1-flash-image: 14 aspect ratios including 1:4, 1:8, 4:1, 8:1
-      supportedAspectRatios = [
-        'Auto',
-        '1:1',
-        '1:4',
-        '1:8',
-        '16:9',
-        '9:16',
-        '4:1',
-        '4:3',
-        '3:4',
-        '3:2',
-        '2:3',
-        '4:5',
-        '5:4',
-        '8:1',
-        '21:9',
-      ];
-    }
+  const nanoBanana3 = isNanoBanana3Model(modelId);
+  if (nanoBanana3 || (isGemini31FlashImageModel(modelId) && !isGemini31FlashLiteImageModel(modelId))) {
+    // Nano Banana 3 can match the reference image when aspectRatio is omitted.
+    supportedAspectRatios = ['Auto', ...FLASH_IMAGE_ASPECT_RATIOS];
+  } else if (isNanoBananaImageModel(modelId)) {
+    supportedAspectRatios = [...FLASH_IMAGE_ASPECT_RATIOS];
+  } else if (isGemini31FlashLiteImageModel(modelId)) {
+    supportedAspectRatios = ['1:1', '3:2', '2:3', '3:4', '4:3', '4:5', '5:4', '9:16', '16:9', '21:9'];
   } else if (gemini3ImageModel) {
     supportedAspectRatios = ['Auto', '1:1', '16:9', '9:16', '4:3', '3:4', '3:2', '2:3', '4:5', '5:4', '21:9'];
   }
 
   let supportedImageSizes: string[] | undefined;
-  if (isGemini31FlashLiteImageModel(modelId)) {
+  if (nanoBanana3) {
+    supportedImageSizes = ['1K', '2K', '4K', '8K'];
+  } else if (isGemini31FlashLiteImageModel(modelId)) {
     // gemini-3.1-flash-lite-image: only 1K resolution
     supportedImageSizes = ['1K'];
   } else if (isGemini31FlashImageModel(modelId)) {

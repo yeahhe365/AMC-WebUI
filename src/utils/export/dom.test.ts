@@ -164,97 +164,6 @@ describe('wrapGetComputedStyleWithColorSanitizer', () => {
 
 describe('prepareElementForExport', () => {
   // Builds a Live Artifact frame the same way React renders <div data-artifact-source={html}>:
-  // the attribute is set via setAttribute (properly escaped), not parsed from an innerHTML string,
-  // so the raw HTML source survives getAttribute() round-trips.
-  const buildArtifactFrame = (html: string, height = '200px'): HTMLElement => {
-    const frame = document.createElement('div');
-    frame.setAttribute('data-live-artifact-frame', 'true');
-    frame.setAttribute('data-artifact-source', html);
-
-    const viewport = document.createElement('div');
-    viewport.setAttribute('data-live-artifact-viewport', 'true');
-    viewport.style.height = height;
-
-    const iframe = document.createElement('iframe');
-    iframe.setAttribute('sandbox', 'allow-scripts allow-forms allow-popups allow-modals allow-downloads');
-    iframe.setAttribute('srcdoc', '<div>Artifact</div>');
-    viewport.appendChild(iframe);
-    frame.appendChild(viewport);
-    return frame;
-  };
-
-  it('replaces iframe srcdoc with static snapshot when forPng=false (HTML export path)', async () => {
-    const container = document.createElement('div');
-    container.appendChild(buildArtifactFrame('<div>Hello HTML Export</div>'));
-
-    const clone = await prepareElementForExport(container, {
-      expandDetails: false,
-      forPng: false,
-    });
-
-    const iframe = clone.querySelector('iframe');
-    expect(iframe).toBeNull();
-
-    const snapshotContainer = clone.querySelector('.is-exporting-png');
-    expect(snapshotContainer).not.toBeNull();
-    expect(snapshotContainer?.textContent).toContain('Hello HTML Export');
-  });
-
-  it('replaces iframe srcdoc with static snapshot when forPng=true (PNG export path)', async () => {
-    const container = document.createElement('div');
-    container.appendChild(buildArtifactFrame('<div>Hello Artifact</div>'));
-
-    const clone = await prepareElementForExport(container, {
-      expandDetails: false,
-      forPng: true,
-    });
-
-    const iframe = clone.querySelector('iframe');
-    expect(iframe).toBeNull();
-
-    const snapshotContainer = clone.querySelector('.is-exporting-png');
-    expect(snapshotContainer).not.toBeNull();
-    expect(snapshotContainer?.textContent).toContain('Hello Artifact');
-  });
-
-  it('skips iframe replacement when data-artifact-source is missing', async () => {
-    const container = document.createElement('div');
-    const frame = buildArtifactFrame('<div>With Source</div>');
-    frame.removeAttribute('data-artifact-source');
-    container.appendChild(frame);
-
-    const clone = await prepareElementForExport(container, {
-      expandDetails: false,
-      forPng: true,
-    });
-
-    const iframe = clone.querySelector('iframe');
-    expect(iframe).not.toBeNull();
-    expect(iframe?.getAttribute('srcdoc')).toContain('Artifact');
-  });
-
-  it('hydrates chart and graphviz declarations in the static snapshot container for HTML export', async () => {
-    const artifactSource = `
-      <div data-amc-chart='{"xAxis":{"type":"category","data":["A","B"]},"yAxis":{"type":"value"},"series":[{"type":"bar","data":[1,2]}]}' style="height:250px;"></div>
-      <div data-amc-graphviz='digraph { a -> b; }'></div>
-    `;
-    const container = document.createElement('div');
-    container.appendChild(buildArtifactFrame(artifactSource));
-
-    const clone = await prepareElementForExport(container, {
-      expandDetails: false,
-      forPng: false,
-    });
-
-    expect(clone.querySelector('iframe')).toBeNull();
-    const snapshotContainer = clone.querySelector('.is-exporting-png') as HTMLElement;
-    expect(snapshotContainer).not.toBeNull();
-    expect(snapshotContainer?.querySelectorAll('svg').length).toBeGreaterThanOrEqual(1);
-    expect(snapshotContainer?.style.background).toBe('transparent');
-    expect(snapshotContainer?.style.height).toBe('auto');
-    expect(snapshotContainer?.style.overflow).toBe('visible');
-  });
-
   it('expands code blocks and removes overlays even when expandDetails is false', async () => {
     const container = document.createElement('div');
     container.innerHTML = `
@@ -266,7 +175,6 @@ describe('prepareElementForExport', () => {
 
     const clone = await prepareElementForExport(container, {
       expandDetails: false,
-      forPng: false,
     });
 
     expect(clone.querySelector('.code-block-expand-overlay')).toBeNull();
@@ -289,7 +197,6 @@ describe('prepareElementForExport', () => {
 
     const clone = await prepareElementForExport(container, {
       expandDetails: false,
-      forPng: false,
     });
 
     expect(clone.querySelector('[data-user-message-collapsed]')).toBeNull();
@@ -320,7 +227,6 @@ describe('prepareElementForExport', () => {
 
     const clone = await prepareElementForExport(container, {
       expandDetails: false,
-      forPng: false,
     });
 
     expect(clone.querySelector('.message-thoughts-block')).toBeNull();
@@ -350,7 +256,6 @@ describe('prepareElementForExport', () => {
 
     const clone = await prepareElementForExport(container, {
       expandDetails: false,
-      forPng: false,
       includeThoughts: true,
     });
 
@@ -377,7 +282,6 @@ describe('prepareElementForExport', () => {
 
       const clone = await prepareElementForExport(container, {
         expandDetails: false,
-        forPng: false,
       });
 
       const audio = clone.querySelector('audio');

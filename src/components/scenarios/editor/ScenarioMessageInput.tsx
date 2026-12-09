@@ -10,7 +10,7 @@ interface ScenarioMessageInputProps {
   content: string;
   setContent: (content: string) => void;
   onAdd: () => void;
-  inputRef: RefObject<HTMLTextAreaElement>;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
   readOnly: boolean;
 }
 

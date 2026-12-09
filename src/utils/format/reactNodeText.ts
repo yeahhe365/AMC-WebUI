@@ -1,8 +1,7 @@
-import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
+import { Children, isValidElement, type HTMLAttributes, type ReactElement, type ReactNode } from 'react';
 
-export interface CodeElementProps {
-  className?: string;
-  children?: ReactNode;
+export interface CodeElementProps extends HTMLAttributes<HTMLElement> {
+  'data-code-content'?: 'true';
 }
 
 export const extractTextFromNode = (node: ReactNode): string => {

@@ -1,37 +1,14 @@
 ---
-title: Live Artifacts 交互构件
-description: 自动识别可执行代码块、全屏 HTML/SVG 沙箱交互、Apache ECharts、Mermaid 与 Graphviz 多图表引擎。
+title: OpenUI 可视化回复
+description: 在 AMC 聊天中使用 OpenUI 展示指标、对比表、流程图和交互表单。
 ---
 
-# Live Artifacts 交互构件
+AMC 默认用 Markdown 显示回复。标准聊天模型可以在当前对话中开启 OpenUI。
 
-AMC WebUI 提供了强大的 **Live Artifacts** 渲染系统，能够将模型生成的静态代码片段实时转化为安全、可交互、可调试的动态构件。
+- 点右上角魔法棒，让模型把回答排成指标卡、对比表、流程图、柱状图或清单。
+- 点输入框上方的「可视化排版」，再输入或粘贴原文。魔法棒会同步点亮，模型会整理你提供的内容。
+- 回复里的追问按钮和表单会在点击或提交后发送下一条消息。
 
----
+在「设置 → 模型 → OpenUI」可以编辑提示词。自定义时请保留 `openui-lang` 输出格式。在「外观」可以调整 OpenUI 回复的字号。
 
-## 核心能力与渲染引擎
-
-### 1. 交互式 HTML / SVG 沙箱
-
-- 当模型生成完整的 HTML 页面、SVG 矢量动画或交互表单时，系统会自动呈现「全屏运行预览」按钮。
-- **安全沙箱隔离**：渲染在严格的 `iframe` 沙箱中执行（配备 CSP 限制），避免外部恶意脚本污染主应用上下文。
-- **Follow-up 交互回传**：沙箱内部的表单控件或按钮点击事件，支持向 AI 会话发送反馈追问。
-
-### 2. 多专业图表引擎支持
-
-Live Artifacts 深度内置了 3 款行业标杆级的图表引擎：
-
-- **Apache ECharts**：支持高精度双 Y 轴折线图、柱状图、饼图、仪表盘，自动适配 Onyx 暗黑主题并支持数据项悬停提示 (Tooltip)。
-- **Mermaid.js**：文本化输出流程图 (Flowchart)、时序图 (Sequence)、类图与状态转移图。
-- **Graphviz (viz.js)**：专注于有向图、网络拓扑与复杂关系链路图的自动化节点布局。
-
----
-
-## 自动触发与自定义 Prompt 配置
-
-进入 **设置 -> LiveUI**：
-
-- **提示词版本管理**：内置经过严密测试的标准提示词版本，同时支持用户注入**自定义系统提示词 (Custom Prompt)**，强制模型输出特定风格的 UI 组件库（如 Tailwind、Bootstrap 等）。
-- **快捷开关**：在输入框输入 `/artifacts` 可快速切换当前会话是否向模型注入生成提示词。
-
-> 💡 Artifacts 的生成由当前会话所选的模型负责，无需单独指定；如需高质量图表输出，请切换到 `gemini-3.8-flash` 或 `gemini-3.1-pro-preview` 等高智力模型。
+以前的 HTML Artifacts 保留在聊天记录中，以源码形式显示。普通 HTML、SVG 代码块仍有独立的预览功能，Mermaid 和 Graphviz 代码块仍可绘制图表。

@@ -10,6 +10,8 @@ import {
 import { readPersistentStorageItem } from './persistentStorage';
 import { createSyncedPersist, type PersistedStoreApi } from './syncedPersist';
 import { safeJsonParse } from '@/utils/safeJsonParse';
+import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
+import { sortModels } from '@/utils/model/modelSorting';
 
 const MODEL_PREFERENCES_STORE_STORAGE_KEY = 'all_model_chat_model_preferences_v1';
 const { storage: modelPreferencesSyncedStorage, sync: syncModelPreferences } = createSyncedPersist(
@@ -25,15 +27,21 @@ export interface CachedModelSettings {
   thinkingLevel?: ThinkingLevel;
 }
 
-interface ModelPreferencesState {
+export interface ModelPreferencesBackup {
   customModels: ModelOption[] | null;
+  knownDefaultModelIds: string[] | null;
   modelSettingsCache: Record<string, CachedModelSettings>;
+}
+
+interface ModelPreferencesState extends ModelPreferencesBackup {
   legacyModelPreferencesHydrated: boolean;
 }
 
 interface ModelPreferencesActions {
   hydrateLegacyModelPreferences: () => void;
+  reconcileDefaultModels: () => void;
   setCustomModels: (models: ModelOption[]) => void;
+  restoreModelPreferences: (preferences: ModelPreferencesBackup) => void;
   getCachedModelSettings: (modelId: string) => CachedModelSettings | undefined;
   cacheModelSettings: (modelId: string, settings: CachedModelSettings) => void;
 }
@@ -100,11 +108,46 @@ const normalizeModelSettingsCache = (value: unknown): Record<string, CachedModel
 
 const readLegacyModelPreferences = (): ModelPreferencesState => ({
   customModels: normalizeModelOptions(parseJson(readPersistentStorageItem(LEGACY_CUSTOM_MODELS_KEY))),
+  knownDefaultModelIds: null,
   modelSettingsCache: normalizeModelSettingsCache(
     parseJson(readPersistentStorageItem(LEGACY_MODEL_SETTINGS_CACHE_KEY)),
   ),
   legacyModelPreferencesHydrated: false,
 });
+
+const modelIdKey = (id: string): string => id.trim().toLowerCase();
+
+const reconcileModelDefaults = (preferences: ModelPreferencesBackup): ModelPreferencesBackup => {
+  const { customModels, knownDefaultModelIds } = preferences;
+  const defaults = getDefaultModelOptions();
+  const knownIds = new Set(knownDefaultModelIds);
+  const newDefaults = defaults.filter((model) => !knownIds.has(modelIdKey(model.id)));
+
+  if (knownDefaultModelIds !== null && newDefaults.length === 0) return preferences;
+
+  // Record the catalog at the time of editing. An absent model from that
+  // catalog was removed by the user, while a new ID can be added on upgrade.
+  const nextKnownIds = [...knownIds, ...newDefaults.map((model) => modelIdKey(model.id))];
+  if (!customModels || (customModels.length === 0 && knownDefaultModelIds === null)) {
+    return { ...preferences, customModels: null, knownDefaultModelIds: nextKnownIds };
+  }
+
+  const existingIds = new Set(customModels.map((model) => modelIdKey(model.id)));
+  const additions = newDefaults.filter((model) => !existingIds.has(modelIdKey(model.id)));
+  const legacyPinnedIds = new Set(defaults.filter((model) => model.isPinned).map((model) => modelIdKey(model.id)));
+  const models =
+    knownDefaultModelIds === null
+      ? customModels.map((model) =>
+          legacyPinnedIds.has(modelIdKey(model.id)) && !model.isPinned ? { ...model, isPinned: true } : model,
+        )
+      : customModels;
+
+  return {
+    ...preferences,
+    customModels: sortModels([...models, ...additions]),
+    knownDefaultModelIds: nextKnownIds,
+  };
+};
 
 export const useModelPreferencesStore = create<ModelPreferencesState & ModelPreferencesActions>()(
   persist(
@@ -115,6 +158,9 @@ export const useModelPreferencesStore = create<ModelPreferencesState & ModelPref
         set((state) => {
           if (state.legacyModelPreferencesHydrated) {
             return state;
+          }
+          if (state.knownDefaultModelIds !== null) {
+            return { legacyModelPreferencesHydrated: true };
           }
 
           const legacyPreferences = readLegacyModelPreferences();
@@ -128,7 +174,21 @@ export const useModelPreferencesStore = create<ModelPreferencesState & ModelPref
           };
         }),
 
-      setCustomModels: (models) => set({ customModels: models }),
+      reconcileDefaultModels: () => set(reconcileModelDefaults),
+
+      setCustomModels: (models) =>
+        set((state) => ({
+          customModels: models,
+          knownDefaultModelIds: [
+            ...new Set([
+              ...(state.knownDefaultModelIds ?? []),
+              ...getDefaultModelOptions().map(({ id }) => modelIdKey(id)),
+            ]),
+          ],
+        })),
+
+      restoreModelPreferences: (preferences) =>
+        set({ ...reconcileModelDefaults(preferences), legacyModelPreferencesHydrated: true }),
 
       getCachedModelSettings: (modelId) => get().modelSettingsCache[modelId],
 
@@ -153,6 +213,7 @@ export const useModelPreferencesStore = create<ModelPreferencesState & ModelPref
       storage: createJSONStorage(() => modelPreferencesSyncedStorage),
       partialize: (state) => ({
         customModels: state.customModels,
+        knownDefaultModelIds: state.knownDefaultModelIds,
         modelSettingsCache: state.modelSettingsCache,
       }),
     },

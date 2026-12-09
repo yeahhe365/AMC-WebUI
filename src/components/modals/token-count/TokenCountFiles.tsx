@@ -8,7 +8,7 @@ import { getFileDisplayMeta } from '@/utils/file/fileDisplayStyles';
 
 interface TokenCountFilesProps {
   files: UploadedFile[];
-  fileInputRef: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
   onFileChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onRemoveFile: (id: string) => void;
 }

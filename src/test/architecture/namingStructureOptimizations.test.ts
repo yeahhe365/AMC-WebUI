@@ -276,7 +276,8 @@ describe('naming and structure optimization guardrails', () => {
     expect(endpointPreviewSource).toContain('buildAnthropicMessagesUrl');
     expect(endpointPreviewSource).toContain('buildOpenAIResponsesUrl');
     expect(providerSettingsSource).toContain('ProviderCreateDrawer');
-    expect(listSource).toContain('onReorder');
+    expect(providerSettingsSource).toContain('reorderThirdPartyConnections');
+    expect(listSource).toContain('onDragEnd={handleDragEnd}');
     expect(countLines(endpointPreviewSource)).toBeLessThan(140);
   });
 

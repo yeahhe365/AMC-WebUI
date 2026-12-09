@@ -17,7 +17,7 @@ export const Toggle: React.FC<{
       <span className="flex items-center" aria-hidden="true">
         <span
           className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors duration-200 ease-in-out ${
-            checked
+            checked && !disabled
               ? 'border-transparent bg-[var(--theme-bg-accent)]'
               : 'border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)]'
           }`}

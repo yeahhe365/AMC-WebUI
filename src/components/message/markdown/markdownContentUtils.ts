@@ -4,22 +4,6 @@ const INLINE_MATH_OPERATOR_REGEX = /(?:^|[^A-Za-z])(?:\d+\s*[=+\-*/<>]\s*\d+|[A-
 /** Matches characteristic LaTeX syntax characters (backslash, superscript, subscript, braces). */
 const INLINE_MATH_MARKER_REGEX = /[\\^_{}]/;
 
-/** Matches an entire string wrapped in a single live artifact fenced code block (HTML or interaction JSON). */
-const SINGLE_LIVE_ARTIFACT_FENCE_REGEX =
-  /^```(amc-live-artifact-html|amc-live-artifact-interaction)\n([\s\S]*?)\n?```\s*$/;
-
-export const extractSingleLiveArtifactFence = (content: string): { language: string; code: string } | null => {
-  const match = content.trim().match(SINGLE_LIVE_ARTIFACT_FENCE_REGEX);
-  if (!match) {
-    return null;
-  }
-
-  return {
-    language: match[1],
-    code: match[2] ?? '',
-  };
-};
-
 const isLikelyMathExpression = (value: string): boolean => {
   const trimmedValue = value.trim();
 

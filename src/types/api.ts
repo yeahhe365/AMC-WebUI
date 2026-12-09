@@ -1,5 +1,5 @@
-import type { Content, Part, UsageMetadata, FunctionDeclaration } from '@google/genai';
-import type { ImageOutputMode, SafetySetting, ThinkingLevel } from './settings';
+import type { Content, Part, UsageMetadata, FunctionDeclaration, GroundingMetadata } from '@google/genai';
+import type { ImageOutputMode, NanoBanana3Mode, SafetySetting, ThinkingLevel } from './settings';
 import type { UploadedFile } from './chat';
 
 export type ChatHistoryItem = Content & {
@@ -29,6 +29,7 @@ export type LiveTranscriptHandler = (
   audioUrl?: string | null,
   generatedFiles?: UploadedFile[],
   apiPart?: Part,
+  groundingMetadata?: GroundingMetadata,
 ) => void;
 
 export type StreamMessageSender = (
@@ -97,6 +98,7 @@ export interface EditImageRequestConfig {
   isDeepSearchEnabled?: boolean;
   safetySettings?: SafetySetting[];
   imageOutputMode?: ImageOutputMode;
+  nanoBanana3Mode?: NanoBanana3Mode;
 }
 
 export interface ThoughtSupportingPart extends Part {

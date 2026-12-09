@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { MediaResolution, type ChatSettings, type SavedChatSession } from '@/types';
+import { GEMINI_PROVIDER_ID, MediaResolution, type ChatSettings, type SavedChatSession } from '@/types';
 import { createAppSettings, createChatSettings, createSavedChatSession } from '@/test/data/factories';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 
 import { createSettingsForNewChat, resolveNewTabTemplate } from './sessionLoaderSettings';
 
@@ -45,11 +46,11 @@ describe('createSettingsForNewChat', () => {
     });
 
     expect(settings.systemInstruction).toBe(LIVE_ARTIFACTS_PROMPT);
-    expect(settings.modelId).toBe('gemini-3-pro-preview');
+    expect(settings.modelId).toBe('gemini-3-flash-preview');
     expect(settings.isGoogleSearchEnabled).toBe(true);
   });
 
-  it('fully inherits all template settings including Maps, Pyodide, Keep Thinking and mediaResolution', () => {
+  it('preserves model settings and tools when opening a new chat from an explicit source', () => {
     const appSettings = createAppSettings({
       modelId: 'gemini-3-flash-preview',
       isGoogleSearchEnabled: false,
@@ -70,6 +71,7 @@ describe('createSettingsForNewChat', () => {
         alwaysKeepThinkingInContext: true,
         mediaResolution: MediaResolution.MEDIA_RESOLUTION_HIGH,
         thinkingLevel: 'HIGH',
+        thinkingLevelOverride: true,
         ttsVoice: 'Aoede',
       }),
     });
@@ -77,6 +79,8 @@ describe('createSettingsForNewChat', () => {
     const settings: ChatSettings = createSettingsForNewChat({
       appSettings,
       savedSessions: [templateSession],
+      explicitTemplateSession: templateSession,
+      inheritTemplateModel: true,
     });
 
     expect(settings.modelId).toBe('gemini-3-pro-preview');
@@ -89,20 +93,56 @@ describe('createSettingsForNewChat', () => {
     expect(settings.alwaysKeepThinkingInContext).toBe(true);
     expect(settings.mediaResolution).toBe(MediaResolution.MEDIA_RESOLUTION_HIGH);
     expect(settings.thinkingLevel).toBe('HIGH');
+    expect(settings.thinkingLevelOverride).toBe(true);
     expect(settings.ttsVoice).toBe('Aoede');
   });
 
-  it('does not leak isLiveArtifactsEnabled or visionPromptMode from an implicit template session into a new chat', () => {
-    const appSettings = createAppSettings({
-      isLiveArtifactsEnabled: false,
+  it('replaces a deleted model when creating a chat from an earlier session', () => {
+    const previousModels = useModelPreferencesStore.getState().customModels;
+    const replacementModel = { id: 'gemini-4-neon', name: 'Gemini 4 Neon' };
+    const appSettings = createAppSettings({ modelId: replacementModel.id, thinkingLevel: 'LOW' });
+    const templateSession = createSavedChatSession({
+      settings: createChatSettings({
+        modelId: 'gemini-4-carbon',
+        thinkingLevel: 'HIGH',
+        isGoogleSearchEnabled: true,
+      }),
     });
+
+    try {
+      useModelPreferencesStore.setState({ customModels: [replacementModel] });
+      expect(
+        createSettingsForNewChat({
+          appSettings,
+          savedSessions: [templateSession],
+          inheritTemplateModel: true,
+        }),
+      ).toMatchObject({
+        modelId: replacementModel.id,
+        thinkingLevel: 'LOW',
+        isGoogleSearchEnabled: true,
+      });
+      expect(templateSession.settings.modelId).toBe('gemini-4-carbon');
+
+      useModelPreferencesStore.setState({ customModels: [] });
+      expect(createSettingsForNewChat({ appSettings, savedSessions: [templateSession] })).toMatchObject({
+        modelId: '',
+        providerId: GEMINI_PROVIDER_ID,
+      });
+    } finally {
+      useModelPreferencesStore.setState({ customModels: previousModels });
+    }
+  });
+
+  it('starts a new chat with OpenUI off when an implicit template had it enabled', () => {
+    const appSettings = createAppSettings();
     const templateSession = createSavedChatSession({
       id: 'template',
       title: 'Previous Chat',
       timestamp: Date.now(),
       messages: [],
       settings: createChatSettings({
-        isLiveArtifactsEnabled: true,
+        isOpenUiEnabled: true,
         visionPromptMode: 'bbox',
       }),
     });
@@ -112,11 +152,11 @@ describe('createSettingsForNewChat', () => {
       savedSessions: [templateSession],
     });
 
-    expect(settings.isLiveArtifactsEnabled).toBe(false);
+    expect(settings.isOpenUiEnabled).toBe(false);
     expect(settings.visionPromptMode).toBeNull();
   });
 
-  it('inherits visual formatting and media navigation flags from template session when creating new chat, while resetting task suggestions', () => {
+  it('inherits media navigation from the template while resetting visual replies and task suggestions', () => {
     const appSettings = createAppSettings();
     const templateSession = createSavedChatSession({
       id: 'template',
@@ -124,7 +164,7 @@ describe('createSettingsForNewChat', () => {
       timestamp: Date.now(),
       messages: [],
       settings: createChatSettings({
-        isVisualFormattingActive: true,
+        isOpenUiFormattingEnabled: true,
         taskSuggestionMode: 'translate',
         isPdfNavEnabled: true,
         isVideoNavEnabled: true,
@@ -138,8 +178,7 @@ describe('createSettingsForNewChat', () => {
       savedSessions: [templateSession],
     });
 
-    expect(settings.isVisualFormattingActive).toBe(true);
-    expect(settings.isLiveArtifactsEnabled).toBe(true);
+    expect(settings.isOpenUiFormattingEnabled).toBe(false);
     expect(settings.taskSuggestionMode).toBeNull();
     expect(settings.isPdfNavEnabled).toBe(true);
     expect(settings.isVideoNavEnabled).toBe(true);
@@ -147,9 +186,8 @@ describe('createSettingsForNewChat', () => {
     expect(settings.isImageNavEnabled).toBe(true);
   });
 
-  it('inherits visual formatting and media navigation flags from appSettings when no saved sessions exist', () => {
+  it('starts with Markdown while inheriting default media navigation with no saved sessions', () => {
     const appSettings = createAppSettings({
-      isVisualFormattingActive: true,
       isPdfNavEnabled: true,
     });
 
@@ -158,21 +196,20 @@ describe('createSettingsForNewChat', () => {
       savedSessions: [],
     });
 
-    expect(settings.isVisualFormattingActive).toBe(true);
+    expect(settings.isOpenUiFormattingEnabled).toBe(false);
+    expect(settings.isOpenUiEnabled).toBe(false);
     expect(settings.isPdfNavEnabled).toBe(true);
   });
 
-  it('inherits isLiveArtifactsEnabled and visionPromptMode when an explicitTemplateSession is provided', () => {
-    const appSettings = createAppSettings({
-      isLiveArtifactsEnabled: false,
-    });
+  it('inherits the explicit template vision mode and starts with OpenUI off', () => {
+    const appSettings = createAppSettings();
     const explicitTemplateSession = createSavedChatSession({
       id: 'explicit-template',
       title: 'Template Chat',
       timestamp: Date.now(),
       messages: [],
       settings: createChatSettings({
-        isLiveArtifactsEnabled: true,
+        isOpenUiEnabled: true,
         visionPromptMode: 'hdGuide',
       }),
     });
@@ -183,7 +220,7 @@ describe('createSettingsForNewChat', () => {
       explicitTemplateSession,
     });
 
-    expect(settings.isLiveArtifactsEnabled).toBe(true);
+    expect(settings.isOpenUiEnabled).toBe(false);
     expect(settings.visionPromptMode).toBe('hdGuide');
   });
 

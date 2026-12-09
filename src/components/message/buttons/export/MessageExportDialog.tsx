@@ -9,7 +9,7 @@ interface MessageExportDialogProps {
   messageIndex?: number;
   themeId: string;
   onClose: () => void;
-  returnFocusRef: RefObject<HTMLButtonElement>;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
 }
 
 export const MessageExportDialog: React.FC<MessageExportDialogProps> = ({

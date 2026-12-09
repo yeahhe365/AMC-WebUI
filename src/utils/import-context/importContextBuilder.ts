@@ -2,6 +2,7 @@ import JSZip from 'jszip';
 
 import { fileToString } from '@/utils/file/fileEncoding';
 import { extractDocxText, isDocxFile } from '@/utils/document/docxPreview';
+import { runWithConcurrency } from '@/utils/runWithConcurrency';
 import { attachRelativePath, getFilePath } from './filePath';
 import { buildRootGitignoreMatchers, isIgnoredByGitignore, type IgnoreMatcher } from './ignoreMatcher';
 import { generateRepomixPlainOutput } from './repomixPlainOutput';
@@ -13,7 +14,6 @@ import { countLines, estimateTokens } from './textStats';
 import {
   DEFAULT_ZIP_CONCURRENCY,
   DEFAULT_ZIP_SAFETY_LIMITS,
-  runWithConcurrency,
   sanitizeZipEntryPath,
   validateZipStructure,
   type ZipSafetyLimits,

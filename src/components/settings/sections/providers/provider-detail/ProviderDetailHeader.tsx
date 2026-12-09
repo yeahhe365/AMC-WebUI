@@ -2,6 +2,7 @@ import React from 'react';
 import { Settings, Copy } from 'lucide-react';
 import type { ThirdPartyConnection } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { Toggle } from '@/components/shared/Toggle';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
 
@@ -19,40 +20,44 @@ export const ProviderDetailHeader: React.FC<ProviderDetailHeaderProps> = ({
   onOpenEdit,
 }) => {
   const { t } = useI18n();
+  const actionClassName = `${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} cursor-pointer`;
 
   return (
-    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--theme-border-secondary)]/30 bg-[var(--theme-bg-primary)] px-4 py-3.5 sm:gap-3 sm:px-6">
-      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--theme-border-secondary)]/30 bg-[var(--theme-bg-primary)] px-4 py-3.5 min-[440px]:flex-nowrap sm:px-6">
+      <div className="flex min-w-0 basis-full items-center gap-2 min-[440px]:flex-1 sm:gap-3">
         <ProviderAvatar name={connection.name} templateId={connection.templateId} size={28} icon={connection.icon} />
         <div className="min-w-0">
-          <h2 className="text-xl font-bold text-[var(--theme-text-primary)] truncate">{connection.name}</h2>
+          <h2 className="wrap-anywhere text-xl font-bold leading-tight text-[var(--theme-text-primary)]">
+            {connection.name}
+          </h2>
           {connection.notes && (
             <p className="truncate text-xs text-[var(--theme-text-secondary)]">{connection.notes}</p>
           )}
         </div>
+      </div>
+
+      <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-2">
         <button
           type="button"
           onClick={onOpenEdit}
-          className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+          className={actionClassName}
           title={t('thirdPartyConfigureProvider')}
+          aria-label={t('thirdPartyConfigureProvider')}
         >
-          <Settings size={15} />
+          <Settings size={15} aria-hidden="true" />
         </button>
         {onDuplicateConnection && (
           <button
             type="button"
             data-testid="provider-duplicate-button"
             onClick={onDuplicateConnection}
-            className="shrink-0 cursor-pointer rounded-lg p-1.5 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+            className={actionClassName}
             title={t('thirdPartyDuplicate')}
             aria-label={t('thirdPartyDuplicate')}
           >
-            <Copy size={15} />
+            <Copy size={15} aria-hidden="true" />
           </button>
         )}
-      </div>
-
-      <div className="flex items-center gap-3 flex-shrink-0">
         <Toggle
           checked={connection.enabled}
           onChange={(checked) => onUpdateConnection({ enabled: checked })}

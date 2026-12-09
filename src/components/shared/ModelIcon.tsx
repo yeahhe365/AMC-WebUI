@@ -1,7 +1,8 @@
-import { AudioLines, Box, Sparkles } from 'lucide-react';
+import { Box, Sparkles } from 'lucide-react';
 
 import geminiIconUrl from '@/assets/model-icons/gemini.svg';
 import gemmaIconUrl from '@/assets/model-icons/gemma.svg';
+import lyriaIconUrl from '@/assets/model-icons/lyria.svg';
 import nanoBananaIconUrl from '@/assets/model-icons/nanobanana.svg';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
@@ -33,17 +34,19 @@ const THIN_LINE_ICON_KEYS = new Set<string>([
  * this file renders the result and does not need its own provider→logo table.
  */
 
-type ModelBrandIconKey = 'gemini' | 'gemma' | 'nanobanana';
+type ModelBrandIconKey = 'gemini' | 'gemma' | 'lyria' | 'nanobanana';
 
 const BRAND_ICON_SRC: Record<ModelBrandIconKey, string> = {
   gemini: geminiIconUrl,
   gemma: gemmaIconUrl,
+  lyria: lyriaIconUrl,
   nanobanana: nanoBananaIconUrl,
 };
 
 const BRAND_ICON_ALT: Record<ModelBrandIconKey, string> = {
   gemini: 'Gemini',
   gemma: 'Gemma',
+  lyria: 'Lyria',
   nanobanana: 'Nano Banana',
 };
 
@@ -58,6 +61,8 @@ const BrandModelIcon = ({ brand, size = MODEL_ICON_SIZE }: { brand: ModelBrandIc
       alt={BRAND_ICON_ALT[brand]}
       draggable={false}
       className="h-full w-full object-contain"
+      // The original Lyria SVG has more transparent padding than the other brand marks.
+      style={brand === 'lyria' ? { transform: 'scale(1.5)' } : undefined}
     />
   </div>
 );
@@ -121,7 +126,11 @@ const ProviderLogo = ({
 
 const resolveBrandIcon = (model: ModelOption): ModelBrandIconKey | null => {
   const normalizedId = model.id.toLowerCase();
-  const { isImageGenerationModel, isGemmaModel } = getCachedModelCapabilities(model.id);
+  const { isImageGenerationModel, isGemmaModel, isMusicGenerationModel } = getCachedModelCapabilities(model.id);
+
+  if (isMusicGenerationModel) {
+    return 'lyria';
+  }
 
   // Nano Banana family: any image-capable model, plus the literal Nano Banana ids.
   if (isImageGenerationModel || normalizedId.includes('nano-banana') || normalizedId.includes('nanobanana')) {
@@ -142,19 +151,6 @@ const resolveBrandIcon = (model: ModelOption): ModelBrandIconKey | null => {
 export const getModelIcon = (model: ModelOption | undefined) => {
   if (!model) {
     return <Box size={MODEL_ICON_SIZE} className="text-[var(--theme-text-tertiary)]" strokeWidth={1.5} />;
-  }
-
-  if (getCachedModelCapabilities(model.id).isMusicGenerationModel) {
-    return (
-      <span
-        className="inline-flex size-[22px] shrink-0 items-center justify-center rounded-md bg-violet-500/12 text-violet-700 dark:text-violet-300"
-        data-model-brand-icon="lyria"
-        role="img"
-        aria-label="Lyria"
-      >
-        <AudioLines size={15} strokeWidth={1.75} aria-hidden="true" />
-      </span>
-    );
   }
 
   const brand = resolveBrandIcon(model);

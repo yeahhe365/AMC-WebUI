@@ -32,10 +32,9 @@ interface StartOptimisticMessageTurnParams {
   createSessionId?: () => string;
   placement?: OptimisticMessagePlacement;
   userMessageOptions?: Partial<Omit<ChatMessage, 'id' | 'role' | 'content' | 'timestamp'>>;
-  modelMessageOptions?: {
-    content?: string;
-    excludeFromContext?: boolean;
-  };
+  modelMessageOptions?: Partial<
+    Pick<ChatMessage, 'content' | 'excludeFromContext' | 'responseFormat' | 'organizeUserText'>
+  >;
 }
 
 interface StartedOptimisticMessageTurn {
@@ -118,9 +117,8 @@ const startOptimisticMessageTurn = ({
       : undefined;
   const modelMessage = createLoadingModelMessage({
     id: modelMessageId,
-    content: modelMessageOptions?.content,
     generationStartTime,
-    excludeFromContext: modelMessageOptions?.excludeFromContext,
+    ...modelMessageOptions,
   });
 
   updateAndPersistSessions((prev) => {
@@ -128,6 +126,8 @@ const startOptimisticMessageTurn = ({
       return updateMessageInSession(prev, finalSessionId, placement.targetMessageId, (message) => ({
         ...message,
         isLoading: true,
+        responseFormat: modelMessageOptions?.responseFormat ?? message.responseFormat,
+        organizeUserText: modelMessageOptions?.organizeUserText ?? message.organizeUserText,
         generationEndTime: undefined,
         stoppedByUser: false,
         // Reset the whole timing window to this run. generationStartTime must

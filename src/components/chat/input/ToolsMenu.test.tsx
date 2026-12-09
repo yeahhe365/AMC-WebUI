@@ -41,6 +41,29 @@ describe('ToolsMenu', () => {
     expect(document.body.textContent).not.toContain('Add YouTube Video');
   });
 
+  it.each([
+    ['gemini-3.1-flash-lite-image', undefined],
+    ['gemini-nano-banana-3', 'svg'],
+  ] as const)('hides the web search control and its badge for %s in %s mode', (currentModelId, nanoBanana3Mode) => {
+    act(() => {
+      renderer.root.render(
+        <ToolsMenu
+          currentModelId={currentModelId}
+          nanoBanana3Mode={nanoBanana3Mode}
+          toolStates={createChatToolToggleStatesFromFlags({ googleSearch: true })}
+          toolUtilityActions={toolUtilityActions}
+          disabled={false}
+        />,
+      );
+    });
+
+    const toolsButton = document.querySelector<HTMLButtonElement>('button[aria-label="Tools"]');
+    expect(toolsButton).not.toBeNull();
+    act(() => toolsButton?.click());
+    expect(document.body.textContent).toContain('Token Calculator');
+    expect(document.body.textContent).not.toContain('Web Search');
+  });
+
   it('hides all unsupported built-in tools for Gemma models', () => {
     act(() => {
       renderer.root.render(

@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import nanoBananaIconUrl from '@/assets/model-icons/nanobanana.svg';
+import { getModelIcon } from '@/components/shared/ModelIcon';
 import { ProviderAvatar } from './ProviderAvatar';
 import { generateColorFromChar, getFirstCharacter } from '@/utils/third-party/thirdPartyApiProviders';
 
@@ -55,6 +57,20 @@ describe('ProviderAvatar', () => {
     const img = screen.queryByRole('img');
     expect(img).not.toBeNull();
     expect(img?.getAttribute('alt')).toBe('Qwen3.8-Flash (Alias)');
+  });
+
+  it('uses the shared Nano Banana mark for the native Lite model', () => {
+    render(<ProviderAvatar name="Nano Banana 2 Lite" modelId="models/gemini-3.1-flash-lite-image" />);
+    expect(screen.getByRole('img', { name: 'Nano Banana 2 Lite' })).toHaveAttribute('src', nanoBananaIconUrl);
+  });
+
+  it('sizes the Lyria avatar the same as the model picker icon', () => {
+    const model = { id: 'lyria-3-pro-preview', name: 'Lyria 3 Pro' };
+    const picker = render(getModelIcon(model));
+    const avatar = render(<ProviderAvatar modelId={model.id} name={model.name} size={24} />);
+    expect(within(avatar.container).getByRole('img', { name: 'Lyria' }).parentElement?.outerHTML).toBe(
+      within(picker.container).getByRole('img', { name: 'Lyria' }).parentElement?.outerHTML,
+    );
   });
 
   it('renders emoji avatar when icon is an emoji', () => {

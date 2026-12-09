@@ -86,6 +86,19 @@ describe('DataManagementSection', () => {
     expect(renderer.container.textContent).toContain('Use your browser menu to install this app.');
   });
 
+  it('names each transfer action by the data it handles', async () => {
+    await renderDataManagementSection();
+
+    for (const subject of ['App Settings', 'API Providers', 'Chats', 'Scenarios']) {
+      expect(renderer.container.querySelector(`button[aria-label="Import ${subject}"]`)).toBeInTheDocument();
+      expect(renderer.container.querySelector(`button[aria-label="Export ${subject}"]`)).toBeInTheDocument();
+    }
+    expect(renderer.container.querySelector('button[aria-label="Export API Providers"]')).toHaveAttribute(
+      'aria-haspopup',
+      'menu',
+    );
+  });
+
   it('shows the current local app data size and offers a refresh action', async () => {
     estimateAppDataSizeMock.mockResolvedValue({
       totalBytes: 2048,

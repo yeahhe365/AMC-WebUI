@@ -19,7 +19,7 @@ interface TextSelectionToolbarProps {
   onInsert?: (text: string) => void;
   onAsk?: (text: string, rect: DOMRect | null) => void;
   onTTS?: (text: string) => Promise<QuickTtsResult>;
-  containerRef: RefObject<HTMLElement> | HTMLElement | null;
+  containerRef: RefObject<HTMLElement | null> | HTMLElement | null;
 }
 
 export const TextSelectionToolbar: React.FC<TextSelectionToolbarProps> = ({

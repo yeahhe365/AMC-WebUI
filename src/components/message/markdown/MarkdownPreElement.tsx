@@ -1,7 +1,8 @@
-import React, { type RefObject } from 'react';
+import React, { Suspense, type RefObject } from 'react';
 import type { UploadedFile } from '@/types';
 import { extractTextFromNode, findCodeElement } from '@/utils/format/reactNodeText';
-import { loadNamedComponent } from '@/utils/lazyNamedComponent';
+import { lazyNamedComponent, loadNamedComponent } from '@/utils/lazyNamedComponent';
+import { OPEN_UI_FENCE_LANGUAGE } from '@/utils/live-ui/openUiProtocol';
 import { CodeBlock } from '@/components/message/blocks/CodeBlock';
 import { CodeExecutionBlock } from '@/components/message/blocks/CodeExecutionBlock';
 import { DeferredDiagramBlock } from '@/components/message/blocks/DeferredDiagramBlock';
@@ -11,6 +12,10 @@ const loadMermaidBlock = () =>
   loadNamedComponent(() => import('@/components/message/blocks/MermaidBlock'), 'MermaidBlock');
 const loadGraphvizBlock = () =>
   loadNamedComponent(() => import('@/components/message/blocks/GraphvizBlock'), 'GraphvizBlock');
+const OpenUiAnswerBlock = lazyNamedComponent(
+  () => import('@/components/message/blocks/OpenUiAnswerBlock'),
+  'OpenUiAnswerBlock',
+);
 
 interface MarkdownPreElementProps extends MarkdownPreProps {
   files?: UploadedFile[];
@@ -20,7 +25,7 @@ interface MarkdownPreElementProps extends MarkdownPreProps {
   isLoading: boolean;
   liveArtifactFontSize?: number;
   themeId: string;
-  liveArtifactsMode?: boolean;
+  allowOpenUi?: boolean;
   hasPendingCodeExecution?: boolean;
   isMermaidRenderingEnabled: boolean;
   isGraphvizRenderingEnabled: boolean;
@@ -40,7 +45,7 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
   isLoading,
   liveArtifactFontSize,
   themeId,
-  liveArtifactsMode,
+  allowOpenUi,
   hasPendingCodeExecution = false,
   isMermaidRenderingEnabled,
   isGraphvizRenderingEnabled,
@@ -71,15 +76,11 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
       cacheKey={cacheKey}
       className={codeClassName}
       onOpenHtmlPreview={(payload, options) => handlersRef.current?.onOpenHtmlPreview(payload, options)}
-      onLiveArtifactFollowUp={(payload) => handlersRef.current?.onLiveArtifactFollowUp?.(payload)}
       onImageClick={(file) => handlersRef.current?.onImageClick(file)}
       expandCodeBlocksByDefault={expandCodeBlocksByDefault}
       showPreviewControls={isInteractive}
       isLoading={isLoading}
       onOpenSidePanel={(content) => handlersRef.current?.onOpenSidePanel(content)}
-      liveArtifactFontSize={liveArtifactFontSize}
-      themeId={themeId}
-      liveArtifactsMode={liveArtifactsMode}
       disableRun={isServerCodeExecution}
     >
       {codeElement || children}
@@ -88,6 +89,26 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
 
   if (isServerCodeExecution) {
     return <CodeExecutionBlock isRunning={hasPendingCodeExecution}>{codeBlock}</CodeExecutionBlock>;
+  }
+
+  if (allowOpenUi && language.toLowerCase() === OPEN_UI_FENCE_LANGUAGE) {
+    return (
+      <Suspense fallback={<div data-export-pending="true" />}>
+        <OpenUiAnswerBlock
+          key={cacheKey}
+          code={rawCode}
+          isLoading={isLoading}
+          isInteractive={isInteractive}
+          baseFontSize={liveArtifactFontSize}
+          onFollowUp={
+            handlersRef.current?.onLiveArtifactFollowUp
+              ? (payload) => handlersRef.current?.onLiveArtifactFollowUp?.(payload)
+              : undefined
+          }
+          fallback={codeBlock}
+        />
+      </Suspense>
+    );
   }
 
   if (isMermaidRenderingEnabled && language === 'mermaid' && typeof rawCode === 'string') {

@@ -3,7 +3,7 @@ import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
 import { Link, X, AlertTriangle, CheckCircle, Info, Globe } from 'lucide-react';
 import { parseAndValidateUrlList, formatUrlDisplay, type ParsedUrlItem } from '@/utils/api/urlContext';
-import { getFavicon } from '@/components/message/grounded-response/groundingSources';
+import { getFavicon } from '@/utils/groundingFavicon';
 import { interpolate } from '@/i18n/interpolate';
 import { useChatStore } from '@/stores/chatStore';
 
@@ -28,6 +28,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
   const [rawInput, setRawInput] = useState('');
 
   const { items, validUrls, hasLimitWarning } = useMemo(() => parseAndValidateUrlList(rawInput), [rawInput]);
+  const canInsert = validUrls.length > 0 && !hasLimitWarning;
 
   const handleRemoveItem = (itemToRemove: ParsedUrlItem) => {
     // Reconstruct input without this candidate
@@ -43,7 +44,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
   };
 
   const handleInsert = () => {
-    if (validUrls.length === 0) return;
+    if (!canInsert) return;
 
     if (onInsertUrls) {
       onInsertUrls(validUrls);
@@ -108,7 +109,10 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
           </div>
 
           {hasLimitWarning && (
-            <div className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400">
+            <div
+              role="status"
+              className="flex items-start gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400"
+            >
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
               <span>{t('urlContextLimitWarn')}</span>
             </div>
@@ -229,7 +233,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
             <button
               type="button"
               onClick={handleInsert}
-              disabled={validUrls.length === 0}
+              disabled={!canInsert}
               className="px-4 py-1.5 text-xs rounded-lg font-medium bg-[var(--theme-bg-accent)] text-[var(--theme-text-accent)] hover:opacity-90 transition-opacity disabled:opacity-40 cursor-pointer"
             >
               {t('urlContextInsertBtn')}

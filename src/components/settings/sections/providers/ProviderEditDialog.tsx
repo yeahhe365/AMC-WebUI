@@ -25,6 +25,8 @@ interface ProviderEditDialogProps {
 
 type HeaderRow = { id: string; name: string; value: string };
 
+const HEADER_INPUT_CLASS = `block h-10 w-full min-w-0 rounded-lg border px-2.5 font-mono text-xs ${SETTINGS_INPUT_CLASS}`;
+
 export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connection, onClose, onSave, onDelete }) => {
   const { t } = useI18n();
 
@@ -39,7 +41,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
   const [authOptional, setAuthOptional] = useState(Boolean(connection.authOptional));
   const [headerRows, setHeaderRows] = useState<HeaderRow[]>(() =>
     Object.entries(connection.extraHeaders || {}).map(([headerKey, headerValue]) => ({
-      id: `${headerKey}-${headerValue}-${Math.random()}`,
+      id: headerKey,
       name: headerKey,
       value: headerValue,
     })),
@@ -74,7 +76,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
       onClose={onClose}
       initialFocusRef={nameRef}
       ariaLabelledBy="edit-provider-title"
-      contentClassName="flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-4 shadow-2xl sm:px-5"
+      contentClassName="@container/provider-editor flex max-h-[calc(100dvh-2rem)] w-full max-w-lg flex-col gap-3 overflow-hidden rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-4 shadow-2xl sm:px-5"
     >
       <div className="flex items-center justify-between border-b border-[var(--theme-border-secondary)]/40 pb-3 flex-shrink-0">
         <div className="flex items-center gap-2">
@@ -93,7 +95,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
         </button>
       </div>
 
-      <div className="custom-scrollbar grid min-h-0 flex-1 content-start items-start gap-3 overflow-y-auto overscroll-contain pr-1 sm:[@media(max-height:480px)]:grid-cols-2">
+      <div className="custom-scrollbar grid min-h-0 min-w-0 flex-1 grid-cols-1 content-start items-start gap-3 overflow-y-auto overscroll-contain pr-1 sm:[@media(max-height:480px)]:grid-cols-2">
         <div className="space-y-1.5">
           <label htmlFor="edit-provider-name" className="block text-xs font-medium text-[var(--theme-text-secondary)]">
             {t('thirdPartyConnectionName')}
@@ -168,7 +170,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
           </div>
         </div>
         <div className="flex items-center justify-between gap-2 rounded-lg border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/30 p-3 sm:[@media(max-height:480px)]:col-span-2">
-          <div>
+          <div className="min-w-0">
             <div className="text-sm font-medium text-[var(--theme-text-primary)]">{t('thirdPartyAuthOptional')}</div>
             <div className="text-xs text-[var(--theme-text-secondary)] mt-0.5">{t('thirdPartyAuthOptionalHelp')}</div>
           </div>
@@ -196,10 +198,10 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
           <ProviderImageUpload value={icon} onChange={setIcon} name={name || connection.name} />
         </div>
         <div className="space-y-2 border-t border-[var(--theme-border-secondary)]/30 pt-2 sm:[@media(max-height:480px)]:col-span-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold uppercase tracking-wider text-[var(--theme-text-secondary)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h4 className="text-xs font-semibold text-[var(--theme-text-secondary)]">
               {t('thirdPartyAdvancedHeaders')}
-            </label>
+            </h4>
             <button
               type="button"
               className={SETTINGS_INLINE_ACTION_BUTTON_CLASS}
@@ -223,37 +225,45 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
 
                 return (
                   <div key={row.id} className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <input
-                        type="text"
-                        value={row.name}
-                        placeholder={t('thirdPartyHeaderName')}
-                        aria-invalid={!willBeForwarded}
-                        onChange={(event) => {
-                          const updated = [...headerRows];
-                          updated[index] = { ...updated[index], name: event.target.value };
-                          setHeaderRows(updated);
-                        }}
-                        className={`flex-1 p-2 rounded-lg border text-xs font-mono ${SETTINGS_INPUT_CLASS}`}
-                      />
-                      <input
-                        type="text"
-                        value={row.value}
-                        placeholder={t('thirdPartyHeaderValue')}
-                        onChange={(event) => {
-                          const updated = [...headerRows];
-                          updated[index] = { ...updated[index], value: event.target.value };
-                          setHeaderRows(updated);
-                        }}
-                        className={`flex-1 p-2 rounded-lg border text-xs font-mono ${SETTINGS_INPUT_CLASS}`}
-                      />
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-2 @min-[26rem]/provider-editor:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]">
+                      <label className="col-span-2 grid min-w-0 gap-1 text-xs text-[var(--theme-text-secondary)] @min-[26rem]/provider-editor:col-span-1">
+                        <span>{t('thirdPartyHeaderName')}</span>
+                        <input
+                          type="text"
+                          value={row.name}
+                          aria-invalid={!willBeForwarded}
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          onChange={(event) => {
+                            const updated = [...headerRows];
+                            updated[index] = { ...updated[index], name: event.target.value };
+                            setHeaderRows(updated);
+                          }}
+                          className={HEADER_INPUT_CLASS}
+                        />
+                      </label>
+                      <label className="grid min-w-0 gap-1 text-xs text-[var(--theme-text-secondary)]">
+                        <span>{t('thirdPartyHeaderValue')}</span>
+                        <input
+                          type="text"
+                          value={row.value}
+                          autoCapitalize="none"
+                          spellCheck={false}
+                          onChange={(event) => {
+                            const updated = [...headerRows];
+                            updated[index] = { ...updated[index], value: event.target.value };
+                            setHeaderRows(updated);
+                          }}
+                          className={HEADER_INPUT_CLASS}
+                        />
+                      </label>
                       <button
                         type="button"
-                        className={SMALL_ICON_DANGER_BUTTON_CLASS}
+                        className={`${SMALL_ICON_DANGER_BUTTON_CLASS} grid size-10 cursor-pointer place-items-center`}
                         onClick={() => setHeaderRows(headerRows.filter((_, rowIndex) => rowIndex !== index))}
                         aria-label={t('thirdPartyRemoveHeader')}
                       >
-                        <Trash2 size={14} />
+                        <Trash2 size={14} aria-hidden="true" />
                       </button>
                     </div>
                     {!willBeForwarded && (
@@ -269,7 +279,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 pt-3 border-t border-[var(--theme-border-secondary)]/40 flex-shrink-0">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-[var(--theme-border-secondary)]/40 pt-3">
         {onDelete ? (
           <button
             type="button"
@@ -282,7 +292,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
         ) : (
           <div />
         )}
-        <div className="flex items-center gap-2">
+        <div className="ms-auto flex items-center gap-2">
           <button type="button" onClick={onClose} className={SETTINGS_SECONDARY_ACTION_BUTTON_CLASS}>
             {t('cancel')}
           </button>

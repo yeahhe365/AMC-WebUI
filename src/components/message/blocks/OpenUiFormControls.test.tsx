@@ -2,10 +2,10 @@ import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { setupTestRenderer } from '@/test/render/renderer';
-import { LiveUiInteractionFrame } from './LiveUiInteractionFrame';
+import { OpenUiFormControls } from './OpenUiFormControls';
 import type { LiveArtifactInteractionSpec } from '@/utils/live-ui/liveUiInteraction';
 
-describe('LiveUiInteractionFrame', () => {
+describe('OpenUiFormControls', () => {
   const renderer = setupTestRenderer();
 
   it('applies the configured base font size', () => {
@@ -22,12 +22,10 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} baseFontSize={18} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} baseFontSize={18} />);
     });
 
-    expect(
-      renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')?.style.fontSize,
-    ).toBe('18px');
+    expect(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')?.style.fontSize).toBe('18px');
   });
 
   it('resets form state when the interaction spec changes in place', () => {
@@ -56,7 +54,7 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={firstSpec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={firstSpec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.change(renderer.container.querySelector<HTMLInputElement>('input[name="topic"]')!, {
@@ -64,18 +62,18 @@ describe('LiveUiInteractionFrame', () => {
     });
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={secondSpec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={secondSpec} onFollowUp={handleFollowUp} />);
     });
 
     expect(renderer.container.querySelector('input[name="topic"]')).toBeNull();
     expect(renderer.container.querySelector<HTMLInputElement>('input[name="audience"]')?.value).toBe('Review team');
 
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).toHaveBeenCalledWith({
       instruction: 'Continue from second form.',
       title: 'Second form',
-      source: 'amc-live-artifact-interaction:v1',
+      source: 'openui-form',
       state: { audience: 'Review team' },
     });
   });
@@ -94,13 +92,13 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.change(renderer.container.querySelector<HTMLInputElement>('input[name="count"]')!, {
       target: { value: '1.5' },
     });
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).not.toHaveBeenCalled();
     expect(renderer.container.textContent).toContain('Enter a whole number.');
@@ -120,13 +118,13 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.change(renderer.container.querySelector<HTMLInputElement>('input[name="score"]')!, {
       target: { value: '1.5' },
     });
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).not.toHaveBeenCalled();
     expect(renderer.container.textContent).toContain('Enter a value within the allowed range.');
@@ -147,13 +145,13 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.change(renderer.container.querySelector<HTMLInputElement>('input[name="topic"]')!, {
       target: { value: '   ' },
     });
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).not.toHaveBeenCalled();
     expect(renderer.container.textContent).toContain('This field is required.');
@@ -174,17 +172,17 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.change(renderer.container.querySelector<HTMLInputElement>('input[name="topic"]')!, {
       target: { value: '  Research plan  ' },
     });
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).toHaveBeenCalledWith({
       instruction: 'Continue with this topic.',
-      source: 'amc-live-artifact-interaction:v1',
+      source: 'openui-form',
       state: { topic: 'Research plan' },
     });
   });
@@ -216,7 +214,7 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     const dueDateInput = renderer.container.querySelector<HTMLInputElement>('input[name="dueDate"]');
@@ -234,12 +232,12 @@ describe('LiveUiInteractionFrame', () => {
     fireEvent.change(priorityInput!, { target: { value: '5' } });
     fireEvent.click(socialInput!);
     fireEvent.click(blogInput!);
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).toHaveBeenCalledWith({
       instruction: 'Continue with these campaign settings.',
       title: 'Campaign setup',
-      source: 'amc-live-artifact-interaction:v1',
+      source: 'openui-form',
       state: {
         dueDate: '2026-08-15',
         priority: 5,
@@ -262,11 +260,11 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.click(renderer.container.querySelector<HTMLInputElement>('input[name="accepted"]')!);
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).not.toHaveBeenCalled();
     expect(renderer.container.textContent).toContain('Choose an allowed option.');
@@ -286,13 +284,13 @@ describe('LiveUiInteractionFrame', () => {
     } satisfies LiveArtifactInteractionSpec;
 
     act(() => {
-      renderer.root.render(<LiveUiInteractionFrame spec={spec} onFollowUp={handleFollowUp} />);
+      renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={handleFollowUp} />);
     });
 
     fireEvent.change(renderer.container.querySelector<HTMLTextAreaElement>('textarea[name="notes"]')!, {
       target: { value: 'x'.repeat(7000) },
     });
-    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-live-artifact-interaction="true"]')!);
+    fireEvent.submit(renderer.container.querySelector<HTMLFormElement>('[data-openui-form="true"]')!);
 
     expect(handleFollowUp).not.toHaveBeenCalled();
     expect(renderer.container.textContent).toContain('The submitted interaction state is too large.');

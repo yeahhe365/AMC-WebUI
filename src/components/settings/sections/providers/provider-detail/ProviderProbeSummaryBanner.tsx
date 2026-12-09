@@ -1,11 +1,13 @@
 import React from 'react';
-import { AlertCircle, X } from 'lucide-react';
+import { AlertCircle, Info, X } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { BatchHealthCheckSummary } from '@/utils/model/modelHealthCheck';
+import { formatLatency } from '@/utils/third-party/thirdPartyDiagnostics';
+import { SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
 
 export interface ProviderProbeSummaryBannerProps {
   batchSummary: BatchHealthCheckSummary | null;
-  onDisableFailedModels: () => void;
+  onDisableFailedModels?: () => void;
   onDismiss: () => void;
 }
 
@@ -16,34 +18,49 @@ export const ProviderProbeSummaryBanner: React.FC<ProviderProbeSummaryBannerProp
 }) => {
   const { t } = useI18n();
 
-  if (!batchSummary || batchSummary.errorCount === 0) return null;
+  if (!batchSummary || (batchSummary.errorCount === 0 && batchSummary.skippedCount === 0)) return null;
+  const StatusIcon = batchSummary.errorCount > 0 ? AlertCircle : Info;
 
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-700 dark:text-amber-300 animate-in fade-in duration-150">
-      <div className="flex items-center gap-2">
-        <AlertCircle size={15} className="text-amber-500 flex-shrink-0" />
-        <span>
-          {t('thirdPartyProbeSummaryBanner', {
-            successCount: batchSummary.successCount,
-            errorCount: batchSummary.errorCount,
-            latency: batchSummary.avgLatencyMs,
-          })}
-        </span>
+    <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/50 px-3 py-2 text-xs">
+      <div className="flex min-w-0 flex-[1_1_12rem] items-start gap-2" role="status">
+        <StatusIcon
+          size={15}
+          className={`mt-0.5 shrink-0 ${batchSummary.errorCount > 0 ? 'text-[var(--theme-text-warning)]' : 'text-[var(--theme-text-secondary)]'}`}
+          aria-hidden="true"
+        />
+        <div className="min-w-0 space-y-0.5 leading-relaxed">
+          <p className="font-medium text-[var(--theme-text-primary)]">
+            {t('thirdPartyToastBatchProbeComplete', {
+              success: batchSummary.successCount,
+              error: batchSummary.errorCount,
+              skipped: batchSummary.skippedCount,
+            })}
+          </p>
+          {batchSummary.successCount > 0 && (
+            <p className="text-[var(--theme-text-secondary)]">
+              {t('thirdPartyProbeAverageLatency', { latency: formatLatency(batchSummary.avgLatencyMs) })}
+            </p>
+          )}
+        </div>
       </div>
-      <div className="flex items-center gap-2 flex-shrink-0">
-        <button
-          type="button"
-          onClick={onDisableFailedModels}
-          className="px-2.5 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 font-medium text-amber-800 dark:text-amber-200 transition-colors cursor-pointer"
-        >
-          {t('thirdPartyDisableFailedModels')}
-        </button>
+      <div className="ms-auto flex max-w-full items-center gap-2">
+        {onDisableFailedModels && (
+          <button
+            type="button"
+            onClick={onDisableFailedModels}
+            className="cursor-pointer rounded-lg bg-amber-500/15 px-2.5 py-1.5 font-medium text-[var(--theme-text-warning)] transition-colors hover:bg-amber-500/25 focus-visible:outline-2"
+          >
+            {t('thirdPartyDisableFailedModels')}
+          </button>
+        )}
         <button
           type="button"
           onClick={onDismiss}
-          className="p-1 rounded hover:bg-amber-500/20 text-amber-700 dark:text-amber-300 transition-colors cursor-pointer"
+          className={`${SMALL_ICON_BUTTON_CLASS} grid size-8 shrink-0 cursor-pointer place-items-center`}
+          aria-label={t('close')}
         >
-          <X size={13} />
+          <X size={14} aria-hidden="true" />
         </button>
       </div>
     </div>

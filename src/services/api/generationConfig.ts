@@ -27,8 +27,10 @@ import {
   normalizeThinkingLevelForModel,
   normalizeAspectRatioForModel,
   normalizeImageSizeForModel,
+  supportsGeminiImageGoogleSearch,
 } from '@/utils/model/modelCapabilities';
 import { normalizeModelId } from '@/utils/model/modelId';
+import { resolveGemmaThinkingLevel } from '@/utils/model/modelThinkingSettings';
 import { isServerCodeExecutionMode } from '@/utils/code/codeExecution';
 
 // Docs examples always list TEXT before IMAGE; the set order is what the API
@@ -68,6 +70,7 @@ type BuildGenerationConfigInput = Pick<
 type GenerationConfigSettings = Pick<
   ChatSettings,
   | 'modelId'
+  | 'nanoBanana3Mode'
   | 'systemInstruction'
   | 'temperature'
   | 'topP'
@@ -105,6 +108,7 @@ interface BuildGenerationConfigOptions {
 
 type InternalBuildGenerationConfigOptions = {
   modelId: string;
+  nanoBanana3Mode?: ChatSettings['nanoBanana3Mode'];
   systemInstruction: string;
   config: BuildGenerationConfigInput;
   showThoughts: boolean;
@@ -127,7 +131,7 @@ type InternalBuildGenerationConfigOptions = {
 const buildGoogleSearchToolForModel = (modelId: string): Tool => {
   const norm = normalizeModelId(modelId);
   // Image-generation models that also ground on image search advertise both
-  // search types; Nano Banana 2.1 grounds with Google Web and Image Search.
+  // search types; Nano Banana 2.1 and 3 ground with Google Web and Image Search.
   return norm === 'gemini-3.1-flash-image' || norm.startsWith('gemini-nano-banana')
     ? {
         googleSearch: {
@@ -154,6 +158,7 @@ const toInternalBuildGenerationConfigOptions = (
 
   return {
     modelId: options.modelId ?? settings.modelId,
+    nanoBanana3Mode: settings.nanoBanana3Mode,
     systemInstruction: options.systemInstruction ?? settings.systemInstruction,
     config: {
       temperature: settings.temperature,
@@ -186,6 +191,7 @@ const toInternalBuildGenerationConfigOptions = (
 
 async function buildGenerationConfigFromOptions({
   modelId,
+  nanoBanana3Mode,
   systemInstruction,
   config,
   showThoughts,
@@ -210,6 +216,7 @@ async function buildGenerationConfigFromOptions({
 
   if (isGemini3ImageModel(modelId)) {
     const normalizedModelId = normalizeModelId(modelId);
+    const imageMode = normalizedModelId === 'gemini-nano-banana-3' ? nanoBanana3Mode : undefined;
     const imageConfig: NonNullable<GenerationConfig['imageConfig']> = {
       imageSize: normalizedImageSize || '1K',
     };
@@ -218,9 +225,21 @@ async function buildGenerationConfigFromOptions({
     }
 
     const generationConfig: GenerationConfig = {
-      responseModalities: imageOutputMode === 'IMAGE_ONLY' ? IMAGE_ONLY_MODALITIES : IMAGE_TEXT_MODALITIES,
+      responseModalities:
+        imageOutputMode === 'IMAGE_ONLY' && imageMode !== 'svg' ? IMAGE_ONLY_MODALITIES : IMAGE_TEXT_MODALITIES,
       imageConfig,
     };
+
+    if (imageMode === 'transparent' || imageMode === 'svg') {
+      // The installed SDK forwards these newer fields through extraBody.
+      generationConfig.httpOptions = {
+        extraBody: {
+          generationConfig: {
+            imageConfig: imageMode === 'svg' ? { task: 'SVG_LAYERING' } : { background: 'TRANSPARENT' },
+          },
+        },
+      };
+    }
 
     if (normalizedModelId === 'gemini-3.1-flash-image' || normalizedModelId === 'gemini-3.1-flash-lite-image') {
       generationConfig.thinkingConfig = {
@@ -231,7 +250,7 @@ async function buildGenerationConfigFromOptions({
     }
 
     if (normalizedModelId.startsWith('gemini-nano-banana')) {
-      // Nano Banana 2.1 exposes minimal / medium (default) / high, so unlike the
+      // Nano Banana 2.1 and 3 expose minimal / medium (default) / high, so unlike the
       // 3.1 image models it is not clamped to the two-level MINIMAL/HIGH pair.
       generationConfig.thinkingConfig = {
         includeThoughts: true,
@@ -246,13 +265,9 @@ async function buildGenerationConfigFromOptions({
       };
     }
 
-    const tools: NonNullable<GenerationConfig['tools']> = [];
-    // gemini-3.1-flash-lite-image does not support Google Search or Maps grounding;
-    // Maps grounding is not documented for any image-generation model.
-    if (normalizedModelId !== 'gemini-3.1-flash-lite-image') {
-      if (isGoogleSearchEnabled) tools.push(googleSearchTool);
+    if (isGoogleSearchEnabled && supportsGeminiImageGoogleSearch(modelId, imageMode)) {
+      generationConfig.tools = [googleSearchTool];
     }
-    if (tools.length > 0) generationConfig.tools = tools;
 
     if (systemInstruction) generationConfig.systemInstruction = systemInstruction;
 
@@ -281,14 +296,6 @@ async function buildGenerationConfigFromOptions({
         : localPythonPrompt;
     }
   }
-
-  const gemmaThinkingLevel = isGemma
-    ? thinkingLevel === 'HIGH' || thinkingLevel === 'MINIMAL'
-      ? thinkingLevel
-      : showThoughts
-        ? 'HIGH'
-        : 'MINIMAL'
-    : undefined;
 
   const generationConfig: GenerationConfig = {
     ...config,
@@ -359,7 +366,7 @@ async function buildGenerationConfigFromOptions({
   } else if (isGemma) {
     generationConfig.thinkingConfig = {
       includeThoughts: true,
-      thinkingLevel: gemmaThinkingLevel ? toSdkThinkingLevel(gemmaThinkingLevel, 'MINIMAL') : undefined,
+      thinkingLevel: toSdkThinkingLevel(resolveGemmaThinkingLevel(thinkingLevel, showThoughts), 'MINIMAL'),
     };
   }
 

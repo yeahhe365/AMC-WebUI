@@ -33,7 +33,6 @@ export const useChatHeaderRuntimeValues = ({
     pipState,
     handleLoadLiveArtifactsPromptAndSave,
     isLiveArtifactsPromptActive,
-    isLiveArtifactsPromptBusy,
     getCurrentModelDisplayName,
   } = app;
 
@@ -85,7 +84,6 @@ export const useChatHeaderRuntimeValues = ({
       selectedProviderId: headerSelectedProviderId,
       isGeminiRoute: currentApiRoute.apiMode === 'gemini-native',
       isLiveArtifactsPromptActive,
-      isLiveArtifactsPromptBusy: !!isLiveArtifactsPromptBusy,
       isPipSupported: pipState.isPipSupported,
       isPipActive: pipState.isPipActive,
       onNewChat: startNewChat,
@@ -111,7 +109,6 @@ export const useChatHeaderRuntimeValues = ({
       headerSelectedProviderId,
       isAppDraggingOver,
       isLiveArtifactsPromptActive,
-      isLiveArtifactsPromptBusy,
       modelsLoadingError,
       onOpenScenariosModal,
       onToggleHistorySidebar,

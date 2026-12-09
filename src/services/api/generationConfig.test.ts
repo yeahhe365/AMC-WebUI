@@ -332,10 +332,10 @@ describe('buildGenerationConfig', () => {
     expect(config.seed).toBeUndefined();
   });
 
-  it('maps Nano Banana 2.1 thinking levels onto minimal / medium / high', async () => {
+  it.each(['gemini-nano-banana-2.1', 'gemini-nano-banana-3'])('maps thinking levels for %s', async (modelId) => {
     const thinkingLevelFor = async (level: ThinkingLevel) => {
       const config = await buildGenerationConfig(
-        'gemini-nano-banana-2.1',
+        modelId,
         'sys',
         baseConfig,
         false,
@@ -357,9 +357,9 @@ describe('buildGenerationConfig', () => {
     await expect(thinkingLevelFor('HIGH')).resolves.toBe('HIGH');
   });
 
-  it('uses image search grounding for Nano Banana 2.1 when search is enabled', async () => {
+  it.each(['gemini-nano-banana-2.1', 'gemini-nano-banana-3'])('uses image search grounding for %s', async (modelId) => {
     const config = await buildGenerationConfig(
-      'gemini-nano-banana-2.1',
+      modelId,
       'sys',
       baseConfig,
       false,

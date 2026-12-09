@@ -1,15 +1,16 @@
 import type { ModelOption, ThirdPartyConnection } from '@/types';
 import {
-  type ConnectionHealthProbeResult,
   probeThirdPartyConnection,
   getModelProbeSafety,
+  type ModelProbeResult,
 } from '@/utils/third-party/thirdPartyDiagnostics';
+import { getErrorMessage } from '@/utils/errorMessage';
 
 export interface BatchHealthCheckProgress {
   completed: number;
   total: number;
   currentModelId: string;
-  latestResult: ConnectionHealthProbeResult;
+  latestResult: ModelProbeResult;
 }
 
 export interface BatchHealthCheckOptions {
@@ -29,7 +30,7 @@ export interface BatchHealthCheckSummary {
   errorCount: number;
   skippedCount: number;
   avgLatencyMs: number;
-  results: Record<string, ConnectionHealthProbeResult>;
+  results: Record<string, ModelProbeResult>;
 }
 
 /**
@@ -39,7 +40,9 @@ export async function probeSingleModel(
   connection: ThirdPartyConnection,
   modelId: string,
   options: { timeoutMs?: number; signal?: AbortSignal } = {},
-): Promise<ConnectionHealthProbeResult> {
+): Promise<ModelProbeResult> {
+  if (!getModelProbeSafety(modelId).isSafe) return { status: 'skipped' };
+
   return probeThirdPartyConnection(connection, {
     modelId,
     timeoutMs: options.timeoutMs ?? 12000,
@@ -57,7 +60,7 @@ export async function runBatchModelHealthCheck(
 ): Promise<BatchHealthCheckSummary> {
   const { concurrency = 3, timeoutMs = 12000, signal, onProgress } = options;
 
-  const results: Record<string, ConnectionHealthProbeResult> = {};
+  const results: Record<string, ModelProbeResult> = {};
   let completed = 0;
   let successCount = 0;
   let errorCount = 0;
@@ -88,10 +91,10 @@ export async function runBatchModelHealthCheck(
       const model = models[index];
       if (!model) break;
 
-      const safety = getModelProbeSafety(model.id);
-      let probeResult: ConnectionHealthProbeResult;
-
-      if (!safety.isSafe) {
+      let probeResult: ModelProbeResult;
+      try {
+        probeResult = await probeSingleModel(connection, model.id, { timeoutMs, signal });
+      } catch (probeExecutionError) {
         probeResult = {
           connectionId: connection.id,
           status: 'error',
@@ -99,34 +102,18 @@ export async function runBatchModelHealthCheck(
           modelId: model.id,
           timestamp: Date.now(),
           grade: 'error',
-          errorMessage: `跳过探测: ${safety.skipReason}`,
-          diagnosticTip: '该模型类型不支持标准对话测活。',
+          errorMessage: getErrorMessage(probeExecutionError),
         };
+      }
+      if (signal?.aborted) break;
+
+      if (probeResult.status === 'skipped') {
         skippedCount++;
-        errorCount++;
+      } else if (probeResult.status === 'success') {
+        successCount++;
+        totalLatencyMs += probeResult.latencyMs;
       } else {
-        try {
-          probeResult = await probeSingleModel(connection, model.id, { timeoutMs, signal });
-          if (probeResult.status === 'success') {
-            successCount++;
-            totalLatencyMs += probeResult.latencyMs;
-          } else {
-            errorCount++;
-          }
-        } catch (probeExecutionError) {
-          probeResult = {
-            connectionId: connection.id,
-            status: 'error',
-            latencyMs: 0,
-            modelId: model.id,
-            timestamp: Date.now(),
-            grade: 'error',
-            errorMessage:
-              probeExecutionError instanceof Error ? probeExecutionError.message : String(probeExecutionError),
-            diagnosticTip: '请求异常中断。',
-          };
-          errorCount++;
-        }
+        errorCount++;
       }
 
       results[model.id] = probeResult;

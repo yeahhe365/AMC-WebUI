@@ -92,7 +92,7 @@ describe('seekSessionImage', () => {
     expect(state.imageHighlight?.arrow).toBe('top');
   });
 
-  it('sets isImageNavEnabled to true and clears Live Artifacts from chat settings', () => {
+  it('sets isImageNavEnabled to true and leaves the system instruction intact', () => {
     const img = makeImage('img-3', 'chart.png');
     const setCurrentChatSettings = vi.fn();
     useChatStore.setState({
@@ -113,7 +113,7 @@ describe('seekSessionImage', () => {
     });
     expect(updated.isImageNavEnabled).toBe(true);
     expect(updated.isPdfNavEnabled).toBe(false);
-    expect(updated.systemInstruction).toBe('');
+    expect(updated.systemInstruction).toBe('[LiveUI Inline Protocol]\nPrompt content');
   });
 
   it('collects all sibling image locates for the same image into imageHighlights', () => {

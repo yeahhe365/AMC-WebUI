@@ -69,6 +69,7 @@ export const resetAllStoreState = () => {
   });
   useModelPreferencesStore.setState({
     customModels: initialModelPreferencesState.customModels,
+    knownDefaultModelIds: initialModelPreferencesState.knownDefaultModelIds,
     modelSettingsCache: { ...initialModelPreferencesState.modelSettingsCache },
     legacyModelPreferencesHydrated: initialModelPreferencesState.legacyModelPreferencesHydrated,
   });

@@ -6,12 +6,12 @@ import { useChatInputFileUi } from './useChatInputFileUi';
 import type { ChatInputBooleanUpdate } from '@/utils/chat-input/chatInputStateMachine';
 
 interface ChatInputFileRefs {
-  fileInputRef: RefObject<HTMLInputElement>;
-  imageInputRef: RefObject<HTMLInputElement>;
-  folderInputRef: RefObject<HTMLInputElement>;
-  zipInputRef: RefObject<HTMLInputElement>;
-  cameraInputRef: RefObject<HTMLInputElement>;
-  videoInputRef?: RefObject<HTMLInputElement>;
+  fileInputRef: RefObject<HTMLInputElement | null>;
+  imageInputRef: RefObject<HTMLInputElement | null>;
+  folderInputRef: RefObject<HTMLInputElement | null>;
+  zipInputRef: RefObject<HTMLInputElement | null>;
+  cameraInputRef: RefObject<HTMLInputElement | null>;
+  videoInputRef?: RefObject<HTMLInputElement | null>;
 }
 
 interface UseChatInputFileParams {
@@ -20,7 +20,7 @@ interface UseChatInputFileParams {
   setAddingById: (value: ChatInputBooleanUpdate) => void;
   setFileIdInput: Dispatch<SetStateAction<string>>;
   setInputText: Dispatch<SetStateAction<string>>;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   selectedFiles: UploadedFile[];
   setSelectedFiles: SetSelectedFiles;
   setAppFileError: (error: string | null) => void;

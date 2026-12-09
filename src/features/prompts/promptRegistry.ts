@@ -1,17 +1,13 @@
 import { LOCAL_PYTHON_SYSTEM_PROMPT } from './localPython';
-import type { LiveArtifactsPromptMode, TaskSuggestionMode } from '@/types';
+import { LIVE_UI_PROMPT_MARKER } from '@/utils/live-ui/openUiProtocol';
+import type { TaskSuggestionMode } from '@/types';
 
 import type { SupportedLanguage } from '@/i18n/languageRegistry';
 
-type LiveArtifactsPromptModule = typeof import('./liveUi');
-
-export const LIVE_ARTIFACTS_PROMPT_MARKERS = ['[LiveUI Inline Protocol]'];
+export const LIVE_ARTIFACTS_PROMPT_MARKERS = [LIVE_UI_PROMPT_MARKER];
 export const BBOX_PROMPT_MARKER = '**任务：** 请作为一位计算机视觉专家';
 export const HD_GUIDE_PROMPT_MARKER = '### 系统提示词：高清引导标注专家';
 export const TASK_SUGGESTION_PROMPT_MARKER = '[Task Directive';
-
-export const isLiveArtifactsSystemInstruction = (instruction?: string | null) =>
-  !!instruction && LIVE_ARTIFACTS_PROMPT_MARKERS.some((marker) => instruction.includes(marker));
 
 export const isBboxSystemInstruction = (instruction?: string | null) =>
   !!instruction && instruction.includes(BBOX_PROMPT_MARKER);
@@ -22,23 +18,7 @@ export const isHdGuideSystemInstruction = (instruction?: string | null) =>
 export const isTaskSuggestionSystemInstruction = (instruction?: string | null) =>
   !!instruction && instruction.includes(TASK_SUGGESTION_PROMPT_MARKER);
 
-const LIVE_ARTIFACT_PROMPT_EXPORT_BY_MODE: Record<
-  LiveArtifactsPromptMode,
-  { en: keyof LiveArtifactsPromptModule } & Partial<Record<SupportedLanguage, keyof LiveArtifactsPromptModule>>
-> = {
-  inline: {
-    en: 'LIVE_ARTIFACTS_INLINE_SYSTEM_PROMPT',
-  },
-};
-
-export const loadLiveArtifactsSystemPrompt = async (
-  language: SupportedLanguage = 'en',
-  mode: LiveArtifactsPromptMode = 'inline',
-): Promise<string> => {
-  const prompts = await import('./liveUi');
-  const key = LIVE_ARTIFACT_PROMPT_EXPORT_BY_MODE[mode][language] ?? LIVE_ARTIFACT_PROMPT_EXPORT_BY_MODE[mode].en;
-  return prompts[key] as string;
-};
+export const loadOpenUiSystemPrompt = async () => (await import('./openUi')).OPEN_UI_SYSTEM_PROMPT;
 
 export const loadDeepSearchSystemPrompt = async () => (await import('./deepSearch')).DEEP_SEARCH_SYSTEM_PROMPT;
 
@@ -76,11 +56,3 @@ export const loadTaskSuggestionSystemPrompt = async (
 
   return `[Task Directive - ${mode}]\n### ${title}\n${desc}`;
 };
-
-export {
-  getLiveArtifactsUserDirective,
-  applyLiveArtifactsUserDirective,
-  stripLiveArtifactsUserDirective,
-  extractLiveArtifactsDirective,
-  KNOWN_LIVE_ARTIFACTS_USER_DIRECTIVES,
-} from './liveUi';

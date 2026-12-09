@@ -7,10 +7,14 @@ export interface SettingsSearchEntry {
   tab: SettingsTab;
   /** Primary label translation key. */
   labelKey: string;
+  /** Alternative names users may type. */
+  aliasKeys?: readonly string[];
   /** Optional secondary text (tooltip / description). */
   descriptionKey?: string;
   /** Optional group / section heading key shown as a breadcrumb. */
   groupKey?: string;
+  /** Visible control to focus when this entry's own control is unavailable. */
+  targetId?: string;
 }
 
 const interfaceEntries: SettingsSearchEntry[] = [
@@ -76,13 +80,6 @@ const interfaceEntries: SettingsSearchEntry[] = [
     id: 'interface-streaming',
     tab: 'interface',
     labelKey: 'headerStream',
-    groupKey: 'settingsChatBehavior',
-  },
-  {
-    id: 'interface-auto-title',
-    tab: 'interface',
-    labelKey: 'isAutoTitleEnabled',
-    descriptionKey: 'isAutoTitleEnabledTooltip',
     groupKey: 'settingsChatBehavior',
   },
   {
@@ -166,13 +163,6 @@ const interfaceEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsRenderingPreview',
   },
   {
-    id: 'interface-unwrap-html',
-    tab: 'interface',
-    labelKey: 'settingsUnwrapMislabeledHtmlLabel',
-    descriptionKey: 'settingsUnwrapMislabeledHtmlTooltip',
-    groupKey: 'settingsRenderingPreview',
-  },
-  {
     id: 'interface-notifications',
     tab: 'interface',
     labelKey: 'settingsNotificationsFeedback',
@@ -213,6 +203,7 @@ const modelsEntries: SettingsSearchEntry[] = [
     id: 'models-primary',
     tab: 'models',
     labelKey: 'settingsDefaultModel',
+    descriptionKey: 'settingsGenerationDefaultScope',
     groupKey: 'settingsTabModels',
   },
   {
@@ -317,6 +308,38 @@ const modelsEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsTabLanguageVoice',
   },
   {
+    id: 'models-translation',
+    tab: 'models',
+    labelKey: 'settingsTranslationSectionTitle',
+    groupKey: 'settingsTabLanguageVoice',
+  },
+  {
+    id: 'models-translation-input-language',
+    tab: 'models',
+    labelKey: 'settingsInputTranslationLanguageLabel',
+    aliasKeys: ['settingsInputTranslationSectionTitle'],
+    groupKey: 'settingsTabLanguageVoice',
+  },
+  {
+    id: 'models-translation-input-model',
+    tab: 'models',
+    labelKey: 'settingsInputTranslationModelLabel',
+    groupKey: 'settingsTabLanguageVoice',
+  },
+  {
+    id: 'models-translation-thought-language',
+    tab: 'models',
+    labelKey: 'settingsThoughtTranslationTargetLanguageLabel',
+    aliasKeys: ['settingsThoughtTranslationSectionTitle'],
+    groupKey: 'settingsTabLanguageVoice',
+  },
+  {
+    id: 'models-translation-thought-model',
+    tab: 'models',
+    labelKey: 'settingsThoughtTranslationModelLabel',
+    groupKey: 'settingsTabLanguageVoice',
+  },
+  {
     id: 'models-live-artifacts',
     tab: 'models',
     labelKey: 'settingsTabLiveArtifacts',
@@ -333,6 +356,7 @@ const modelsEntries: SettingsSearchEntry[] = [
     id: 'models-auto-title',
     tab: 'models',
     labelKey: 'settingsAutoTitleCardTitle',
+    aliasKeys: ['isAutoTitleEnabled'],
     descriptionKey: 'settingsAutoTitleCardDesc',
     groupKey: 'settingsTabModels',
   },
@@ -340,16 +364,58 @@ const modelsEntries: SettingsSearchEntry[] = [
 
 const geminiEntries: SettingsSearchEntry[] = [
   {
+    id: 'gemini-models',
+    tab: 'gemini',
+    labelKey: 'settingsSearchGeminiModels',
+    aliasKeys: ['settingsOpenAICompatibleModelId'],
+    groupKey: 'settingsTabGemini',
+  },
+  {
     id: 'api-config',
     tab: 'gemini',
     labelKey: 'settingsApiConfig',
     groupKey: 'settingsTabGemini',
   },
   {
+    id: 'api-custom-settings',
+    tab: 'gemini',
+    labelKey: 'settingsUseCustomApi',
+  },
+  {
+    id: 'api-key',
+    tab: 'gemini',
+    labelKey: 'settingsApiKey',
+    descriptionKey: 'settingsApiKeyHelpText',
+  },
+  {
+    id: 'api-dedicated-keys',
+    tab: 'gemini',
+    labelKey: 'apiConfigDedicatedKeys',
+  },
+  {
+    id: 'api-live-key',
+    tab: 'gemini',
+    labelKey: 'settingsLiveApiKey',
+    descriptionKey: 'settingsLiveApiKeyHelp',
+    groupKey: 'apiConfigDedicatedKeys',
+  },
+  {
+    id: 'api-embedding-key',
+    tab: 'gemini',
+    labelKey: 'settingsEmbeddingApiKey',
+    descriptionKey: 'settingsEmbeddingApiKeyHelp',
+    groupKey: 'apiConfigDedicatedKeys',
+  },
+  {
     id: 'api-connection-test',
     tab: 'gemini',
     labelKey: 'apiConfigTestConnection',
     descriptionKey: 'settingsApiTestModel',
+  },
+  {
+    id: 'api-request-settings',
+    tab: 'gemini',
+    labelKey: 'apiConfigRequestSettings',
   },
   {
     id: 'server-access-password',
@@ -440,6 +506,13 @@ const dataEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsSystemTools',
   },
   {
+    id: 'data-clear-logs',
+    tab: 'data',
+    labelKey: 'settingsClearLogs',
+    descriptionKey: 'settingsClearLogsScope',
+    groupKey: 'settingsSystemTools',
+  },
+  {
     id: 'data-enable-logging',
     tab: 'data',
     labelKey: 'settingsEnableLogging',
@@ -518,6 +591,36 @@ const aboutEntries: SettingsSearchEntry[] = [
   },
 ];
 
+const providerDetailEntries: SettingsSearchEntry[] = [
+  {
+    id: 'providers-api-address',
+    tab: 'providers',
+    labelKey: 'thirdPartyApiUrlLabel',
+    groupKey: 'settingsTabProviders',
+  },
+  {
+    id: 'providers-connection-test',
+    tab: 'providers',
+    labelKey: 'thirdPartyTestConnection',
+    groupKey: 'settingsTabProviders',
+  },
+  {
+    id: 'providers-endpoint-headers',
+    tab: 'providers',
+    labelKey: 'thirdPartyConfigureEndpointAndHeaders',
+    groupKey: 'settingsTabProviders',
+  },
+  {
+    id: 'providers-models',
+    tab: 'providers',
+    labelKey: 'settingsSearchThirdPartyModels',
+    aliasKeys: ['settingsOpenAICompatibleModelId'],
+    groupKey: 'settingsTabProviders',
+  },
+];
+
+export const PROVIDER_DETAIL_SETTINGS_ITEM_IDS = new Set(providerDetailEntries.map(({ id }) => id));
+
 const providerEntries: SettingsSearchEntry[] = [
   {
     id: 'providers-root',
@@ -532,19 +635,14 @@ const providerEntries: SettingsSearchEntry[] = [
     labelKey: 'thirdPartyAddConnectionTitle',
     groupKey: 'settingsTabProviders',
   },
-  {
-    id: 'providers-models',
-    tab: 'providers',
-    labelKey: 'settingsOpenAICompatibleModelId',
-    groupKey: 'settingsTabProviders',
-  },
+  ...providerDetailEntries,
 ];
 
 /** Flat catalog of settings destinations for in-modal search. */
 export const SETTINGS_SEARCH_CATALOG: SettingsSearchEntry[] = [
   ...modelsEntries,
-  ...providerEntries,
   ...geminiEntries,
+  ...providerEntries,
   ...mcpEntries,
   ...interfaceEntries,
   ...dataEntries,

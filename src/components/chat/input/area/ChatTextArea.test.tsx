@@ -7,7 +7,7 @@ describe('ChatTextArea', () => {
   const renderer = setupTestRenderer();
 
   it('focuses the textarea when the shell is clicked', () => {
-    const textareaRef = { current: null } as React.RefObject<HTMLTextAreaElement>;
+    const textareaRef: React.RefObject<HTMLTextAreaElement | null> = { current: null };
 
     act(() => {
       renderer.root.render(
@@ -44,7 +44,7 @@ describe('ChatTextArea', () => {
   });
 
   it('does not overwrite browser-managed composition text during parent renders', () => {
-    const textareaRef = { current: null } as React.RefObject<HTMLTextAreaElement>;
+    const textareaRef: React.RefObject<HTMLTextAreaElement | null> = { current: null };
     const renderTextArea = (value: string) =>
       renderer.root.render(
         <ChatTextArea
@@ -83,7 +83,7 @@ describe('ChatTextArea', () => {
   });
 
   it('renders autosize textarea with proper padding nudging text away from the top edge', () => {
-    const textareaRef = { current: null } as React.RefObject<HTMLTextAreaElement>;
+    const textareaRef: React.RefObject<HTMLTextAreaElement | null> = { current: null };
 
     act(() => {
       renderer.root.render(
@@ -118,7 +118,7 @@ describe('ChatTextArea', () => {
   });
 
   it('renders expanded textarea in fullscreen or custom height mode', () => {
-    const textareaRef = { current: null } as React.RefObject<HTMLTextAreaElement>;
+    const textareaRef: React.RefObject<HTMLTextAreaElement | null> = { current: null };
 
     act(() => {
       renderer.root.render(
@@ -150,7 +150,7 @@ describe('ChatTextArea', () => {
   });
 
   it('preserves the caret when the parent writes a matching longer value back into the textarea', () => {
-    const textareaRef = { current: null } as React.RefObject<HTMLTextAreaElement>;
+    const textareaRef: React.RefObject<HTMLTextAreaElement | null> = { current: null };
     const renderTextArea = (value: string) =>
       renderer.root.render(
         <ChatTextArea
@@ -188,7 +188,7 @@ describe('ChatTextArea', () => {
   });
 
   it('preserves the same textarea DOM element when toggling expanded mode', () => {
-    const textareaRef = { current: null } as React.RefObject<HTMLTextAreaElement>;
+    const textareaRef: React.RefObject<HTMLTextAreaElement | null> = { current: null };
     const renderComp = (isFullscreen: boolean) =>
       renderer.root.render(
         <ChatTextArea

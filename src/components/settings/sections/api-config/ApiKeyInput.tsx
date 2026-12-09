@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 
@@ -11,6 +10,7 @@ interface ApiKeyInputProps {
   placeholder?: string;
   helpText?: string;
   inputId?: string;
+  settingsItemId?: string;
   serverManagedApi?: boolean;
   clearable?: boolean;
 }
@@ -23,6 +23,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
   placeholder,
   helpText,
   inputId = 'api-key-input',
+  settingsItemId,
   serverManagedApi = false,
   clearable = false,
 }) => {
@@ -41,7 +42,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
   const rows = Math.min(Math.max(lineCount, 1), 4);
 
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-1.5" data-settings-item={settingsItemId}>
       <div className="flex items-baseline justify-between gap-2">
         <label htmlFor={inputId} className="text-xs font-medium text-[var(--theme-text-secondary)]">
           {label || t('settingsApiKey')}
@@ -57,30 +58,23 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
           </button>
         )}
       </div>
-      <div className="relative">
-        <textarea
-          id={inputId}
-          rows={rows}
-          value={apiKey || ''}
-          onChange={(event) => {
-            setApiKey(event.target.value || null);
-          }}
-          onFocus={() => {
-            setIsFocused(true);
-            onFocus?.();
-          }}
-          onBlur={() => setIsFocused(false)}
-          aria-describedby={helpId}
-          className={`${inputBaseClasses} ${SETTINGS_INPUT_CLASS} resize-y min-h-[38px] ${apiKeyBlurClass}`}
-          placeholder={placeholder || t('apiConfigKeyPlaceholder')}
-          spellCheck={false}
-        />
-        {!isFocused && apiKey && (
-          <div className="absolute top-2.5 right-3 pointer-events-none">
-            <Check size={16} className="text-[var(--theme-text-success)]" strokeWidth={1.5} />
-          </div>
-        )}
-      </div>
+      <textarea
+        id={inputId}
+        rows={rows}
+        value={apiKey || ''}
+        onChange={(event) => {
+          setApiKey(event.target.value || null);
+        }}
+        onFocus={() => {
+          setIsFocused(true);
+          onFocus?.();
+        }}
+        onBlur={() => setIsFocused(false)}
+        aria-describedby={helpId}
+        className={`${inputBaseClasses} ${SETTINGS_INPUT_CLASS} block resize-y min-h-[38px] ${apiKeyBlurClass}`}
+        placeholder={placeholder || t('apiConfigKeyPlaceholder')}
+        spellCheck={false}
+      />
       <p id={helpId} className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
         {serverManagedApi && <span className="block">{t('apiConfigServerManagedKeyHelp')}</span>}
         {helpText || t('settingsApiKeyHelpText')}

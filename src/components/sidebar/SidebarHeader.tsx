@@ -9,7 +9,7 @@ interface SidebarHeaderProps {
   onToggle: React.MouseEventHandler<HTMLButtonElement>;
   isOpen: boolean;
   themeId: string;
-  toggleRef?: RefObject<HTMLButtonElement>;
+  toggleRef?: RefObject<HTMLButtonElement | null>;
   /** 新标签页链接（把来源会话编码进 URL），缺省保持纯 `/`。 */
   brandHref?: string;
   /** logo 点击回调（不 preventDefault，保留新标签页打开）。 */

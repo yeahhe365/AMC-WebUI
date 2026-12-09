@@ -36,8 +36,6 @@ export const useChatSessionExport = ({ activeChat, currentTheme, language, t }: 
         const { element: exportElement, cleanup } = await createChatExportElement(activeChat, currentTheme.id);
         const chatClone = await prepareElementForExport(exportElement, {
           expandDetails: format === 'png',
-          forPng: format === 'png',
-          themeId: currentTheme.id,
         });
 
         try {
@@ -90,6 +88,7 @@ export const useChatSessionExport = ({ activeChat, currentTheme, language, t }: 
             role: message.role === 'user' ? t('exportRoleUser') : t('exportRoleAssistant'),
             timestamp: new Date(message.timestamp),
             content: message.content || '',
+            responseFormat: message.responseFormat,
             thoughts: message.thoughts,
             files: message.files?.map((file) => ({ name: file.name })),
           })),

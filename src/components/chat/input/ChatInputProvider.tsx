@@ -171,6 +171,7 @@ export const ChatInputProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     return {
       currentModelId: logic.chatInput.currentChatSettings.modelId,
+      nanoBanana3Mode: logic.chatInput.currentChatSettings.nanoBanana3Mode,
       providerId,
       toolStates: logic.chatInput.toolStates,
       onAttachmentAction,
@@ -232,6 +233,7 @@ export const ChatInputProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     logic.chatInput.appSettings.showInputTranslationButton,
     logic.chatInput.appSettings.showVoiceInputButton,
     logic.chatInput.currentChatSettings.modelId,
+    logic.chatInput.currentChatSettings.nanoBanana3Mode,
     logic.chatInput.currentChatSettings.providerId,
     logic.chatInput.isEditing,
     logic.chatInput.isLoading,

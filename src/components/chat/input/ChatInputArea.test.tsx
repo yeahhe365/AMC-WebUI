@@ -117,11 +117,11 @@ describe('ChatInputArea default spacing', () => {
     expect(getChatInputAreaLayout({ isAnimatingSend: false }).inputContainerClass).toContain('rounded-2xl');
   });
 
-  it('preserves Live Artifacts when media navigation is toggled on', () => {
+  it('preserves OpenUI reply mode when media navigation is toggled on', () => {
     const source = fs.readFileSync(chatInputAreaPath, 'utf8');
 
     expect(source).toContain('applyMediaNavKindToSettings');
-    expect(source).toContain('preserveLiveArtifacts: true');
+    expect(source).toContain('prev.isOpenUiFormattingEnabled ? { isOpenUiEnabled: false }');
   });
 
   it('guards ChatSuggestions media nav and bbox/guide toggles with isGeminiNative', () => {
@@ -144,11 +144,12 @@ describe('ChatInputArea default spacing', () => {
     expect(source).toContain('activeMediaNavKind,');
   });
 
-  it('renders ChatSuggestions above input area based on shouldShowChatSuggestions', () => {
+  it('keeps OpenUI text layout accessible while gating the other suggestions', () => {
     const source = fs.readFileSync(chatInputAreaPath, 'utf8');
 
     expect(source).toContain('shouldShowChatSuggestions');
-    expect(source).toContain('{showSuggestions && (');
+    expect(source).toContain('{(showSuggestions || showFormattingControl) && (');
+    expect(source).toContain('showMediaControls={showSuggestions}');
     expect(source).toContain('isSessionEmpty={isSessionEmpty}');
     expect(source).toContain('<ChatSuggestions');
     expect(source).not.toContain('<ActiveModeCapsules');

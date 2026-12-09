@@ -81,7 +81,7 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
         <div className="space-y-5">
           <SelectionAskModelSection
             settings={currentSettings}
-            onUpdate={updateSetting}
+            onUpdate={onUpdateSettings}
             availableModels={availableModels}
           />
 
@@ -93,13 +93,11 @@ export const ModelsSection: React.FC<ModelsSectionProps> = ({
             />
           </div>
 
-          <div data-settings-item="models-tts-voice">
-            <LanguageVoiceSection
-              availableModels={geminiOnlyModels}
-              currentSettings={currentSettings}
-              onUpdateSetting={updateSetting}
-            />
-          </div>
+          <LanguageVoiceSection
+            availableModels={geminiOnlyModels}
+            currentSettings={currentSettings}
+            onUpdateSetting={updateSetting}
+          />
         </div>
       )}
     </div>

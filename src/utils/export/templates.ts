@@ -1,3 +1,5 @@
+import { formatOpenUiAsText } from '@/features/open-ui/answerText';
+import { isRetiredHtmlReply } from '@/utils/live-ui/openUiProtocol';
 import { escapeHtml } from '@/utils/format/escapeHtml';
 import { AVAILABLE_THEMES, DEFAULT_THEME_ID } from '@/constants/themeRegistry';
 import { buildLiveArtifactThemeVars } from '@/utils/live-ui/liveUiThemeTokens';
@@ -189,33 +191,26 @@ ${exportRuntime}
 
 /**
  * Normalizes message content for plain-text (.txt) export.
- * If the message contains Live UI HTML or is a raw HTML fragment, converts it to
+ * If the message is raw HTML, converts it to
  * readable Markdown/text rather than dumping raw HTML DOM markup and style tags.
  */
-export const formatMessageContentForTxt = (content: string): string => {
+export const formatMessageContentForTxt = (content: string, responseFormat?: string): string => {
   if (!content) return '';
+  if (responseFormat === 'live-ui') return formatOpenUiAsText(content);
+  if (isRetiredHtmlReply(responseFormat)) return content;
 
-  let formatted = content;
-
-  if (formatted.includes('```amc-live-artifact-html')) {
-    formatted = formatted.replace(/```amc-live-artifact-html\n([\s\S]*?)\n?```/g, (_match, html) => {
-      const converted = convertHtmlToMarkdown(html);
-      return converted.trim() ? converted.trim() : _match;
-    });
-  }
-
-  const trimmed = formatted.trimStart();
+  const trimmed = content.trimStart();
   if (
     isLikelyHtml(trimmed) ||
     /^<(!DOCTYPE\s+html|html|div|p|h[1-6]|table|article|section|main|header|footer)\b/i.test(trimmed)
   ) {
-    const converted = convertHtmlToMarkdown(formatted);
+    const converted = convertHtmlToMarkdown(content);
     if (converted.trim()) {
       return converted.trim();
     }
   }
 
-  return formatted;
+  return content;
 };
 
 export const generateExportTxtTemplate = ({
@@ -231,6 +226,7 @@ export const generateExportTxtTemplate = ({
     role: string;
     timestamp: Date | number | string;
     content?: string;
+    responseFormat?: string;
     thoughts?: string;
     files?: Array<{ name: string }>;
   }>;
@@ -256,7 +252,7 @@ export const generateExportTxtTemplate = ({
         text += `[Thinking Process]\n${message.thoughts.trim()}\n\n`;
       }
 
-      text += formatMessageContentForTxt(message.content || '');
+      text += formatMessageContentForTxt(message.content || '', message.responseFormat);
       return text;
     })
     .join(`\n\n${separator}\n\n`);

@@ -1,7 +1,9 @@
 import React from 'react';
-import type { ApiMode, AppSettings, ModelOption } from '@/types';
+import { GEMINI_PROVIDER_ID, type ApiMode, type AppSettings, type ModelOption } from '@/types';
 import { type SettingsTab } from '@/stores/settingsUiStore';
 import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
+import { getCatalogModelId } from '@/utils/model/modelSorting';
+import { getGeminiTranslationModels } from '@/utils/model/modelTranslation';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { DataManagementSection } from './sections/DataManagementSection';
 import { ModelsSection } from './sections/ModelsSection';
@@ -56,11 +58,6 @@ const buildGeminiModelList = (geminiModels: ModelOption[]): ModelOption[] =>
 const getGeminiModelsFromEditedList = (models: ModelOption[]): ModelOption[] =>
   models.filter((model) => model.apiMode !== 'third-party').map(stripApiMode);
 
-const getFallbackModelId = (models: ModelOption[]): string | undefined =>
-  models.find((model) => model.isPinned)?.id || models[0]?.id;
-
-const hasModelId = (models: ModelOption[], modelId: string): boolean => models.some((model) => model.id === modelId);
-
 export const SettingsContent: React.FC<SettingsContentProps> = ({
   activeTab,
   initialShowProviderDetails,
@@ -100,7 +97,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
   const handleEffectiveModelChange = (modelId: string) => {
     // The Models tab only manages the Gemini list, so picking a model here is a
     // Gemini choice — the scoped providerId follows, never a global mode flip.
-    updateSetting('providerId', 'gemini-native');
+    updateSetting('providerId', GEMINI_PROVIDER_ID);
     handleModelChange(modelId);
   };
 
@@ -109,10 +106,24 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
 
     setAvailableModels(geminiModels);
 
-    const geminiFallbackModelId = getFallbackModelId(geminiModels);
+    const translationModels = getGeminiTranslationModels(geminiModels);
+    const translationUpdates: Partial<AppSettings> = {};
+    for (const field of ['inputTranslationModelId', 'thoughtTranslationModelId'] as const) {
+      const currentId = currentSettings[field];
+      const removed =
+        availableModels.some(({ id }) => id === currentId) && !translationModels.some(({ id }) => id === currentId);
+      if (removed || currentId === '') {
+        const nextId = getCatalogModelId(translationModels, '') ?? '';
+        if (nextId !== currentId) translationUpdates[field] = nextId;
+      }
+    }
+    if (Object.keys(translationUpdates).length) updateSettings(translationUpdates);
 
-    if (geminiFallbackModelId && !hasModelId(geminiModels, currentSettings.modelId)) {
-      handleModelChange(geminiFallbackModelId);
+    if (!isThirdPartyMode) {
+      const nextModelId = getCatalogModelId(geminiModels, currentSettings.modelId) ?? '';
+      if (nextModelId !== currentSettings.modelId) {
+        handleEffectiveModelChange(nextModelId);
+      }
     }
   };
 
@@ -128,6 +139,8 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
         <div className="w-full">
           <GeminiProviderDetail
             settings={currentSettings}
+            models={availableModels}
+            onUpdateModels={handleAvailableModelsChange}
             onUpdateSettings={updateSettings}
             onCloseModal={onCloseModal}
           />

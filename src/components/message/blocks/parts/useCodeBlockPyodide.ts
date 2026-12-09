@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import type { UploadedFile } from '@/types';
 import { usePyodide } from '@/features/local-python/usePyodide';
-import { extractTextFromNode } from '@/utils/format/reactNodeText';
+import { extractTextFromNode, type CodeElementProps } from '@/utils/format/reactNodeText';
 import { isImageMimeType } from '@/utils/file/fileTypeClassification';
 import { createManagedObjectUrl, releaseManagedObjectUrl } from '@/services/objectUrlManager';
 import { useChatStore } from '@/stores/chatStore';
@@ -18,7 +18,7 @@ export type GeneratedFileEntry = {
 
 interface UseCodeBlockPyodideOptions {
   finalLanguage: string;
-  codeElement?: React.ReactElement | null;
+  codeElement?: React.ReactElement<CodeElementProps> | null;
   children: React.ReactNode;
   cacheKey?: string;
   messageId?: string;

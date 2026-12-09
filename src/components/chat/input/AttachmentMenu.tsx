@@ -23,7 +23,11 @@ import {
 } from '@/components/shared/DropdownMenu';
 import { useHasCoarsePointer } from '@/hooks/ui/useDevice';
 import { useChatInputActionsContext } from './ChatInputContext';
-import { isGemmaModel, isMusicGenerationModel } from '@/utils/model/modelCapabilities';
+import {
+  isGemmaModel,
+  isMusicGenerationModel,
+  supportsGeminiImageVideoReferences,
+} from '@/utils/model/modelCapabilities';
 
 const attachIconSize = 20;
 const menuIconSize = 18;
@@ -46,6 +50,7 @@ export const AttachmentMenu: React.FC = () => {
   const isGemma = isGemmaModel(currentModelId);
   const isGeminiNative = providerId === undefined || providerId === GEMINI_PROVIDER_ID;
   const isMusicModel = isGeminiNative && isMusicGenerationModel(currentModelId);
+  const canAddVideoReference = isGeminiNative && supportsGeminiImageVideoReferences(currentModelId);
 
   const isItemActionTriggeredRef = React.useRef(false);
 
@@ -104,6 +109,7 @@ export const AttachmentMenu: React.FC = () => {
             item.action === 'gallery' ||
             item.action === 'camera' ||
             item.action === 'screenshot' ||
+            (canAddVideoReference && (item.action === 'video' || item.action === 'url')) ||
             (item.action === 'id' && !isMusicModel),
         )
       : isGemma

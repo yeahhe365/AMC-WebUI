@@ -29,11 +29,12 @@ import {
   createSettingsForNewChat,
   sanitizeSessionModel,
   type SessionLoaderHistoryOptions,
+  type SessionLoaderStartOptions,
 } from './sessionLoaderSettings';
 import { focusChatInput } from '@/utils/chat-input/focus';
 import { closeMediaNavPanel } from '@/stores/mediaNavStore';
 
-interface StartNewChatOptions extends SessionLoaderHistoryOptions {
+interface StartNewChatOptions extends SessionLoaderStartOptions {
   /** 新会话要归属的分组 id；不传保持原行为（未分组）。 */
   groupId?: string | null;
 }
@@ -82,12 +83,17 @@ export const useSessionLoader = ({
   const recentSessionIdsRef = useRef<string[]>([]);
 
   const buildSettingsForNewChat = useCallback(
-    (explicitTemplateSession?: SavedChatSession, options?: { excludeTemplateSessionId?: string | null }) =>
+    (
+      explicitTemplateSession: SavedChatSession | undefined,
+      inheritTemplateModel: boolean,
+      excludeTemplateSessionId?: string | null,
+    ) =>
       createSettingsForNewChat({
         appSettings,
         savedSessions,
         explicitTemplateSession,
-        excludeTemplateSessionId: options?.excludeTemplateSessionId,
+        inheritTemplateModel,
+        excludeTemplateSessionId,
       }),
     [appSettings, savedSessions],
   );
@@ -213,6 +219,8 @@ export const useSessionLoader = ({
       sessionViewRequestIdRef.current += 1;
       const history = options?.history ?? 'push';
       const targetGroupId = options?.groupId ?? null;
+      const templateSession = explicitTemplateSession ?? activeChat;
+      const inheritTemplateModel = options?.inheritTemplateModel ?? Boolean(explicitTemplateSession);
       setAppFileError(null);
       useChatStore.getState().invalidateFileOperations();
 
@@ -225,9 +233,7 @@ export const useSessionLoader = ({
       if (isEmptyChat && !hasSessionDraft && selectedFiles.length === 0) {
         logService.info('Already on an empty chat, reusing session.');
         userScrolledUpRef.current = false;
-        const settingsForReusedChat = buildSettingsForNewChat(explicitTemplateSession ?? activeChat, {
-          excludeTemplateSessionId: activeSessionId,
-        });
+        const settingsForReusedChat = buildSettingsForNewChat(templateSession, inheritTemplateModel, activeSessionId);
 
         setCommandedInput({ text: '', id: Date.now(), mode: 'replace' });
         setSelectedFiles([]);
@@ -263,8 +269,7 @@ export const useSessionLoader = ({
 
       retainOutgoingSessionDraft();
 
-      // 默认以当前页会话为模板，保证模型与工具设置和当前页一致。
-      const settingsForNewChat = buildSettingsForNewChat(explicitTemplateSession ?? activeChat);
+      const settingsForNewChat = buildSettingsForNewChat(templateSession, inheritTemplateModel);
 
       const newSession = createNewSession(settingsForNewChat, [], 'New Chat', targetGroupId, 'default');
 

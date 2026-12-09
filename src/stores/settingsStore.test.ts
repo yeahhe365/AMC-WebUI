@@ -33,6 +33,29 @@ describe('settingsStore', () => {
   });
 
   describe('setAppSettings', () => {
+    it('invalidates both Gemini diagnostics when credentials or routing change', () => {
+      const { setAppSettings } = useSettingsStore.getState();
+      const updateSettings = (updates: Partial<AppSettings>) =>
+        setAppSettings((settings) => ({ ...settings, ...updates }));
+      updateSettings({ apiKey: 'fixture-key', useCustomApiConfig: true });
+      const ui = useProviderUiStore.getState();
+      const result = { modelId: 'gemini-fixture', status: 'success', grade: 'fast', latencyMs: 1 } as const;
+      ui.setGeminiTestResult({ ...result, message: null });
+      ui.setModelProbeResult('gemini', result.modelId, { ...result, connectionId: 'gemini', timestamp: 1 });
+      const previousRevision = ui.probeRevisionByConnection.gemini;
+
+      updateSettings({ temperature: 0.1 });
+      expect(useProviderUiStore.getState().geminiTestResult).toMatchObject(result);
+      expect(useProviderUiStore.getState().modelProbeResultsByConnection.gemini?.[result.modelId]).toMatchObject(
+        result,
+      );
+
+      updateSettings({ apiKey: 'fixture-key\nrotated-fixture-key' });
+      expect(useProviderUiStore.getState().geminiTestResult).toBeNull();
+      expect(useProviderUiStore.getState().modelProbeResultsByConnection.gemini).toBeUndefined();
+      expect(useProviderUiStore.getState().probeRevisionByConnection.gemini).not.toBe(previousRevision);
+    });
+
     it('invalidates a provider’s connectivity and model results when its connection changes', () => {
       const provider = createThirdPartyConnection({ id: 'provider-revision', apiKey: 'initial-key' });
       const { setAppSettings } = useSettingsStore.getState();

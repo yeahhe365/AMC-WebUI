@@ -28,7 +28,7 @@ export const useVisionPromptModes = ({
           ...prev,
           visionPromptMode,
           isCodeExecutionEnabled,
-          ...(visionPromptMode ? { isVisualFormattingActive: false } : {}),
+          ...(visionPromptMode ? { isOpenUiFormattingEnabled: false, isOpenUiEnabled: false } : {}),
         };
       });
     },

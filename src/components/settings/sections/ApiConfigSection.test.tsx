@@ -3,6 +3,7 @@ import type { SupportedLanguage } from '@/i18n/languageRegistry';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { useProviderUiStore } from '@/stores/providerUiStore';
 import { useSettingsUiStore } from '@/stores/settingsUiStore';
 import { setupStoreStateReset } from '@/test/stores/reset';
 import type { AppSettings } from '@/types';
@@ -69,6 +70,7 @@ describe('ApiConfigSection', () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it('allows running connection test in server-managed mode without a browser-held key', async () => {
@@ -107,6 +109,7 @@ describe('ApiConfigSection', () => {
       expect(generateContentMock).toHaveBeenCalledWith({
         model: 'gemini-4-hydrogen',
         contents: 'Hello',
+        config: { abortSignal: expect.any(AbortSignal) },
       });
     });
 
@@ -130,6 +133,32 @@ describe('ApiConfigSection', () => {
     expect(renderer.container.textContent).not.toContain('API 与连接');
     expect(renderer.container.textContent).toContain('测试 Gemini 请求');
     expect(renderer.container.textContent).toContain('前往服务商设置');
+  });
+
+  it('uses the custom Gemini default and hides its result when that model is removed', async () => {
+    const customModel = { id: 'gemini-custom-chat', name: 'Custom Gemini Chat' };
+    await renderApiConfigSection({
+      apiKey: 'fixture-key',
+      testModels: [customModel],
+      settings: { ...settingsFixture, modelId: customModel.id },
+    });
+
+    expect(renderer.container.querySelector('#api-test-model')).toHaveTextContent(customModel.name);
+    const testButton = Array.from(renderer.container.querySelectorAll('button')).find((button) =>
+      button.textContent?.includes('Test Gemini Request'),
+    );
+    await act(async () => testButton?.click());
+
+    expect(generateContentMock).toHaveBeenCalledWith(expect.objectContaining({ model: customModel.id }));
+    expect(useProviderUiStore.getState().geminiTestResult?.modelId).toBe(customModel.id);
+
+    await renderApiConfigSection({
+      apiKey: 'fixture-key',
+      testModels: [],
+      settings: { ...settingsFixture, modelId: customModel.id },
+    });
+    expect(renderer.container.querySelector('#api-test-model')).toHaveTextContent('Gemini 4 Hydrogen');
+    expect(renderer.container).not.toHaveTextContent('Connection Successful');
   });
 
   it('shows the providers redirect card and navigates to the providers tab', async () => {
@@ -164,6 +193,44 @@ describe('ApiConfigSection', () => {
     expect(disclosure?.textContent).not.toContain('/api/live-token');
   });
 
+  it('shows the local request path and the upstream without exposing URL credentials', async () => {
+    vi.stubGlobal('__AMC_RUNTIME_CONFIG__', { useApiProxy: true, apiProxyUrl: '/api/gemini' });
+    await renderApiConfigSection({
+      useApiProxy: true,
+      apiProxyUrl: 'https://user:secret@proxy.example.test/custom?key=secret',
+    });
+
+    const summary = renderer.container.querySelector('[data-testid="gemini-request-path"]')?.parentElement;
+    expect(summary?.textContent).toContain('/api/gemini');
+    expect(summary?.textContent).toContain('https://proxy.example.test/custom');
+    expect(summary?.textContent).not.toContain('secret');
+  });
+
+  it('shows localised guidance after a failed request and a success indicator only after testing', async () => {
+    const apiKey = 'audit-example-key';
+    const response = JSON.stringify({ error: { code: 401, message: `API key not valid (${apiKey}).` } });
+    generateContentMock.mockRejectedValueOnce(Object.assign(new Error(response), { status: 401 }));
+    await renderApiConfigSection({ apiKey, language: 'zh' });
+    const keyField = renderer.container.querySelector('[data-settings-item="api-key"]');
+    expect(keyField?.querySelector('svg')).toBeNull();
+    expect(renderer.container.querySelector('[role="status"]')).toBeNull();
+
+    const testButton = () =>
+      [...renderer.container.querySelectorAll('button')].find((button) =>
+        button.textContent?.includes('测试 Gemini 请求'),
+      );
+    await act(async () => testButton()?.click());
+
+    const alert = renderer.container.querySelector('[role="alert"]');
+    expect(alert).toHaveTextContent('请检查当前使用的 Gemini API 密钥，然后重试。');
+    expect(alert?.querySelector('details')).not.toHaveAttribute('open');
+    expect(alert?.querySelector('pre')).toHaveTextContent('API key not valid');
+    expect(alert?.querySelector('pre')).not.toHaveTextContent(apiKey);
+
+    await act(async () => testButton()?.click());
+    expect(renderer.container.querySelector('[role="status"]')).toHaveTextContent('连接成功');
+  });
+
   it('keeps the server credential in use when the custom key is empty after parsing', async () => {
     await renderApiConfigSection({
       apiKey: ' , ',
@@ -179,6 +246,63 @@ describe('ApiConfigSection', () => {
     expect(getConfiguredApiClientMock).toHaveBeenCalledWith(SERVER_MANAGED_API_KEY, undefined, {
       settings: expect.objectContaining({ apiProxyUrl: '/api/gemini' }),
     });
+  });
+
+  it.each([
+    { accepted: [true, true], status: 'success', heading: 'Connection Successful' },
+    { accepted: [true, false], status: 'partial', heading: 'Some keys connected' },
+    { accepted: [false, false], status: 'error', heading: 'Connection Failed' },
+  ])('reports a $status result, with outcomes in the configured order', async ({ accepted, status, heading }) => {
+    const keys = ['fixture-first-key', 'fixture-second-key'];
+    getConfiguredApiClientMock.mockImplementation((key: string) => ({
+      models: {
+        generateContent: accepted[keys.indexOf(key)]
+          ? vi.fn().mockResolvedValue({})
+          : vi.fn().mockRejectedValue(Object.assign(new Error(`Key rejected: ${key}`), { status: 401 })),
+      },
+    }));
+    await renderApiConfigSection({ apiKey: `${keys[0]},\n'${keys[1]}'` });
+
+    const button = [...renderer.container.querySelectorAll('button')].find((node) =>
+      node.textContent?.includes('Test Gemini Request'),
+    );
+    await act(async () => button?.click());
+
+    const tester = renderer.container.querySelector('[data-settings-item="api-connection-test"]');
+    expect(tester?.querySelector('[role="status"], [role="alert"]')).toHaveTextContent(heading);
+    expect(tester).toHaveTextContent(`${accepted.filter(Boolean).length} of 2 keys connected`);
+    expect(getConfiguredApiClientMock.mock.calls.map(([key]) => key)).toEqual(keys);
+    const result = useProviderUiStore.getState().geminiTestResult;
+    expect(result).toMatchObject({ status, keyResults: accepted.map((ok) => ({ status: ok ? 'success' : 'error' })) });
+    const rows = tester?.querySelectorAll('li');
+    keys.forEach((key, index) => {
+      expect(rows?.[index]).toHaveTextContent(`Key ${index + 1}`);
+      expect(tester).not.toHaveTextContent(key);
+      expect(JSON.stringify(result)).not.toContain(key);
+    });
+  });
+
+  it('caps concurrent requests and cancels pending work when a later key is edited', async () => {
+    const signals: AbortSignal[] = [];
+    generateContentMock.mockImplementation(({ config: { abortSignal } }: { config: { abortSignal: AbortSignal } }) => {
+      signals.push(abortSignal);
+      return new Promise((_resolve, reject) => {
+        abortSignal.addEventListener('abort', () => reject(abortSignal.reason), { once: true });
+      });
+    });
+    await renderApiConfigSection({ apiKey: 'fixture-one\nfixture-two\nfixture-three\nfixture-four' });
+
+    const button = [...renderer.container.querySelectorAll('button')].find((node) =>
+      node.textContent?.includes('Test Gemini Request'),
+    );
+    await act(async () => button?.click());
+    expect(signals).toHaveLength(3);
+
+    await renderApiConfigSection({ apiKey: 'fixture-one\nfixture-replaced\nfixture-three\nfixture-four' });
+    expect(signals.every((signal) => signal.aborted)).toBe(true);
+    expect(getConfiguredApiClientMock).toHaveBeenCalledTimes(3);
+    expect(useProviderUiStore.getState().geminiTestResult).toBeNull();
+    expect(button).toBeEnabled();
   });
 
   it('renders server access password section and displays configured value', async () => {

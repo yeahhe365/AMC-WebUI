@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { Copy, Check, Pin, Eye, Wrench, Lightbulb, Headphones, Image as ImageIcon, Globe } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Toggle } from '@/components/shared/Toggle';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
+import { MODEL_PARAMETER_LIMITS } from '@/constants/modelParameterLimits';
 import type { ModelCapabilities } from '@/types';
 
 const CONTEXT_WINDOW_PRESETS = [
@@ -42,14 +43,16 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
   toggleCapability,
 }) => {
   const { t } = useI18n();
+  const fieldId = useId();
 
   return (
     <div className="space-y-4 text-xs">
       <div className="space-y-1.5">
-        <label className="font-semibold text-[var(--theme-text-primary)]">
+        <label htmlFor={`${fieldId}-name`} className="font-semibold text-[var(--theme-text-primary)]">
           {t('settingsModelConfigName') || 'Display Name'}
         </label>
         <input
+          id={`${fieldId}-name`}
           type="text"
           value={name}
           onChange={(event) => setName(event.target.value)}
@@ -59,16 +62,17 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
       </div>
 
       <div className="space-y-1.5">
-        <label className="font-semibold text-[var(--theme-text-primary)]">
+        <label htmlFor={`${fieldId}-model`} className="font-semibold text-[var(--theme-text-primary)]">
           {t('settingsModelConfigId') || 'Model ID'}
         </label>
         <div className="flex items-center gap-2">
           <input
+            id={`${fieldId}-model`}
             type="text"
             value={id}
             onChange={(event) => setId(event.target.value)}
             placeholder="e.g. gpt-4o-mini"
-            className={`flex-1 p-2 rounded-xl border font-mono ${SETTINGS_INPUT_CLASS}`}
+            className={`min-w-0 flex-1 p-2 rounded-xl border font-mono ${SETTINGS_INPUT_CLASS}`}
           />
           <button
             type="button"
@@ -94,37 +98,38 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
             </div>
           </div>
         </div>
-        <Toggle checked={isPinned} onChange={setIsPinned} ariaLabel="Pin model" />
+        <Toggle checked={isPinned} onChange={setIsPinned} ariaLabel={t('settingsModelConfigPin')} />
       </div>
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between">
-          <label className="font-semibold text-[var(--theme-text-primary)]">
+          <label htmlFor={`${fieldId}-context`} className="font-semibold text-[var(--theme-text-primary)]">
             {t('settingsModelConfigContextWindow') || 'Context Window Limit (Tokens)'}
           </label>
           <span className="text-[11px] font-mono text-[var(--theme-text-secondary)]">
             {contextWindow ? `${contextWindow.toLocaleString()} tokens` : t('settingsDefault') || 'Default'}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
           <input
+            id={`${fieldId}-context`}
             type="number"
-            min="1024"
-            max="10000000"
-            step="1024"
+            {...MODEL_PARAMETER_LIMITS.contextWindow}
+            step="1"
             value={contextWindow ?? ''}
             placeholder="e.g. 128000"
             onChange={(event) => {
               const parsedWindow = event.target.value === '' ? undefined : parseInt(event.target.value, 10);
               setContextWindow(parsedWindow);
             }}
-            className={`flex-1 p-2 rounded-xl border font-mono ${SETTINGS_INPUT_CLASS}`}
+            className={`w-full p-2 rounded-xl border font-mono ${SETTINGS_INPUT_CLASS}`}
           />
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             {CONTEXT_WINDOW_PRESETS.map((preset) => (
               <button
                 key={preset.label}
                 type="button"
+                aria-pressed={contextWindow === preset.value}
                 onClick={() => setContextWindow(preset.value)}
                 className={`px-2 py-1 rounded-lg border text-[11px] font-mono font-medium transition-colors ${
                   contextWindow === preset.value
@@ -157,6 +162,7 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
               <button
                 key={key}
                 type="button"
+                aria-pressed={isChecked}
                 onClick={() => toggleCapability(key as keyof ModelCapabilities)}
                 className={`flex items-center gap-2 p-2 rounded-xl border transition-all cursor-pointer text-left ${
                   isChecked

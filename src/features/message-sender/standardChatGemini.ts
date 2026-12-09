@@ -2,7 +2,9 @@ import { createChatHistoryForApi, appendTurnToHistory } from '@/utils/chat/build
 import { toError } from '@/utils/errorMessage';
 import { createMessage } from '@/utils/chat/session';
 import { isServerCodeExecutionMode } from '@/utils/code/codeExecution';
-import { isGemini3Model } from '@/utils/model/modelCapabilities';
+import { isGemini3Model, isNanoBanana3Model } from '@/utils/model/modelCapabilities';
+import { resolveChatThinkingLevel } from '@/utils/model/modelThinkingSettings';
+import { getParameterWithinLimits, MODEL_PARAMETER_LIMITS } from '@/constants/modelParameterLimits';
 import { appendFunctionDeclarationsToTools, buildGenerationConfig } from '@/services/api/generationConfig';
 import {
   generateContentTurnApi,
@@ -34,7 +36,6 @@ import {
 import { getGeminiKeyForRequest } from '@/utils/api/apiKeySelection';
 import { getTranslator } from '@/i18n/translations';
 import { resolveAppLanguage } from '@/i18n/languageRegistry';
-import { applyLiveArtifactsUserDirective } from '@/features/prompts/promptRegistry';
 import { logService } from '@/services/logService';
 import { routeThrownStreamError } from './standardChatThirdParty';
 import type {
@@ -76,8 +77,6 @@ export interface ExecuteGeminiChatParams {
   resolveTurn: typeof resolveStandardChatTurn;
   shouldStripThinking: boolean;
   alwaysKeepThinking: boolean;
-  isVisualFormattingActive: boolean;
-  appLanguage: string;
   updateAndPersistSessions: SessionsUpdater;
   insertInternalToolMessages: (messages: ChatMessage[]) => void;
   streamOnPart: StreamHandlerFunctions['streamOnPart'];
@@ -116,8 +115,6 @@ export const executeGeminiChat = async ({
   resolveTurn,
   shouldStripThinking,
   alwaysKeepThinking,
-  isVisualFormattingActive,
-  appLanguage,
   updateAndPersistSessions,
   insertInternalToolMessages,
   streamOnPart,
@@ -139,20 +136,26 @@ export const executeGeminiChat = async ({
 
   const customGeminiModel = useModelPreferencesStore.getState().customModels?.find((model) => model.id === apiModelId);
   const geminiParams = customGeminiModel?.parameters;
-  const effectiveSession = geminiParams
-    ? {
-        ...sessionToUpdate,
-        temperature: geminiParams.temperature ?? sessionToUpdate.temperature,
-        topP: geminiParams.topP ?? sessionToUpdate.topP,
-        topK: geminiParams.topK ?? sessionToUpdate.topK,
-        maxOutputTokens: geminiParams.maxOutputTokens ?? sessionToUpdate.maxOutputTokens,
-        stopSequences: geminiParams.stopSequences ?? sessionToUpdate.stopSequences,
-        presencePenalty: geminiParams.presencePenalty ?? sessionToUpdate.presencePenalty,
-        frequencyPenalty: geminiParams.frequencyPenalty ?? sessionToUpdate.frequencyPenalty,
-        seed: geminiParams.seed ?? sessionToUpdate.seed,
-        thinkingBudget: geminiParams.thinkingBudget ?? sessionToUpdate.thinkingBudget,
-      }
-    : sessionToUpdate;
+  const effectiveSession =
+    geminiParams || sessionToUpdate.thinkingLevelOverride
+      ? {
+          ...sessionToUpdate,
+          temperature:
+            getParameterWithinLimits(geminiParams?.temperature, MODEL_PARAMETER_LIMITS.temperature) ??
+            sessionToUpdate.temperature,
+          topP: getParameterWithinLimits(geminiParams?.topP, MODEL_PARAMETER_LIMITS.topP) ?? sessionToUpdate.topP,
+          topK: getParameterWithinLimits(geminiParams?.topK, MODEL_PARAMETER_LIMITS.topK) ?? sessionToUpdate.topK,
+          maxOutputTokens: geminiParams?.maxOutputTokens ?? sessionToUpdate.maxOutputTokens,
+          stopSequences: geminiParams?.stopSequences ?? sessionToUpdate.stopSequences,
+          presencePenalty: geminiParams?.presencePenalty ?? sessionToUpdate.presencePenalty,
+          frequencyPenalty: geminiParams?.frequencyPenalty ?? sessionToUpdate.frequencyPenalty,
+          seed: geminiParams?.seed ?? sessionToUpdate.seed,
+          thinkingBudget: sessionToUpdate.thinkingLevelOverride
+            ? 0
+            : (geminiParams?.thinkingBudget ?? sessionToUpdate.thinkingBudget),
+          thinkingLevel: resolveChatThinkingLevel(sessionToUpdate, geminiParams?.thinkingLevel),
+        }
+      : sessionToUpdate;
 
   const config = await buildGenerationConfig({
     settings: effectiveSession,
@@ -170,7 +173,12 @@ export const executeGeminiChat = async ({
   ]);
   const hasFunctionDeclarationsInRequest = !!requestConfig.tools?.some((tool) => 'functionDeclarations' in tool);
 
-  const canJournalStream = isGeminiProxyRelativePath(appSettings) && finalRole === 'user' && !isContinueMode;
+  const isNanoBanana3 = isNanoBanana3Model(apiModelId);
+  const imageMode = isNanoBanana3 ? sessionToUpdate.nanoBanana3Mode : undefined;
+  const isStreamingEnabled = appSettings.isStreamingEnabled && imageMode !== 'svg' && imageMode !== 'mask';
+  // Nano Banana 3 can return large PNGs and multiple images in one event.
+  const canJournalStream =
+    !isNanoBanana3 && isGeminiProxyRelativePath(appSettings) && finalRole === 'user' && !isContinueMode;
   const jobSecret = canJournalStream ? generateJobSecret() : undefined;
   const streamResume = canJournalStream
     ? {
@@ -232,7 +240,7 @@ export const executeGeminiChat = async ({
               })),
             );
 
-            const { baseMessagesForApi: nextBaseMessages, finalParts: rawRetryParts } = resolveTurn({
+            const { baseMessagesForApi: nextBaseMessages, finalParts: turnFinalParts } = resolveTurn({
               messages: historyRefResult.messages,
               promptParts,
               textToUse,
@@ -242,10 +250,6 @@ export const executeGeminiChat = async ({
               isRawMode,
               apiModelId,
             });
-            const turnFinalParts =
-              isVisualFormattingActive && finalRole === 'user' && !isContinueMode
-                ? applyLiveArtifactsUserDirective(rawRetryParts, appLanguage)
-                : rawRetryParts;
 
             const targetIdentifier = extractFilesApiIdentifierFromError(error);
             const reuploadedFilesMap = new Map<string, UploadedFile>();
@@ -316,8 +320,10 @@ export const executeGeminiChat = async ({
                       file.fileUri === fileUri || (targetIdentifier && file.fileApiName?.includes(targetIdentifier)),
                   );
                 if (reuploaded?.fileUri) {
-                  return { fileData: { mimeType: reuploaded.type, fileUri: reuploaded.fileUri } };
+                  return { ...part, fileData: { mimeType: reuploaded.type, fileUri: reuploaded.fileUri } };
                 }
+
+                if (part.imageMetadata) throw error;
 
                 const fileName =
                   enrichedFiles.find(
@@ -388,7 +394,7 @@ export const executeGeminiChat = async ({
               return;
             }
 
-            if (appSettings.isStreamingEnabled) {
+            if (isStreamingEnabled) {
               await routeThrownStreamError(
                 () =>
                   sendStatelessMessageStreamApi(
@@ -483,7 +489,7 @@ export const executeGeminiChat = async ({
     return;
   }
 
-  if (appSettings.isStreamingEnabled) {
+  if (isStreamingEnabled) {
     await routeThrownStreamError(
       () =>
         sendStatelessMessageStreamApi(

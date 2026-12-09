@@ -4,7 +4,6 @@ import { X, Check, Download, ClipboardCopy, Loader2, Save, Edit3 } from 'lucide-
 import { type UploadedFile } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { toastError } from '@/stores/toastStore';
-import { createManagedObjectUrl } from '@/services/objectUrlManager';
 import { triggerDownload } from '@/utils/export/core';
 import { copyFileToClipboard } from '@/utils/file/fileClipboard';
 import { formatFileSize } from '@/utils/file/fileSize';
@@ -56,9 +55,9 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
     const copyFeedbackTimeoutRef = useRef<number | null>(null);
 
     const { isTextFallback: isText, isAudio, isVideo, isYoutube } = getFileKindFlags(file);
-    const isMermaidDiagram = file.type === 'image/svg+xml';
-    const isCopyable =
-      !isAudio && !isVideo && !isYoutube && (isText || file.type?.startsWith('image/') || isMermaidDiagram);
+    const isSvg = file.type === 'image/svg+xml';
+    const downloadLabel = t(isSvg ? 'filePreviewDownloadSvg' : 'filePreviewDownloadFile');
+    const isCopyable = !isAudio && !isVideo && !isYoutube && (isText || file.type?.startsWith('image/'));
     const { Icon: FileIcon, colorClass, bgClass } = getFileDisplayMeta(file);
     const fileExtension = file.name.match(/^.+\.([a-z0-9]{1,8})$/i)?.[1];
     const fileTypeLabel = (fileExtension ?? getExtensionFromMimeType(file.type || '').slice(1)).toUpperCase();
@@ -100,23 +99,6 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
     const handleDownload = useCallback(async () => {
       if (!file.dataUrl || isDownloading) return;
 
-      if (isMermaidDiagram) {
-        setIsDownloading(true);
-        try {
-          const base64Content = file.dataUrl.split(',')[1];
-          const svgContent = decodeURIComponent(escape(atob(base64Content)));
-          const blob = new Blob([svgContent], { type: 'image/svg+xml;charset=utf-8' });
-          const url = createManagedObjectUrl(blob);
-          const filename = `${file.name.split('.')[0] || 'diagram'}.svg`;
-          triggerDownload(url, filename, true);
-        } catch (svgDownloadError) {
-          logService.error('Failed to download SVG:', svgDownloadError);
-        } finally {
-          setIsDownloading(false);
-        }
-        return;
-      }
-
       setIsDownloading(true);
       try {
         triggerDownload(file.dataUrl, file.name, false);
@@ -125,7 +107,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
       } finally {
         setIsDownloading(false);
       }
-    }, [file, isDownloading, isMermaidDiagram]);
+    }, [file, isDownloading]);
 
     return (
       <header
@@ -218,16 +200,12 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
                     </ToolbarButton>
                   </Tooltip>
                 )}
-                <Tooltip
-                  text={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
-                  side="bottom"
-                  asChild
-                >
+                <Tooltip text={downloadLabel} side="bottom" asChild>
                   <ToolbarButton
                     onClick={handleDownload}
                     disabled={isDownloading}
-                    title={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
-                    aria-label={isMermaidDiagram ? t('filePreviewDownloadSvg') : t('filePreviewDownloadFile')}
+                    title={downloadLabel}
+                    aria-label={downloadLabel}
                   >
                     {isDownloading ? (
                       <Loader2 size={18} className="animate-spin" strokeWidth={1.5} />

@@ -17,7 +17,7 @@ import { useChatState } from '@/hooks/chat/useChatState';
 import { useChatHeaderRuntime } from './chat-runtime/ChatRuntimeContext';
 import {
   CHAT_CONTENT_DEFAULT_WIDTH_PX,
-  CHAT_CONTENT_WIDTH_CLASS,
+  CHAT_CONVERSATION_INPUT_WIDTH_CLASS,
   CHAT_INPUT_MAX_WIDTH_CLASS,
 } from '@/constants/layout';
 
@@ -41,7 +41,6 @@ export const ChatArea: React.FC = () => {
     selectedProviderId,
     isGeminiRoute,
     isLiveArtifactsPromptActive,
-    isLiveArtifactsPromptBusy,
     isPipSupported,
     isPipActive,
     onNewChat,
@@ -86,7 +85,6 @@ export const ChatArea: React.FC = () => {
         isHistorySidebarOpen={isHistorySidebarOpen}
         onLoadLiveArtifactsPrompt={onLoadLiveArtifactsPrompt}
         isLiveArtifactsPromptActive={isLiveArtifactsPromptActive}
-        isLiveArtifactsPromptBusy={isLiveArtifactsPromptBusy}
         isPipSupported={isPipSupported}
         isPipActive={isPipActive}
         onTogglePip={onTogglePip}
@@ -122,7 +120,7 @@ export const ChatArea: React.FC = () => {
             hasActiveMessages
               ? isPipActive
                 ? ''
-                : `${CHAT_CONTENT_WIDTH_CLASS} lg:pl-[54px]`
+                : CHAT_CONVERSATION_INPUT_WIDTH_CLASS
               : `my-auto shrink-0 pt-6 pb-8 sm:pt-8 sm:pb-16 ${CHAT_INPUT_MAX_WIDTH_CLASS}`
           }`}
         >

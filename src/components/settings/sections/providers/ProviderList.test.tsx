@@ -1,8 +1,22 @@
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { setupProviderTestRenderer } from '@/test/render/providerRenderer';
 import { createThirdPartyConnection } from '@/test/data/factories';
+import type { ThirdPartyConnection } from '@/types';
 import { ProviderList } from './ProviderList';
+import { useProviderListLogic } from './provider-list/useProviderListLogic';
+
+const TestProviderList = ({
+  connections,
+  onReorder,
+  ...props
+}: Omit<ComponentProps<typeof ProviderList>, 'list'> & {
+  connections: ThirdPartyConnection[];
+  onReorder: (ids: string[]) => void;
+}) => {
+  const list = useProviderListLogic({ connections, onReorder });
+  return <ProviderList {...props} list={list} />;
+};
 
 describe('ProviderList', () => {
   const renderer = setupProviderTestRenderer({ providers: { language: 'en' } });
@@ -23,7 +37,7 @@ describe('ProviderList', () => {
   it('renders configured connections and does not render official Gemini', () => {
     act(() => {
       renderer.render(
-        <ProviderList
+        <TestProviderList
           connections={mockConnections}
           selectedConnectionId="conn-1"
           onSelectConnection={vi.fn()}
@@ -46,7 +60,7 @@ describe('ProviderList', () => {
 
     act(() => {
       renderer.render(
-        <ProviderList
+        <TestProviderList
           connections={mockConnections}
           selectedConnectionId="conn-1"
           onSelectConnection={handleSelect}
@@ -75,7 +89,7 @@ describe('ProviderList', () => {
 
     act(() => {
       renderer.render(
-        <ProviderList
+        <TestProviderList
           connections={mockConnections}
           selectedConnectionId="conn-1"
           onSelectConnection={vi.fn()}
@@ -116,7 +130,7 @@ describe('ProviderList', () => {
 
     act(() => {
       renderer.render(
-        <ProviderList
+        <TestProviderList
           connections={customConn}
           selectedConnectionId="conn-notes"
           onSelectConnection={vi.fn()}

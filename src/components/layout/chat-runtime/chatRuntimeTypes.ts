@@ -27,7 +27,6 @@ export interface ChatHeaderRuntimeValue {
   selectedProviderId?: ChatProviderId;
   isGeminiRoute: boolean;
   isLiveArtifactsPromptActive: boolean;
-  isLiveArtifactsPromptBusy: boolean;
   isPipSupported: boolean;
   isPipActive: boolean;
   onNewChat: () => void;
@@ -58,7 +57,10 @@ export interface ChatMessageListRuntimeValue {
 
 export interface ChatInputRuntimeValue {
   onMessageSent: () => void;
-  onSendMessage: (text: string, options?: { isFastMode?: boolean; files?: UploadedFile[] }) => void;
+  onSendMessage: (
+    text: string,
+    options?: { isFastMode?: boolean; files?: UploadedFile[]; isOpenUiFollowUp?: boolean },
+  ) => void;
   onStopGenerating: () => void;
   onCancelEdit: () => void;
   onProcessFiles: (files: FileList | File[]) => Promise<void>;
@@ -70,7 +72,6 @@ export interface ChatInputRuntimeValue {
   onNewChat: () => void;
   onOpenSettings: () => void;
   onToggleLiveArtifactsPrompt: () => void;
-  onDeactivateLiveArtifactsPrompt?: () => void;
   onTogglePinCurrentSession: () => void;
   onRetryLastTurn: () => void;
   onSelectModel: (modelId: string, providerId?: ChatProviderId) => void;

@@ -5,10 +5,8 @@ import {
   buildPdfLocateDirective,
   buildVideoLocateDirective,
 } from '@/utils/media-nav/locateMarker';
-import { isLiveArtifactsModeFromSettings } from '@/utils/live-ui/liveUiMode';
 import { getLiveArtifactsSystemPromptOverride } from '@/utils/live-ui/liveUiPromptSettings';
 import { composeSystemInstruction } from '@/features/prompts/promptCompositor';
-import { applyLiveArtifactsUserDirective } from '@/features/prompts/promptRegistry';
 import {
   collectSessionMediaFiles,
   isAudioFile,
@@ -47,8 +45,9 @@ export interface PrepareStandardChatContextParams {
   activeProvider: unknown;
   baseMessagesForApi: ChatMessage[];
   finalRole: 'user' | 'model';
-  turnFinalParts: ContentPart[];
-  isContinueMode: boolean;
+  finalParts: ContentPart[];
+  responseFormat: NonNullable<ChatMessage['responseFormat']>;
+  organizeUserText?: boolean;
   isRawMode: boolean;
   enrichedFiles: UploadedFile[];
   textToUse: string;
@@ -56,11 +55,8 @@ export interface PrepareStandardChatContextParams {
 }
 
 export interface PreparedStandardChatContext {
-  appLanguage: string;
-  isVisualFormattingActive: boolean;
   shouldStripThinking: boolean;
   alwaysKeepThinking: boolean;
-  finalParts: ContentPart[];
   historyForChat: Array<{ role: 'user' | 'model'; parts: ContentPart[] }>;
   effectiveSystemInstruction?: string;
   standardClientFunctions: StandardClientFunctions;
@@ -75,8 +71,9 @@ export const prepareStandardChatContext = async ({
   activeProvider,
   baseMessagesForApi,
   finalRole,
-  turnFinalParts,
-  isContinueMode,
+  finalParts,
+  responseFormat,
+  organizeUserText,
   isRawMode,
   enrichedFiles,
   textToUse,
@@ -87,22 +84,6 @@ export const prepareStandardChatContext = async ({
     appSettings,
     appSettings.liveArtifactsPromptMode,
   );
-
-  const isVisualFormattingActive = Boolean(sessionToUpdate.isVisualFormattingActive);
-  const finalParts =
-    isVisualFormattingActive && finalRole === 'user' && !isContinueMode
-      ? applyLiveArtifactsUserDirective(turnFinalParts, appLanguage)
-      : turnFinalParts;
-
-  const isLiveArtifactsActive = isLiveArtifactsModeFromSettings({
-    isLiveArtifactsEnabled: sessionToUpdate.isLiveArtifactsEnabled,
-    isVisualFormattingActive,
-    systemInstruction: sessionToUpdate.systemInstruction,
-    promptMode: appSettings.liveArtifactsPromptMode,
-    liveArtifactsSystemPrompt: appSettings.liveArtifactsSystemPrompt,
-    liveArtifactsSystemPrompts: appSettings.liveArtifactsSystemPrompts,
-  });
-  const shouldIncludeLiveArtifactsInSystemInstruction = isLiveArtifactsActive || isVisualFormattingActive;
 
   const alwaysKeepThinking =
     sessionToUpdate.alwaysKeepThinkingInContext ?? appSettings.alwaysKeepThinkingInContext ?? false;
@@ -151,9 +132,12 @@ export const prepareStandardChatContext = async ({
   ].filter(Boolean);
   const effectiveSystemInstruction = await composeSystemInstruction({
     userInstruction: sessionToUpdate.systemInstruction,
-    isLiveArtifactsEnabled: shouldIncludeLiveArtifactsInSystemInstruction,
-    liveArtifactsPromptMode: appSettings.liveArtifactsPromptMode,
-    customLiveArtifactsPrompt: shouldIncludeLiveArtifactsInSystemInstruction ? customLiveArtifactsPrompt : null,
+    responseFormat,
+    organizeUserText,
+    historyUsesFormattedReplies: baseMessagesForApi.some(
+      ({ responseFormat }) => responseFormat && responseFormat !== 'markdown',
+    ),
+    customLiveArtifactsPrompt,
     visionPromptMode: sessionToUpdate.visionPromptMode,
     taskSuggestionMode: sessionToUpdate.taskSuggestionMode,
     isDeepSearchEnabled: !activeProvider && Boolean(sessionToUpdate.isDeepSearchEnabled),
@@ -232,11 +216,8 @@ export const prepareStandardChatContext = async ({
   };
 
   return {
-    appLanguage,
-    isVisualFormattingActive,
     shouldStripThinking,
     alwaysKeepThinking,
-    finalParts,
     historyForChat: historyForChat as Array<{ role: 'user' | 'model'; parts: ContentPart[] }>,
     effectiveSystemInstruction,
     standardClientFunctions,

@@ -12,6 +12,7 @@ import {
   getVirtualMcpServerDisplayDescription,
 } from '@/utils/mcp/virtualMcpLocalization';
 import { useVirtualMcpStore } from '@/stores/mcp/virtualMcpStore';
+import { toastSuccess } from '@/stores/toastStore';
 import { type CapabilityTestState, type ServerFilter, type ServerTransportFilter } from './mcpSectionShared';
 
 interface UseMcpSectionLogicProps {
@@ -249,18 +250,36 @@ export const useMcpSectionLogic = ({ settings, onUpdate }: UseMcpSectionLogicPro
         servers.map((server) => server.id),
       );
       const newKeys = deduped.map(() => createCardKey());
+      if (deduped.some((server) => !matchesFilter(filter, server))) setFilter('all');
+      if (transportFilter !== 'all' && deduped.some((server) => server.transport !== transportFilter)) {
+        setTransportFilter('all');
+      }
+      if (deduped.some((server) => !matchKeywords(searchTokens, server))) setSearch('');
       updateServers([...servers, ...deduped]);
       setCardKeys((keys) => [...keys, ...newKeys]);
-      if (newKeys[0] !== undefined) {
-        expandCard(newKeys[0]);
-      }
+      setSortOrder((ids) => [...ids, ...deduped.map((server) => server.id)]);
+      expandCard(newKeys[0]);
       setImportJson('');
       setImportError(null);
       setShowImport(false);
+      toastSuccess(t('settingsMcpImportSuccess', { count: deduped.length }));
+      return deduped[0].id;
     } catch (caughtError) {
       setImportError(getErrorMessage(caughtError));
+      return undefined;
     }
-  }, [createCardKey, expandCard, importJson, parseJsonToServers, servers, t, updateServers]);
+  }, [
+    createCardKey,
+    expandCard,
+    filter,
+    importJson,
+    parseJsonToServers,
+    searchTokens,
+    servers,
+    t,
+    transportFilter,
+    updateServers,
+  ]);
 
   const testServerCapabilities = useCallback(
     async (server: McpServerConfig, cardKey: string) => {

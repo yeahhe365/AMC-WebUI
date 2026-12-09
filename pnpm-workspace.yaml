@@ -8,6 +8,7 @@ injectWorkspacePackages: true
 
 allowBuilds:
   '@google/genai': true
+  '@openuidev/lang-core': false # The postinstall script only reports installation telemetry.
   canvas: true
   core-js: true
   esbuild: true
@@ -16,6 +17,13 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - '@google/genai@2.29.1'
+
+peerDependencyRules:
+  allowedVersions:
+    # The imported UI primitives do not use the OpenUI chat store.
+    '@openuidev/react-ui@0.20.3>zustand': '5.0.15'
+    '@openuidev/react-components@0.0.6>zustand': '5.0.15'
+    '@openuidev/react-headless@0.20.3>zustand': '5.0.15'
 
 # 传递依赖安全下限（原 package.json 的 npm overrides 在 pnpm 下不生效，迁移至此）。
 # 用 caret 范围而非精确版本：作为"不低于已修复版本"的下限，避免把已解析的更新版本降级。

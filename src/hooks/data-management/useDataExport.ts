@@ -8,6 +8,8 @@ import { triggerDownload } from '@/utils/export/core';
 import { redactExportedAppSettings } from '@/utils/secretRedaction';
 import { dbService } from '@/services/db/dbService';
 import { buildScenarioExportPayload } from '@/features/scenarios/scenarioLibrary';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { modelPreferencesBackupSchema } from '@/schemas/modelPreferencesBackupSchema';
 
 interface UseDataExportProps {
   appSettings: AppSettings;
@@ -16,54 +18,6 @@ interface UseDataExportProps {
   t: (key: string) => string;
 }
 
-const isSensitiveMcpHeader = (name: string): boolean => {
-  const normalized = name.trim().toLowerCase();
-  return (
-    normalized === 'authorization' ||
-    normalized === 'proxy-authorization' ||
-    normalized.includes('token') ||
-    normalized.includes('secret') ||
-    normalized.includes('api-key') ||
-    normalized.includes('apikey')
-  );
-};
-
-const isSensitiveMcpEnvKey = (key: string): boolean => {
-  const normalized = key.trim().toLowerCase();
-  return (
-    normalized.includes('token') ||
-    normalized.includes('secret') ||
-    normalized.includes('password') ||
-    normalized.includes('credential') ||
-    normalized.includes('api_key') ||
-    normalized.includes('apikey') ||
-    normalized.endsWith('_key') ||
-    normalized.endsWith('key')
-  );
-};
-
-const redactMcpSecretsForExport = (settings: AppSettings): AppSettings => ({
-  ...settings,
-  mcpServers: (settings.mcpServers ?? []).map((server) => ({
-    ...server,
-    // Keep non-secret env vars (paths, flags, log levels) so an exported
-    // settings file remains a working stdio server config after re-import.
-    ...(server.env
-      ? {
-          env: Object.fromEntries(Object.entries(server.env).filter(([key]) => !isSensitiveMcpEnvKey(key))),
-        }
-      : {}),
-    ...(server.headers
-      ? {
-          headers: Object.fromEntries(
-            Object.entries(server.headers).filter(([header]) => !isSensitiveMcpHeader(header)),
-          ),
-        }
-      : {}),
-    ...(server.auth ? { auth: { type: server.auth.type } } : {}),
-  })),
-});
-
 export const useDataExport = ({ appSettings, savedGroups, savedScenarios, t }: UseDataExportProps) => {
   const handleExportSettings = useCallback(() => {
     logService.info(`Exporting settings.`);
@@ -71,7 +25,8 @@ export const useDataExport = ({ appSettings, savedGroups, savedScenarios, t }: U
       const dataToExport = {
         type: 'AllModelChat-Settings',
         version: 1,
-        settings: redactExportedAppSettings(redactMcpSecretsForExport(appSettings)),
+        settings: redactExportedAppSettings(appSettings),
+        modelPreferences: modelPreferencesBackupSchema.parse(useModelPreferencesStore.getState()),
       };
       const jsonString = JSON.stringify(dataToExport, null, 2);
       const blob = new Blob([jsonString], { type: 'application/json' });

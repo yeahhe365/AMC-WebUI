@@ -713,6 +713,15 @@ const mcpSettings = {
     fr: 'Importer',
     de: 'Importieren',
   },
+  settingsMcpImportSuccess: {
+    en: 'Servers imported ({count}). Enable them when ready.',
+    zh: '已导入 {count} 个服务器，默认停用。',
+    ja: 'サーバーをインポートしました（{count} 件）。必要に応じて有効にしてください。',
+    ko: '서버를 가져왔습니다({count}개). 준비되면 사용 설정하세요.',
+    es: 'Servidores importados ({count}). Actívalos cuando quieras usarlos.',
+    fr: 'Serveurs importés ({count}). Activez-les pour les utiliser.',
+    de: 'Server importiert ({count}). Aktiviere sie bei Bedarf.',
+  },
   settingsMcpImportCancel: {
     en: 'Cancel',
     zh: '取消',

@@ -5,6 +5,7 @@ import { Modal } from '@/components/shared/Modal';
 import { useResponsiveValue } from '@/hooks/ui/useDevice';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { useSettingsLogic } from '@/hooks/settings/useSettingsLogic';
+import { PROVIDER_DETAIL_SETTINGS_ITEM_IDS } from '@/constants/settingsSearchCatalog';
 import { SettingsSidebar } from './SettingsSidebar';
 import { SettingsContent } from './SettingsContent';
 import { SettingsSearchResults } from './SettingsSearchResults';
@@ -197,7 +198,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             ) : (
               <SettingsContent
                 activeTab={activeTab}
-                initialShowProviderDetails={pendingFocusId === 'providers-models'}
+                initialShowProviderDetails={
+                  pendingFocusId !== null && PROVIDER_DETAIL_SETTINGS_ITEM_IDS.has(pendingFocusId)
+                }
                 currentSettings={liveSettings}
                 currentThemeId={currentThemeId}
                 availableModels={availableModels}

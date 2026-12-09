@@ -14,7 +14,7 @@ import { useChatStore } from '@/stores/chatStore';
 import { toastError } from '@/stores/toastStore';
 import { isServerCodeExecutionMode } from '@/utils/code/codeExecution';
 import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
-import { getModelCapabilities, isOmniVideoModel } from '@/utils/model/modelCapabilities';
+import { getModelCapabilities, isNanoBanana3Model, isOmniVideoModel } from '@/utils/model/modelCapabilities';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { updateSessionById } from '@/utils/chat/sessionMutations';
 import { sessionHasGeminiFilesApiReferences, usesGeminiFilesApiReference } from '@/utils/chat/geminiFilesApi';
@@ -129,6 +129,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
       editingId?: string;
       isContinueMode?: boolean;
       isFastMode?: boolean;
+      isOpenUiFollowUp?: boolean;
       settingsOverride?: IndividualChatSettings;
       retryModelMessageId?: string;
     }) => {
@@ -154,6 +155,16 @@ export const useMessageSender = (props: MessageSenderProps) => {
       const isTtsModel = capabilities.isTtsModel;
       const isTranscribeModel = capabilities.isTranscribeModel;
       const isGemini3Image = capabilities.isGemini3ImageModel;
+      const nanoBanana3Mode =
+        apiRoute.apiMode === 'gemini-native' && isNanoBanana3Model(activeModelId)
+          ? sessionToUpdate.nanoBanana3Mode
+          : undefined;
+      const isSingleTurnImageTask = nanoBanana3Mode === 'svg' || nanoBanana3Mode === 'mask';
+      const generateQuadImages =
+        apiRoute.apiMode === 'gemini-native' &&
+        isGemini3Image &&
+        appSettings.generateQuadImages &&
+        !isSingleTurnImageTask;
       const isMusicModel = apiRoute.apiMode === 'gemini-native' && capabilities.isMusicGenerationModel;
       const specializedMode =
         apiRoute.apiMode === 'gemini-native' ? getGeminiSpecializedMode(activeModelId) : undefined;
@@ -179,6 +190,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         isContinueMode,
         isServerCodeExecutionEnabled,
         isGemini3Image,
+        nanoBanana3Mode,
         isTranscribeModel,
         isMusicModel,
         activeModelId,
@@ -262,6 +274,13 @@ export const useMessageSender = (props: MessageSenderProps) => {
       let filesReadyForSend = filesToUse;
       const isAnyFileUploading = filesToUse.some((file) => file.uploadState === 'uploading' || file.isProcessing);
 
+      if (generateQuadImages && isAnyFileUploading) {
+        const errorMessage = t('messageSenderWaitForFiles');
+        setAppFileError(errorMessage);
+        toastError(errorMessage);
+        return;
+      }
+
       if (!isAnyFileUploading && filesToUse.length > 0) {
         const fileReferenceResult =
           apiRoute.apiMode === 'third-party'
@@ -302,7 +321,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
             !specializedMode &&
             !isTtsModel &&
             !isTranscribeModel &&
-            !(isGemini3Image && appSettings.generateQuadImages);
+            !generateQuadImages;
 
           if (canWaitForFiles) {
             filesReadyForSend = fileReferenceResult.files;
@@ -371,7 +390,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         });
         messagesForTurn = historyReferenceResult.messages;
         persistHistoryIfChanged(historyReferenceResult.messages, historyReferenceResult.changed);
-      } else if (apiRoute.apiMode !== 'third-party' && !isTtsModel) {
+      } else if (apiRoute.apiMode !== 'third-party' && !isTtsModel && !isSingleTurnImageTask) {
         const historyReferenceResult = await ensureHistoryFilesApiReferences({
           messages: historyMessagesForTurn,
           apiKey: keyToUse,
@@ -432,7 +451,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         return;
       }
 
-      if (isGemini3Image && appSettings.generateQuadImages) {
+      if (generateQuadImages) {
         const editIndex = effectiveEditingId
           ? messagesForTurn.findIndex((message) => message.id === effectiveEditingId)
           : -1;
@@ -483,9 +502,11 @@ export const useMessageSender = (props: MessageSenderProps) => {
         files: filesReadyForSend,
         editingMessageId: effectiveEditingId,
         retryModelMessageId,
+        targetResponse: continueTargetMessage ?? messages[retryModelIndex],
         activeModelId,
         isContinueMode,
         isFastMode,
+        isOpenUiFollowUp: overrideOptions?.isOpenUiFollowUp,
         request,
       });
     },

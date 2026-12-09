@@ -21,7 +21,7 @@ import {
   resolveNewTabTemplate,
   sanitizeSessionModel,
   sortSessionsByPinnedAndTimestamp,
-  type SessionLoaderHistoryOptions,
+  type SessionLoaderStartOptions,
 } from './sessionLoaderSettings';
 import { TAB_ID } from '@/stores/sync/tabIdentity';
 import { assignAllBucketsOrder } from '@/stores/sessionOrder';
@@ -34,7 +34,7 @@ export interface LoadInitialSessionDataOptions {
   setActiveMessages: Dispatch<SetStateAction<ChatMessage[]>>;
   restoreDraftFiles: (sessionId: string, initialFiles?: UploadedFile[]) => Promise<void> | void;
   updateAndPersistSessions: SessionsUpdater;
-  startNewChat: (explicitTemplateSession?: SavedChatSession, options?: SessionLoaderHistoryOptions) => void;
+  startNewChat: (explicitTemplateSession?: SavedChatSession, options?: SessionLoaderStartOptions) => void;
 }
 
 const inheritAppSystemInstructionForEmptySession = (
@@ -55,13 +55,11 @@ const inheritAppSystemInstructionForEmptySession = (
   const nextSettings: ChatSettings = {
     ...session.settings,
     systemInstruction: inheritedSettings.systemInstruction,
-    isLiveArtifactsEnabled: session.settings.isLiveArtifactsEnabled ?? inheritedSettings.isLiveArtifactsEnabled,
     visionPromptMode: session.settings.visionPromptMode ?? inheritedSettings.visionPromptMode,
   };
 
   if (
     nextSettings.systemInstruction === session.settings.systemInstruction &&
-    nextSettings.isLiveArtifactsEnabled === session.settings.isLiveArtifactsEnabled &&
     nextSettings.visionPromptMode === session.settings.visionPromptMode
   ) {
     return { session, settingsChanged: false };
@@ -237,14 +235,15 @@ export const loadInitialSessionData = async ({
         logService.info('No active session found or empty session to reuse, starting fresh chat.');
 
         // 以 ?from 会话优先，其次"最后活跃会话"快照，最后最近会话作为模板。
-        startNewChat(
-          resolveNewTabTemplate({
-            fromSessionId,
-            snapshot: readLastActiveSessionSnapshot(),
-            sortedSessions: sortedList,
-          }),
-          { history: initialHistoryMode },
-        );
+        const templateSession = resolveNewTabTemplate({
+          fromSessionId,
+          snapshot: readLastActiveSessionSnapshot(),
+          sortedSessions: sortedList,
+        });
+        startNewChat(templateSession, {
+          history: initialHistoryMode,
+          inheritTemplateModel: Boolean(fromSessionId && templateSession?.id === fromSessionId),
+        });
       }
     }
 

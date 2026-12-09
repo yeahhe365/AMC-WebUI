@@ -162,6 +162,57 @@ describe('useDataImport', () => {
     unmount();
   });
 
+  it.each([undefined, {}, { unrecognized: true }, []])('rejects a backup with no recognized settings', (settings) => {
+    fileReaderResult = JSON.stringify({ type: 'AllModelChat-Settings', settings });
+    const setAppSettings = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useDataImport({
+        setAppSettings,
+        importHistory: vi.fn(),
+        savedScenarios: [],
+        handleSaveAllScenarios: vi.fn(),
+        t: (key) => key,
+      }),
+    );
+
+    act(() => {
+      result.current.handleImportSettings(new File([], 'settings.json'));
+    });
+
+    expect(setAppSettings).not.toHaveBeenCalled();
+    expect(useToastStore.getState().toasts.at(-1)?.type).toBe('error');
+    unmount();
+  });
+
+  it('keeps local settings and credentials omitted from an older backup', () => {
+    const current: AppSettings = {
+      ...DEFAULT_APP_SETTINGS,
+      apiKey: 'local-api-key',
+      useCustomApiConfig: true,
+      mcpServers: [{ id: 'local', name: 'Local', transport: 'http', enabled: false, url: 'https://local.invalid' }],
+    };
+    let importedSettings = current;
+    fileReaderResult = JSON.stringify({ type: 'AllModelChat-Settings', settings: { themeId: 'onyx' } });
+    const { result, unmount } = renderHook(() =>
+      useDataImport({
+        setAppSettings: (update) => {
+          importedSettings = typeof update === 'function' ? update(current) : update;
+        },
+        importHistory: vi.fn(),
+        savedScenarios: [],
+        handleSaveAllScenarios: vi.fn(),
+        t: (key) => key,
+      }),
+    );
+
+    act(() => {
+      result.current.handleImportSettings(new File([], 'settings.json'));
+    });
+
+    expect(importedSettings).toEqual({ ...current, themeId: 'onyx' });
+    unmount();
+  });
+
   it('falls back to defaults for invalid nested and enum settings during import', () => {
     let importedSettings: AppSettings = DEFAULT_APP_SETTINGS;
     let didImportSettings = false;

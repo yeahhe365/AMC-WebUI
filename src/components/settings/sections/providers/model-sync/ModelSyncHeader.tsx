@@ -1,41 +1,40 @@
 import React from 'react';
-import { RefreshCw, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
 
 interface ModelSyncHeaderProps {
+  titleId: string;
   connectionName: string;
   totalRemote: number;
   onClose: () => void;
 }
 
-export const ModelSyncHeader: React.FC<ModelSyncHeaderProps> = ({ connectionName, totalRemote, onClose }) => {
+export const ModelSyncHeader: React.FC<ModelSyncHeaderProps> = ({ titleId, connectionName, totalRemote, onClose }) => {
   const { t } = useI18n();
 
   return (
-    <div className="flex items-center justify-between px-6 py-4 border-b border-[var(--theme-border-primary)] bg-[var(--theme-bg-secondary)]/40">
-      <div className="flex items-center gap-2.5">
-        <div className="p-2 rounded-xl bg-blue-500/10 text-blue-500">
-          <RefreshCw size={19} />
-        </div>
-        <div>
-          <h2 id="model-sync-title" className="text-base font-semibold leading-tight">
-            {t('thirdPartySyncModelsTitle')}
-          </h2>
-          <p className="text-xs text-[var(--theme-text-secondary)] mt-0.5">
-            {t('thirdPartyProvider')}:{' '}
-            <span className="font-medium text-[var(--theme-text-primary)]">{connectionName}</span>
-            <span className="mx-2">·</span>
-            {t('thirdPartyRemoteFoundModels', { count: totalRemote })}
-          </p>
-        </div>
+    <div className="flex shrink-0 items-center justify-between gap-2 border-b border-[var(--theme-border-secondary)]/60 px-4 py-2.5">
+      <div className="min-w-0">
+        <h2 id={titleId} className="text-base font-semibold leading-tight">
+          {t('thirdPartySyncModelsTitle')}
+        </h2>
+        <p className="mt-1 flex items-baseline gap-2 text-xs text-[var(--theme-text-secondary)]">
+          <span className="min-w-0 truncate" title={connectionName}>
+            <span className="sr-only">{t('thirdPartyProvider')} </span>
+            {connectionName}
+          </span>
+          <span aria-hidden="true">·</span>
+          <span className="shrink-0">{t('thirdPartyRemoteFoundModels', { count: totalRemote })}</span>
+        </p>
       </div>
       <button
         type="button"
         onClick={onClose}
-        className="p-1.5 text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-secondary)] rounded-lg transition-colors"
+        className={`${MODAL_CLOSE_BUTTON_CLASS} grid size-10 shrink-0 cursor-pointer place-items-center`}
         aria-label={t('close')}
       >
-        <X size={18} />
+        <X size={18} aria-hidden="true" />
       </button>
     </div>
   );

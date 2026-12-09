@@ -139,16 +139,24 @@ describe('codebase maintainability guardrails', () => {
     const messageListUiSource = readProjectFile('src/components/chat/message-list/hooks/useMessageListUi.ts');
     const chatInputFileSource = readProjectFile('src/hooks/chat-input/useChatInputFile.ts');
     const useAppSource = readProjectFile('src/hooks/app/useApp.ts');
-    const useAppPromptModesSource = readProjectFile('src/hooks/app/useAppPromptModes.ts');
     const messageExportSource = readProjectFile('src/components/message/buttons/export/useMessageExport.ts');
     const chatSessionExportSource = readProjectFile('src/hooks/data-management/useChatSessionExport.ts');
 
     expect(messageListUiSource).toContain('useFileModalState');
     expect(chatInputFileSource).toContain('useChatInputFileUi');
     expect(useAppSource).toContain('useAppPromptModes');
-    expect(useAppPromptModesSource).toContain('loadLiveArtifactsSystemPrompt');
     expect(messageExportSource).toContain("from '@/utils/export/runtime'");
     expect(chatSessionExportSource).toContain("from '@/utils/export/runtime'");
+  });
+
+  it('loads OpenUI instructions and rendering on demand', () => {
+    const promptRegistry = readProjectFile('src/features/prompts/promptRegistry.ts');
+    const promptCompositor = readProjectFile('src/features/prompts/promptCompositor.ts');
+    const markdownPreElement = readProjectFile('src/components/message/markdown/MarkdownPreElement.tsx');
+
+    expect(promptRegistry).toContain("import('./openUi')");
+    expect(promptCompositor).toContain('await loadOpenUiSystemPrompt()');
+    expect(markdownPreElement).toContain("import('@/components/message/blocks/OpenUiAnswerBlock')");
   });
 
   it('names grounded response helpers after their citation source role', () => {

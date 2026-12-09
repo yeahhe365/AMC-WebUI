@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import type { ThirdPartyConnection } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
@@ -25,6 +25,7 @@ export const ProviderDetail: React.FC<ProviderDetailProps> = ({
   onOpenEdit,
 }) => {
   const { t } = useI18n();
+  const syncButtonRef = useRef<HTMLButtonElement>(null);
   const logic = useProviderDetailLogic({
     connection,
     onUpdateConnection,
@@ -90,19 +91,23 @@ export const ProviderDetail: React.FC<ProviderDetailProps> = ({
           onStopProbe={logic.handleStopBatchHealthCheck}
           batchProgress={logic.batchProgress}
           onSyncRemoteModels={logic.handleSyncModels}
+          syncButtonRef={syncButtonRef}
           isSyncingRemoteModels={logic.isSyncingModels}
         />
       </div>
 
-      <ModelSyncModal
-        isOpen={logic.isSyncModalOpen}
-        onClose={() => logic.setIsSyncModalOpen(false)}
-        connectionName={connection.name}
-        templateId={connection.templateId}
-        remoteModels={logic.syncRemoteModels}
-        existingModels={connection.models}
-        onApply={logic.handleApplySyncModels}
-      />
+      {logic.syncRemoteModels !== null && (
+        <ModelSyncModal
+          isOpen
+          onClose={logic.closeSyncModal}
+          connectionName={connection.name}
+          templateId={connection.templateId}
+          remoteModels={logic.syncRemoteModels}
+          existingModels={connection.models}
+          onApply={logic.handleApplySyncModels}
+          returnFocusRef={syncButtonRef}
+        />
+      )}
     </div>
   );
 };

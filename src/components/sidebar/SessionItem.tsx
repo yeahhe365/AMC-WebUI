@@ -28,8 +28,8 @@ const RIGHT_CLICK_MENU_FEEDBACK_MS = 200;
 const EMPTY_SET = new Set<string>();
 const EMPTY_GROUPS: ChatGroup[] = [];
 const NOOP = () => {};
-const FALLBACK_INPUT_REF: RefObject<HTMLInputElement> = { current: null };
-const FALLBACK_MENU_REF: RefObject<HTMLDivElement> = { current: null };
+const FALLBACK_INPUT_REF: RefObject<HTMLInputElement | null> = { current: null };
+const FALLBACK_MENU_REF: RefObject<HTMLDivElement | null> = { current: null };
 
 export const SessionItem: React.FC<SessionItemProps> = (props) => {
   const { t } = useI18n();

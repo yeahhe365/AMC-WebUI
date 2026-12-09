@@ -3,6 +3,7 @@ import { useI18n } from '@/contexts/I18nContext';
 import { type SafetySetting, HarmCategory, HarmBlockThreshold } from '@/types';
 import { Shield, Info } from 'lucide-react';
 import { DEFAULT_SAFETY_SETTINGS } from '@/constants/safetySettings';
+import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { Slider } from '@/components/shared/Slider';
 
 interface SafetySectionProps {
@@ -136,55 +137,43 @@ export const SafetySection: React.FC<SafetySectionProps> = ({
 
   return (
     <div className="space-y-6">
-      {showIntro ? (
-        <div className="flex items-start justify-between gap-3 p-4 bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-secondary)] rounded-xl">
-          <div className="flex items-start gap-3">
-            <Shield size={24} className="text-[var(--theme-text-link)] flex-shrink-0 mt-0.5" />
-            <div>
+      <div
+        className={`flex flex-wrap items-start justify-between gap-3 ${
+          showIntro
+            ? 'rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] p-3 sm:p-4'
+            : 'pb-1'
+        }`}
+      >
+        <div className="flex min-w-0 flex-[1_1_16rem] items-start gap-3">
+          {showIntro && <Shield size={24} className="mt-0.5 shrink-0 text-[var(--theme-text-link)]" />}
+          <div className="min-w-0">
+            {showIntro && (
               <h3 className="text-base font-semibold text-[var(--theme-text-primary)]">{t('safetyTitle')}</h3>
-              <p className="text-sm text-[var(--theme-text-secondary)] mt-1 leading-relaxed opacity-90">
-                {t('safetyDescription')}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-2 shrink-0 ml-4">
-            <button
-              type="button"
-              onClick={handleSetAllOff}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
+            )}
+            <p
+              className={`leading-relaxed text-[var(--theme-text-secondary)] ${showIntro ? 'mt-1 text-sm' : 'text-xs'}`}
             >
-              {t('safetySetAllOff')}
-            </button>
-            <button
-              type="button"
-              onClick={handleResetDefault}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
-            >
-              {t('safetyResetDefault')}
-            </button>
+              {t('safetyDescription')}
+            </p>
           </div>
         </div>
-      ) : (
-        <div className="flex items-center justify-between pb-1">
-          <span className="text-xs text-[var(--theme-text-secondary)]">{t('safetyDescription')}</span>
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleSetAllOff}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
-            >
-              {t('safetySetAllOff')}
-            </button>
-            <button
-              type="button"
-              onClick={handleResetDefault}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg border border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
-            >
-              {t('safetyResetDefault')}
-            </button>
-          </div>
+        <div className="flex max-w-full flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleSetAllOff}
+            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} [@media(pointer:coarse)]:min-h-11`}
+          >
+            {t('safetySetAllOff')}
+          </button>
+          <button
+            type="button"
+            onClick={handleResetDefault}
+            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} [@media(pointer:coarse)]:min-h-11`}
+          >
+            {t('safetyResetDefault')}
+          </button>
         </div>
-      )}
+      </div>
 
       <div className="grid gap-6">
         {normalizedSettings.map((setting) => {

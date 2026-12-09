@@ -74,7 +74,10 @@ export const McpSection: React.FC<McpSectionProps> = ({ settings, onUpdate }) =>
           setImportJson={setImportJson}
           importError={importError}
           setImportError={setImportError}
-          onImportConfirm={handleImportJson}
+          onImportConfirm={() => {
+            const importedId = handleImportJson();
+            if (importedId) setFocusServerId(importedId);
+          }}
         >
           <McpFilterSearchBar filter={filter} onFilterChange={setFilter} search={search} onSearchChange={setSearch} />
         </McpImportAndMarketplaceBar>

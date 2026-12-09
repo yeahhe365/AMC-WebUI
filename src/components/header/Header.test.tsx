@@ -69,7 +69,7 @@ describe('Header', () => {
       );
     });
 
-    const liveArtifactsButton = renderer.container.querySelector('button[aria-label="Enable LiveUI rendering"]');
+    const liveArtifactsButton = renderer.container.querySelector('button[aria-label="Enable OpenUI for this chat"]');
 
     expect(liveArtifactsButton).not.toBeNull();
     expect(liveArtifactsButton?.className).toContain('w-9');

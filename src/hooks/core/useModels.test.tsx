@@ -30,6 +30,7 @@ describe('useModels', () => {
     localStorage.clear();
     useModelPreferencesStore.setState({
       customModels: null,
+      knownDefaultModelIds: null,
       modelSettingsCache: {},
       legacyModelPreferencesHydrated: false,
     });
@@ -98,6 +99,33 @@ describe('useModels', () => {
 
     expect(result.current.apiModels).toEqual([{ id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro Preview' }]);
     unmount();
+  });
+
+  it('keeps removals and pin choices from a saved list while adding previously unseen defaults', () => {
+    const { result, unmount } = renderHook(() => useModels());
+    const removedId = 'gemini-3.5-transcribe';
+    const unpinnedId = 'gemini-4-carbon';
+    const laterDefaultId = 'gemma-4-31b-it';
+
+    act(() => {
+      result.current.setApiModels(
+        result.current.apiModels.flatMap((model) =>
+          model.id === removedId || model.id === laterDefaultId ? [] : [{ ...model, isPinned: false }],
+        ),
+      );
+      const { knownDefaultModelIds } = useModelPreferencesStore.getState();
+      useModelPreferencesStore.setState({
+        knownDefaultModelIds: knownDefaultModelIds?.filter((id) => id !== laterDefaultId) ?? null,
+      });
+    });
+    unmount();
+
+    const reloaded = renderHook(() => useModels());
+    const models = reloaded.result.current.apiModels;
+    expect(models.find((model) => model.id === removedId)).toBeUndefined();
+    expect(models.find((model) => model.id === unpinnedId)?.isPinned).toBe(false);
+    expect(models.find((model) => model.id === laterDefaultId)).toBeDefined();
+    reloaded.unmount();
   });
 
   it('omits older Flash defaults and retains manually added models', () => {

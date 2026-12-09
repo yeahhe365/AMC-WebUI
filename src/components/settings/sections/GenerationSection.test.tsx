@@ -346,11 +346,11 @@ describe('GenerationSection', () => {
     expect(autoTitleCard).not.toBeNull();
     expect(autoTitleCard?.textContent).toContain('Session Auto-Titling');
 
-    const emojiToggle = renderer.container.querySelector<HTMLInputElement>(
-      '[data-settings-item="models-auto-title-emoji"] input[type="checkbox"]',
+    const emojiToggle = renderer.container.querySelector<HTMLButtonElement>(
+      '[data-settings-item="models-auto-title-emoji"] [role="switch"]',
     );
     expect(emojiToggle).not.toBeNull();
-    expect(emojiToggle?.checked).toBe(true);
+    expect(emojiToggle).toHaveAttribute('aria-checked', 'true');
 
     const lengthTrigger = renderer.container.querySelector<HTMLButtonElement>('#auto-title-length-select');
     expect(lengthTrigger).not.toBeNull();

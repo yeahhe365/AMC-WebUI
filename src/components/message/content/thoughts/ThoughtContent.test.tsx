@@ -1,10 +1,13 @@
-import { act } from 'react';
+import { act, type ComponentProps } from 'react';
+import type { LazyMarkdownRenderer } from '@/components/message/LazyMarkdownRenderer';
 import { setupProviderTestRenderer } from '@/test/render/providerRenderer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ThoughtContent } from './ThoughtContent';
 
 const { mockLazyMarkdownRenderer } = vi.hoisted(() => ({
-  mockLazyMarkdownRenderer: vi.fn(() => <div data-testid="thought-markdown" />),
+  mockLazyMarkdownRenderer: vi.fn((_: ComponentProps<typeof LazyMarkdownRenderer>) => (
+    <div data-testid="thought-markdown" />
+  )),
 }));
 
 vi.mock('@/components/message/LazyMarkdownRenderer', () => ({
@@ -41,13 +44,10 @@ describe('ThoughtContent', () => {
       );
     });
 
-    expect(mockLazyMarkdownRenderer).toHaveBeenCalledWith(
-      expect.objectContaining({
-        allowHtml: false,
-        isMermaidRenderingEnabled: false,
-        isGraphvizRenderingEnabled: false,
-      }),
-      expect.anything(),
-    );
+    expect(mockLazyMarkdownRenderer.mock.lastCall?.[0]).toMatchObject({
+      allowHtml: false,
+      isMermaidRenderingEnabled: false,
+      isGraphvizRenderingEnabled: false,
+    });
   });
 });

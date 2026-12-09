@@ -4,6 +4,28 @@ import { extractSources, formatUrlPath, getDomain, insertCitations } from './gro
 import { extractMapsPlaces, buildMapsEmbedUrl } from '@/utils/groundingMetadata';
 
 describe('grounding source helpers', () => {
+  it('inserts citations in prose while preserving the OpenUI program', () => {
+    const prose = '检索结果';
+    const block = ['```openui-lang', 'root = Answer([Text("摘要")])', '```'].join('\n');
+    const text = `${prose}\n\n${block}`;
+    const encoder = new TextEncoder();
+    const result = insertCitations(
+      text,
+      {
+        citations: [{ uri: 'https://example.com', title: 'Source' }],
+        groundingSupports: [
+          { segment: { endIndex: encoder.encode(prose).length }, groundingChunkIndices: [0] },
+          { segment: { endIndex: encoder.encode(text.slice(0, -6)).length }, groundingChunkIndices: [0] },
+        ],
+      },
+      true,
+    );
+
+    expect(result).toContain(`${prose}<a href="https://example.com"`);
+    expect(result.endsWith(block)).toBe(true);
+    expect(result.match(/citation-ref/g)).toHaveLength(1);
+  });
+
   it('extracts attribution sources from image grounding chunks', () => {
     const sources = extractSources({
       groundingChunks: [

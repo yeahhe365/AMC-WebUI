@@ -4,14 +4,9 @@ import {
   getCodeBlockPreviewType,
   getPreviewMarkupType,
   getStandaloneDocumentPreviewType,
-  hasStreamingLiveArtifactFence,
+  hasStreamingMarkupFence,
   isLikelyHtml,
   isLikelyStreamingHtmlArtifact,
-  isLikelyStreamingLiveArtifactInteractionJson,
-  isLiveArtifactInteractionLanguage,
-  isLiveArtifactLanguage,
-  LIVE_ARTIFACT_HTML_LANGUAGE,
-  LIVE_ARTIFACT_INTERACTION_LANGUAGE,
   type PreviewMarkupType,
 } from './previewMarkupPatterns';
 import { normalizePreviewableMarkdownContent } from './previewableNormalization';
@@ -19,13 +14,8 @@ import { normalizePreviewableMarkdownContent } from './previewableNormalization'
 export type { PreviewMarkupType };
 
 export {
-  LIVE_ARTIFACT_HTML_LANGUAGE,
-  LIVE_ARTIFACT_INTERACTION_LANGUAGE,
-  isLiveArtifactLanguage,
-  isLiveArtifactInteractionLanguage,
   isLikelyStreamingHtmlArtifact,
-  isLikelyStreamingLiveArtifactInteractionJson,
-  hasStreamingLiveArtifactFence,
+  hasStreamingMarkupFence,
   getCodeBlockPreviewType,
   getAutoPreviewType,
   getPreviewMarkupType,
@@ -35,11 +25,10 @@ export {
 
 /**
  * Find the first complete preview target, skipping code examples nested
- * inside other fences and HTML already displayed by LiveUI.
+ * inside other fences.
  */
 export const extractAutoPreviewableBlock = (
   markdownContent: string,
-  liveArtifactsMode = false,
 ): { content: string; markupType: PreviewMarkupType } | null => {
   if (!markdownContent) return null;
 
@@ -48,9 +37,7 @@ export const extractAutoPreviewableBlock = (
     const content = block.code.trim();
     if (!block.closed || !content) continue;
     const markupType = getAutoPreviewType(content, block.language);
-    const isInlineHtml =
-      liveArtifactsMode && markupType === 'html' && block.language && getPreviewMarkupType(content) === 'html';
-    if (markupType && !isInlineHtml) return { content, markupType };
+    if (markupType) return { content, markupType };
   }
 
   const standaloneDocumentType = codeBlocks.length === 0 ? getStandaloneDocumentPreviewType(markdownContent) : null;

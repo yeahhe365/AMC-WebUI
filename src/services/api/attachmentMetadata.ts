@@ -8,7 +8,9 @@ export const withAttachmentMetadata = <Config extends { httpOptions?: HttpOption
 ): Config | { httpOptions: HttpOptions } | undefined => {
   if (
     !contents.some(({ parts }) =>
-      parts?.some((part) => part.documentMetadata || part.spreadsheetMetadata || part.audioMetadata),
+      parts?.some(
+        (part) => part.documentMetadata || part.spreadsheetMetadata || part.audioMetadata || part.imageMetadata,
+      ),
     )
   ) {
     return config;

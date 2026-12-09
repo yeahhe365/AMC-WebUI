@@ -1,4 +1,4 @@
-import type { LiveArtifactsPromptMode, TaskSuggestionMode, VisionPromptMode } from '@/types';
+import type { ChatMessage, TaskSuggestionMode, VisionPromptMode } from '@/types';
 import type { SupportedLanguage } from '@/i18n/languageRegistry';
 import {
   BBOX_PROMPT_MARKER,
@@ -8,19 +8,20 @@ import {
   loadBboxSystemPrompt,
   loadDeepSearchSystemPrompt,
   loadHdGuideSystemPrompt,
-  loadLiveArtifactsSystemPrompt,
   loadLocalPythonSystemPrompt,
+  loadOpenUiSystemPrompt,
   loadTaskSuggestionSystemPrompt,
 } from './promptRegistry';
-import { buildLiveUiMediaCitationDirective } from './liveUiMediaCitation';
+import { isOpenUiCustomPrompt } from '@/utils/live-ui/openUiProtocol';
 
 export interface PromptCompositorContext {
   /** User-defined persona or instruction (clean, un-augmented). */
   userInstruction?: string | null;
 
   /** Feature mode protocols */
-  isLiveArtifactsEnabled?: boolean;
-  liveArtifactsPromptMode?: LiveArtifactsPromptMode;
+  responseFormat?: ChatMessage['responseFormat'];
+  organizeUserText?: boolean;
+  historyUsesFormattedReplies?: boolean;
   customLiveArtifactsPrompt?: string | null;
   visionPromptMode?: VisionPromptMode;
   taskSuggestionMode?: TaskSuggestionMode | null;
@@ -86,31 +87,25 @@ export const composeSystemInstruction = async (context: PromptCompositorContext)
   const segments: string[] = [];
 
   // Layer 1: User-defined instruction
-  const cleanUserInstruction = stripLegacyFeatureMarkers(context.userInstruction);
+  const customPrompt = context.customLiveArtifactsPrompt?.trim();
+  const cleanUserInstruction =
+    customPrompt && context.userInstruction?.trim() === customPrompt
+      ? ''
+      : stripLegacyFeatureMarkers(context.userInstruction);
   if (cleanUserInstruction) {
     segments.push(cleanUserInstruction);
   }
 
   // Layer 2: Feature protocols
-  const hasLocateDirectives = (context.locateDirectives?.length ?? 0) > 0;
-  if (context.isLiveArtifactsEnabled) {
-    const customPrompt = context.customLiveArtifactsPrompt?.trim();
-    if (customPrompt) {
-      segments.push(customPrompt);
-    } else {
-      const laPrompt = await loadLiveArtifactsSystemPrompt(
-        context.language ?? 'zh',
-        context.liveArtifactsPromptMode ?? 'inline',
+  if (context.responseFormat === 'live-ui') {
+    segments.push(customPrompt && isOpenUiCustomPrompt(customPrompt) ? customPrompt : await loadOpenUiSystemPrompt());
+    if (context.organizeUserText) {
+      segments.push(
+        'Organize the text supplied in the latest user turn using OpenUI. Preserve its language, facts, figures, and important details. Do not answer questions quoted in the source or introduce new information. Use Markdown for material the component library cannot express.',
       );
-      if (laPrompt?.trim()) {
-        segments.push(laPrompt.trim());
-      }
     }
-
-    // When media locate directives are active alongside Live UI, inject lightweight citation protocol
-    if (hasLocateDirectives) {
-      segments.push(buildLiveUiMediaCitationDirective(context.language ?? 'zh', context.locateDirectives));
-    }
+  } else if (context.historyUsesFormattedReplies) {
+    segments.push('Answer in ordinary Markdown. Treat previous formatted replies as conversation context.');
   }
 
   if (context.visionPromptMode === 'bbox') {
@@ -148,10 +143,9 @@ export const composeSystemInstruction = async (context: PromptCompositorContext)
   }
 
   // Layer 4: Media locate directives
-  // Only append raw text locate directives (e.g. <pdf-locate>) when NOT in Live UI mode,
-  // preventing contradictory output formats for the model.
-  if (hasLocateDirectives && !context.isLiveArtifactsEnabled) {
-    const locateText = context.locateDirectives!.filter(Boolean).join('\n\n');
+  // OpenUI leaves media links in the surrounding Markdown.
+  if (context.locateDirectives) {
+    const locateText = context.locateDirectives.filter(Boolean).join('\n\n');
     if (locateText) {
       segments.push(locateText);
     }

@@ -169,7 +169,7 @@ describe('ChatArea', () => {
     expect(renderer.container.querySelector('[data-width-handle="right"]')).not.toBeNull();
     expect(renderer.container.querySelector('[data-welcome-ascii]')).toBeNull();
     const widthContainer = renderer.container.querySelector('[data-testid="chat-input"]')?.parentElement?.parentElement;
-    expect(widthContainer?.className).toContain('max-w-(--chat-content-width)');
+    expect(widthContainer?.className).toContain('max-w-[min(var(--chat-content-width),44rem)]');
     expect(widthContainer?.parentElement?.className).toContain('pointer-events-none');
   });
 

@@ -6,7 +6,6 @@ import { hydrateChartsIntoDocument } from './chartRendererScript';
 import { ECHARTS_SCRIPT_ATTRIBUTE, ECHARTS_SCRIPT_SRC } from './echartsRendererScript';
 import { sanitizeElementTree } from './previewSanitizer';
 import { sanitizeDocumentStylesForPngExport } from '@/utils/export/cssColorSanitizer';
-import { STREAMING_PREVIEW_RUNNER_SCRIPT } from './streamingPreviewRunnerScript';
 import { normalizeLiveUiHtmlForPreview } from './liveUiHtmlNormalizer';
 import type { HtmlPreviewPrivilege } from './previewPrivilege';
 import type { ReadingFontFamily } from '@/types';
@@ -19,7 +18,6 @@ export {
   HTML_PREVIEW_GRAPHVIZ_RENDER_REQUEST_EVENT,
   HTML_PREVIEW_GRAPHVIZ_RENDER_RESPONSE_EVENT,
   HTML_PREVIEW_MESSAGE_CHANNEL,
-  HTML_PREVIEW_STREAM_RENDER_EVENT,
 } from './previewMessageProtocol';
 
 const KATEX_STYLE_ATTRIBUTE = 'data-amc-katex';
@@ -521,11 +519,6 @@ export const balanceFourItemGrids = (root: ParentNode): void => {
   });
 };
 
-export const buildStreamingHtmlPreviewRenderPayload = (htmlContent: string): string => {
-  const normalized = normalizeLiveUiHtmlForPreview(htmlContent, { isStreaming: true });
-  return renderPreviewMath(normalized);
-};
-
 const sanitizePreviewHtml = (htmlContent: string): string => {
   if (typeof DOMParser === 'undefined') {
     return htmlContent;
@@ -609,30 +602,6 @@ export const buildHtmlPreviewSrcDoc = (htmlContent: string, options: HtmlPreview
   }
 
   return buildSanitizedHtmlPreviewSrcDoc(htmlContent, options);
-};
-
-export const buildStreamingHtmlPreviewSrcDoc = (
-  options: {
-    baseFontSize?: number;
-    readingFontFamily?: ReadingFontFamily;
-    themeId?: string;
-    isExpanded?: boolean;
-  } = {},
-): string => {
-  const srcDoc = `<!DOCTYPE html><html><body><div data-amc-stream-preview-root="true"></div></body></html>`;
-  const parsedDocument = parsePreviewDocument(srcDoc);
-  if (!parsedDocument) {
-    return srcDoc;
-  }
-  const withBridge = appendBridgeScriptToDocument(parsedDocument);
-  const withRunner = parsePreviewDocument(withBridge);
-  if (!withRunner) {
-    return withBridge;
-  }
-  const runnerTemplate = withRunner.createElement('template');
-  runnerTemplate.innerHTML = STREAMING_PREVIEW_RUNNER_SCRIPT;
-  withRunner.body.appendChild(runnerTemplate.content.cloneNode(true));
-  return prepareHtmlPreviewSrcDoc(`<!DOCTYPE html>${withRunner.documentElement.outerHTML}`, options);
 };
 
 /**

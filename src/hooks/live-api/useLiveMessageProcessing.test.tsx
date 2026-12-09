@@ -21,7 +21,7 @@ vi.mock('@/features/audio/audioProcessing', () => ({
 
 import { useLiveMessageProcessing } from './useLiveMessageProcessing';
 import { createLiveServerMessage } from '@/test/live-api/fixtures';
-import { renderHook } from '@/test/render/renderer';
+import { createDeferred, renderHook } from '@/test/render/renderer';
 
 describe('useLiveMessageProcessing', () => {
   beforeEach(() => {
@@ -103,6 +103,80 @@ describe('useLiveMessageProcessing', () => {
       }),
     );
     expect(onTranscript).toHaveBeenCalledWith('', 'model', true, 'content');
+    unmount();
+  });
+
+  it('passes search sources to the model transcript before completing the Live turn', async () => {
+    const onTranscript = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useLiveMessageProcessing({
+        modelId: 'gemini-4-live',
+        playAudioChunk: vi.fn(),
+        stopAudioPlayback: vi.fn(),
+        onTranscript,
+        sessionRef: { current: null },
+        setSessionHandle: vi.fn(),
+        sessionHandleRef: { current: null },
+      }),
+    );
+    const source = { groundingChunks: [{ web: { uri: 'https://example.com', title: 'Example' } }] };
+
+    await result.current.handleMessage(
+      createLiveServerMessage({
+        serverContent: {
+          groundingMetadata: { ...source, groundingSupports: [{ segment: { endIndex: 12 } }] },
+          outputTranscription: { text: 'Here is what I found.' },
+          interactionStatus: InteractionStatus.IDLE,
+          turnComplete: true,
+        },
+      }),
+    );
+
+    expect(onTranscript.mock.calls).toEqual([
+      ['', 'model', false, 'content', undefined, undefined, undefined, source],
+      ['Here is what I found.', 'model', false, 'content'],
+      ['', 'user', true, 'content'],
+      ['', 'model', true, 'content'],
+    ]);
+    unmount();
+  });
+
+  it('keeps sources in the current Live turn while audio playback is pending', async () => {
+    const audioPlayback = createDeferred();
+    const onTranscript = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useLiveMessageProcessing({
+        playAudioChunk: () => audioPlayback.promise,
+        stopAudioPlayback: vi.fn(),
+        onTranscript,
+        sessionRef: { current: null },
+        setSessionHandle: vi.fn(),
+        sessionHandleRef: { current: null },
+      }),
+    );
+    const groundingMetadata = { groundingChunks: [{ web: { uri: 'https://example.com' } }] };
+
+    const receivingAudio = result.current.handleMessage(
+      createLiveServerMessage({
+        serverContent: { modelTurn: { parts: [{ inlineData: { data: 'audio' } }] }, groundingMetadata },
+      }),
+    );
+    await result.current.handleMessage(createLiveServerMessage({ serverContent: { turnComplete: true } }));
+    audioPlayback.resolve();
+    await receivingAudio;
+
+    expect(onTranscript).toHaveBeenNthCalledWith(
+      1,
+      '',
+      'model',
+      false,
+      'content',
+      undefined,
+      undefined,
+      undefined,
+      groundingMetadata,
+    );
+    expect(onTranscript).toHaveBeenLastCalledWith('', 'model', true, 'content');
     unmount();
   });
 

@@ -1,44 +1,20 @@
 import React, { useMemo } from 'react';
 import { ChevronDown } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import type { AppSettings, ModelOption } from '@/types';
+import { GEMINI_PROVIDER_ID, type AppSettings, type ModelOption } from '@/types';
 import { ModelPicker } from '@/components/shared/ModelPicker';
-import { buildProviderAwareModelList } from '@/utils/third-party/thirdPartyApiProviders';
-import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
+import { findSelectionAskModel, getSelectionAskModels } from '@/utils/text-selection/selectionAskModel';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 import { FOCUS_VISIBLE_RING_BASE_CLASS } from '@/constants/focusClasses';
 
 export const SelectionAskModelSection: React.FC<{
   settings: AppSettings;
-  /** Narrowed to the two keys this card writes so callers can pass the shared
-      settings update handler without re-asserting the full generic. */
-  onUpdate: <K extends 'selectionAskModelId' | 'selectionAskProviderId'>(key: K, value: AppSettings[K]) => void;
+  onUpdate: (updates: Pick<AppSettings, 'selectionAskModelId' | 'selectionAskProviderId'>) => void;
   availableModels: ModelOption[];
 }> = ({ settings, onUpdate, availableModels }) => {
   const { t } = useI18n();
-  const models = useMemo(() => {
-    const list = buildProviderAwareModelList(settings, availableModels);
-    return list.filter((model) => {
-      const caps = getCachedModelCapabilities(model.id);
-      return (
-        !caps.isImageGenerationModel &&
-        !caps.isMusicGenerationModel &&
-        !caps.isTtsModel &&
-        !caps.isTranscribeModel &&
-        !caps.isLiveTranscribe &&
-        !caps.isLiveTranslate
-      );
-    });
-  }, [settings, availableModels]);
-  const selectedId = settings.selectionAskModelId;
-  const selectionAskProviderId = settings.selectionAskProviderId;
-  const selectedModel = selectedId
-    ? (models.find(
-        (model) =>
-          model.id === selectedId &&
-          (model.providerId ?? 'gemini-native') === (selectionAskProviderId ?? 'gemini-native'),
-      ) ?? models.find((model) => model.id === selectedId))
-    : undefined;
+  const models = useMemo(() => getSelectionAskModels(settings, availableModels), [settings, availableModels]);
+  const selectedModel = findSelectionAskModel(settings, models);
 
   return (
     <section data-settings-item="selectionAskModel" className={SETTINGS_SECTION_CARD_CLASS}>
@@ -47,11 +23,11 @@ export const SelectionAskModelSection: React.FC<{
       <div className="mt-3">
         <ModelPicker
           models={models}
-          selectedId={selectedId ?? ''}
-          onSelect={(id, providerId) => {
-            onUpdate('selectionAskModelId', id);
-            onUpdate('selectionAskProviderId', providerId);
-          }}
+          selectedId={selectedModel?.id ?? ''}
+          selectedProviderId={selectedModel?.providerId ?? GEMINI_PROVIDER_ID}
+          onSelect={(id, providerId) =>
+            onUpdate({ selectionAskModelId: id, selectionAskProviderId: providerId ?? GEMINI_PROVIDER_ID })
+          }
           renderTrigger={({ isOpen, setIsOpen, selectedModel: pickerSelected }) => (
             <button
               type="button"
@@ -81,7 +57,7 @@ export const SelectionAskModelSection: React.FC<{
           dropdownClassName="w-full min-w-0 max-h-[360px]"
           dropdownMaxHeight={360}
         />
-        {selectedModel && selectedModel.unavailable && (
+        {settings.selectionAskModelId && !selectedModel && (
           <p className="mt-2 text-xs text-[var(--theme-text-danger)]">{t('selectionAskModelUnavailable')}</p>
         )}
       </div>

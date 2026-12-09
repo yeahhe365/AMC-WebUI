@@ -31,13 +31,18 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
       <div className="space-y-3">
         <Select
           id="transcription-model-select"
-          label=""
+          label={t('chatBehaviorVoiceModelLabel')}
           layout="horizontal"
           labelContent={
             <span className="flex items-center">
               {t('chatBehaviorVoiceModelLabel')}
               <Tooltip text={t('chatBehaviorVoiceModelTooltip')}>
-                <Info size={14} className="ml-2 text-[var(--theme-text-secondary)] cursor-help" strokeWidth={1.5} />
+                <Info
+                  size={14}
+                  className="ml-2 shrink-0 cursor-help text-[var(--theme-text-secondary)]"
+                  strokeWidth={1.5}
+                  aria-hidden="true"
+                />
               </Tooltip>
             </span>
           }
@@ -54,9 +59,8 @@ export const VoiceControl: React.FC<VoiceControlProps> = ({
         {ttsVoice && setTtsVoice && (
           <Select
             id="tts-voice-select"
-            label=""
+            label={t('settingsTtsVoice')}
             layout="horizontal"
-            labelContent={<span className="flex items-center">{t('settingsTtsVoice')}</span>}
             value={ttsVoice}
             onChange={(event) => setTtsVoice(event.target.value)}
           >

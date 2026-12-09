@@ -103,7 +103,7 @@ describe('translation coverage for protected UI surfaces', () => {
     expect(t('mediaResolutionLow')).toBe('低（高速）');
     expect(t('pwaUpdateLater')).toBe('後で');
     expect(t('historyTitle')).toBe('履歴');
-    expect(t('settingsDefaultModel')).toBe('プライマリチャットモデル');
+    expect(t('settingsDefaultModel')).toBe('既定のモデル');
     expect(t('safetyTitle')).toBe('安全性設定');
     expect(t('shortcutsNewChat')).toBe('新規チャットを開始');
     expect(t('back')).toBe('戻る');
@@ -383,10 +383,6 @@ describe('translation coverage for protected UI surfaces', () => {
         snippets: ['"HTML Content Preview"'],
       },
       {
-        file: 'src/components/message/blocks/LiveUiFrame.tsx',
-        snippets: ['Open larger preview'],
-      },
-      {
         file: 'src/components/header/Header.tsx',
         snippets: ["'Exit Picture-in-Picture'", "'Enter Picture-in-Picture'"],
       },
@@ -486,7 +482,7 @@ describe('translation coverage for protected UI surfaces', () => {
         ],
       },
       {
-        file: 'src/components/message/blocks/LiveUiInteractionFrame.tsx',
+        file: 'src/components/message/blocks/OpenUiFormControls.tsx',
         snippets: ['This field is required.', "'Continue'"],
       },
       {

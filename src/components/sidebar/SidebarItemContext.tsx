@@ -10,8 +10,8 @@ export interface SidebarItemContextValue {
   generatingTitleSessionIds: Set<string>;
   newlyTitledSessionIds: ReadonlySet<string>;
   groups: ChatGroup[];
-  editInputRef: RefObject<HTMLInputElement>;
-  menuRef: RefObject<HTMLDivElement>;
+  editInputRef: RefObject<HTMLInputElement | null>;
+  menuRef: RefObject<HTMLDivElement | null>;
   onSelectSession: (sessionId: string) => void;
   revealSearchSelection?: RefCallback<HTMLLIElement>;
   onTogglePinSession: (sessionId: string) => void;

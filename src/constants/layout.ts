@@ -17,7 +17,10 @@ export const FOCUS_HISTORY_SEARCH_EVENT = 'amc:focus-history-search';
 export const CHAT_INPUT_MAX_WIDTH_CLASS = 'max-w-[44rem]';
 
 export const CHAT_CONTENT_DEFAULT_WIDTH_PX = 752;
-export const CHAT_CONTENT_WIDTH_CLASS = 'max-w-(--chat-content-width)';
+
+/** Cap the composer at its welcome width and reserve space for the message avatar gutter on desktop. */
+export const CHAT_CONVERSATION_INPUT_WIDTH_CLASS =
+  'max-w-[min(var(--chat-content-width),44rem)] lg:max-w-[min(var(--chat-content-width),47rem)] lg:pl-[54px]';
 
 /** Left inset on user bubbles only, so the bubble tail stays off the history sidebar. */
 export const CHAT_USER_MESSAGE_INSET_CLASS = 'ml-12 sm:ml-16 md:ml-20';

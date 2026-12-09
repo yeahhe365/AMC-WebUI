@@ -41,6 +41,28 @@ describe('ProviderSettingsSection', () => {
     expect(renderer.container.textContent).toContain('尚未添加任何第三方模型服务商');
   });
 
+  it('keeps the detail pane within the visible results and counts presets separately', () => {
+    act(() => {
+      renderer.root.render(<ProviderSettingsSection {...createProps()} />);
+    });
+
+    const view = within(renderer.container);
+    const presetDetail = () => view.queryByRole('button', { name: '使用此预设' })?.closest('section') ?? null;
+    expect(presetDetail()?.querySelector('h3')).toHaveTextContent('DeepSeek');
+    expect(view.getByRole('button', { name: '已停用 0' })).toBeInTheDocument();
+    expect(view.getByRole('button', { name: /^预设 \d+$/ })).toBeInTheDocument();
+
+    act(() => {
+      fireEvent.change(view.getByRole('textbox', { name: /搜索服务商平台/ }), { target: { value: 'OpenAI' } });
+    });
+    expect(presetDetail()?.querySelector('h3')).toHaveTextContent('OpenAI');
+    expect(view.queryByText('未找到匹配的服务商或预设。')).toBeNull();
+
+    act(() => view.getByRole('button', { name: '已停用 0' }).click());
+    expect(presetDetail()).toBeNull();
+    expect(view.queryByTestId('preset-item-openai')).toBeNull();
+  });
+
   it('renders provider list and details when connections exist', () => {
     const connection1 = createThirdPartyConnection({
       id: 'conn-muse',

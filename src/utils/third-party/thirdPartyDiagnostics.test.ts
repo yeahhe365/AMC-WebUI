@@ -199,6 +199,23 @@ describe('thirdPartyDiagnostics', () => {
       expect(result.status).toBe('success');
       expect(result.modelId).toBe('gpt-4o');
     });
+
+    it('uses the current catalog for a connection probe when a saved default was removed', async () => {
+      const { sendOpenAICompatibleMessageNonStream } =
+        await import('@/services/api/protocols/openai-compatible/openaiCompatibleApi');
+      vi.mocked(sendOpenAICompatibleMessageNonStream).mockResolvedValue(undefined as never);
+
+      const result = await probeThirdPartyConnection({
+        ...mockConnection,
+        models: [
+          { id: 'text-embedding-3-large', name: 'Embedding' },
+          { id: 'gpt-4o', name: 'GPT-4o' },
+        ],
+      });
+
+      expect(result).toMatchObject({ status: 'success', modelId: 'gpt-4o' });
+      expect(vi.mocked(sendOpenAICompatibleMessageNonStream).mock.lastCall?.[1]).toBe('gpt-4o');
+    });
   });
 
   describe('getModelProbeSafety', () => {

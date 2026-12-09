@@ -310,17 +310,14 @@ describe('generateExportTxtTemplate', () => {
     expect(txt).toContain('shortcuts run "专注工作"');
     expect(txt).toContain('```graphviz\ndigraph { rankdir=LR; start -> finish; }\n```');
   });
+});
 
-  it('converts fenced amc-live-artifact-html blocks within mixed markdown', () => {
-    const mixed =
-      'Overview:\n\n```amc-live-artifact-html\n<div class="card"><h3>Step 1</h3><p>Details here</p></div>\n```\n\nHope this helps!';
-    const formatted = formatMessageContentForTxt(mixed);
-
-    expect(formatted).not.toContain('```amc-live-artifact-html');
-    expect(formatted).not.toContain('<div');
-    expect(formatted).toContain('### Step 1');
-    expect(formatted).toContain('Details here');
-    expect(formatted).toContain('Overview:');
-    expect(formatted).toContain('Hope this helps!');
+describe('OpenUI plain text export', () => {
+  it('exports readable content and only interprets messages saved as OpenUI', () => {
+    const content =
+      '```openui-lang\nroot = Answer([Metric("Available", "20 GB"), Checklist(["Test restore"])], "Storage")\n```';
+    expect(formatMessageContentForTxt(content, 'live-ui')).toBe('Storage\n\nAvailable — 20 GB\n\n- Test restore');
+    expect(formatMessageContentForTxt(content, 'markdown')).toBe(content);
+    expect(formatMessageContentForTxt('<div>Archive</div>', 'live-html')).toBe('<div>Archive</div>');
   });
 });

@@ -1,7 +1,7 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useId, useMemo, useState } from 'react';
 import { Search, MoreHorizontal } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import { SHORTCUT_REGISTRY, DEFAULT_SHORTCUTS } from '@/constants/shortcuts';
+import { SHORTCUT_REGISTRY, DEFAULT_SHORTCUTS, type ShortcutDefinition } from '@/constants/shortcuts';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
 import { FOCUS_VISIBLE_RING_BASE_CLASS } from '@/constants/focusClasses';
 import { type AppSettings, type ModelOption } from '@/types';
@@ -26,6 +26,22 @@ interface ShortcutsSectionProps {
 
 type CategoryFilter = 'all' | 'general' | 'input' | 'global';
 
+const findShortcutConflict = (
+  shortcut: ShortcutDefinition,
+  key: string,
+  settings: AppSettings,
+  disabledIds: ReadonlySet<string>,
+) =>
+  key
+    ? SHORTCUT_REGISTRY.find(
+        (item) =>
+          item.id !== shortcut.id &&
+          !disabledIds.has(item.id) &&
+          (shortcut.category === 'general' || item.category === 'general' || shortcut.context === item.context) &&
+          getShortcutBinding(item.id, settings) === key,
+      )
+    : undefined;
+
 export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   currentSettings,
   availableModels = [],
@@ -34,10 +50,26 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   const { t } = useI18n();
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
+  const [rejectedBindings, setRejectedBindings] = useState<Record<string, string>>({});
+  const conflictIdPrefix = useId();
+
+  const updateRejectedBindings = useCallback((ids: string[], rejected: Record<string, string> = {}) => {
+    setRejectedBindings((previous) => {
+      const next = { ...previous };
+      for (const id of ids) delete next[id];
+      return { ...next, ...rejected };
+    });
+  }, []);
 
   const handleShortcutChange = useCallback(
-    (id: string, newKey: string) => {
+    (item: ShortcutDefinition, newKey: string) => {
       if (!currentSettings || !onUpdateSettings) return;
+      const { id } = item;
+      if (findShortcutConflict(item, newKey, currentSettings, new Set(currentSettings.disabledShortcutIds))) {
+        updateRejectedBindings([id], { [id]: newKey });
+        return;
+      }
+      updateRejectedBindings([id]);
       const updatedShortcuts = { ...currentSettings.customShortcuts };
       if (newKey === DEFAULT_SHORTCUTS[id]) {
         delete updatedShortcuts[id];
@@ -50,11 +82,12 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
       }
       onUpdateSettings(updates);
     },
-    [currentSettings, onUpdateSettings],
+    [currentSettings, onUpdateSettings, updateRejectedBindings],
   );
 
   const handleResetAll = useCallback(() => {
     if (!currentSettings || !onUpdateSettings) return;
+    setRejectedBindings({});
     onUpdateSettings({ customShortcuts: {}, disabledShortcutIds: [] });
   }, [currentSettings, onUpdateSettings]);
 
@@ -73,17 +106,27 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   // Keep TabCycleModelsCard visible only when its shortcut is visible
   const showTabCycleCard = filteredItems.some((item) => item.id === 'input.cycleModels');
 
-  const handleToggleShortcuts = (ids: string[], enabled: boolean) => {
+  const handleToggleShortcuts = (items: ShortcutDefinition[], enabled: boolean) => {
     if (!currentSettings || !onUpdateSettings) return;
     const disabled = new Set(currentSettings.disabledShortcutIds);
     const previousDisabledCount = disabled.size;
     const bindings = { ...currentSettings.customShortcuts };
+    const candidateSettings = { ...currentSettings, customShortcuts: bindings };
     const updates: Partial<AppSettings> = {};
-    for (const id of ids) {
+    const rejected: Record<string, string> = {};
+    for (const item of items) {
+      const { id } = item;
       if (enabled) {
-        disabled.delete(id);
         // Earlier versions stored disabled shortcuts as empty bindings.
-        if (bindings[id] === '' && DEFAULT_SHORTCUTS[id]) {
+        const restoresLegacyBinding = bindings[id] === '' && Boolean(DEFAULT_SHORTCUTS[id]);
+        if (!disabled.has(id) && !restoresLegacyBinding) continue;
+        const key = restoresLegacyBinding ? DEFAULT_SHORTCUTS[id] : getShortcutBinding(id, candidateSettings);
+        if (findShortcutConflict(item, key, candidateSettings, disabled)) {
+          rejected[id] = key;
+          continue;
+        }
+        disabled.delete(id);
+        if (restoresLegacyBinding) {
           delete bindings[id];
           updates.customShortcuts = bindings;
         }
@@ -91,6 +134,10 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
         disabled.add(id);
       }
     }
+    updateRejectedBindings(
+      items.map(({ id }) => id),
+      rejected,
+    );
     if (disabled.size !== previousDisabledCount) updates.disabledShortcutIds = [...disabled];
     if (updates.customShortcuts || updates.disabledShortcutIds) onUpdateSettings(updates);
   };
@@ -98,6 +145,8 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   if (!currentSettings || !onUpdateSettings) {
     return <div className="p-4 text-center text-[var(--theme-text-secondary)]">{t('shortcutsUnavailable')}</div>;
   }
+
+  const disabledIds = new Set(currentSettings.disabledShortcutIds);
 
   return (
     <div className="@container/shortcuts space-y-3">
@@ -146,23 +195,13 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-40 py-1.5 shadow-premium">
               <DropdownMenuItem
-                onClick={() =>
-                  handleToggleShortcuts(
-                    filteredItems.map((item) => item.id),
-                    true,
-                  )
-                }
+                onClick={() => handleToggleShortcuts(filteredItems, true)}
                 className="w-full px-3 py-2 text-sm text-[var(--theme-text-primary)] cursor-pointer"
               >
                 {t('shortcutsEnableAllVisible')}
               </DropdownMenuItem>
               <DropdownMenuItem
-                onClick={() =>
-                  handleToggleShortcuts(
-                    filteredItems.map((item) => item.id),
-                    false,
-                  )
-                }
+                onClick={() => handleToggleShortcuts(filteredItems, false)}
                 className="w-full px-3 py-2 text-sm text-[var(--theme-text-primary)] cursor-pointer"
               >
                 {t('shortcutsDisableAllVisible')}
@@ -187,7 +226,10 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
           <div className="divide-y divide-[var(--theme-border-secondary)]/40">
             {filteredItems.map((item) => {
               const binding = getShortcutBinding(item.id, currentSettings);
-              const isPaused = currentSettings.disabledShortcutIds?.includes(item.id) ?? false;
+              const isPaused = disabledIds.has(item.id);
+              const keyToCheck = rejectedBindings[item.id] || (isPaused ? '' : binding);
+              const conflict = findShortcutConflict(item, keyToCheck, currentSettings, disabledIds);
+              const conflictId = conflict ? `${conflictIdPrefix}-${item.id}` : undefined;
               return (
                 <React.Fragment key={item.id}>
                   <div
@@ -202,17 +244,30 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
                         value={binding}
                         isPaused={isPaused}
                         defaultValue={item.defaultKey}
-                        onChange={(shortcut) => handleShortcutChange(item.id, shortcut)}
+                        descriptionId={conflictId}
+                        onChange={(shortcut) => handleShortcutChange(item, shortcut)}
                       />
                     </div>
                     <div className="col-start-2 row-start-1 flex justify-end @min-[32rem]/shortcuts:col-start-3">
                       <Toggle
                         checked={Boolean(binding) && !isPaused}
                         disabled={!binding && !item.defaultKey}
-                        onChange={(enabled) => handleToggleShortcuts([item.id], enabled)}
+                        onChange={(enabled) => handleToggleShortcuts([item], enabled)}
                         ariaLabel={t(item.labelKey)}
                       />
                     </div>
+                    {conflict && (
+                      <p
+                        id={conflictId}
+                        role="alert"
+                        className="col-span-full mt-1 text-xs text-[var(--theme-text-danger)]"
+                      >
+                        {t('shortcutsBindingConflict', {
+                          key: formatShortcut(keyToCheck).join(' + '),
+                          action: t(conflict.labelKey),
+                        })}
+                      </p>
+                    )}
                   </div>
                   {item.id === 'input.cycleModels' && showTabCycleCard && (
                     <div

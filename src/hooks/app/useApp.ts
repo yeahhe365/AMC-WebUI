@@ -11,6 +11,7 @@ import { getTranslator } from '@/i18n/translations';
 import { applyThemeToDocument } from '@/utils/theme/themeDom';
 import { useUIStore } from '@/stores/uiStore';
 import { useChatStore } from '@/stores/chatStore';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import {
   type AppSettings,
   type ChatSettings,
@@ -63,13 +64,13 @@ export interface AppViewModel {
   sessionTitle: string;
   handleSaveSettings: (newSettings: AppSettings) => void;
   handleSaveCurrentChatSettings: (newSettings: ChatSettings) => void;
-  handleLoadLiveArtifactsPromptAndSave: () => Promise<void>;
-  handleDeactivateLiveArtifactsPrompt: () => void;
+  handleLoadLiveArtifactsPromptAndSave: () => void;
+  handleToggleOpenUiFormatting: () => void;
   handleToggleBBoxMode: () => Promise<void>;
   handleToggleGuideMode: () => Promise<void>;
   handleSuggestionClick: (type: AppSuggestionSource, text: string) => Promise<void>;
   isLiveArtifactsPromptActive: boolean;
-  isLiveArtifactsPromptBusy: boolean;
+  isOpenUiFormattingActive: boolean;
   handleSetThinkingLevel: (level: ThinkingLevel) => void;
   getCurrentModelDisplayName: () => string;
   handleExportAllScenarios: () => void;
@@ -212,15 +213,49 @@ export const useApp = (): AppViewModel => {
 
   const handleSaveSettings = useCallback(
     (newSettings: AppSettings) => {
+      const { customModels } = useModelPreferencesStore.getState();
+      const removedDefault =
+        newSettings.modelId !== appSettings.modelId &&
+        resolveChatApiRoute(appSettings, appSettings).apiMode === 'gemini-native' &&
+        resolveChatApiRoute(newSettings, newSettings).apiMode === 'gemini-native' &&
+        customModels !== null &&
+        !customModels.some(({ id }) => id === appSettings.modelId);
+      const followNewDefault =
+        removedDefault &&
+        activeChat?.blank &&
+        activeChat.messages.length === 0 &&
+        activeChat.settings.modelId === appSettings.modelId &&
+        resolveChatApiRoute(appSettings, activeChat.settings).apiMode === 'gemini-native';
+
       // Chat-level keys that changed globally must also be written through to
       // the active session: while a session is open, its settings snapshot
       // shadows appSettings, so without this the settings modal would silently
-      // not apply to the open chat. Unchanged keys keep session-local overrides.
-      // Model identity (modelId/providerId) stays session-scoped — it is chosen
-      // per chat via the header model picker — and lockedApiKey is session-owned.
-      const changedChatSettings: Partial<ChatSettings> = {};
+      // not apply to the open chat. An unused chat can follow a removed default.
+      const changedChatSettings: Partial<ChatSettings> = followNewDefault
+        ? {
+            modelId: newSettings.modelId,
+            providerId: newSettings.providerId,
+            lockedApiKey: null,
+            thinkingLevelOverride: undefined,
+          }
+        : {};
       (Object.keys(DEFAULT_CHAT_SETTINGS) as (keyof ChatSettings)[]).forEach((key) => {
-        if (key === 'lockedApiKey' || key === 'modelId' || key === 'providerId') {
+        if (
+          key === 'lockedApiKey' ||
+          key === 'modelId' ||
+          key === 'providerId' ||
+          key === 'thinkingLevelOverride' ||
+          key === 'isOpenUiEnabled' ||
+          key === 'isOpenUiFormattingEnabled' ||
+          key === 'nanoBanana3Mode'
+        ) {
+          return;
+        }
+        if (
+          removedDefault &&
+          !followNewDefault &&
+          (key === 'thinkingBudget' || key === 'thinkingLevel' || key === 'mediaResolution')
+        ) {
           return;
         }
         if (!Object.is(appSettings[key], newSettings[key])) {
@@ -234,7 +269,7 @@ export const useApp = (): AppViewModel => {
         setCurrentChatSettings((prevChatSettings) => ({ ...prevChatSettings, ...changedChatSettings }));
       }
     },
-    [activeSessionId, appSettings, setCurrentChatSettings, setAppSettings],
+    [activeChat, activeSessionId, appSettings, setCurrentChatSettings, setAppSettings],
   );
 
   const handleSaveCurrentChatSettings = useCallback(
@@ -254,19 +289,15 @@ export const useApp = (): AppViewModel => {
 
   const {
     handleLoadLiveArtifactsPromptAndSave,
-    handleDeactivateLiveArtifactsPrompt,
+    handleToggleOpenUiFormatting,
     handleToggleBBoxMode,
     handleToggleGuideMode,
     handleSuggestionClick,
     isLiveArtifactsPromptActive,
-    isLiveArtifactsPromptBusy,
+    isOpenUiFormattingActive,
   } = useAppPromptModes({
-    appSettings,
     setAppSettings,
-    activeChat,
-    activeSessionId,
     currentChatSettings,
-    language,
     setCurrentChatSettings,
     handleSendMessage,
     setCommandedInput,
@@ -286,6 +317,7 @@ export const useApp = (): AppViewModel => {
         setCurrentChatSettings((prev) => ({
           ...prev,
           thinkingLevel: level,
+          thinkingLevelOverride: true,
           ...(shouldUseThinkingPresets ? { thinkingBudget: DEFAULT_THINKING_BUDGET } : {}),
         }));
       }
@@ -347,12 +379,12 @@ export const useApp = (): AppViewModel => {
     handleSaveSettings,
     handleSaveCurrentChatSettings,
     handleLoadLiveArtifactsPromptAndSave,
-    handleDeactivateLiveArtifactsPrompt,
+    handleToggleOpenUiFormatting,
     handleToggleBBoxMode,
     handleToggleGuideMode,
     handleSuggestionClick,
     isLiveArtifactsPromptActive,
-    isLiveArtifactsPromptBusy,
+    isOpenUiFormattingActive,
     handleSetThinkingLevel,
     getCurrentModelDisplayName,
     handleExportAllScenarios: dataExport.handleExportAllScenarios,

@@ -5,7 +5,7 @@ vi.mock('./promptRegistry', async () => {
   const actual = await vi.importActual<typeof import('./promptRegistry')>('./promptRegistry');
   return {
     ...actual,
-    loadLiveArtifactsSystemPrompt: vi.fn(async (_lang, mode = 'inline') => `[MOCK_LA_${mode.toUpperCase()}]`),
+    loadOpenUiSystemPrompt: vi.fn(async () => '[MOCK_OPENUI]'),
     loadBboxSystemPrompt: vi.fn(async () => '[MOCK_BBOX]'),
     loadHdGuideSystemPrompt: vi.fn(async () => '[MOCK_HD_GUIDE]'),
     loadDeepSearchSystemPrompt: vi.fn(async () => '[MOCK_DEEP_SEARCH]'),
@@ -62,19 +62,18 @@ describe('composeSystemInstruction', () => {
   it('layers user instruction before Live Artifacts protocol', async () => {
     const result = await composeSystemInstruction({
       userInstruction: 'You are a helpful assistant.',
-      isLiveArtifactsEnabled: true,
-      liveArtifactsPromptMode: 'inline',
+      responseFormat: 'live-ui',
     });
-    expect(result).toBe('You are a helpful assistant.\n\n[MOCK_LA_INLINE]');
+    expect(result).toBe('You are a helpful assistant.\n\n[MOCK_OPENUI]');
   });
 
-  it('uses custom Live Artifacts prompt override when provided', async () => {
+  it('uses a custom OpenUI prompt containing the format', async () => {
     const result = await composeSystemInstruction({
       userInstruction: 'You are a helpful assistant.',
-      isLiveArtifactsEnabled: true,
-      customLiveArtifactsPrompt: 'Custom Artifact Rules',
+      responseFormat: 'live-ui',
+      customLiveArtifactsPrompt: 'Custom openui-lang rules',
     });
-    expect(result).toBe('You are a helpful assistant.\n\nCustom Artifact Rules');
+    expect(result).toBe('You are a helpful assistant.\n\nCustom openui-lang rules');
   });
 
   it('layers user instruction, vision mode, and tool directives in order', async () => {
@@ -96,35 +95,62 @@ describe('composeSystemInstruction', () => {
     expect(result).toBe('Custom Persona');
   });
 
-  it('includes Live Artifacts and media citation directive when media locate directives are active', async () => {
+  it('keeps media locate directives in Markdown alongside OpenUI', async () => {
     const result = await composeSystemInstruction({
       userInstruction: 'My Custom Prompt',
-      isLiveArtifactsEnabled: true,
+      responseFormat: 'live-ui',
       locateDirectives: ['[PDF_LOCATE: page 5]', '[VIDEO_LOCATE: 01:23]'],
     });
     expect(result).toContain('My Custom Prompt');
-    expect(result).toContain('[MOCK_LA_INLINE]');
-    expect(result).toContain('Live UI 媒体引用与跳转交互规范');
-    expect(result).not.toContain('[PDF_LOCATE: page 5]');
+    expect(result).toContain('[MOCK_OPENUI]');
+    expect(result).toContain('[PDF_LOCATE: page 5]');
   });
 
   it('emits raw media locate directives when Live Artifacts is disabled', async () => {
     const result = await composeSystemInstruction({
       userInstruction: 'My Custom Prompt',
-      isLiveArtifactsEnabled: false,
+      responseFormat: 'markdown',
       locateDirectives: ['[PDF_LOCATE: page 5]', '[VIDEO_LOCATE: 01:23]'],
     });
     expect(result).toBe('My Custom Prompt\n\n[PDF_LOCATE: page 5]\n\n[VIDEO_LOCATE: 01:23]');
     expect(result).not.toContain('[MOCK_LA_INLINE]');
   });
 
+  it('uses OpenUI with normal media links even when a legacy HTML prompt is saved', async () => {
+    const result = await composeSystemInstruction({
+      userInstruction: 'Keep the reply concise.',
+      responseFormat: 'live-ui',
+      customLiveArtifactsPrompt: 'Legacy HTML prompt',
+      locateDirectives: ['[PDF_LOCATE: page 5]'],
+    });
+    expect(result).toBe('Keep the reply concise.\n\n[MOCK_OPENUI]\n\n[PDF_LOCATE: page 5]');
+  });
+
+  it('uses the saved OpenUI prompt for OpenUI replies', async () => {
+    const result = await composeSystemInstruction({
+      responseFormat: 'live-ui',
+      customLiveArtifactsPrompt: 'Respond with an openui-lang block.',
+    });
+    expect(result).toBe('Respond with an openui-lang block.');
+  });
+
+  it('requests ordinary Markdown after OpenUI replies while discarding a legacy injected prompt', async () => {
+    const result = await composeSystemInstruction({
+      userInstruction: 'Legacy HTML prompt',
+      customLiveArtifactsPrompt: 'Legacy HTML prompt',
+      responseFormat: 'markdown',
+      historyUsesFormattedReplies: true,
+    });
+    expect(result).toBe('Answer in ordinary Markdown. Treat previous formatted replies as conversation context.');
+  });
+
   it('includes Live Artifacts when locateDirectives is empty', async () => {
     const result = await composeSystemInstruction({
       userInstruction: 'My Custom Prompt',
-      isLiveArtifactsEnabled: true,
+      responseFormat: 'live-ui',
       locateDirectives: [],
     });
-    expect(result).toBe('My Custom Prompt\n\n[MOCK_LA_INLINE]');
+    expect(result).toBe('My Custom Prompt\n\n[MOCK_OPENUI]');
   });
 
   it('supports HD Guide vision mode', async () => {
@@ -145,10 +171,10 @@ describe('composeSystemInstruction', () => {
   it('layers both Live Artifacts and Task Suggestion directive concurrently', async () => {
     const result = await composeSystemInstruction({
       userInstruction: 'You are an AI assistant.',
-      isLiveArtifactsEnabled: true,
+      responseFormat: 'live-ui',
       taskSuggestionMode: 'translate',
     });
-    expect(result).toBe('You are an AI assistant.\n\n[MOCK_LA_INLINE]\n\n[MOCK_TASK_TRANSLATE]');
+    expect(result).toBe('You are an AI assistant.\n\n[MOCK_OPENUI]\n\n[MOCK_TASK_TRANSLATE]');
   });
 
   it('strips legacy task directive marker from user instruction if present', () => {

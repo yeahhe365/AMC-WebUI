@@ -76,6 +76,8 @@ export interface ChatMessage {
   id: string;
   role: 'user' | 'model' | 'error';
   content: string;
+  responseFormat?: 'markdown' | 'live-ui';
+  organizeUserText?: boolean;
   files?: UploadedFile[];
   timestamp: Date;
   thoughts?: string;
@@ -121,6 +123,7 @@ export interface ChatMessage {
 export type AttachmentConfiguration = Pick<UploadedFile, 'videoMetadata' | 'mediaResolution' | 'documentSlice'>;
 
 export type ContentPart = Part & {
+  imageMetadata?: { referenceType: 'BASE_IMAGE' | 'MASK' };
   documentMetadata?: Pick<DocumentSlice, 'startPage' | 'endPage'>;
   spreadsheetMetadata?: Pick<DocumentSlice, 'sheetIndex' | 'visibleCells'>;
   audioMetadata?: Pick<VideoMetadata, 'startOffset' | 'endOffset'>;

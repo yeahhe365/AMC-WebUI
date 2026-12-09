@@ -78,7 +78,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   const customModels = useModelPreferencesStore((state) => state.customModels);
 
   const availableModels = useMemo(() => {
-    if (customModels && customModels.length > 0) {
+    if (customModels) {
       const visibleModels = customModels.filter((model) => model.visibleInSelector !== false);
       const pinned = visibleModels.filter((model) => model.isPinned);
       const unpinned = visibleModels.filter((model) => !model.isPinned);

@@ -2,10 +2,16 @@ import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
 import { sanitizeSessionModel as sanitizeSessionModelWithFallback, sortSessionsInPlace } from '@/stores/sessionModels';
 import type { SetActiveSessionOptions } from '@/stores/chatStore';
 import type { LastActiveSessionSnapshot } from '@/utils/chat/lastActiveSession';
-import type { AppSettings, ChatSettings, SavedChatSession } from '@/types';
+import { GEMINI_PROVIDER_ID, type AppSettings, type ChatSettings, type SavedChatSession } from '@/types';
 import { stripLegacyFeatureMarkers } from '@/features/prompts/promptCompositor';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
+import { getCatalogModelId } from '@/utils/model/modelSorting';
 
 export type SessionLoaderHistoryOptions = Pick<SetActiveSessionOptions, 'history'>;
+export interface SessionLoaderStartOptions extends SessionLoaderHistoryOptions {
+  inheritTemplateModel?: boolean;
+}
 
 export const sortSessionsByPinnedAndTimestamp = (sessions: SavedChatSession[]) => sortSessionsInPlace([...sessions]);
 
@@ -22,18 +28,42 @@ interface CreateSettingsForNewChatOptions {
   savedSessions: SavedChatSession[];
   explicitTemplateSession?: SavedChatSession;
   excludeTemplateSessionId?: string | null;
+  inheritTemplateModel?: boolean;
 }
+
+const resolveNewChatModel = (settings: ChatSettings, appSettings: AppSettings): ChatSettings => {
+  const { customModels } = useModelPreferencesStore.getState();
+  if (!customModels || resolveChatApiRoute(appSettings, settings).apiMode === 'third-party') {
+    return settings;
+  }
+  if (customModels.some(({ id }) => id === settings.modelId)) {
+    return settings;
+  }
+
+  return {
+    ...settings,
+    providerId: GEMINI_PROVIDER_ID,
+    modelId: getCatalogModelId(customModels, appSettings.modelId) ?? '',
+    mediaResolution: appSettings.mediaResolution,
+    thinkingBudget: appSettings.thinkingBudget,
+    thinkingLevel: appSettings.thinkingLevel,
+    thinkingLevelOverride: undefined,
+  };
+};
 
 export const createSettingsForNewChat = ({
   appSettings,
   savedSessions,
   explicitTemplateSession,
   excludeTemplateSessionId,
+  inheritTemplateModel = false,
 }: CreateSettingsForNewChatOptions): ChatSettings => {
   const baseSettings: ChatSettings = {
     ...DEFAULT_CHAT_SETTINGS,
     ...appSettings,
     systemInstruction: stripLegacyFeatureMarkers(appSettings.systemInstruction),
+    isOpenUiEnabled: false,
+    isOpenUiFormattingEnabled: false,
     lockedApiKey: null,
   };
 
@@ -41,29 +71,29 @@ export const createSettingsForNewChat = ({
     explicitTemplateSession || getMostRecentTemplateSession(savedSessions, excludeTemplateSessionId);
 
   if (!templateSession) {
-    return baseSettings;
+    return resolveNewChatModel(baseSettings, appSettings);
   }
 
   const sanitizedTemplateSettings = sanitizeSessionModel(templateSession).settings;
 
-  const isVisualFormattingActive = Boolean(
-    sanitizedTemplateSettings.isVisualFormattingActive ?? baseSettings.isVisualFormattingActive ?? false,
-  );
-
-  return {
+  const settings: ChatSettings = {
     ...baseSettings,
-    // 全量继承模板会话的设置：modelId、providerId、temperature/topP/topK、
-    // thinkingBudget/thinkingLevel、ttsVoice、mediaResolution，以及所有工具开关
-    // （Google Search / Maps / Code Execution / Pyodide / URL Context / Deep Search / Keep Thinking）。
     ...sanitizedTemplateSettings,
+    ...(!inheritTemplateModel
+      ? {
+          modelId: baseSettings.modelId,
+          providerId: baseSettings.providerId,
+          mediaResolution: baseSettings.mediaResolution,
+          thinkingBudget: baseSettings.thinkingBudget,
+          thinkingLevel: baseSettings.thinkingLevel,
+          thinkingLevelOverride: undefined,
+        }
+      : {}),
     // systemInstruction 属于会话内容（如场景提示词），沿用全局默认，剥离陈旧遗留协议标记保持纯净人设。
     systemInstruction: stripLegacyFeatureMarkers(baseSettings.systemInstruction),
-    isLiveArtifactsEnabled:
-      isVisualFormattingActive ||
-      (explicitTemplateSession
-        ? (sanitizedTemplateSettings.isLiveArtifactsEnabled ?? baseSettings.isLiveArtifactsEnabled ?? false)
-        : (baseSettings.isLiveArtifactsEnabled ?? false)),
-    isVisualFormattingActive,
+    isOpenUiEnabled: false,
+    isOpenUiFormattingEnabled: false,
+    nanoBanana3Mode: undefined,
     visionPromptMode: explicitTemplateSession
       ? (sanitizedTemplateSettings.visionPromptMode ?? baseSettings.visionPromptMode ?? null)
       : (baseSettings.visionPromptMode ?? null),
@@ -75,6 +105,7 @@ export const createSettingsForNewChat = ({
     // 锁定 API Key 始终重置，新聊天重新轮换。
     lockedApiKey: null,
   };
+  return resolveNewChatModel(settings, appSettings);
 };
 
 interface ResolveNewTabTemplateInput {

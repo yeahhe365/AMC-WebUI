@@ -1,11 +1,24 @@
+import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
+import lyriaIconUrl from '@/assets/model-icons/lyria.svg';
 import type { ModelOption, ThirdPartyProviderId, ThirdPartyTemplateId } from '@/types';
 import { getModelIcon } from './ModelIcon';
+import { resolveIconRef } from './modelIconRegistry';
 
 const renderIconHtml = (model: ModelOption): string => renderToStaticMarkup(getModelIcon(model));
 
 describe('getModelIcon', () => {
+  it.each([
+    ['lyria-3-clip-preview', 'Lyria 3 Clip'],
+    ['lyria-3-pro-preview', 'Lyria 3 Pro'],
+    ['models/lyria-3.5', 'Lyria 3.5'],
+  ])('uses the Lyria SVG for %s in model pickers and provider settings', (id, name) => {
+    const { getByRole } = render(getModelIcon({ id, name }));
+    expect(getByRole('img', { name: 'Lyria' })).toHaveAttribute('src', lyriaIconUrl);
+    expect(resolveIconRef(id)).toEqual({ key: 'lyria', url: lyriaIconUrl });
+  });
+
   it.each([
     ['deep-research-preview-04-2026', 'Deep Research'],
     ['models/deep-research-max-preview-04-2026', 'Deep Research Max'],

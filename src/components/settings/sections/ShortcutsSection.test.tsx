@@ -74,6 +74,28 @@ describe('ShortcutsSection', () => {
     expect(row.querySelector('kbd:last-child')).toHaveTextContent('G');
   });
 
+  it('keeps a conflicting shortcut paused when enabling visible shortcuts', async () => {
+    const onUpdateSettings = vi.fn();
+    await act(async () => {
+      renderer.render(
+        <ShortcutsSection
+          currentSettings={{
+            ...useSettingsStore.getState().appSettings,
+            customShortcuts: { 'general.searchChats': 'mod+shift+o' },
+            disabledShortcutIds: ['general.searchChats', 'general.openLogs'],
+          }}
+          onUpdateSettings={onUpdateSettings}
+        />,
+      );
+    });
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'More actions' })[0]);
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Enable all visible' }));
+
+    expect(onUpdateSettings).toHaveBeenCalledWith({ disabledShortcutIds: ['general.searchChats'] });
+    expect(screen.getByRole('alert')).toHaveTextContent(/Start New Chat already uses/);
+  });
+
   it('renders tab cycle model settings in the shortcuts screen and updates the selected model list', async () => {
     const onUpdateSettings = vi.fn();
 

@@ -1,5 +1,5 @@
 import { type MutableRefObject, useCallback, useRef, useEffect } from 'react';
-import type { Part } from '@google/genai';
+import type { GroundingMetadata, Part } from '@google/genai';
 import {
   type AttachmentConfiguration,
   type SavedChatSession,
@@ -18,6 +18,8 @@ import {
   type MessageStreamState,
 } from '@/features/chat-streaming/messageStreamReducer';
 import { mergeUniqueFiles } from '@/features/chat-streaming/messageStreamParts';
+import { mergeGroundingMetadata } from '@/utils/groundingMetadata';
+import { isRecord } from '../../../../shared/predicates';
 
 interface UseMessageUpdatesProps {
   activeSessionId: string | null;
@@ -48,13 +50,15 @@ const hasLiveTranscriptPayload = ({
   apiPart,
   audioUrl,
   generatedFiles,
+  groundingMetadata,
   text,
 }: {
   apiPart?: Part;
   audioUrl?: string | null;
   generatedFiles?: UploadedFile[];
+  groundingMetadata?: GroundingMetadata;
   text: string;
-}) => Boolean(text || audioUrl || generatedFiles?.length || apiPart);
+}) => Boolean(text || audioUrl || generatedFiles?.length || apiPart || groundingMetadata);
 
 const reduceLiveModelStreamInput = (
   streamState: MessageStreamState,
@@ -209,9 +213,17 @@ export const useMessageUpdates = ({
       audioUrl?: string | null,
       generatedFiles?: UploadedFile[],
       apiPart?: Part,
+      groundingMetadata?: GroundingMetadata,
     ) => {
       let currentSessionId = activeSessionId || pendingSessionIdRef.current;
-      const hasPayload = hasLiveTranscriptPayload({ apiPart, audioUrl, generatedFiles, text });
+      const modelGrounding = role === 'model' ? groundingMetadata : undefined;
+      const hasPayload = hasLiveTranscriptPayload({
+        apiPart,
+        audioUrl,
+        generatedFiles,
+        groundingMetadata: modelGrounding,
+        text,
+      });
 
       if (!currentSessionId && hasPayload) {
         const newSession = createNewSession(
@@ -255,6 +267,7 @@ export const useMessageUpdates = ({
                   streamState = reduceLiveModelStreamInput(streamState, { apiPart, generatedFiles, text, type });
                   liveStreamStateRefs.current.model = streamState;
                   Object.assign(newMessage, getMessageUpdatesFromStreamState(streamState));
+                  if (modelGrounding) newMessage.groundingMetadata = modelGrounding;
                 } else {
                   newMessage.content = type === 'content' ? text : '';
                   newMessage.thoughts = type === 'thought' ? text : undefined;
@@ -332,6 +345,13 @@ export const useMessageUpdates = ({
                 }
                 if (generatedFiles?.length) {
                   updates.files = mergeUniqueFiles(updates.files || existingMessage.files, generatedFiles);
+                }
+                if (modelGrounding) {
+                  const previousGrounding = existingMessage.groundingMetadata;
+                  updates.groundingMetadata = mergeGroundingMetadata(
+                    isRecord(previousGrounding) ? previousGrounding : undefined,
+                    modelGrounding,
+                  );
                 }
 
                 messages[messageIndex] = { ...existingMessage, ...updates };

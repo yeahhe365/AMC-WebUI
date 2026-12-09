@@ -44,8 +44,7 @@ describe('modelHealthCheck', () => {
         timeoutMs: 12000,
       }),
     );
-    expect(result.status).toBe('success');
-    expect(result.latencyMs).toBe(150);
+    expect(result).toMatchObject({ status: 'success', latencyMs: 150 });
   });
 
   it('runs batch model check, computes average latency, and skips unsafe models', async () => {
@@ -97,12 +96,12 @@ describe('modelHealthCheck', () => {
 
     expect(summary.total).toBe(3);
     expect(summary.successCount).toBe(2);
-    expect(summary.errorCount).toBe(1); // dall-e-3 skipped
+    expect(summary.errorCount).toBe(0);
     expect(summary.skippedCount).toBe(1);
     expect(summary.avgLatencyMs).toBe(150); // (100 + 200) / 2
     expect(summary.results['gpt-4o'].status).toBe('success');
     expect(summary.results['gpt-4o-mini'].status).toBe('success');
-    expect(summary.results['dall-e-3'].errorMessage).toContain('跳过探测');
+    expect(summary.results['dall-e-3']).toEqual({ status: 'skipped' });
     expect(progressUpdates).toEqual([1, 2, 3]);
     // dall-e-3 should NOT have called probeThirdPartyConnection
     expect(probeSpy).toHaveBeenCalledTimes(2);

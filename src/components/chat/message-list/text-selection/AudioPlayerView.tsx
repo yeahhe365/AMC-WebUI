@@ -8,7 +8,7 @@ import { useAudioPlayback } from '@/features/audio/useAudioPlayback';
 interface AudioPlayerViewProps {
   audioUrl: string | null;
   isLoading: boolean;
-  audioRef: RefObject<HTMLAudioElement>;
+  audioRef: RefObject<HTMLAudioElement | null>;
   onDragStart: (event: React.MouseEvent) => void;
   onClose: (event: React.MouseEvent) => void;
 }
@@ -33,7 +33,7 @@ export const AudioPlayerView: React.FC<AudioPlayerViewProps> = ({
     useAudioPlayback({
       src: audioUrl,
       autoPlay: Boolean(audioUrl),
-      audioRef: audioRef as RefObject<HTMLAudioElement | null>,
+      audioRef,
     });
 
   return (

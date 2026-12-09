@@ -1,12 +1,13 @@
 import { create } from 'zustand';
-import { getModelCapabilities, type ModelCapabilities } from '@/utils/model/modelCapabilities';
+import type { NanoBanana3Mode } from '@/types';
+import { getModelCapabilities, isNanoBanana3Model, type ModelCapabilities } from '@/utils/model/modelCapabilities';
 
 interface ModelCapabilitiesState {
   capabilitiesByModelId: Record<string, ModelCapabilities>;
 }
 
 interface ModelCapabilitiesActions {
-  getCapabilities: (modelId: string | null | undefined) => ModelCapabilities;
+  getCapabilities: (modelId: string | null | undefined, imageMode?: NanoBanana3Mode) => ModelCapabilities;
 }
 
 const getCapabilityCacheKey = (modelId: string | null | undefined): string => {
@@ -17,15 +18,17 @@ const getCapabilityCacheKey = (modelId: string | null | undefined): string => {
 const useModelCapabilitiesStore = create<ModelCapabilitiesState & ModelCapabilitiesActions>((set, get) => ({
   capabilitiesByModelId: {},
 
-  getCapabilities: (modelId) => {
-    const cacheKey = getCapabilityCacheKey(modelId);
+  getCapabilities: (modelId, imageMode) => {
+    const isSvgTask = imageMode === 'svg' && isNanoBanana3Model(modelId ?? '');
+    const modelKey = getCapabilityCacheKey(modelId);
+    const cacheKey = isSvgTask ? `${modelKey}\0svg` : modelKey;
     const cached = get().capabilitiesByModelId[cacheKey];
 
     if (cached) {
       return cached;
     }
 
-    const capabilities = getModelCapabilities(modelId ?? '');
+    const capabilities = getModelCapabilities(modelId ?? '', imageMode);
     set((state) => ({
       capabilitiesByModelId: {
         ...state.capabilitiesByModelId,
@@ -37,5 +40,7 @@ const useModelCapabilitiesStore = create<ModelCapabilitiesState & ModelCapabilit
   },
 }));
 
-export const getCachedModelCapabilities = (modelId: string | null | undefined): ModelCapabilities =>
-  useModelCapabilitiesStore.getState().getCapabilities(modelId);
+export const getCachedModelCapabilities = (
+  modelId: string | null | undefined,
+  imageMode?: NanoBanana3Mode,
+): ModelCapabilities => useModelCapabilitiesStore.getState().getCapabilities(modelId, imageMode);

@@ -4,7 +4,7 @@ import { MessageSquarePlus, SquarePen, Trash2, Eraser } from 'lucide-react';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/shared/DropdownMenu';
 
 export interface GroupItemMenuProps {
-  menuRef?: RefObject<HTMLDivElement>;
+  menuRef?: RefObject<HTMLDivElement | null>;
   onNewChat: () => void;
   onStartEdit: () => void;
   onDelete: () => void;

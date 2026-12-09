@@ -63,27 +63,37 @@ export const createApiRequestInitFactory = (authHeaders: ApiAuthHeaderFactory): 
 });
 
 /**
- * 模型列表拉取的公共骨架:fetch → !ok 抛 readResponseErrorMessage → 解析
- * `{ data: [{ id }] }` → trim/filter/dedupe 成 ModelOption。
+ * 模型列表拉取的公共骨架:检查响应状态和目录格式，再 trim/filter/dedupe 成 ModelOption。
  */
-export const fetchProviderModelOptions = async (options: {
+interface ProviderModelRequestOptions {
   url: string;
   requestInit: RequestInit;
   /** readResponseErrorMessage 的上下文标签,如 'Anthropic' 或 'OpenAI-compatible'。 */
   errorContextLabel: string;
-}): Promise<ModelOption[]> => {
+}
+
+export const fetchProviderModelPage = async (options: ProviderModelRequestOptions) => {
   const response = await fetch(options.url, options.requestInit);
   if (!response.ok) {
     throw new Error(await readResponseErrorMessage(response, options.errorContextLabel));
   }
   const payload = (await response.json()) as unknown;
-  const items: unknown[] = Array.isArray(payload)
-    ? payload
-    : payload && typeof payload === 'object' && Array.isArray((payload as { data?: unknown[] }).data)
-      ? (payload as { data: unknown[] }).data
-      : payload && typeof payload === 'object' && Array.isArray((payload as { models?: unknown[] }).models)
-        ? (payload as { models: unknown[] }).models
-        : [];
+  const catalog = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+  const invalidCatalogMessage = `${options.errorContextLabel} returned an invalid model catalog`;
+  const error = catalog?.error;
+  if (error || catalog?.success === false || catalog?.type === 'error' || catalog?.status === 'error') {
+    const message =
+      typeof error === 'string'
+        ? error
+        : error && typeof error === 'object' && 'message' in error
+          ? error.message
+          : catalog?.message;
+    throw new Error((typeof message === 'string' && message.trim()) || invalidCatalogMessage);
+  }
+
+  const data = Array.isArray(payload) ? payload : catalog?.data;
+  const items = Array.isArray(data) ? data : catalog?.models;
+  if (!Array.isArray(items)) throw new Error(invalidCatalogMessage);
 
   const rawModels = items
     .map((item) => {
@@ -96,14 +106,22 @@ export const fetchProviderModelOptions = async (options: {
             ? record.name.trim()
             : '';
       if (!id) return null;
-      const name = typeof record.name === 'string' && record.name.trim() ? record.name.trim() : id;
+      const name =
+        (typeof record.name === 'string' && record.name.trim()) ||
+        (typeof record.display_name === 'string' && record.display_name.trim()) ||
+        id;
       const ownedBy = typeof record.owned_by === 'string' ? record.owned_by : undefined;
       return { id, name, ...(ownedBy ? { ownedBy } : {}) };
     })
     .filter((model): model is ModelOption => model !== null);
 
-  return deduplicateModelsById(rawModels);
+  // A nonempty response without identifiable models cannot establish that the catalog is empty.
+  if (items.length > 0 && rawModels.length === 0) throw new Error(invalidCatalogMessage);
+  return { models: deduplicateModelsById(rawModels), catalog };
 };
+
+export const fetchProviderModelOptions = async (options: ProviderModelRequestOptions): Promise<ModelOption[]> =>
+  (await fetchProviderModelPage(options)).models;
 
 export interface NonStreamChatRequestParams<TPayload> {
   /**

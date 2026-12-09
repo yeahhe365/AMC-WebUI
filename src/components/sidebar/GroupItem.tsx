@@ -15,8 +15,8 @@ import { useSidebarItemContext } from './SidebarItemContext';
 
 // Auto-expand delay: hold over a collapsed group this long to pop it open.
 const DRAG_HOVER_EXPAND_MS = 600;
-const FALLBACK_INPUT_REF: RefObject<HTMLInputElement> = { current: null };
-const FALLBACK_MENU_REF: RefObject<HTMLDivElement> = { current: null };
+const FALLBACK_INPUT_REF: RefObject<HTMLInputElement | null> = { current: null };
+const FALLBACK_MENU_REF: RefObject<HTMLDivElement | null> = { current: null };
 
 const COLLAPSED_GROUP_SESSION_LIMIT = 5;
 
@@ -53,8 +53,8 @@ export interface GroupItemProps {
   onGroupDragEnd?: () => void;
   // Optional overrides from Context or tests
   editingItem?: { type: 'session' | 'group'; id: string; title: string } | null;
-  editInputRef?: RefObject<HTMLInputElement>;
-  menuRef?: RefObject<HTMLDivElement>;
+  editInputRef?: RefObject<HTMLInputElement | null>;
+  menuRef?: RefObject<HTMLDivElement | null>;
   activeMenu?: string | null;
   setActiveMenu?: (id: string | null) => void;
   setEditingItem?: (item: { type: 'session' | 'group'; id: string; title: string } | null) => void;

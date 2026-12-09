@@ -127,7 +127,7 @@ describe('ModelsSection', () => {
       ...useSettingsStore.getState().appSettings,
       liveArtifactsPromptMode: 'inline',
       liveArtifactsSystemPrompts: {
-        inline: 'Inline custom Live Artifacts prompt',
+        inline: 'Inline custom openui-lang prompt',
       },
     } as AppSettings;
 
@@ -155,14 +155,14 @@ describe('ModelsSection', () => {
       renderer.root.render(<StatefulModelsSection />);
     });
 
-    expect(renderer.container.textContent).toContain('LiveUI');
+    expect(renderer.container.textContent).toContain('OpenUI');
     expect(renderer.container.textContent).not.toContain('Auto-open Live Artifacts');
     expect(renderer.container.textContent).not.toContain('Live Artifacts Model');
     expect(renderer.container.textContent).not.toContain('Live Artifacts Prompt Version');
     expect(renderer.container.textContent).not.toContain('Inline HTML Only');
     expect(renderer.container.textContent).not.toContain('Full or Inline HTML');
     expect(renderer.container.textContent).not.toContain('Complete HTML Only');
-    expect(renderer.container.textContent).toContain('LiveUI Prompt');
+    expect(renderer.container.textContent).toContain('OpenUI Prompt');
 
     const promptToggle = renderer.container.querySelector<HTMLButtonElement>('#live-artifacts-prompt-toggle');
     expect(promptToggle?.getAttribute('aria-expanded')).toBe('false');
@@ -186,7 +186,7 @@ describe('ModelsSection', () => {
     const expandedPromptToggle = renderer.container.querySelector<HTMLButtonElement>('#live-artifacts-prompt-toggle');
     expect(expandedPromptToggle?.getAttribute('aria-expanded')).toBe('true');
     const promptTextarea = renderer.container.querySelector<HTMLTextAreaElement>('#live-artifacts-prompt-input');
-    expect(promptTextarea?.value).toBe('Inline custom Live Artifacts prompt');
+    expect(promptTextarea?.value).toBe('Inline custom openui-lang prompt');
     const promptPanel = renderer.container.querySelector<HTMLElement>('#live-artifacts-prompt-panel');
     const promptReset = renderer.container.querySelector<HTMLButtonElement>('#live-artifacts-prompt-reset');
     expect(promptReset).not.toBeNull();
@@ -194,7 +194,7 @@ describe('ModelsSection', () => {
 
     await act(async () => {
       const descriptor = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value');
-      descriptor?.set?.call(promptTextarea, 'Use product-dashboard HTML artifacts.');
+      descriptor?.set?.call(promptTextarea, 'Use concise openui-lang components.');
       promptTextarea?.dispatchEvent(new Event('input', { bubbles: true }));
       promptTextarea?.dispatchEvent(new Event('change', { bubbles: true }));
     });
@@ -202,7 +202,7 @@ describe('ModelsSection', () => {
     expect(onUpdateSettings).toHaveBeenCalledWith({ liveArtifactsSystemPrompt: '' });
     expect(onUpdateSettings).toHaveBeenCalledWith({
       liveArtifactsSystemPrompts: {
-        inline: 'Use product-dashboard HTML artifacts.',
+        inline: 'Use concise openui-lang components.',
       },
     });
   });

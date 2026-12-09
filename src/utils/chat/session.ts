@@ -12,7 +12,7 @@ import { getVisibleChatMessages } from './visibility';
 import { createManagedObjectUrl, releaseManagedObjectUrlsByOwner } from '@/services/objectUrlManager';
 import { TAB_ID } from '@/stores/sync/tabIdentity';
 import { redactExportedSessionSettings } from '@/utils/secretRedaction';
-import { stripLiveArtifactsUserDirective } from '@/features/prompts/liveUi';
+import { stripLegacyLayoutDirective } from '@/utils/live-ui/stripLegacyLayoutDirective';
 
 const logSessionWarning = (message: string, data?: unknown) => {
   console.warn(`[session] ${message}`, data);
@@ -106,7 +106,7 @@ export const generateSessionTitle = (messages: ChatMessage[]): string => {
   const visibleMessages = getVisibleChatMessages(messages);
   const firstUserMessage = visibleMessages.find((message) => message.role === 'user' && message.content.trim() !== '');
   if (firstUserMessage) {
-    const cleanContent = stripLiveArtifactsUserDirective(firstUserMessage.content);
+    const cleanContent = stripLegacyLayoutDirective(firstUserMessage.content);
     if (cleanContent.trim()) {
       return truncateTitleText(cleanContent);
     }
@@ -347,7 +347,13 @@ export const performOptimisticSessionUpdate = (
 
   finalMessages = [...finalMessages, ...newMessages];
 
-  const updatedSettings = { ...session.settings, ...settings };
+  const updatedSettings = {
+    ...session.settings,
+    ...settings,
+    // The reply uses the settings at send time. Keep any toggle made while preparing the request.
+    isOpenUiEnabled: session.settings.isOpenUiEnabled,
+    isOpenUiFormattingEnabled: session.settings.isOpenUiFormattingEnabled,
+  };
 
   if (shouldLockKey && !session.settings.lockedApiKey && keyToLock) {
     updatedSettings.lockedApiKey = keyToLock;

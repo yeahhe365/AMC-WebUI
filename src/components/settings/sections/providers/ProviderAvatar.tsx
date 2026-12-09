@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { getModelIcon } from '@/components/shared/ModelIcon';
 import { resolveIconRef } from '@/components/shared/modelIconRegistry';
 import type { ThirdPartyTemplateId } from '@/types';
 import { generateColorFromChar, getFirstCharacter } from '@/utils/third-party/thirdPartyApiProviders';
@@ -75,6 +76,14 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
     darkUrl,
   } = resolveIconRef(modelId, undefined, templateId, modelName || (modelId ? name : undefined));
   const isCustomOrGeneric = logoKey === 'custom';
+
+  if (modelId && logoKey === 'lyria') {
+    return (
+      <div className={`flex shrink-0 items-center justify-center ${className}`} style={{ width: size, height: size }}>
+        {getModelIcon({ id: modelId, name })}
+      </div>
+    );
+  }
 
   if (logoUrl && !isCustomOrGeneric && !imageError) {
     return (

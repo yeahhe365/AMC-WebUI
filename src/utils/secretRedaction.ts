@@ -1,4 +1,5 @@
 import type { AppSettings, ChatSettings, ThirdPartyConnection } from '@/types';
+import { redactMcpCredentials, restoreMcpCredentials } from '@/utils/mcp/mcpSettingsCredentials';
 
 /**
  * Placeholder written into exported files in place of API key material.
@@ -107,6 +108,7 @@ export const redactExportedAppSettings = (settings: AppSettings): AppSettings =>
   const redacted = redactCredentialFields(settings);
   return {
     ...redacted,
+    mcpServers: (redacted.mcpServers ?? []).map(redactMcpCredentials),
     thirdPartyApi: {
       ...redacted.thirdPartyApi,
       connections: (redacted.thirdPartyApi?.connections ?? []).map(redactProviderCredentials),
@@ -122,6 +124,12 @@ export const restoreRedactedSecrets = (imported: AppSettings, current: AppSettin
   const restored = restoreCredentialFields(imported, current);
   return {
     ...restored,
+    mcpServers: (restored.mcpServers ?? []).map((server) =>
+      restoreMcpCredentials(
+        server,
+        current.mcpServers?.find((candidate) => candidate.id === server.id),
+      ),
+    ),
     thirdPartyApi: {
       ...restored.thirdPartyApi,
       connections: (restored.thirdPartyApi?.connections ?? []).map((connection) => {

@@ -18,7 +18,7 @@ AMC WebUI natively supports Google's latest Gemini 4 and Gemini 3.x series, embo
 ### 1. Flagship Reasoning: `gemini-4-carbon` / `gemini-4-neon` / `gemini-4-argon`
 
 - **Role**: The hardest long-horizon reasoning, math and science heavy lifting, autonomous multi-step agents, and refactors that need very long output.
-- **Highlights**: A shared 1M-token context window, thinking levels, and Live Artifacts generation. AMC supports synchronous responses up to 65,536 tokens; long decode is not implemented.
+- **Highlights**: A shared 1M-token context window, thinking levels, and OpenUI visual replies. AMC supports synchronous responses up to 65,536 tokens; long decode is not implemented.
 - **Which one**: `gemini-4-carbon` is Google's most capable reasoning model (stronger factual accuracy and complex engineering); `gemini-4-argon` is faster with lower token spend per turn, better for latency-sensitive hard tasks.
 
 - **Neon**: A fast frontier model with up to XHIGH thinking and a standard synchronous output limit of 65,536 tokens.
@@ -52,8 +52,9 @@ AMC WebUI natively supports Google's latest Gemini 4 and Gemini 3.x series, embo
   - Google requires the calling API Key to have **API Restrictions applied in [Google AI Studio](https://aistudio.google.com/api-keys)**. Unrestricted keys will be rejected with `403 Forbidden`.
   - Recommended `Thinking Level: Medium` to balance spatial calculation accuracy with latency.
 
-### 7. Image Generation: `gemini-nano-banana-2.1`
+### 7. Image generation
 
-- **Role**: Drawing tasks that need high resolution, custom aspect ratios and legible text, and the replacement Google names for `gemini-3.1-flash-image` users.
-- **Highlights**: `1K` / `2K` / `4K` output (default `1K`) across 14 aspect ratios; accepts text, image, video and PDF as reference; supports Thinking levels (`Minimal` / `Medium` / `High`, default `Medium`) and can ground on Google Web and Image Search.
-- **Which to pick**: default to `gemini-nano-banana-2.1` (Google deprecated `gemini-3.1-flash-image`, and the app no longer lists it); stay on `gemini-3-pro-image` for image-plus-text input with stable multi-image output, or `gemini-3.1-flash-lite-image` when cost comes first.
+- `gemini-nano-banana-3` accepts text, images, and video. Choose `1K`, `2K`, `4K`, or `8K`, and automatic framing or one of 14 fixed aspect ratios. It supports `Minimal`, `Medium`, and `High` thinking levels and grounding with Google Web and Image Search. The Gemini API requires a paid tier.
+- The composer's **Image task** menu offers Transparent PNG, Editable SVG, and Mask edit. SVG mode returns an editable file and a PNG preview. For a masked edit, attach the original image first, then a black-and-white PNG of the same size. White marks the edit area. You can use local videos and public YouTube links as references. [Google image generation guide](https://ai.google.dev/gemini-api/docs/generate-content/image-generation).
+- `gemini-nano-banana-2.1` accepts PDF references and produces images up to `4K`.
+- `gemini-3.1-flash-lite-image` is the lower-cost option for `1K` generation.

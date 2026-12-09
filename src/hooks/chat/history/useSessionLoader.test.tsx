@@ -329,7 +329,7 @@ describe('useSessionLoader', () => {
     unmount();
   });
 
-  it('preserves the current empty chat settings when reusing it, resetting only the locked API key', () => {
+  it('uses the default model and preserves tool settings when reusing an empty chat', () => {
     const updateAndPersistSessions = vi.fn();
     const emptyActiveSession = {
       ...createSession('session-empty', 'Empty Session'),
@@ -363,15 +363,14 @@ describe('useSessionLoader', () => {
     expect(updateAndPersistSessions).toHaveBeenCalledTimes(1);
     const updater = updateAndPersistSessions.mock.calls[0][0];
     const updatedSessions = updater([emptyActiveSession]);
-    // 全量继承当前空会话的设置，仅锁定 API Key 重置。
-    expect(updatedSessions[0].settings.modelId).toBe('stale-model');
+    expect(updatedSessions[0].settings.modelId).toBe('global-model');
     expect(updatedSessions[0].settings.lockedApiKey).toBeNull();
     expect(updatedSessions[0].settings.isGoogleSearchEnabled).toBe(true);
 
     unmount();
   });
 
-  it('keeps the manually selected model when reusing the current empty chat', () => {
+  it('keeps the source model when a caller explicitly supplies a chat template', () => {
     const updateAndPersistSessions = vi.fn();
     const emptyActiveSession = {
       ...createSession('session-empty', 'Empty Session'),
@@ -399,7 +398,7 @@ describe('useSessionLoader', () => {
     });
 
     act(() => {
-      result.current.startNewChat();
+      result.current.startNewChat(emptyActiveSession);
     });
 
     const updater = updateAndPersistSessions.mock.calls[0][0];
@@ -409,7 +408,7 @@ describe('useSessionLoader', () => {
     unmount();
   });
 
-  it('inherits new chat settings from the current active session by default instead of the most recent session', () => {
+  it('uses the default model and takes tool settings from the current chat', () => {
     const pinnedSession = createSession('session-pinned', 'Pinned Session');
     pinnedSession.timestamp = 1;
     pinnedSession.isPinned = true;
@@ -423,6 +422,7 @@ describe('useSessionLoader', () => {
     const currentSession = createSession('session-current', 'Current Session');
     currentSession.timestamp = 2;
     currentSession.settings.modelId = 'current-model';
+    currentSession.settings.isGoogleSearchEnabled = true;
 
     const { result, unmount } = renderSessionLoader({
       appSettings: { modelId: 'global-model' },
@@ -436,13 +436,15 @@ describe('useSessionLoader', () => {
       result.current.startNewChat();
     });
 
-    // 默认以当前页会话为模板，而非最近会话。
-    expect(mockCreateNewSession.mock.calls[0][0]).toEqual(expect.objectContaining({ modelId: 'current-model' }));
+    expect(mockCreateNewSession.mock.calls[0][0]).toMatchObject({
+      modelId: 'global-model',
+      isGoogleSearchEnabled: true,
+    });
 
     unmount();
   });
 
-  it('inherits third-party routing from the current active session', () => {
+  it('preserves third-party routing from an explicit template', () => {
     const currentSession = createSession('session-current', 'Current Session');
     currentSession.settings = {
       ...currentSession.settings,
@@ -458,7 +460,7 @@ describe('useSessionLoader', () => {
     });
 
     act(() => {
-      result.current.startNewChat();
+      result.current.startNewChat(currentSession);
     });
 
     expect(mockCreateNewSession.mock.calls[0][0]).toEqual(
@@ -499,7 +501,7 @@ describe('useSessionLoader', () => {
     });
 
     expect(mockCreateNewSession).toHaveBeenCalledWith(
-      expect.objectContaining({ modelId: 'current-model' }),
+      expect.objectContaining({ modelId: 'global-model' }),
       [],
       'New Chat',
       'group-1',

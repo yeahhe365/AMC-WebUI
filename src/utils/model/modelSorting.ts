@@ -40,6 +40,12 @@ export const sanitizeModelOptions = (models: ModelOption[]): ModelOption[] => {
 export const resolveSupportedModelId = (modelId: string | null | undefined, fallback: string): string =>
   modelId || fallback;
 
+export const getCatalogModelId = (models: ModelOption[], selectedModelId: string): string | undefined => {
+  if (models.some(({ id }) => id === selectedModelId)) return selectedModelId;
+  const visible = models.filter((model) => model.visibleInSelector !== false);
+  return (visible.find((model) => model.isPinned) ?? visible[0] ?? models[0])?.id;
+};
+
 /**
  * De-duplicate a model list by id, preserving the first occurrence of each id.
  * Unlike {@link sanitizeModelOptions}, this does not trim/normalize — use it to
@@ -83,6 +89,7 @@ export const sortModels = (models: ModelOption[]): ModelOption[] => {
   // leads its section. Without this, "Nano Banana 2 Lite" sorted above 2.1 because
   // a space sorts before the dot in "2.1".
   const companionModelOrder: Record<string, number> = {
+    'gemini-nano-banana-3': -1,
     'gemini-nano-banana-2.1': 0,
     'gemini-3-pro-image': 1,
     'gemini-3.1-flash-lite-image': 2,

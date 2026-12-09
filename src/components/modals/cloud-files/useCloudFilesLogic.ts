@@ -67,7 +67,7 @@ export interface UseCloudFilesLogicReturn {
   totalBytesUsed: number;
   quotaPercent: number;
   filteredFiles: GeminiFile[];
-  searchInputRef: RefObject<HTMLInputElement>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
 }
 
 export function useCloudFilesLogic({

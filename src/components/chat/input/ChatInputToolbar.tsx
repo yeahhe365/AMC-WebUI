@@ -15,7 +15,9 @@ import { useChatInputToolbarContext } from './ChatInputContext';
 import { useI18n } from '@/contexts/I18nContext';
 import { TOOLBAR_IMAGE_CLUSTER_CLASS } from '@/constants/designTokens';
 import { GEMINI_PROVIDER_ID } from '@/types';
-import { isOmniVideoModel } from '@/utils/model/modelCapabilities';
+import { isNanoBanana3Model, isOmniVideoModel } from '@/utils/model/modelCapabilities';
+
+const NanoBanana3ModeSelector = React.lazy(() => import('./toolbar/NanoBanana3ModeSelector'));
 
 const ChatInputToolbarComponent: React.FC = () => {
   const { t } = useI18n();
@@ -61,6 +63,8 @@ const ChatInputToolbarComponent: React.FC = () => {
   const providerId = currentChatSettings?.providerId;
   const isGeminiNative = providerId === undefined || providerId === GEMINI_PROVIDER_ID;
   const showOmniNotice = isGeminiNative && isOmniVideoModel(currentChatSettings?.modelId ?? '');
+  const showNanoBanana3Modes = isGeminiNative && isNanoBanana3Model(currentChatSettings?.modelId ?? '');
+  const imageMode = showNanoBanana3Modes ? currentChatSettings?.nanoBanana3Mode : undefined;
 
   const ttsVoice = currentChatSettings?.ttsVoice;
   const mediaResolution = currentChatSettings?.mediaResolution;
@@ -71,10 +75,11 @@ const ChatInputToolbarComponent: React.FC = () => {
   const showAspectRatio = isGeminiNative && (isImageGenerationModel || isGemini3ImageModel) && !!aspectRatio;
   // Only show size control when the user has a real choice.
   const showImageSize = isGeminiNative && !!supportedImageSizes && supportedImageSizes.length > 1 && !!imageSize;
-  const showImageOutputMode = isGeminiNative && isImageGenerationModel && !!imageOutputMode;
+  const showImageOutputMode = isGeminiNative && isImageGenerationModel && !!imageOutputMode && imageMode !== 'svg';
   const showQuadToggle =
-    isGeminiNative && (isImageGenerationModel || isGemini3ImageModel) && generateQuadImages !== undefined;
-  const showImageCluster = showAspectRatio || showImageSize || showImageOutputMode || showQuadToggle;
+    isGeminiNative && (isImageGenerationModel || isGemini3ImageModel) && imageMode !== 'svg' && imageMode !== 'mask';
+  const showImageCluster =
+    showNanoBanana3Modes || showAspectRatio || showImageSize || showImageOutputMode || showQuadToggle;
 
   // Allow voice selection for TTS and Native Audio (Live) models, except Live Translate
   // and Live Transcribe (which output translated speech or text only).
@@ -104,10 +109,7 @@ const ChatInputToolbarComponent: React.FC = () => {
 
   const hasVisibleContent =
     showOmniNotice ||
-    showAspectRatio ||
-    showImageSize ||
-    showImageOutputMode ||
-    showQuadToggle ||
+    showImageCluster ||
     canShowTtsVoice ||
     canShowLanguageDirection ||
     canShowMediaResolution ||
@@ -196,11 +198,20 @@ const ChatInputToolbarComponent: React.FC = () => {
               {showImageOutputMode && (
                 <ImageOutputModeSelector imageOutputMode={imageOutputMode!} setImageOutputMode={setImageOutputMode!} />
               )}
+              {showNanoBanana3Modes && (
+                <React.Suspense fallback={null}>
+                  <NanoBanana3ModeSelector
+                    mode={imageMode}
+                    onChange={(nanoBanana3Mode) => setCurrentChatSettings((prev) => ({ ...prev, nanoBanana3Mode }))}
+                  />
+                </React.Suspense>
+              )}
               {showQuadToggle && <QuadImageToggle enabled={generateQuadImages!} onToggle={onToggleQuadImages!} />}
             </div>
           )}
         </div>
       )}
+      {imageMode === 'mask' && <p className="text-xs text-[var(--theme-text-secondary)]">{t('nanoBanana3MaskHint')}</p>}
       {fileError && (
         <div className="p-2 text-sm text-[var(--theme-text-danger)] bg-[var(--theme-bg-error-message)] border border-[var(--theme-bg-danger)] rounded-md animate-in fade-in duration-150">
           {fileError}

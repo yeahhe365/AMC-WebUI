@@ -21,7 +21,7 @@ interface DiagramWrapperProps {
   themeId: string;
   children: React.ReactNode;
   extraActions?: React.ReactNode;
-  containerRef?: RefObject<HTMLDivElement>;
+  containerRef?: RefObject<HTMLDivElement | null>;
 }
 
 export const DiagramWrapper: React.FC<DiagramWrapperProps> = ({

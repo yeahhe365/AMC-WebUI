@@ -46,7 +46,7 @@
 
 ## 项目简介
 
-**AMC WebUI** 是一款基于 React 18 的 All-in-one Model Console WebUI，主打 Google Gemini 原生能力，并提供额外的 **OpenAI 兼容标准聊天模式**。项目坚持 **Local-First** 原则：聊天数据默认存储于浏览器 IndexedDB，在保障隐私的同时提供流畅体验；同时支持独立后端部署模式，用于服务端托管 Gemini 密钥与代理请求。
+**AMC WebUI** 是一款基于 React 19 的 All-in-one Model Console WebUI，主打 Google Gemini 原生能力，并提供额外的 **OpenAI 兼容标准聊天模式**。项目坚持 **Local-First** 原则：聊天数据默认存储于浏览器 IndexedDB，在保障隐私的同时提供流畅体验；同时支持独立后端部署模式，用于服务端托管 Gemini 密钥与代理请求。
 
 当前仓库围绕 **Vite + React SPA** 作为唯一主线构建形态：
 
@@ -93,12 +93,11 @@
 - 屏幕共享与视觉识别
 - 音频可视化 (AudioWorklet API)
 
-### Live Artifacts
+### OpenUI 可视化回复
 
-- 代码块自动识别并渲染为交互式 HTML 预览（自动全屏）
-- 支持安全内联 HTML / SVG、表单控件与 follow-up 交互
-- 支持 Mermaid 流程图与 Graphviz 图渲染
-- 自动 Live Artifacts 生成模式（可配置触发模型、提示词版本与自定义提示词）
+- 右上角魔法棒可为当前对话开启 OpenUI。输入框上方的「可视化排版」用 OpenUI 整理用户提供的原文。
+- 回复可流式展示指标卡、对比表、流程、清单和表单，用户可以在回复中直接追问或提交表单。
+- 聊天默认使用 Markdown。HTML / SVG 代码预览与 Mermaid、Graphviz 图表由各自的功能提供。
 
 ### 高级文件处理
 
@@ -418,7 +417,7 @@ GEMINI_API_KEY=your_key_here pnpm run verify:code-execution:api
 
 | 层级            | 技术栈                                                                                   |
 | :-------------- | :--------------------------------------------------------------------------------------- |
-| **核心框架**    | React 18 + TypeScript 5.5 + Vite 7 + pnpm                                                |
+| **核心框架**    | React 19 + TypeScript 5.5 + Vite 7 + pnpm                                                |
 | **样式方案**    | Tailwind CSS 4 + CSS 变量主题系统                                                        |
 | **持久化层**    | 原生 IndexedDB（dbService.ts 封装），支持 Web Locks 跨标签写锁                           |
 | **Gemini SDK**  | `@google/genai` 2.20+，含流式 / 非流式消息、文件上传、图片生成、TTS、转录                |
@@ -513,19 +512,19 @@ AMC-WebUI/
 
 OpenAI 兼容模式使用独立模型列表，可在设置中手动维护或从兼容端点拉取；下表列出应用内置的 Gemini 原生默认模型。
 
-| 类型                | 模型                                                                     |
-| :------------------ | :----------------------------------------------------------------------- |
-| **Gemini 4**        | gemini-4-hydrogen, gemini-4-carbon, gemini-4-neon                        |
-| **Gemini 4 Live**   | gemini-4-live, gemini-4-live-translate                                   |
-| **Robotics**        | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview` |
-| **决策**            | `gemini-decision-1`                                                      |
-| **深度研究**        | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`     |
-| **Gemma 4**         | gemma-4-31b-it, gemma-4-26b-a4b-it                                       |
-| **图片生成**        | gemini-nano-banana-2.1, gemini-3.1-flash-lite-image                      |
-| **视频生成与编辑**  | gemini-omni-1.2-flash（文字或参考图片生成视频，支持连续编辑；需付费）    |
-| **音乐生成**        | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`               |
-| **TTS**             | gemini-3.8-flash-tts (默认，30 种语音), gemini-3.8-flash-lite-tts        |
-| **转写 / 实时转写** | gemini-3.5-transcribe, gemini-3.5-transcribe-live                        |
+| 类型                | 模型                                                                      |
+| :------------------ | :------------------------------------------------------------------------ |
+| **Gemini 4**        | gemini-4-hydrogen, gemini-4-carbon, gemini-4-neon                         |
+| **Gemini 4 Live**   | gemini-4-live, gemini-4-live-translate                                    |
+| **Robotics**        | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`  |
+| **决策**            | `gemini-decision-1`                                                       |
+| **深度研究**        | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`      |
+| **Gemma 4**         | gemma-4-31b-it, gemma-4-26b-a4b-it                                        |
+| **图片生成**        | gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3.1-flash-lite-image |
+| **视频生成与编辑**  | gemini-omni-1.2-flash（文字或参考图片生成视频，支持连续编辑；需付费）     |
+| **音乐生成**        | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                |
+| **TTS**             | gemini-3.8-flash-tts (默认，30 种语音), gemini-3.8-flash-lite-tts         |
+| **转写 / 实时转写** | gemini-3.5-transcribe, gemini-3.5-transcribe-live                         |
 
 选择 Lyria 后，可以用文字或参考图片生成音乐，并在聊天里试听和下载。直连 Google 时使用 Gemini Interactions API，经 AIStudio2API 时使用 Gemini 兼容的 `generateContent` 接口。模型可用性取决于上游账号。
 
@@ -535,7 +534,7 @@ Gemini Robotics-ER 2 Streaming 在聊天中接收文字输入并流式返回文�
 
 > Google 已弃用 `gemini-4-argon`，2026 年 12 月 15 日起旧 ID 的 API 请求将自动路由至 `gemini-4-carbon`。
 
-> 以下模型可在设置中手动添加。连接测试和 Live Artifacts 仍提供各自的模型选项。
+> 以下模型可在设置中手动添加。连接测试有独立的模型选项。
 > `gemini-3.5-live-translate-preview`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.1-pro-preview`, `gemini-3-pro-image`
 
 ---

@@ -1,7 +1,7 @@
 import React, { type RefObject } from 'react';
 
 interface InlineRenameInputProps {
-  editInputRef: RefObject<HTMLInputElement>;
+  editInputRef: RefObject<HTMLInputElement | null>;
   title: string;
   onTitleChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onBlur: () => void;

@@ -12,7 +12,7 @@ import {
 import type { HtmlPreviewDeviceMode } from '@/hooks/ui/useHtmlPreviewModal';
 
 interface HtmlPreviewContentProps {
-  iframeRef: RefObject<HTMLIFrameElement>;
+  iframeRef: RefObject<HTMLIFrameElement | null>;
   htmlContent: string;
   scale: number;
   contentHeight: number;

@@ -23,6 +23,8 @@ interface LoadingModelMessageParams {
   generationStartTime: Date;
   content?: string;
   excludeFromContext?: boolean;
+  responseFormat?: ChatMessage['responseFormat'];
+  organizeUserText?: boolean;
 }
 
 interface RunMessageLifecycleParams<T> {
@@ -40,12 +42,16 @@ export const createLoadingModelMessage = ({
   generationStartTime,
   content = '',
   excludeFromContext,
+  responseFormat,
+  organizeUserText,
 }: LoadingModelMessageParams): ChatMessage =>
   createMessage('model', content, {
     id,
     isLoading: true,
     generationStartTime,
     ...(excludeFromContext === undefined ? {} : { excludeFromContext }),
+    ...(responseFormat === undefined ? {} : { responseFormat }),
+    ...(organizeUserText ? { organizeUserText } : {}),
   });
 
 export const useMessageLifecycle = ({

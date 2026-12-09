@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { useSettingsUiStore, type SettingsTab } from '@/stores/settingsUiStore';
-import { SETTINGS_SEARCH_RESULTS_ID, settingsSearchOptionId } from '@/constants/settingsSearchCatalog';
+import { useProviderUiStore } from '@/stores/providerUiStore';
+import {
+  PROVIDER_DETAIL_SETTINGS_ITEM_IDS,
+  SETTINGS_SEARCH_RESULTS_ID,
+  settingsSearchOptionId,
+} from '@/constants/settingsSearchCatalog';
 import {
   getAvailableSettingsSearchCatalog,
   searchSettingsCatalog,
@@ -135,15 +140,26 @@ export const useSettingsModalSearch = ({
 
   const handleSelectSearchResult = useCallback(
     (result: SettingsSearchResult) => {
+      const targetId = result.targetId ?? result.id;
       if (ADVANCED_SETTINGS_ITEM_IDS.has(result.id)) {
         useSettingsUiStore.getState().setIsAdvancedModeEnabled(true);
       }
-      setPendingFocusId(result.id);
+      if (PROVIDER_DETAIL_SETTINGS_ITEM_IDS.has(targetId)) {
+        const connections = settings.thirdPartyApi?.connections ?? [];
+        const providerUi = useProviderUiStore.getState();
+        const connection = connections.find(({ id }) => id === providerUi.selectedConnectionId) ?? connections[0];
+        if (connection) {
+          providerUi.setListSearchQuery('');
+          providerUi.setListFilterMode('all');
+          providerUi.setSelectedConnectionId(connection.id);
+        }
+      }
+      setPendingFocusId(targetId);
       setSearchQuery('');
       setCompactSearchRequested(false);
       setActiveTab(result.tab);
     },
-    [setActiveTab],
+    [setActiveTab, settings.thirdPartyApi?.connections],
   );
 
   useEffect(() => {

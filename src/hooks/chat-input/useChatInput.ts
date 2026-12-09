@@ -101,8 +101,10 @@ export const useChatInput = () => {
     setInputText: inputState.setInputText,
     onTogglePip,
     currentModelId: currentChatSettings.modelId,
+    nanoBanana3Mode: currentChatSettings.nanoBanana3Mode,
     providerId: currentChatSettings.providerId,
-    onSetThinkingLevel: (level) => setCurrentChatSettings((prev) => ({ ...prev, thinkingLevel: level })),
+    onSetThinkingLevel: (level) =>
+      setCurrentChatSettings((prev) => ({ ...prev, thinkingLevel: level, thinkingLevelOverride: true })),
     thinkingLevel: currentChatSettings.thinkingLevel,
     inputText: inputState.inputText,
   });
@@ -138,6 +140,7 @@ export const useChatInput = () => {
     setSelectedFiles,
     setAppFileError,
     uploadFailureMessage: t('messageSenderFileUploadFailedBeforeSend'),
+    noModelSelectedMessage: t('messageSenderNoModelSelected'),
     isLoading,
     isEditing,
     editMode,

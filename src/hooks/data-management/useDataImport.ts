@@ -5,7 +5,9 @@ import { toastError, toastSuccess } from '@/stores/toastStore';
 import { generateUniqueId } from '@/utils/chat/ids';
 import { mapMessageFiles } from '@/utils/chat/messageVariants';
 import { mergeImportedScenarios } from '@/features/scenarios/scenarioLibrary';
-import { sanitizeImportedAppSettings } from '@/schemas/appSettingsSchema';
+import { parseAppSettingsBackup } from '@/schemas/appSettingsSchema';
+import { modelPreferencesBackupSchema } from '@/schemas/modelPreferencesBackupSchema';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import { REDACTED_SECRET_SENTINEL, restoreRedactedSecrets } from '@/utils/secretRedaction';
 import { interpolate, formatI18nErrorMessage } from '@/i18n/interpolate';
 
@@ -19,7 +21,8 @@ interface UseDataImportProps {
 
 type ImportedSettingsPayload = {
   type: 'AllModelChat-Settings';
-  settings: Partial<AppSettings>;
+  settings?: unknown;
+  modelPreferences?: unknown;
 };
 
 type ImportedHistoryPayload = {
@@ -138,8 +141,16 @@ export const useDataImport = ({
   const handleImportSettings = useCallback(
     (file: File) => {
       handleImportFile<ImportedSettingsPayload>(file, 'AllModelChat-Settings', (data) => {
-        const sanitizedSettings = sanitizeImportedAppSettings(data.settings);
-        setAppSettings((prev) => restoreRedactedSecrets(sanitizedSettings, prev));
+        const settings = parseAppSettingsBackup(data.settings);
+        if (!settings) {
+          throw new Error(t('settingsImportMissingSettings'));
+        }
+        const modelPreferences =
+          data.modelPreferences === undefined ? undefined : modelPreferencesBackupSchema.parse(data.modelPreferences);
+        setAppSettings((prev) => restoreRedactedSecrets({ ...prev, ...settings }, prev));
+        if (modelPreferences) {
+          useModelPreferencesStore.getState().restoreModelPreferences(modelPreferences);
+        }
         toastSuccess(t('settingsImportSuccess'));
       });
     },

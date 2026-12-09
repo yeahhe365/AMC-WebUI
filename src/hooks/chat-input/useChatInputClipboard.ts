@@ -93,7 +93,7 @@ interface UseChatInputClipboardParams {
   showRecorder: boolean;
   showLibraryPicker?: boolean;
   justInitiatedFileOpRef: MutableRefObject<boolean>;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
   setInputText: React.Dispatch<React.SetStateAction<string>>;
   setUrlInput: (value: string) => void;
   setShowAddByUrlInput: (isOpen: boolean) => void;

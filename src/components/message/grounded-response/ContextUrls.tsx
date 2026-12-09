@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { Link as LinkIcon, CheckCircle, Lock, ShieldAlert, AlertCircle, Globe } from 'lucide-react';
-import { formatUrlPath, getFavicon } from './groundingSources';
+import { formatUrlPath } from './groundingSources';
+import { getFavicon } from '@/utils/groundingFavicon';
 import { useI18n } from '@/contexts/I18nContext';
 import { interpolate } from '@/i18n/interpolate';
 import { SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';

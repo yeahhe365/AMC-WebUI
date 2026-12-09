@@ -51,6 +51,17 @@ export const useLiveMessageProcessing = ({
 
   const handleMessage = useCallback(
     async (message: LiveServerMessage) => {
+      const groundingMetadata = message.serverContent?.groundingMetadata;
+      if (groundingMetadata && onTranscript) {
+        const sources = { ...groundingMetadata };
+        // Grounding offsets refer to model parts, while the displayed transcript can contain separate ASR text.
+        delete sources.groundingSupports;
+        if (Object.keys(sources).length > 0) {
+          // Apply sources before async audio playback can yield to a later turn-complete frame.
+          onTranscript('', 'model', false, 'content', undefined, undefined, undefined, sources);
+        }
+      }
+
       if (message.serverContent?.modelTurn?.parts) {
         for (const part of message.serverContent.modelTurn.parts) {
           const thoughtPart = part as ThoughtSupportingPart;

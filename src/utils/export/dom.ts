@@ -1,7 +1,6 @@
 import { logService } from '@/services/logService';
 import { sanitizeCssColorFunctionsForPngExport } from './cssColorSanitizer';
 import { isDarkThemeId } from '@/utils/theme/themeMode';
-import { createStaticPreviewSnapshotContainer } from '@/utils/html-preview/previewDocument';
 import { blobToDataUrl } from '@/utils/file/fileEncoding';
 
 const DEFAULT_EXPORT_WIDTH = '800px';
@@ -100,56 +99,6 @@ const embedMediaInClone = async (clone: HTMLElement): Promise<void> => {
       }
     }),
   );
-};
-
-/**
- * Replaces sandboxed Live Artifact iframes with same-origin static snapshots.
- *
- * Sandboxed iframes cannot load external vendor scripts (/vendor/echarts.min.js)
- * or receive parent window Graphviz postMessage relays when exported as standalone
- * HTML documents. In addition, html2canvas cannot render sandboxed iframe contents
- * for PNG export. We replace each frame with a same-origin static preview container
- * via `createStaticPreviewSnapshotContainer`, compiling ECharts and Graphviz diagrams
- * into self-contained inline vector SVGs.
- */
-const replaceLiveArtifactIframes = async (
-  clone: HTMLElement,
-  targetDocument: Document,
-  themeId?: string,
-): Promise<void> => {
-  const artifactFrames = Array.from(clone.querySelectorAll('[data-live-artifact-frame="true"]'));
-  for (const frame of artifactFrames) {
-    const html = frame.getAttribute('data-artifact-source') ?? '';
-    if (!html.trim()) continue;
-
-    // The frame carries the artifact font size it was rendered with, so an
-    // exported transcript keeps charts and diagrams at the same scale.
-    const frameFontSize = Number.parseFloat(frame.getAttribute('data-live-artifact-font-size') ?? '');
-    const baseFontSize = Number.isFinite(frameFontSize) && frameFontSize > 0 ? frameFontSize : undefined;
-
-    const { container } = await createStaticPreviewSnapshotContainer(html, targetDocument, {
-      themeId,
-      baseFontSize,
-    });
-
-    // The snapshot container is positioned off-screen with white background by default;
-    // reset it so it flows inline within the exported transcript with theme transparency.
-    Object.assign(container.style, {
-      position: 'static',
-      transform: 'none',
-      left: 'auto',
-      top: 'auto',
-      width: '100%',
-      maxWidth: '100%',
-      pointerEvents: 'auto',
-      zIndex: 'auto',
-      background: 'transparent',
-      overflow: 'visible',
-      height: 'auto',
-    });
-
-    frame.replaceWith(container);
-  }
 };
 
 /**
@@ -255,14 +204,12 @@ export const createExportDOMHeader = (title: string, metaLeft: string, metaRight
  *
  * @param sourceElement The live DOM element to prepare for export.
  * @param options.expandDetails Whether to expand collapsible sections (true for PNG).
- * @param options.forPng Whether this is a PNG export path (triggers iframe replacement).
- * @param options.themeId Theme id used to hydrate chart snapshots with matching colors.
  */
 export const prepareElementForExport = async (
   sourceElement: HTMLElement,
-  options: { expandDetails?: boolean; forPng?: boolean; themeId?: string; includeThoughts?: boolean } = {},
+  options: { expandDetails?: boolean; includeThoughts?: boolean } = {},
 ): Promise<HTMLElement> => {
-  const { expandDetails = true, themeId, includeThoughts = false } = options;
+  const { expandDetails = true, includeThoughts = false } = options;
 
   const clone = sourceElement.cloneNode(true) as HTMLElement;
 
@@ -277,6 +224,16 @@ export const prepareElementForExport = async (
     if (child.style.marginTop) child.style.marginTop = '0px';
     if (child.style.transform) child.style.transform = 'none';
     if (child.style.position === 'absolute') child.style.position = 'static';
+  });
+
+  clone.querySelectorAll('[data-openui-form]').forEach((form) => {
+    const staticForm = form.ownerDocument.createElement('div');
+    staticForm.className = (form as HTMLElement).className;
+    staticForm.append(...form.childNodes);
+    staticForm.querySelectorAll('select').forEach((control) => {
+      control.disabled = true;
+    });
+    form.replaceWith(staticForm);
   });
 
   const selectorsToRemove = [
@@ -377,11 +334,6 @@ export const prepareElementForExport = async (
   } else {
     clone.querySelectorAll('details').forEach((element) => element.removeAttribute('open'));
   }
-
-  // Replace sandboxed artifact iframes with same-origin static snapshots for both PNG and HTML export.
-  // Sandboxed iframes cannot load external vendor scripts (/vendor/echarts.min.js) or receive
-  // parent window Graphviz postMessage relays when exported as standalone HTML documents.
-  await replaceLiveArtifactIframes(clone, sourceElement.ownerDocument, themeId);
 
   // Embed blob and remote media (images and audio) before the clone leaves the live document.
   await embedMediaInClone(clone);

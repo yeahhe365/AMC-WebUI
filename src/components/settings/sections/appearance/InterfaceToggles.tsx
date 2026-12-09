@@ -5,6 +5,7 @@ import { toastError } from '@/stores/toastStore';
 import { ToggleItem } from '@/components/shared/ToggleItem';
 import { type AppSettings } from '@/types';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { playCompletionSound } from '@/utils/browserCompletionFeedback';
 
 interface InterfaceTogglesProps {
@@ -29,11 +30,13 @@ const SearchableToggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
   tooltip?: string;
+  disabled?: boolean;
+  className?: string;
   /** Optional inline control after the label (kept away from the toggle column). */
   labelTrailing?: React.ReactNode;
-}> = ({ itemId, label, checked, onChange, tooltip, labelTrailing }) => (
-  <div data-settings-item={itemId}>
-    <ToggleItem label={label} checked={checked} onChange={onChange} tooltip={tooltip} labelTrailing={labelTrailing} />
+}> = ({ itemId, className, ...toggleProps }) => (
+  <div className={className} data-settings-item={itemId}>
+    <ToggleItem {...toggleProps} />
   </div>
 );
 
@@ -100,12 +103,6 @@ export const InterfaceToggles: React.FC<InterfaceTogglesProps> = ({ settings, on
           label={t('headerStream')}
           checked={settings.isStreamingEnabled}
           onChange={(enabled) => onUpdate('isStreamingEnabled', enabled)}
-        />
-        <SearchableToggle
-          itemId="interface-auto-title"
-          label={t('isAutoTitleEnabled')}
-          checked={settings.isAutoTitleEnabled}
-          onChange={(enabled) => onUpdate('isAutoTitleEnabled', enabled)}
         />
         <SearchableToggle
           itemId="interface-suggestions"
@@ -181,13 +178,6 @@ export const InterfaceToggles: React.FC<InterfaceTogglesProps> = ({ settings, on
           onChange={(enabled) => onUpdate('isGraphvizRenderingEnabled', enabled)}
           tooltip={t('settingsEnableGraphvizRenderingTooltip')}
         />
-        <SearchableToggle
-          itemId="interface-unwrap-html"
-          label={t('settingsUnwrapMislabeledHtmlLabel')}
-          checked={settings.unwrapMislabeledHtmlBlocks ?? true}
-          onChange={(enabled) => onUpdate('unwrapMislabeledHtmlBlocks', enabled)}
-          tooltip={t('settingsUnwrapMislabeledHtmlTooltip')}
-        />
       </ToggleGroup>
 
       <ToggleGroup title={t('settingsNotificationsFeedback')} groupId="interface-notifications">
@@ -208,11 +198,11 @@ export const InterfaceToggles: React.FC<InterfaceTogglesProps> = ({ settings, on
             <button
               type="button"
               onClick={() => void playCompletionSound('success')}
-              className="rounded-md p-1 text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
+              className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded-md p-1 text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]`}
               aria-label={t('settingsCompletionSoundPreviewAria')}
               title={t('settingsCompletionSoundPreviewLabel')}
             >
-              <Volume2 size={14} strokeWidth={1.75} />
+              <Volume2 size={14} strokeWidth={1.75} aria-hidden="true" />
             </button>
           }
         />
@@ -222,6 +212,8 @@ export const InterfaceToggles: React.FC<InterfaceTogglesProps> = ({ settings, on
           checked={settings.isCompletionSoundBackgroundOnly ?? false}
           onChange={(enabled) => onUpdate('isCompletionSoundBackgroundOnly', enabled)}
           tooltip={t('settingsCompletionSoundBackgroundOnlyTooltip')}
+          disabled={!settings.isCompletionSoundEnabled}
+          className="ml-3 pl-3"
         />
         <SearchableToggle
           itemId="interface-audio-compression"

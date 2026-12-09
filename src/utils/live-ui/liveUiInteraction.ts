@@ -7,9 +7,8 @@ import type {
 } from './liveUiInteractionTypes';
 
 export * from './liveUiInteractionTypes';
-export { diagnoseLiveArtifactInteraction } from './liveUiInteractionDiagnosis';
 
-const LIVE_ARTIFACT_INTERACTION_SOURCE = 'amc-live-artifact-interaction:v1';
+const LIVE_ARTIFACT_INTERACTION_SOURCE = 'openui-form';
 
 export const getLiveArtifactInteractionFields = (spec: LiveArtifactInteractionSpec): LiveArtifactInteractionField[] => {
   const requiredKeys = new Set(spec.schema.required ?? []);
@@ -21,17 +20,6 @@ export const getLiveArtifactInteractionFields = (spec: LiveArtifactInteractionSp
     required: requiredKeys.has(key),
     property,
   }));
-};
-
-/**
- * Quick shape check: does the content look like it could be a Live Artifact
- * Interaction JSON? Checks only for the presence of "instruction" and "schema"
- * keys without doing a full parse. Used for the ````json fence upgrade (P0-2)
- * where we want to avoid parse cost on every code block.
- */
-export const hasLiveArtifactInteractionShape = (content: string): boolean => {
-  const trimmed = content.trim();
-  return trimmed.startsWith('{') && trimmed.includes('"instruction"') && trimmed.includes('"schema"');
 };
 
 export const getLiveArtifactInteractionDefaultValue = (

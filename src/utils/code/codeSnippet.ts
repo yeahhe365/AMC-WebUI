@@ -28,8 +28,6 @@ export const LANGUAGE_EXTENSION_MAP: Record<string, string> = {
   kt: 'kt',
   html: 'html',
   htm: 'html',
-  'amc-live-artifact-html': 'html',
-  'amc-live-artifact-interaction': 'json',
   css: 'css',
   scss: 'scss',
   sass: 'sass',
@@ -341,7 +339,7 @@ export const getSnippetMimeType = (language: string, previewMarkupType?: string 
   if (lowerLang === 'svg' || previewMarkupType === 'svg') {
     return 'image/svg+xml;charset=utf-8';
   }
-  if (['html', 'htm', 'xml', 'amc-live-artifact-html'].includes(lowerLang) || previewMarkupType === 'html') {
+  if (['html', 'htm', 'xml'].includes(lowerLang) || previewMarkupType === 'html') {
     return 'text/html;charset=utf-8';
   }
   if (['javascript', 'js', 'typescript', 'ts', 'jsx', 'tsx', 'node'].includes(lowerLang)) {
@@ -350,7 +348,7 @@ export const getSnippetMimeType = (language: string, previewMarkupType?: string 
   if (lowerLang === 'css' || lowerLang === 'scss' || lowerLang === 'less') {
     return 'text/css;charset=utf-8';
   }
-  if (lowerLang === 'json' || lowerLang === 'amc-live-artifact-interaction') {
+  if (lowerLang === 'json') {
     return 'application/json;charset=utf-8';
   }
   if (['markdown', 'md'].includes(lowerLang)) {

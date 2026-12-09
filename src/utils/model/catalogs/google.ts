@@ -173,6 +173,14 @@ export const GOOGLE_MODELS: Record<string, CatalogModelSpec> = {
     capabilities: { vision: false, audio: true, thinking: false, tools: false },
     ownedBy: 'google',
   },
+  'gemini-nano-banana-3': {
+    id: 'gemini-nano-banana-3',
+    name: 'Nano Banana 3',
+    contextWindow: 131_072,
+    maxOutputTokens: 65_536,
+    capabilities: { vision: true, image: true, thinking: true, tools: false },
+    ownedBy: 'google',
+  },
   'gemini-nano-banana-2.1': {
     id: 'gemini-nano-banana-2.1',
     name: 'Nano Banana 2.1',

@@ -1,6 +1,8 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHookWithProviders } from '@/test/render/providerRenderer';
+import { setupStoreStateReset } from '@/test/stores/reset';
+import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { buildGenerationConfig } from '@/services/api/generationConfig';
 import { useSelectionAsk } from './useSelectionAsk';
@@ -56,14 +58,47 @@ vi.mock('@/services/api/generationConfig', () => ({
 }));
 
 describe('useSelectionAsk', () => {
+  setupStoreStateReset();
+
   beforeEach(() => {
     streams.length = 0;
+    useModelPreferencesStore.setState({ customModels: [{ id: 'ask-model', name: 'Ask Model' }] });
     useSettingsStore.setState({
       appSettings: {
         ...useSettingsStore.getState().appSettings,
         selectionAskModelId: 'ask-model',
       },
     });
+  });
+
+  it('blocks a new question after the configured model is removed', async () => {
+    const { result } = renderHookWithProviders(() => useSelectionAsk(), { language: 'en' });
+    expect(result.current.model?.id).toBe('ask-model');
+
+    await act(async () => {
+      useModelPreferencesStore.getState().setCustomModels([{ id: 'another-model', name: 'Another Model' }]);
+      await result.current.ask('selected text', 'Explain this');
+    });
+
+    expect(result.current.model).toBeUndefined();
+    expect(result.current.error).toBe('Selection Ask model unavailable, please change it in Settings');
+    expect(result.current.isLoading).toBe(false);
+    expect(streams).toHaveLength(0);
+  });
+
+  it('blocks a missing provider even when the same model ID exists under Gemini', async () => {
+    useSettingsStore.setState(({ appSettings }) => ({
+      appSettings: { ...appSettings, selectionAskProviderId: 'missing-provider' },
+    }));
+    const { result } = renderHookWithProviders(() => useSelectionAsk(), { language: 'en' });
+
+    await act(async () => {
+      await result.current.ask('selected text', 'Explain this');
+    });
+
+    expect(result.current.model).toBeUndefined();
+    expect(result.current.error).toBe('Selection Ask model unavailable, please change it in Settings');
+    expect(streams).toHaveLength(0);
   });
 
   it('ignores stale callbacks from a superseded request', async () => {

@@ -37,7 +37,7 @@ interface UseHtmlPreviewModalProps {
   themeId?: string;
   baseFontSize?: number;
   readingFontFamily?: ReadingFontFamily;
-  iframeRef: RefObject<HTMLIFrameElement>;
+  iframeRef: RefObject<HTMLIFrameElement | null>;
   onLiveArtifactFollowUp?: (payload: LiveArtifactFollowupPayload) => void;
   onImageClick?: (file: UploadedFile) => void;
 }

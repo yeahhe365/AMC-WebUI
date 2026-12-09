@@ -33,6 +33,7 @@ export interface ProviderModelListSectionProps {
   onStopProbe?: () => void;
   batchProgress?: { completed: number; total: number } | null;
   onSyncRemoteModels?: () => void;
+  syncButtonRef?: React.Ref<HTMLButtonElement>;
   isSyncingRemoteModels?: boolean;
   onResetDefaultModels?: () => void;
 }
@@ -52,6 +53,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
   onStopProbe = () => {},
   batchProgress = null,
   onSyncRemoteModels,
+  syncButtonRef,
   isSyncingRemoteModels = false,
   onResetDefaultModels,
 }) => {
@@ -159,7 +161,10 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
   );
 
   return (
-    <div className="@container/model-catalog space-y-3 pt-2" data-settings-item="providers-models">
+    <div
+      className="@container/model-catalog space-y-3 pt-2"
+      data-settings-item={protocol === 'gemini' ? 'gemini-models' : 'providers-models'}
+    >
       <ProviderModelToolbar
         modelsCount={models.length}
         activeCapabilityTab={activeCapabilityTab}
@@ -182,6 +187,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
         onProbeAll={() => onProbeBatchModels(models)}
         onStopProbe={onStopProbe}
         onSyncModels={onSyncRemoteModels}
+        syncButtonRef={syncButtonRef}
         isSyncingModels={isSyncingRemoteModels}
         onOpenAddModel={() => setIsAddingModel(true)}
         onResetDefaultModels={onResetDefaultModels}

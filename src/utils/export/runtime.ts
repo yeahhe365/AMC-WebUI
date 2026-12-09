@@ -33,6 +33,7 @@ interface BuildTextDocumentArgs {
     role: string;
     timestamp: Date | number | string;
     content?: string;
+    responseFormat?: string;
     thoughts?: string;
     files?: Array<{ name: string }>;
   }>;

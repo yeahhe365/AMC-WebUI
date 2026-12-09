@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import { type AppSettings, normalizeProviderId } from '@/types';
+import { GEMINI_PROVIDER_ID, type AppSettings, normalizeProviderId } from '@/types';
 import type { SyncMessage } from '@/types/sync';
 import { type Theme } from '@/types/theme';
 import { DEFAULT_FILES_API_CONFIG, getDefaultAppSettings } from '@/constants/settingsDefaults';
@@ -14,7 +14,7 @@ import { migrateLegacyAutoOpenHtmlPreview, migrateLegacyOpenAICompatibleInput } 
 import { type ConcreteThemeId } from '@/utils/theme/themeMode';
 import { resolveUpdaterOrValue, type UpdaterOrValue } from './stateUpdaters';
 import { getChatSyncChannel } from '@/stores/sync/chatSyncChannel';
-import { useProviderUiStore } from './providerUiStore';
+import { GEMINI_PROVIDER_UI_ID, useProviderUiStore } from './providerUiStore';
 
 const LEGACY_DEFAULT_TRANSCRIPTION_MODEL_ID = 'gemini-3-flash-preview';
 
@@ -53,20 +53,18 @@ function computeTheme(themeId: string): Theme {
 
 function sanitizeAppSettings(settings: AppSettings): AppSettings {
   const defaultSettings = getDefaultAppSettings();
+  const providerId = normalizeProviderId(settings.providerId);
 
   return {
     ...settings,
-    providerId: normalizeProviderId(settings.providerId),
-    modelId: resolveSupportedModelId(settings.modelId, defaultSettings.modelId),
+    providerId,
+    modelId:
+      providerId === GEMINI_PROVIDER_ID && settings.modelId === ''
+        ? ''
+        : resolveSupportedModelId(settings.modelId, defaultSettings.modelId),
     transcriptionModelId: resolveSupportedModelId(settings.transcriptionModelId, defaultSettings.transcriptionModelId),
-    inputTranslationModelId: resolveSupportedModelId(
-      settings.inputTranslationModelId,
-      defaultSettings.inputTranslationModelId ?? defaultSettings.modelId,
-    ),
-    thoughtTranslationModelId: resolveSupportedModelId(
-      settings.thoughtTranslationModelId,
-      defaultSettings.thoughtTranslationModelId ?? defaultSettings.modelId,
-    ),
+    inputTranslationModelId: settings.inputTranslationModelId ?? defaultSettings.inputTranslationModelId,
+    thoughtTranslationModelId: settings.thoughtTranslationModelId ?? defaultSettings.thoughtTranslationModelId,
     selectionAskModelId: (() => {
       const raw = settings.selectionAskModelId;
       if (typeof raw !== 'string' || !raw.trim()) return defaultSettings.selectionAskModelId;
@@ -250,6 +248,18 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set) =>
 }));
 
 useSettingsStore.subscribe(({ appSettings }, { appSettings: previous }) => {
+  const providerUi = useProviderUiStore.getState();
+  if (
+    appSettings.apiKey !== previous.apiKey ||
+    appSettings.serverAccessPassword !== previous.serverAccessPassword ||
+    appSettings.serverManagedApi !== previous.serverManagedApi ||
+    appSettings.useCustomApiConfig !== previous.useCustomApiConfig ||
+    appSettings.useApiProxy !== previous.useApiProxy ||
+    appSettings.apiProxyUrl !== previous.apiProxyUrl
+  ) {
+    providerUi.invalidateConnectionProbes(GEMINI_PROVIDER_UI_ID);
+  }
+
   if (appSettings.thirdPartyApi === previous.thirdPartyApi) return;
 
   const connections = new Map(appSettings.thirdPartyApi.connections.map((connection) => [connection.id, connection]));
@@ -262,10 +272,11 @@ useSettingsStore.subscribe(({ appSettings }, { appSettings: previous }) => {
       next.authOptional !== prior.authOptional ||
       next.protocol !== prior.protocol ||
       next.templateId !== prior.templateId ||
+      next.modelId !== prior.modelId ||
       Object.keys(next.extraHeaders).length !== Object.keys(prior.extraHeaders).length ||
       Object.entries(next.extraHeaders).some(([name, value]) => value !== prior.extraHeaders[name])
     ) {
-      useProviderUiStore.getState().invalidateConnectionProbes(prior.id);
+      providerUi.invalidateConnectionProbes(prior.id);
     }
   }
 });

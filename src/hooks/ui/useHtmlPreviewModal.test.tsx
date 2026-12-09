@@ -633,7 +633,7 @@ describe('useHtmlPreviewModal', () => {
   });
 
   it('extracts preview title from title tag, h1/h2 headings, or falls back to default', () => {
-    const iframeRef = { current: null } as unknown as RefObject<HTMLIFrameElement>;
+    const iframeRef: RefObject<HTMLIFrameElement | null> = { current: null };
 
     const { result: withTitle } = renderHook(
       () =>

@@ -25,7 +25,7 @@ export const didFirstMessageSelectSuggestion = (
   const hasTaskDirective = text.includes('[Task Directive -');
 
   const hasActiveSettings = Boolean(
-    currentChatSettings?.isVisualFormattingActive ||
+    currentChatSettings?.isOpenUiFormattingEnabled ||
     currentChatSettings?.isImageNavEnabled ||
     currentChatSettings?.isPdfNavEnabled ||
     currentChatSettings?.isVideoNavEnabled ||

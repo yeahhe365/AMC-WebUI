@@ -89,7 +89,7 @@ describe('MediaNavPanel', () => {
     expect(screen.getByText('YouTube (dQw4w9WgXcQ)')).toBeDefined();
   });
 
-  it('switches media kind and clears live artifacts from chat settings', () => {
+  it('switches media kind and leaves the system instruction intact', () => {
     const audioFile: UploadedFile = {
       id: 'aud-1',
       name: 'voice.mp3',
@@ -124,7 +124,7 @@ describe('MediaNavPanel', () => {
     });
     expect(nextSettings.isAudioNavEnabled).toBe(true);
     expect(nextSettings.isVideoNavEnabled).toBe(false);
-    expect(nextSettings.systemInstruction).toBe('');
+    expect(nextSettings.systemInstruction).toBe('[LiveUI Inline Protocol]\nPrompt');
   });
 
   it('renders empty state hint and clears activeFileId when requested openKind has no matching files in session', () => {

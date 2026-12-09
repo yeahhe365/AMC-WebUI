@@ -2,8 +2,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { SEMANTIC_SURFACE_MIN_ALPHA } from '@/constants/themeRegistry';
 import {
   buildHtmlPreviewSrcDoc,
-  buildStreamingHtmlPreviewRenderPayload,
-  buildStreamingHtmlPreviewSrcDoc,
   buildUnrestrictedHtmlPreviewSrcDoc,
   buildStandaloneHtmlArtifact,
   createStaticPreviewSnapshotContainer,
@@ -11,7 +9,6 @@ import {
   loadKatex,
   HTML_PREVIEW_DIAGNOSTIC_EVENT,
   HTML_PREVIEW_MESSAGE_CHANNEL,
-  HTML_PREVIEW_STREAM_RENDER_EVENT,
 } from './previewDocument';
 
 describe('htmlPreview utilities', () => {
@@ -93,17 +90,6 @@ describe('htmlPreview utilities', () => {
     expect(srcDoc.indexOf('Content-Security-Policy')).toBeLessThan(srcDoc.indexOf(HTML_PREVIEW_MESSAGE_CHANNEL));
   });
 
-  it('builds a stable streaming preview runner that receives html over postMessage', () => {
-    const srcDoc = buildStreamingHtmlPreviewSrcDoc();
-
-    expect(srcDoc).toContain('data-amc-stream-preview-root');
-    expect(srcDoc).toContain(HTML_PREVIEW_MESSAGE_CHANNEL);
-    expect(srcDoc).toContain(HTML_PREVIEW_STREAM_RENDER_EVENT);
-    expect(srcDoc).toContain('event.data.event !== streamRenderEvent');
-    expect(srcDoc).toContain('replaceChildren');
-    expect(srcDoc).not.toContain('<section>First chunk</section>');
-  });
-
   it('still injects the CSP when the artifact merely mentions the policy string', () => {
     // A tutorial artifact that documents `http-equiv="Content-Security-Policy"`
     // must not suppress the real injected policy — otherwise the sandboxed
@@ -126,14 +112,6 @@ describe('htmlPreview utilities', () => {
     // font-size injections must be skipped — not duplicated.
     expect(srcDoc.match(/data-amc-live-artifact-theme="true"/g)?.length).toBe(1);
     expect(srcDoc.match(/data-amc-live-artifact-base-font-size="true"/g)?.length).toBe(1);
-  });
-
-  it('streaming preview runner keeps full document attributes in sync', () => {
-    const srcDoc = buildStreamingHtmlPreviewSrcDoc();
-
-    expect(srcDoc).toContain('syncDocumentAttributes');
-    expect(srcDoc).toContain('parsedDocument.documentElement');
-    expect(srcDoc).toContain('parsedDocument.body');
   });
 
   it('injects a bridge command for clearing iframe selections from the parent', () => {
@@ -595,13 +573,6 @@ describe('htmlPreview utilities', () => {
     expect(srcDoc).toContain('font-family:var(--app-font-reading)');
   });
 
-  it('injects reading font variable into streaming live artifact preview', () => {
-    const srcDoc = buildStreamingHtmlPreviewSrcDoc({ readingFontFamily: 'serif' });
-
-    expect(srcDoc).toContain('--app-font-reading:var(--app-font-serif)');
-    expect(srcDoc).toContain('font-family:var(--app-font-reading)');
-  });
-
   it('builds unrestricted code-block previews without CSP, sanitization, or theme height clamps', () => {
     const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc(
       [
@@ -764,13 +735,6 @@ describe('htmlPreview utilities', () => {
       expect(srcDoc).not.toContain('/vendor/echarts.min.js');
     });
 
-    it('does not eagerly inject echarts vendor script into empty streaming preview documents', () => {
-      const srcDoc = buildStreamingHtmlPreviewSrcDoc();
-
-      expect(srcDoc).not.toContain('data-amc-echarts-script');
-      expect(srcDoc).not.toContain('/vendor/echarts.min.js');
-    });
-
     it('injects micro-component growth keyframes and smooth transitions into preview theme styles', () => {
       const srcDoc = buildHtmlPreviewSrcDoc('<html><body><p>Test</p></body></html>');
 
@@ -833,15 +797,6 @@ describe('htmlPreview utilities', () => {
       expect(el).not.toBeNull();
       expect(el!.getAttribute('data-amc-graphviz')).toBe(
         `digraph { A [label="User's request"]; B [label="Don't stop"]; A -> B; }`,
-      );
-    });
-
-    it('normalizes streaming payload and safely auto-closes incomplete graphviz diagrams', () => {
-      const streamingFragment = `<div><h3>Flow</h3><div data-amc-graphviz='digraph { A [label="User\\'s request"] -> B`;
-      const payload = buildStreamingHtmlPreviewRenderPayload(streamingFragment);
-
-      expect(payload).toBe(
-        `<div><h3>Flow</h3><div data-amc-graphviz='digraph { A [label="User&#39;s request"] -> B'></div>`,
       );
     });
   });

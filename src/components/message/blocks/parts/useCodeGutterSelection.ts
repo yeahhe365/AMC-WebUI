@@ -3,7 +3,7 @@ import { selectCodeLines } from '@/utils/text-selection/codeLineSelection';
 
 interface UseCodeGutterSelectionOptions {
   lineCount: number;
-  preRef: RefObject<HTMLPreElement>;
+  preRef: RefObject<HTMLPreElement | null>;
 }
 
 export const useCodeGutterSelection = ({ lineCount, preRef }: UseCodeGutterSelectionOptions) => {

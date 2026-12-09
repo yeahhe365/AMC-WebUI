@@ -1,4 +1,5 @@
 import { act } from 'react';
+import { fireEvent, screen } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModelOption } from '@/types';
@@ -52,12 +53,12 @@ describe('ModelSyncModal', () => {
       );
     });
 
-    expect(renderer.container.textContent).toContain('同步模型列表');
-    expect(renderer.container.textContent).toContain('远端发现 2 个模型');
-    expect(renderer.container.textContent).toContain('新增');
-    expect(renderer.container.textContent).toContain('已失效');
-    expect(renderer.container.textContent).toContain('DeepSeek R1');
-    expect(renderer.container.textContent).toContain('Thinking');
+    const dialog = screen.getByRole('dialog', { name: '同步模型列表' });
+    expect(dialog).toHaveTextContent('远端发现 2 个模型');
+    expect(dialog).toHaveTextContent('新增');
+    expect(dialog).toHaveTextContent('已失效');
+    expect(dialog).toHaveTextContent('DeepSeek R1');
+    expect(dialog).toHaveTextContent('Thinking');
   });
 
   it('does not render anything when isOpen is false', () => {
@@ -74,7 +75,7 @@ describe('ModelSyncModal', () => {
       );
     });
 
-    expect(renderer.container.textContent).toBe('');
+    expect(screen.queryByRole('dialog', { name: '同步模型列表' })).not.toBeInTheDocument();
   });
 
   it('calls onApply with reconciled models when clicking confirm button', () => {
@@ -94,15 +95,7 @@ describe('ModelSyncModal', () => {
       );
     });
 
-    // Find and click the apply button
-    const applyButton = Array.from(renderer.container.querySelectorAll('button')).find((btn) =>
-      btn.textContent?.includes('应用变更'),
-    );
-    expect(applyButton).toBeDefined();
-
-    act(() => {
-      applyButton?.click();
-    });
+    fireEvent.click(screen.getByRole('button', { name: '应用变更' }));
 
     expect(onApply).toHaveBeenCalledTimes(1);
     const appliedModels: ModelOption[] = onApply.mock.calls[0][0];

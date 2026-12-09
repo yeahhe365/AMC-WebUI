@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, type Dispatch, type RefObject, type Set
 import { type AppSettings, type UploadedFile, type ChatSettings, type SetSelectedFiles } from '@/types';
 import { buildPendingChatInputSubmission } from '@/utils/chat-input/pendingSubmission';
 import { useChatDraftStore } from '@/stores/chatDraftStore';
+import { toastError } from '@/stores/toastStore';
+import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { useLiveModeHandler, type LiveModeApi } from './useLiveModeHandler';
 import { useMessageQueue } from './useMessageQueue';
 
@@ -17,7 +19,7 @@ interface ChatInputSubmissionState {
   startSendAnimation: () => void;
   stopSendAnimation: () => void;
   exitFullscreen: () => void;
-  textareaRef: RefObject<HTMLTextAreaElement>;
+  textareaRef: RefObject<HTMLTextAreaElement | null>;
 }
 
 interface UseChatInputSubmissionParams {
@@ -28,6 +30,7 @@ interface UseChatInputSubmissionParams {
   setSelectedFiles: SetSelectedFiles;
   setAppFileError: (error: string | null) => void;
   uploadFailureMessage: string;
+  noModelSelectedMessage: string;
   isLoading: boolean;
   isEditing: boolean;
   editMode: 'update' | 'resend';
@@ -52,6 +55,7 @@ export const useChatInputSubmission = ({
   setSelectedFiles,
   setAppFileError,
   uploadFailureMessage,
+  noModelSelectedMessage,
   isLoading,
   isEditing,
   editMode,
@@ -138,6 +142,11 @@ export const useChatInputSubmission = ({
         preserveComposer?: boolean;
       },
     ) => {
+      if (!resolveChatApiRoute(appSettings, currentChatSettings).modelId) {
+        toastError(noModelSelectedMessage);
+        return;
+      }
+
       const preserveComposer = options?.preserveComposer ?? false;
       const files = options?.files;
 
@@ -165,11 +174,14 @@ export const useChatInputSubmission = ({
       }
     },
     [
+      appSettings,
       clearCurrentDraft,
       clearSendAnimationTimer,
+      currentChatSettings,
       exitFullscreen,
       handleSmartSendMessage,
       isFullscreen,
+      noModelSelectedMessage,
       onMessageSent,
       setInputText,
       setQuotes,
