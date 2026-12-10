@@ -93,9 +93,9 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        setIsFullscreen(false);
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+      if (targetDocument.querySelector('[role="menu"], [role="listbox"]')) return;
+      setIsFullscreen(false);
     };
 
     targetDocument.addEventListener('keydown', handleKeyDown);

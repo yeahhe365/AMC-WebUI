@@ -1,38 +1,30 @@
 ---
 title: Search & Maps Grounding
-description: Real-time Google Search, multi-step Deep Search planning, and Google Maps geospatial grounding tools in AMC WebUI.
+description: Google Search, Deep Search prompts, URL Context, Maps, and returned citation metadata.
 ---
 
 # Search & Maps Grounding
 
-AMC WebUI integrates Google Grounding capabilities, enabling models to retrieve current web information and authoritative geospatial coordinates.
+These tools use the Gemini native API. The menu shows tools according to the current model's capabilities. A proxy must support the corresponding tools and response formats.
 
----
+## Google Search
 
-## 1. Real-time Google Search Grounding
+Select web search in the tools menu or toggle it with `/online`. Once enabled, the model can issue Google Search queries as needed.
 
-- **Toggle**: Click the **Globe icon** on the input toolbar, or type `/online`.
-- **Mechanism**: The model formulates search queries against Google's search index during generation.
-- **Citations**: Responses include interactive numbered citations with source URLs, page titles, and snippets.
+When the upstream returns grounding metadata, AMC displays queries, source links, and available inline citations. Use those links to verify the answer. The available sources and details depend on the response.
 
----
+## Deep Search
 
-## 2. Multi-step Deep Search
+Toggle Deep Search in the tools menu or with `/deep`. AMC enables Google Search and adds a research prompt asking the model to break down the question, search iteratively, and cross-check evidence. The model executes the steps, with query count and results determined by the upstream response.
 
-Designed for comprehensive research, market analysis, and multi-source verification:
+**Deep Research / Deep Research Max** in the model picker use dedicated background research requests. They have their own execution path and configuration.
 
-- **Toggle**: Select **Deep Search** in the tools menu, or type `/deep`.
-- **Workflow**:
-  1. **Decomposition**: Breaks complex inquiries into targeted sub-queries.
-  2. **Multi-turn Exploration**: Executes iterative Google searches and scores relevance across results.
-  3. **Synthesis**: Corroborates evidence to generate structured research summaries.
+## URL Context
 
----
+Toggle URL Context with `/url` or the tools menu, then include the URL in your message. AMC sends the tool configuration and displays returned URL processing status and context details. Access depends on upstream permissions and page content.
 
-## 3. Google Maps Geospatial Grounding
+## Google Maps
 
-- **Supported Models**: `gemini-3.7-flash`, `gemini-3.8-flash`, and related Gemini 3.x endpoints.
-- **Toggle**: Click the **Map icon** or type `/maps`.
-- **Features**:
-  - Opens the **Google Maps Location Modal** to configure baseline coordinates and preferred regions.
-  - Queries Google Maps for exact business names, verified addresses, and geospatial coordinates.
+When available for the current model, toggle Maps in the tools menu or with `/maps`. Location settings can provide latitude and longitude for nearby-place questions. AMC displays returned place citations and available map links.
+
+Search, URL, and Maps results also appear in the message's collapsible process summary.

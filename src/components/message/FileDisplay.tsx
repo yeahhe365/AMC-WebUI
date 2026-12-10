@@ -131,25 +131,45 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
     triggerDownload(file.dataUrl, filename, false);
   };
 
-  const handleClick = (event: React.MouseEvent) => {
+  const previewLabel = `${t('preview')} · ${file.name}`;
+  const handleClick = (event: React.MouseEvent<HTMLElement>) => {
     if (isClickable) {
       event.stopPropagation();
+      const target = event.currentTarget;
+      const trigger = target.hasAttribute('data-file-preview-trigger')
+        ? target
+        : target.querySelector<HTMLElement>('[data-file-preview-trigger]');
+      trigger?.focus({ preventScroll: true });
       onFileClick(file);
     }
   };
 
   if (category === 'image' && file.dataUrl && !file.error) {
+    const image = (
+      <img
+        src={file.dataUrl}
+        alt={file.name}
+        className={`block ${isGridView ? 'w-full h-full object-cover aspect-square' : isStripView ? 'w-full h-full object-cover' : 'w-auto h-auto max-w-full max-h-56 object-contain'}`}
+        aria-label={`Uploaded image: ${file.name}`}
+      />
+    );
     return (
       <div
         className={`relative group rounded-xl overflow-hidden border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] shadow-sm transition-all hover:shadow-md ${isGridView || isStripView ? 'w-full h-full' : 'w-fit max-w-full sm:max-w-md'}`}
       >
-        <img
-          src={file.dataUrl}
-          alt={file.name}
-          className={`block ${isGridView ? 'w-full h-full object-cover aspect-square' : isStripView ? 'w-full h-full object-cover' : 'w-auto h-auto max-w-full max-h-56 object-contain'} ${isClickable ? 'cursor-pointer hover:opacity-95 transition-opacity' : ''}`}
-          aria-label={`Uploaded image: ${file.name}`}
-          onClick={handleClick}
-        />
+        {isClickable ? (
+          <button
+            type="button"
+            data-file-preview-trigger=""
+            aria-label={previewLabel}
+            onClick={handleClick}
+            className="block h-full max-w-full cursor-pointer rounded-[inherit] hover:opacity-95 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--theme-border-focus)]"
+          >
+            {image}
+          </button>
+        ) : (
+          image
+        )}
         {(isUploading || isProcessing) && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[1px] z-20 p-2">
             <Loader2 size={24} className="animate-spin text-white mb-1.5" />
@@ -244,6 +264,12 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
   }
 
   const { Icon, colorClass, bgClass } = CATEGORY_STYLES[category] || CATEGORY_STYLES['text'];
+  const fileName = (
+    <FileNameLabel
+      name={formatDisplayFileName(file.name)}
+      className="text-sm font-medium leading-snug text-[var(--theme-text-primary)]"
+    />
+  );
 
   return (
     <div
@@ -260,10 +286,19 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
       </div>
 
       <div className="flex-grow min-w-0">
-        <FileNameLabel
-          name={formatDisplayFileName(file.name)}
-          className="text-sm font-medium leading-snug text-[var(--theme-text-primary)]"
-        />
+        {isClickable ? (
+          <button
+            type="button"
+            data-file-preview-trigger=""
+            aria-label={previewLabel}
+            onClick={handleClick}
+            className="block max-w-full cursor-pointer rounded-sm text-left focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+          >
+            {fileName}
+          </button>
+        ) : (
+          fileName
+        )}
         <div className="flex items-center gap-1.5 text-xs text-[var(--theme-text-tertiary)]">
           {isUploading ? (
             <span className="text-[var(--theme-text-link)] font-medium">

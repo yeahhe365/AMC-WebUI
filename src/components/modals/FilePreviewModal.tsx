@@ -1,5 +1,5 @@
 import { logService } from '@/services/logService';
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type RefObject } from 'react';
 import { type UploadedFile } from '@/types';
 import { ChevronLeft, ChevronRight, FileCode2 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
@@ -28,8 +28,9 @@ import {
 } from '@/utils/file/fileTypeClassification';
 import { toYoutubeEmbedUrl } from '@/utils/file/youtubeUrl';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
-import { interpolate } from '@/i18n/interpolate';
 import { isEditableElement } from '@/utils/chat-input/focus';
+import { useWindowContext } from '@/contexts/WindowContext';
+import { interpolate } from '@/i18n/interpolate';
 import { VideoSubtitlesDrawer } from '@/components/shared/file-preview/video/VideoSubtitlesDrawer';
 import { useFileSubtitles } from './useFileSubtitles';
 import { ConfirmationModal } from './ConfirmationModal';
@@ -46,6 +47,8 @@ interface FilePreviewModalProps {
   onSaveText?: (fileId: string, content: string, newName: string) => void;
   initialEditMode?: boolean;
   onConvertToContext?: (contextFile: File) => void | Promise<void>;
+  docked?: boolean;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 interface FilePreviewModalContentProps extends Omit<FilePreviewModalProps, 'file'> {
@@ -62,8 +65,12 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   onSaveText,
   initialEditMode = false,
   onConvertToContext,
+  docked = false,
+  returnFocusRef,
 }) => {
   const { t } = useI18n();
+  const { document: targetDocument, window: targetWindow } = useWindowContext();
+  const titleId = useId();
   const appSettings = useSettingsStore((state) => state.appSettings);
   const currentThemeId = useSettingsStore((state) => state.currentTheme.id);
   const isDocxCandidate = isDocxFile(file);
@@ -150,7 +157,7 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isEditing) return;
+      if (isEditing || event.defaultPrevented || event.isComposing) return;
 
       // When subtitle drawer is open, Esc closes the drawer first instead of exiting the entire modal
       if (event.key === 'Escape' && isSubtitlesDrawerOpen) {
@@ -160,13 +167,15 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
         return;
       }
 
-      const activeElement = document.activeElement as HTMLElement | null;
+      const activeElement = targetDocument.activeElement as HTMLElement | null;
+      const dock = modalShellRef.current?.closest('[data-chat-preview]');
+      if (docked && !dock?.contains(activeElement)) return;
       if (activeElement && isEditableElement(activeElement)) {
         return;
       }
 
       if ((event.ctrlKey || event.metaKey) && event.key === 'c') {
-        const selection = window.getSelection();
+        const selection = targetWindow.getSelection();
         const hasActiveSelection = !!selection && !selection.isCollapsed && selection.toString().length > 0;
 
         if (hasActiveSelection) {
@@ -193,10 +202,11 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    targetWindow.addEventListener('keydown', handleKeyDown, true);
+    return () => targetWindow.removeEventListener('keydown', handleKeyDown, true);
   }, [
     appSettings,
+    docked,
     handleCopyShortcut,
     hasNext,
     hasPrev,
@@ -207,6 +217,8 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
     onNext,
     onPrev,
     setIsSubtitlesDrawerOpen,
+    targetDocument,
+    targetWindow,
   ]);
 
   const leaveEditMode = () => {
@@ -299,29 +311,23 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
     videoPlayerRef.current?.wakeControls?.();
   }, [areControlsVisible]);
 
-  return (
-    <Modal
-      isOpen={true}
-      onClose={handleClose}
-      noPadding
-      backdropClassName="bg-black/90 backdrop-blur-2xl"
-      contentClassName="w-full h-full"
-      initialFocusRef={modalShellRef}
-    >
+  const preview = (
+    <>
       <div
         ref={modalShellRef}
         tabIndex={-1}
-        className="w-full h-full relative flex flex-col outline-none"
+        className="@container/file-preview relative flex h-full w-full flex-col outline-none"
         onMouseMove={handleModalMouseMove}
       >
-        <h2 id="file-preview-modal-title" className="sr-only">
-          {interpolate(t('imageZoomTitle'), { filename: file.name })}
+        <h2 id={titleId} className="sr-only">
+          {isImage ? interpolate(t('imageZoomTitle'), { filename: file.name }) : `${t('preview')} · ${file.name}`}
         </h2>
 
         <FilePreviewHeader
           ref={filePreviewHeaderRef}
           file={previewFile}
           onClose={handleClose}
+          closeLabel={returnFocusRef ? t('close') : undefined}
           isEditable={isEditing}
           onToggleEdit={isText && onSaveText ? handleToggleEdit : undefined}
           onSave={handleSave}
@@ -542,6 +548,23 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
         confirmLabel={t('filePreviewDiscardAction')}
         isDanger
       />
+    </>
+  );
+
+  return docked ? (
+    preview
+  ) : (
+    <Modal
+      isOpen
+      onClose={handleClose}
+      noPadding
+      backdropClassName="bg-black/90 backdrop-blur-2xl"
+      contentClassName="w-full h-full"
+      initialFocusRef={modalShellRef}
+      returnFocusRef={returnFocusRef}
+      ariaLabelledBy={titleId}
+    >
+      {preview}
     </Modal>
   );
 };
@@ -555,6 +578,9 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   hasNext = false,
   onSaveText,
   initialEditMode = false,
+  docked,
+  returnFocusRef,
+  onConvertToContext,
 }) => {
   if (!file) {
     return null;
@@ -571,6 +597,9 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       hasNext={hasNext}
       onSaveText={onSaveText}
       initialEditMode={initialEditMode}
+      onConvertToContext={onConvertToContext}
+      docked={docked}
+      returnFocusRef={returnFocusRef}
     />
   );
 };

@@ -27,7 +27,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
+    <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
     <img src="https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
     <img src="https://img.shields.io/badge/Tailwind-4.2-38BDF8?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind">
     <img src="https://img.shields.io/badge/Gemini_SDK-2.20%2B-8E75B2?style=flat-square&logo=google&logoColor=white" alt="Gemini SDK">
@@ -56,7 +56,7 @@ The project currently focuses on one main application shape: a **Vite + React SP
 
 > 📢 **Gemini Robotics-ER model migration notice (2026-08-01)**
 > Support for `gemini-robotics-er-1.6-preview` has been dropped (the model was shut down on **2026-08-31**). The built-in Robotics model is now **`gemini-robotics-er-2-preview`**, defined once as the `ROBOTICS_MODEL` constant (`src/constants/modelConfiguration.ts`).
-> Before using Robotics models: 1) make sure your `GEMINI_API_KEY` has restrictions configured in [AI Studio](https://aistudio.google.com/api-keys) — unrestricted keys return `403 Forbidden`; 2) keep `thinking_level` at `medium` by default (best latency/performance balance), reserving `high` for high-precision spatial tasks; 3) for high-precision tasks, query multiple times and average the results to reduce variance.
+> If a Robotics request returns `403`, check the upstream error details, API key, project permissions, model availability, and API restrictions. Google's [API-key guide](https://ai.google.dev/gemini-api/docs/api-key) describes current and legacy key requirements. A status code alone does not identify the cause.
 
 ## API Modes
 
@@ -71,6 +71,8 @@ The project currently focuses on one main application shape: a **Vite + React SP
 - Requests are sent to `POST {Base URL}/chat/completions`, which fits the OpenAI API, Gemini's OpenAI-compatible endpoint, and other providers that support `chat/completions`.
 - Supports both non-streaming and streaming chat, plus common settings such as system prompt, `temperature`, and `top_p`.
 
+Third-party connections also support OpenAI Responses and Anthropic protocols. Select the protocol matching the interface supplied by your provider.
+
 ### Important Notes
 
 - OpenAI Compatible mode does **not overwrite** Gemini Native settings. Keys and model lists are managed separately.
@@ -83,9 +85,9 @@ The project currently focuses on one main application shape: a **Vite + React SP
 
 ### Deep Thinking
 
-- Visualizes reasoning output for Gemini 3.x family models.
-- Supports token budgets and reasoning levels: Off, Minimal, Low, Medium, High, XHigh, and Max.
-- Streams model reasoning in real time when supported.
+- Gemini 3 / 4 use model-specific thinking levels. Some earlier models use token budgets.
+- The thinking menu shows levels available for the current model.
+- View thought summaries returned by the upstream and translate them on demand.
 
 ### Realtime Audio and Video
 
@@ -101,7 +103,7 @@ The project currently focuses on one main application shape: a **Vite + React SP
 
 ### Advanced File Handling
 
-- Browser-side audio preprocessing and compression to reduce upload cost.
+- Browser-side audio preprocessing and compression to reduce upload size. Audio token usage depends on the model's metering and audio duration.
 - ZIP and folder import for codebase context.
 - Supports images, PDFs, videos, audio files, text files, and more.
 - Per-file-type control over Gemini Files API upload vs direct Base64 upload.
@@ -109,13 +111,13 @@ The project currently focuses on one main application shape: a **Vite + React SP
 
 ### Productivity Workflow
 
-- Deep search powered by Google Search with planned search tasks and citations.
-- URL context ingestion for adding web pages to conversations.
+- **Deep Search** enables Google Search and provides the model with a prompt for decomposing a question, searching in multiple turns, and cross-checking evidence. Actual steps depend on the model and upstream.
+- **URL Context** enables Gemini URL Context. Page access depends on the upstream.
 - Local Python sandbox based on Pyodide (WASM):
   - Ships micropip; numpy, pandas, and matplotlib are installed on demand when imported.
   - Detects imports automatically, and installs scipy and scikit-learn on demand when needed.
   - File mounting and generated file download support.
-  - Automatic capture of matplotlib chart output.
+  - Matplotlib figures are captured as images using the Agg backend.
 - TTS with 30 voices.
 - Speech transcription through the Gemini 3.5 Transcribe model.
 - Gemini native image generation (Nano Banana) with aspect ratio, size, and quad-image options.
@@ -124,14 +126,15 @@ The project currently focuses on one main application shape: a **Vite + React SP
 
 - Full standard Model Context Protocol (MCP) support bridged through Node API endpoints (`/api/mcp/*`).
 - Supports **stdio**, **SSE**, and **Streamable HTTP** transports (HTTP/SSE connections adhere to the `ENABLE_MCP_PRIVATE_HTTP` private-network security policy).
-- Human-in-the-loop tool execution approval dialogs before invoking external MCP tools. **Approval is the default for every MCP tool**; a tool skips the dialog only when it is explicitly marked auto-approved in settings, and the built-in virtual tools (Python/JS sandboxes, library search, chat memory) ship with a read-only allowlist declared in code.
+- External MCP tools request approval by default. Allow a call once or for the current session, or explicitly add it to the auto-approval list.
+- Built-in tools use their own auto-approval lists. An auto-approved tool is not necessarily read-only.
 - Complete browsing and management of MCP tools, Prompts, and Resources.
 - Real-time connection status monitoring and developer logging.
 
 ### API Management
 
 - Dual API modes: switch between Gemini Native and OpenAI Compatible request paths.
-- Multiple API key rotation for both Gemini-native keys and OpenAI-compatible keys.
+- Multiple API keys can be configured and rotated for requests that are not already locked to a key. Keys in the same project may share quota, so rotation does not guarantee avoiding rate limits.
 - Isolated configuration: OpenAI Compatible mode uses its own keys, Base URL, and model list without mutating Gemini settings.
 - Custom Gemini API proxy support through the native `baseUrl` configuration in the SDK.
 
@@ -149,15 +152,16 @@ The project currently focuses on one main application shape: a **Vite + React SP
 
 ### Usage and Pricing Logs
 
-- Strict pricing mode: prices are shown only when stored usage data can reproduce official billing precisely.
+- Strict pricing mode uses stored billing metadata and the built-in price table to calculate supported costs. Provider invoices determine proxy pricing, discounts, taxes, and final charges.
 - New chat, TTS, transcription, and some image generation requests record richer billing metadata.
 - Text-only chats supplement `TEXT -> TEXT` modal evidence locally, so pricing can be shown for supported Gemini text models.
-- Historical records with incomplete pricing evidence continue to show `-`.
+- Historical records with incomplete pricing evidence continue to show `—`.
+- TTS, `image_generate`, and requests without a supported rate currently have unavailable costs, even when usage metadata is recorded.
 
 ### Cross-tab Synchronization
 
-- Cross-tab synchronization through BroadcastChannel, with Web Locks API protecting IndexedDB writes.
-- Ensures data consistency when operating across multiple tabs simultaneously.
+- BroadcastChannel notifies tabs in the same browser and origin about session and settings updates.
+- Writes acquire Web Locks when supported, or run directly as IndexedDB transactions otherwise.
 
 ### Custom Keyboard Shortcuts
 
@@ -180,7 +184,7 @@ The project currently focuses on one main application shape: a **Vite + React SP
 - Full import/export for chat history, settings, and scenarios.
 - Session grouping management.
 - Session search (title + full-text content search).
-- Developer log panel (API call monitoring, token usage statistics).
+- Logs and usage panels (local system logs, token use, and cost records when available).
 
 ---
 
@@ -193,6 +197,9 @@ Node.js 26 is recommended for local development. The repository includes `.nvmrc
 ```bash
 git clone https://github.com/yeahhe365/AMC-WebUI.git
 cd AMC-WebUI
+
+# Install the package manager declared by the repository
+npm install -g pnpm@11.22.0
 
 # Install dependencies (pnpm only — the repo ships pnpm-lock.yaml exclusively)
 pnpm install
@@ -207,14 +214,16 @@ pnpm run build:analyze
 
 The command writes `dist/bundle-stats.html` for reviewing the main bundle, lazy chunks, and PWA precache boundaries.
 
-Open `http://localhost:5175`, then add your Gemini API key in **Settings -> Third-Party Providers**.
+Open `http://localhost:5175`, then add your Gemini API key in **Settings -> Google Gemini**.
 
-For local frontend development, you can also create `.env.local` in the repository root:
+For local development, you can preconfigure frontend keys in a repository-root `.env.local`. The Gemini variable is used when custom API configuration is disabled. `VITE_OPENAI_API_KEY` supplies a fallback for OpenAI-compatible connections without their own key.
 
 ```bash
 VITE_GEMINI_API_KEY=your_api_key_here
 VITE_OPENAI_API_KEY=your_openai_compatible_key_here
 ```
+
+Vite reads these variables during development and production builds. Values supplied through `VITE_*` at build time enter publicly readable frontend assets. Remove local keys before publishing and use the server-side `GEMINI_API_KEY` for deployment-managed credentials.
 
 To configure third-party providers (OpenAI compatible and more):
 
@@ -237,6 +246,7 @@ The Docker deployment contains two services:
 - `api`: Node service providing Gemini proxy (`/api/gemini/*`), third-party compatible forwarding (`/api/openai/*`), Live API WebSocket proxy (`/api/live`), clipboard image reading, and MCP bridge.
 
 ```bash
+pnpm install --frozen-lockfile
 pnpm run build:docker
 docker compose up -d --build
 ```
@@ -249,7 +259,7 @@ docker compose down
 
 Notes:
 
-- Docker defaults to BYOK for personal deployments. After startup, enter your Gemini API key in **Settings -> Third-Party Providers** to use both regular chat, Live API, and third-party compatible endpoints. You do not need to set `GEMINI_API_KEY` or `THIRD_PARTY_ROUTES` in `.env` or `docker-compose.yml`.
+- Docker defaults to BYOK for personal deployments. After startup, enter your Gemini API key in **Settings -> Google Gemini** for native chat and Live API. Configure third-party compatible models separately under **Settings -> Third-Party Providers**. You do not need to set `GEMINI_API_KEY` or `THIRD_PARTY_ROUTES` in `.env` or `docker-compose.yml`.
 - The `web` image packages the already built local `dist/` directory.
 - The `api` image uses pinned pnpm with the workspace lockfile and security overrides, then a frozen production deployment containing only API dependencies.
 - After frontend or backend API changes, run `pnpm run build:docker` before rebuilding the Docker services.
@@ -262,34 +272,39 @@ Notes:
 
 ### Runtime Configuration and Environment Variables
 
-| Variable                         | Purpose                                                                                                                                              | Public                | Docker default                              |
-| :------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- | :------------------------------------------ |
-| `GEMINI_API_KEY`                 | Optional server-managed Gemini API key; the browser BYOK key wins, and this key is used as a fallback                                                | Server only           | Empty                                       |
-| `LIVE_GEMINI_API_KEY`            | Optional dedicated server-managed Gemini API key for Live API; takes priority over `GEMINI_API_KEY`                                                  | Server only           | Empty                                       |
-| `PORT`                           | Port used by the API service                                                                                                                         | Server only           | `3001`                                      |
-| `WEB_PORT`                       | Host port mapped to the `web` frontend service                                                                                                       | Host only             | `8080`                                      |
-| `GEMINI_API_BASE`                | Upstream Gemini API base URL                                                                                                                         | Server only           | `https://generativelanguage.googleapis.com` |
-| `ALLOWED_ORIGINS`                | Comma-separated CORS allowlist for cross-origin deployments                                                                                          | Server only           | Empty                                       |
-| `TRUST_PROXY_HEADERS`            | Whether the API trusts the client-address header injected by the Docker web proxy                                                                    | Server only           | `true`                                      |
-| `WEB_TRUST_PROXY_HOPS`           | Number of trusted reverse proxies in front of the web container; keep `0` for direct NAS access                                                      | Web container         | `0`                                         |
-| `ENABLE_MCP_STDIO`               | Enables `stdio` MCP server calls                                                                                                                     | Server only           | `false`                                     |
-| `ENABLE_MCP_PRIVATE_HTTP`        | Allows the API service to call private or local HTTP MCP URLs                                                                                        | Server only           | `false`                                     |
-| `ENABLE_LIVE_WS_PROXY`           | Enables the `/api/live` WebSocket full proxy (on by default in Docker)                                                                               | Server only           | `true`                                      |
-| `LIVE_WS_IDLE_TIMEOUT_MS`        | Live WS idle reclamation timeout (milliseconds)                                                                                                      | Server only           | `300000`                                    |
-| `SERVER_KEY_PRIORITY`            | Key priority: `false` = browser BYOK key wins with server fallback; `true` = server key wins                                                         | Server only           | `false`                                     |
-| `THIRD_PARTY_ROUTES`             | JSON map of provider → { baseUrl, apiKey } for third-party routing (https, non-private hosts only)                                                   | Server only           | Empty                                       |
-| `RUNTIME_SERVER_MANAGED_API`     | Enables server-managed API mode by default in the frontend                                                                                           | Public runtime config | `true`                                      |
-| `RUNTIME_USE_CUSTOM_API_CONFIG`  | Enables custom API configuration by default                                                                                                          | Public runtime config | `true`                                      |
-| `RUNTIME_USE_API_PROXY`          | Enables API proxy mode by default                                                                                                                    | Public runtime config | `true`                                      |
-| `RUNTIME_API_PROXY_URL`          | Default Gemini proxy URL for the frontend                                                                                                            | Public runtime config | `/api/gemini`                               |
-| `RUNTIME_LIVE_API_BASE_URL`      | Frontend Live API proxy base URL (blank = browser connects directly to the official WS)                                                              | Public runtime config | `/api/live`                                 |
-| `RUNTIME_THIRD_PARTY_PROXY_URL`  | Frontend third-party compatible proxy base URL (blank = browser connects directly to the provider)                                                   | Public runtime config | `/api/openai`                               |
-| `RUNTIME_PYODIDE_BASE_URL`       | Optional Pyodide runtime asset URL; when blank, same-origin `/pyodide/` is used                                                                      | Public runtime config | Empty                                       |
-| `RUNTIME_SERVER_ACCESS_PASSWORD` | **Never shipped to the frontend**: server-side only, used to inject the WS handshake header; the browser only receives a "password required" boolean | Server only           | Empty                                       |
+| Variable                          | Purpose                                                                                                                                                   | Public                | Docker default                              |
+| :-------------------------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------- | :-------------------- | :------------------------------------------ |
+| `GEMINI_API_KEY`                  | Optional server-managed Gemini API key; the browser BYOK key wins, and this key is used as a fallback                                                     | Server only           | Empty                                       |
+| `LIVE_GEMINI_API_KEY`             | Optional dedicated server-managed Gemini API key for Live API; takes priority over `GEMINI_API_KEY`                                                       | Server only           | Empty                                       |
+| `PORT`                            | Standalone API port; Compose fixes the internal API port at `3001`                                                                                        | Server only           | `3001`                                      |
+| `WEB_PORT`                        | Host port mapped to the `web` frontend service                                                                                                            | Host only             | `8080`                                      |
+| `GEMINI_API_BASE`                 | Upstream Gemini API base URL                                                                                                                              | Server only           | `https://generativelanguage.googleapis.com` |
+| `ALLOWED_ORIGINS`                 | Comma-separated CORS allowlist for cross-origin deployments                                                                                               | Server only           | Empty                                       |
+| `TRUST_PROXY_HEADERS`             | Whether the API trusts the client-address header injected by the Docker web proxy                                                                         | Server only           | `true`                                      |
+| `WEB_TRUST_PROXY_HOPS`            | Number of trusted reverse proxies in front of the web container; keep `0` for direct NAS access                                                           | Web container         | `0`                                         |
+| `ENABLE_MCP_STDIO`                | Enables `stdio` MCP server calls                                                                                                                          | Server only           | `false`                                     |
+| `ENABLE_MCP_PRIVATE_HTTP`         | Allows the API service to call private or local HTTP MCP URLs                                                                                             | Server only           | `false`                                     |
+| `ENABLE_THIRD_PARTY_PRIVATE_HTTP` | Allows third-party routes to reach private or local HTTP endpoints such as Ollama                                                                         | Server only           | `false`                                     |
+| `ENABLE_LIVE_WS_PROXY`            | Enables the `/api/live` WebSocket full proxy (on by default in Docker)                                                                                    | Server only           | `true`                                      |
+| `LIVE_WS_IDLE_TIMEOUT_MS`         | Live WS idle reclamation timeout (milliseconds)                                                                                                           | Server only           | `300000`                                    |
+| `SERVER_KEY_PRIORITY`             | Key priority: `false` = browser BYOK key wins with server fallback; `true` = server key wins                                                              | Server only           | `false`                                     |
+| `THIRD_PARTY_ROUTES`              | JSON map of provider → { baseUrl, apiKey } for third-party routing (public HTTPS by default)                                                              | Server only           | Empty                                       |
+| `RUNTIME_SERVER_MANAGED_API`      | Enables the frontend server-managed credential flow by default; the key remains in the API container                                                      | Public runtime config | `true`                                      |
+| `RUNTIME_USE_CUSTOM_API_CONFIG`   | Enables custom API configuration by default                                                                                                               | Public runtime config | `true`                                      |
+| `RUNTIME_USE_API_PROXY`           | Enables API proxy mode by default                                                                                                                         | Public runtime config | `true`                                      |
+| `RUNTIME_API_PROXY_URL`           | Default Gemini proxy URL for the frontend                                                                                                                 | Public runtime config | `/api/gemini`                               |
+| `RUNTIME_LIVE_API_BASE_URL`       | Frontend Live API proxy base URL (blank = browser connects directly to the official WS)                                                                   | Public runtime config | `/api/live`                                 |
+| `RUNTIME_THIRD_PARTY_PROXY_URL`   | Frontend third-party compatible proxy base URL (blank = browser connects directly to the provider)                                                        | Public runtime config | `/api/openai`                               |
+| `RUNTIME_PYODIDE_BASE_URL`        | Optional Pyodide runtime asset URL; when blank, same-origin `/pyodide/` is used                                                                           | Public runtime config | Empty                                       |
+| `ACCESS_PASSWORD`                 | Deployment password protecting API requests                                                                                                               | **Server only**       | Empty                                       |
+| `SERVER_ACCESS_TOKEN`             | Compatibility alias for `ACCESS_PASSWORD`                                                                                                                 | **Server only**       | Empty                                       |
+| `RUNTIME_SERVER_ACCESS_PASSWORD`  | **Never shipped to the frontend**: used by the web container for WebSocket bridge authentication; the browser receives only a "password required" boolean | Web container only    | Empty                                       |
 
-The `RUNTIME_*` values are written into `runtime-config.js` at container startup and are readable by the browser. Only put public configuration there.
+Public `RUNTIME_*` defaults are written into `runtime-config.js` at container startup and are readable by the browser. `RUNTIME_SERVER_ACCESS_PASSWORD` is used only by the web container.
 
-`RUNTIME_SERVER_ACCESS_PASSWORD` is the exception: it is **not** written into `runtime-config.js`. That file is served at a public path, so shipping the password inside it published the password to anyone who fetched `/runtime-config.js`. The container uses it only to add the `x-access-token` header on the bridged WebSocket handshake, and tells the frontend whether a password is required. The browser prompts for `ACCESS_PASSWORD` on first load and keeps it in local storage only. Treat the deployment password as **not a security boundary** (anyone who has it can still call the Node API) and pair it with network-level access control. The public/runtime-config.js template is used for static builds and keeps custom API configuration and proxy mode disabled by default; Docker overwrites it through `docker/web-server.js` at container startup using the defaults above.
+The web container uses `RUNTIME_SERVER_ACCESS_PASSWORD` to add `x-access-token` to bridged WebSocket handshakes. The browser receives a `serverAccessPasswordRequired` boolean. A user-entered `ACCESS_PASSWORD` is saved in that browser's application settings. The shared password grants access to protected APIs and can be combined with network-level access controls. The public/runtime-config.js template keeps custom API configuration and proxy mode disabled for static builds. Docker overwrites it through `docker/web-server.js` using the defaults above.
+
+A standalone Node API defaults `TRUST_PROXY_HEADERS` and `ENABLE_LIVE_WS_PROXY` to `false`, and its startup command does not automatically read `.env`. Compose injects declared variables from the root `.env` and defaults these two flags to `true`.
 
 Live WebSocket deployment authentication accepts a request header or the HttpOnly cookie issued after verification. It no longer reads deployment passwords from URL query parameters, which can be recorded in proxy access logs. If a reverse proxy sits in front of the web container, ensure it sanitizes and generates `X-Forwarded-For` before configuring `WEB_TRUST_PROXY_HOPS`.
 
@@ -303,7 +318,7 @@ If you want server-managed credentials for regular Gemini requests, set `GEMINI_
 
 Server-selected regular Gemini keys always use the administrator's trusted `GEMINI_API_BASE`, which may point to a local proxy. Browser upstream overrides apply only to browser BYOK keys. Stream limits, replay failures and build measurements are recorded in the [optimization and operations notes](docs/optimization-2026-10-23.md).
 
-OpenAI Compatible and third-party requests route through `/api/openai/*` in Docker mode, using `RUNTIME_THIRD_PARTY_PROXY_URL` to select the proxy. The API container looks up the upstream from the `THIRD_PARTY_ROUTES` routing table using the `x-third-party-provider` header (https, non-private hosts only); a browser key wins, falling back to the route's server-side key. In static deployments (Pages) `RUNTIME_THIRD_PARTY_PROXY_URL` is not injected, so the browser connects to the provider directly. To pass OpenAI Compatible traffic through your own gateway, point the compatible Base URL at that gateway directly.
+Third-party requests through `/api/openai/*` use a provider-template `x-third-party-provider` header to select a `THIRD_PARTY_ROUTES` entry, with `openai` as a fallback route. Without a route entry, the browser can supply its own key and Base URL. Public HTTPS is required by default. `ENABLE_THIRD_PARTY_PRIVATE_HTTP=true` permits HTTP or private targets. `SERVER_KEY_PRIORITY` controls key precedence. Static hosting defaults to direct provider connections and can use a proxy by configuring `thirdPartyProxyUrl` in `runtime-config.js`.
 
 ### Option 3: Cloudflare Pages + Standalone API
 
@@ -322,18 +337,23 @@ pnpm run build:api
 pnpm run start:api
 ```
 
-3. Point the frontend runtime config to your public API URL:
+3. Configure the backend URL and proxy mode in `runtime-config.js` in the published directory. Example:
 
-```text
-RUNTIME_API_PROXY_URL=https://your-api.example.com/api/gemini
+```js
+window.__AMC_RUNTIME_CONFIG__ = {
+  serverManagedApi: true,
+  useCustomApiConfig: true,
+  useApiProxy: true,
+  apiProxyUrl: 'https://your-api.example.com/api/gemini',
+};
 ```
 
 4. Set `GEMINI_API_KEY` in the backend environment if you want server-managed credentials for regular Gemini requests. For BYOK, you can omit it. For cross-origin deployments, optionally set `ALLOWED_ORIGINS=https://your-pages-domain.pages.dev`. In static deployments, Live API connects directly from the browser to the official service.
 
 Additional notes:
 
-- `server/` currently serves the Gemini-native proxy path. OpenAI Compatible mode does not use that Node API by default.
-- If you want OpenAI Compatible traffic to use a self-hosted gateway, set that gateway's compatible Base URL in the frontend settings directly.
+- `server/` provides both the Gemini-native proxy and `/api/openai/*` third-party proxy. A static deployment connects directly to third-party providers when `thirdPartyProxyUrl` is unset.
+- To use the standalone Node API for third-party requests, point `thirdPartyProxyUrl` at its `/api/openai` URL and configure the allowed frontend origin.
 
 #### Optional: Use AIStudio2API as a Gemini-Compatible Backend
 
@@ -345,13 +365,13 @@ Example:
 RUNTIME_API_PROXY_URL=https://your-aistudio2api.example.com/v1beta
 ```
 
-You can also open **Settings -> Third-Party Providers** (or API Configuration), enable custom API configuration and API proxy, then enter the AIStudio2API Gemini-compatible Base URL, such as `http://localhost:2048/v1beta`. The API key entered in AMC WebUI should match the `PROXY_API_KEY` configured for the AIStudio2API deployment.
+You can also open **Settings -> Google Gemini** (or API Configuration), enable custom API configuration and API proxy, then enter the AIStudio2API Gemini-compatible Base URL, such as `http://localhost:2048/v1beta`. The API key entered in AMC WebUI should match the `PROXY_API_KEY` configured for the AIStudio2API deployment.
 
-Enable the Files API described above for attachments: AIStudio2API uploads them to the generating account's Google Drive and references the file, which avoids inlining large payloads. The account must have granted Drive access in AI Studio; without it the service falls back to inline Base64 automatically.
+AIStudio2API provides Gemini-compatible Files endpoints for uploading and reusing attachments. Its current documentation also describes uploading inline attachments to the generating account's Drive, keeping them inline when Drive permission or storage quota is unavailable. Retention is determined by that proxy's implementation. See the [AIStudio2API API guide](https://github.com/Mag1cFall/AIStudio2API#api-使用).
 
-Note: AIStudio2API is a third-party project, so review its account login, authentication, rate limiting, and public exposure risks before use. It can replace the regular Gemini API proxy source. AMC WebUI's Live API in static deployments connects directly from the browser to the official Live service.
+AIStudio2API model access depends on its version, account subscription, and permissions. The custom Gemini URL controls regular requests. Live uses separate connection settings. Static hosting defaults to direct Google connections, and Docker's standard Live bridge connects to Google's official service.
 
-Alternative: [AIStudioToAPI](https://github.com/iBUHub/AIStudioToAPI) (Node) also exposes `/v1beta/*`, but it depends on the AI Studio "Build" channel that the upstream has disabled and needs a local patch to generate at all — prefer AIStudio2API.
+The alternative project AIStudioToAPI uses browser automation with AI Studio Build App. Check its current documentation for endpoints, models, and deployment requirements. [AIStudioToAPI](https://github.com/iBUHub/AIStudioToAPI)
 
 ### Build and Preview
 
@@ -494,36 +514,31 @@ AMC-WebUI/
 
 ---
 
-## Gemini Native Default Models
+## Gemini Native Model Lists
 
-> 📌 **Prerequisite for Gemini Robotics-ER models** (`gemini-robotics-er-2-preview` and other Robotics endpoints): Google requires the API key to have **restrictions configured in [AI Studio](https://aistudio.google.com/api-keys)**. Requests with unrestricted keys are rejected with a `403 Forbidden` error. Configure restrictions (e.g. limit by project/domain) for any key used with Robotics models, and keep this requirement in sync in deployment docs and CI secrets.
+The lists below distinguish models included for new installations, connection-test options, and catalog entries that must be added manually. AMC model configuration does not guarantee access from an upstream account.
 
-OpenAI Compatible mode uses a separate model list that you can manage manually or fetch from a compatible endpoint. The table below lists the built-in Gemini Native defaults.
+### Default model list (23 models)
 
-| Type             | Models                                                                          |
-| :--------------- | :------------------------------------------------------------------------------ |
-| Gemini 4         | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                         |
-| Gemini 4 Live    | `gemini-4-live`, `gemini-4-live-translate`                                      |
-| Robotics         | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`        |
-| Decision         | `gemini-decision-1`                                                             |
-| Deep research    | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`            |
-| Gemma 4          | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                          |
-| Image generation | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image` |
-| Video generation | `gemini-omni-1.2-flash` (text or image to video, conversational editing; paid)  |
-| Music generation | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                      |
-| TTS              | `gemini-3.8-flash-tts` (default, 30 voices), `gemini-3.8-flash-lite-tts`        |
-| Transcription    | `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                           |
+| Type                               | Model IDs                                                                                                                                                           |
+| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| General and multimodal             | `gemini-omni-1.2-flash`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                    |
+| Live and transcription             | `gemini-4-live`, `gemini-4-live-translate`, `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                                                                   |
+| Robotics and specialized workflows | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
+| Gemma 4                            | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                              |
+| TTS                                | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                 |
+| Music generation                   | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                                                                                                          |
+| Image generation                   | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                                                                                     |
 
-Select a Lyria model to generate music from text or reference images, then play or download the track in chat. Direct Google connections use the Gemini Interactions API. AIStudio2API uses the Gemini-compatible `generateContent` endpoint. Availability depends on the upstream account.
+### Connection-test options (9 models)
 
-Select Gemini Decision 1 to ask a yes/no question or use a template for classification or scoring. The chat shows answers, probabilities, and confidence scores. Deep Research and Deep Research Max run in the background through the Gemini Interactions API. The chat displays the report and its citations, and the Stop button cancels the job.
+`gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
 
-Gemini Robotics-ER 2 Streaming takes text input and streams text back to the chat. For Docker deployments, set `GEMINI_API_BASE` to an AIStudio2API base that serves `/v1/robotics/stream` and enable `ENABLE_LIVE_WS_PROXY`. For static deployments, configure the compatible proxy URL and its API key in Gemini settings.
+### Other registry entries to add manually (6 models)
 
-> Google has deprecated `gemini-4-argon`. Starting December 15, 2026, API requests using that ID route to `gemini-4-carbon`.
+`gemini-4-argon`, `gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`
 
-> These models can be added manually in settings. Connection tests have their own model options.
-> `gemini-3.5-live-translate-preview`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.1-pro-preview`, `gemini-3-pro-image`
+Connection-test models omitted from the default chat picker also need to be added manually to the chat-model list. Lyria, Decision, Deep Research, Live Translate, and Robotics Streaming have dedicated request flows that require corresponding upstream endpoints. Nano Banana size and aspect-ratio options depend on the AMC controls and parameters accepted upstream.
 
 ---
 

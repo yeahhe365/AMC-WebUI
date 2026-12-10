@@ -9,7 +9,7 @@ import { SlashCommandFinder } from '@/components/SlashCommandFinder';
 
 在聊天输入框内键入 `/`，AMC WebUI 会立即唤起斜杠命令悬浮面板。使用上下方向键与回车即可盲打快速执行操作。
 
-以下为全量命令交互速查器：
+下方列出应用支持的命令。输入框实际显示的项目会按当前模型、服务商与工具能力筛选。
 
 <SlashCommandFinder client:load />
 
@@ -23,13 +23,13 @@ import { SlashCommandFinder } from '@/components/SlashCommandFinder';
 
 ### 2. 思考速度急转弯 (`/fast`)
 
-对于复杂会话，临时需要快速获得一个简单答复时，输入 `/fast` 并发送，应用会自动把思考等级降至 `Minimal`（仅限支持 Minimal 的 Flash / Robotics 模型，如 `gemini-3.5-flash-lite`）或 `Low`（其余模型，含 `gemini-3.8-flash` 等不支持 Minimal 的型号）；再次输入 `/fast` 则会退出该轻量档，切回默认的深度推理。
+输入 `/fast` 并执行，应用会把思考等级切到 `Minimal`（支持该档位的 Flash / Robotics 模型，如 `gemini-3.5-flash-lite`）或 `Low`（其余支持思考等级的模型）。再次执行会切到 `High`。
 
 ### 3. 多模态工具即时开关
 
-- `/online`：一键开启 Google 实时联网搜索。
-- `/deep`：启用深度多步规划检索（Deep Search）。
-- `/maps`：一键调出 Google Maps 地图位置检索。
-- `/code`：切换代码执行沙箱。
-- `/url`：抓取指定 URL 内容作为对话上下文。
+- `/online` 切换 Google Search 工具。
+- `/deep` 切换 Deep Search 多步检索。
+- `/maps` 切换 Google Maps 地图检索工具。
+- `/code` 切换上游代码执行工具。
+- `/url` 切换 URL Context 工具，再在消息中提供链接，由上游决定是否读取。
 - `/file`：呼出文件上传窗口，无需鼠标离开键盘。

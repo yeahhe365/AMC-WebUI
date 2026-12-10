@@ -43,6 +43,8 @@ interface MessageTextProps {
   onOpenSidePanel: (content: SideViewContent) => void;
   userMessageCollapse?: UserMessageCollapseController;
   diagramLoadMode?: 'deferred' | 'eager';
+  groupProcess?: boolean;
+  hasToolActivity?: boolean;
 }
 
 export const MessageText: React.FC<MessageTextProps> = ({
@@ -60,6 +62,8 @@ export const MessageText: React.FC<MessageTextProps> = ({
   onOpenSidePanel,
   userMessageCollapse,
   diagramLoadMode,
+  groupProcess,
+  hasToolActivity,
 }) => {
   const { t } = useI18n();
   const { content, audioSrc, groundingMetadata, urlContextMetadata, thoughts } = message;
@@ -205,7 +209,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
 
   // Avoid showing the primary spinner when content, audio, or MessageThoughts already covers the loading state.
   const showPrimaryThinkingIndicator =
-    isLoading && !effectiveContent && !audioSrc && (!showThoughts || !effectiveThoughts);
+    isLoading && !effectiveContent && !audioSrc && !hasToolActivity && (!showThoughts || !effectiveThoughts);
 
   return (
     <>
@@ -233,6 +237,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
           files={message.files}
           liveArtifactFontSize={liveArtifactFontSize}
           allowOpenUi={allowOpenUi}
+          showGroundingDetails={!groupProcess || message.role === 'user'}
         />
       ) : effectiveContent ? (
         <div data-user-message-collapsed={shouldOfferUserMessageCollapse ? String(isUserMessageCollapsed) : undefined}>

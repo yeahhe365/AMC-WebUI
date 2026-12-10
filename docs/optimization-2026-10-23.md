@@ -1,5 +1,7 @@
 # 2026-10-23 优化与运维说明
 
+本文记录该轮优化的实现与验收快照。测试结果和体积测量对应当时基线，当前部署配置见 [部署文档](https://all-model-chat-docs.pages.dev/deployment/environment-variables/)。
+
 基线：`d0acd47add52db7b91517aa9ce0a8f74b148a5d0`（1.23.0）。本轮保持现有 React/Vite、Node API 和 IndexedDB 架构，按审计的 22 项问题修正边界、数据一致性与资源开销。
 
 ## 审计对应实现

@@ -92,6 +92,7 @@ export const useMessageListScrollRestoration = ({
   const pendingWriteRef = useRef<{ sessionId: string; json: string; timer: number } | null>(null);
   const lastWrittenRef = useRef<{ sessionId: string; json: string } | null>(null);
   const pendingRestoreRef = useRef<{ sessionId: string; dispose: () => void } | null>(null);
+  const stopLayoutRestoreRef = useRef<(() => void) | null>(null);
   const lastRestoredSessionIdRef = useRef<string | null>(null);
   const [restoredSessionId, setRestoredSessionId] = useState<string | null>(null);
   const savedSnapshot = useMemo(
@@ -153,6 +154,7 @@ export const useMessageListScrollRestoration = ({
   useEffect(() => {
     setRestoredSessionId(null);
     return () => {
+      stopLayoutRestoreRef.current?.();
       pendingRestoreRef.current?.dispose();
       pendingRestoreRef.current = null;
       lastRestoredSessionIdRef.current = null;
@@ -170,6 +172,48 @@ export const useMessageListScrollRestoration = ({
       setRestoredSessionId(pending.sessionId);
     }
   }, []);
+
+  const captureReadingPosition = useCallback(() => {
+    const scroller = scrollerRef.current;
+    const snapshot = scroller && createScrollSnapshot(scroller);
+    if (!scroller || !snapshot) return undefined;
+
+    stopLayoutRestoreRef.current?.();
+    let cancelled = false;
+    let stopAligning: (() => void) | undefined;
+    const cancel = () => {
+      if (cancelled) return;
+      cancelled = true;
+      stopListening();
+      stopAligning?.();
+      if (stopLayoutRestoreRef.current === cancel) stopLayoutRestoreRef.current = null;
+    };
+    const stopListening = listenForScrollIntent(scroller, cancel);
+    stopLayoutRestoreRef.current = cancel;
+
+    const restore = () => {
+      if (cancelled || stopAligning) return;
+      if (scrollerRef.current !== scroller) {
+        cancel();
+        return;
+      }
+      cancelScrollRestoration();
+      if ('atBottom' in snapshot) {
+        cancel();
+        scrollToRealBottom('auto');
+        return;
+      }
+
+      const index = messages.findIndex(({ id }) => id === snapshot.messageId);
+      if (index < 0) {
+        cancel();
+        return;
+      }
+      const seek = () => virtuosoRef.current?.scrollToIndex({ index, align: 'start' });
+      stopAligning = restoreMeasuredPosition(targetWindow, scroller, snapshot, seek, cancel);
+    };
+    return { restore, cancel };
+  }, [cancelScrollRestoration, messages, scrollerRef, scrollToRealBottom, targetWindow, virtuosoRef]);
 
   useEffect(() => {
     if (
@@ -229,6 +273,7 @@ export const useMessageListScrollRestoration = ({
   ]);
 
   return {
+    captureReadingPosition,
     cancelScrollRestoration,
     handleScroll,
     lastRestoredSessionIdRef,

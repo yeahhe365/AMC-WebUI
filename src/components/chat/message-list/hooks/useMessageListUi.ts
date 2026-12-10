@@ -1,7 +1,8 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useContext } from 'react';
 import { type AttachmentConfiguration, type UploadedFile, type ChatMessage } from '@/types';
 import { useFileModalState } from '@/hooks/ui/useFileModalState';
 import { extractMessageImages } from '@/utils/file/messageImages';
+import { canPreviewChatFile, ChatPreviewContext } from '@/components/layout/chat-preview/ChatPreviewContext';
 import {
   createHtmlPreviewRequest,
   type HtmlPreviewOpenOptions,
@@ -14,6 +15,7 @@ interface UseMessageListUiProps {
 }
 
 export const useMessageListUi = ({ messages, onUpdateMessageFile }: UseMessageListUiProps) => {
+  const openChatPreview = useContext(ChatPreviewContext)?.open;
   const [isHtmlPreviewModalOpen, setIsHtmlPreviewModalOpen] = useState(false);
   const [htmlPreview, setHtmlPreview] = useState<HtmlPreviewRequest | null>(null);
 
@@ -46,20 +48,21 @@ export const useMessageListUi = ({ messages, onUpdateMessageFile }: UseMessageLi
               (Boolean(file.id) && file.id.startsWith(`${message.id}-`)),
           );
 
-      if (targetMessage) {
-        const messageImages = extractMessageImages(targetMessage);
-        if (messageImages.length > 0) {
-          const matchedFile =
-            messageImages.find((img) => img.id === file.id || (Boolean(img.dataUrl) && img.dataUrl === file.dataUrl)) ||
-            file;
-          openPreview(matchedFile, { galleryFiles: messageImages });
-          return;
-        }
+      const messageImages = targetMessage ? extractMessageImages(targetMessage) : [];
+      const matchedFile =
+        messageImages.find((image) => image.id === file.id) ??
+        messageImages.find((image) => Boolean(image.dataUrl) && image.dataUrl === file.dataUrl) ??
+        file;
+      if (canPreviewChatFile(matchedFile) && openChatPreview) {
+        const gallery = (targetMessage?.files ?? allFiles).filter(canPreviewChatFile);
+        const attachedIds = new Set(gallery.map((attachment) => attachment.id));
+        gallery.push(...messageImages.filter((image) => !attachedIds.has(image.id) && canPreviewChatFile(image)));
+        openChatPreview({ kind: 'file', file: matchedFile, gallery });
+      } else {
+        openPreview(matchedFile, { galleryFiles: messageImages });
       }
-
-      openPreview(file);
     },
-    [messages, openPreview],
+    [allFiles, messages, openChatPreview, openPreview],
   );
 
   const handleOpenHtmlPreview = useCallback((htmlContent: string, options?: HtmlPreviewOpenOptions) => {

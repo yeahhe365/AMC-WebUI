@@ -1,60 +1,37 @@
 ---
 title: 内置模型矩阵 (Model Matrix)
-description: AMC WebUI 支持的 Google Gemini 原生系列模型详解、上下文规格与选型建议。
+description: AMC 原生 Gemini 模型列表，并区分默认模型、连接测试选项和手动添加项。
 ---
 
 import { ModelBadgeList } from '@/components/ModelBadgeList';
 
 # 内置模型矩阵
 
-AMC WebUI 深度集成了 Google 官方最新的 Gemini 4 / Gemini 3.x、Robotics 具身智能及多模态生成专用端点。以下是应用内置支持的核心模型能力速览：
+这里按 AMC 注册表列出原生模型，标注默认提供、连接测试可用或需手动添加。应用还可识别目录中的其他型号和手动添加的模型 ID。实际可用性取决于上游账号、模型生命周期和 API 权限。
 
 <ModelBadgeList client:visible />
 
----
+## 思考配置
 
-## 核心模型选型建议
+思考强度选项会按模型能力显示。Gemini 3 / 4 使用等级参数，Gemini 2.5 等部分旧模型使用预算参数。模型级默认值可在 Google Gemini 设置中的模型参数页面调整，会话级菜单则调整当前对话。[深度思考指南](/models/thinking/)
 
-### 1. 旗舰推理：`gemini-4-carbon` / `gemini-4-neon` / `gemini-4-argon`
+## 图像生成
 
-- **定位**：最困难的长程推理、数理与科学攻坚、自主多步 Agent，以及需要超长输出的重构任务。
-- **优势**：100 万 Token 上下文，支持深度思考与 OpenUI 可视化回复。AMC 当前支持最多 65,536 Token 同步输出，尚未实现长解码。
-- **如何取舍**：`gemini-4-carbon` 是 Google 当前最强推理模型（事实准确性与复杂工程能力更强）；`gemini-4-argon` 更快、单轮 Token 消耗更低，适合时延敏感的高难任务。
+- `gemini-nano-banana-3` 在 AMC 中提供 `1K`、`2K`、`4K` 和 `8K` 图像尺寸选项，以及自动比例和受支持的固定比例。其设置还提供透明背景和 SVG 图层等图像模式。
+- `gemini-nano-banana-2.1` 提供图像生成、PDF 参考文件和最高 `4K` 尺寸选项。
+- `gemini-3.1-flash-lite-image` 是图像模型菜单中的轻量选项。尺寸、比例和输入能力以其卡片和模型配置为准。
 
-- **Neon**：快速前沿模型，支持最高 XHIGH 思考档位，标准同步输出上限为 65,536 token。
+这些选项是 AMC 发送的请求设置，不代表每个上游代理都支持所有模型参数。模型或代理拒绝不支持的配置时，请查看返回错误并调整请求。
 
-### 2. 默认主力：`gemini-4-hydrogen`
+## 其他专用端点
 
-- **定位**：日常代码编写、长文阅读分析、普通闲聊与工具调用的**默认首选**，新装后选择框里排在最前面的就是它。
-- **优势**：100 万 Token 上下文、65,536 Token 输出上限，支持 `LOW`～`XHIGH` 深度思考（默认 `HIGH`）与多模态输入；单 Token 价格低于 Carbon / Argon，适合作为日常主力。
-- **上一代主力**：`gemini-3.8-flash` 仍在默认选择列表中（1M 上下文、65K 输出，思考等级 `LOW`～`HIGH`），也是 Gemini 2.5 Pro 的官方替代型号。
+Lyria、TTS、转写、Live Translate、Robotics、Decision、Deep Research 和 Omni 具有各自的输入、输出和请求流程。模型列表中的连接测试项与聊天模型列表分开管理。[实时音视频](/models/live-api/) · [语音合成与转写](/power-user/tts-transcribe/) · [文件处理](/tools/files-multimodal/)
 
-### 3. 更早的稳定版：`gemini-3.6-flash`
+| 模型或流程          | AMC 请求路径与部署要求                                                                                                                                                   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lyria               | 直连 Google 时使用 Interactions。兼容代理先请求 `generateContent`，遇到 404、405 或 501 时尝试 Interactions。上游需支持相应音乐输出                                      |
+| Decision            | 使用 `/v1beta/decisions`，接收判断、分类或评分模板，回复显示上游返回的答案 JSON                                                                                          |
+| Deep Research / Max | 使用 `/v1beta/interactions` 创建后台任务并查询结果，停止时发送取消请求                                                                                                   |
+| Robotics Streaming  | 需要提供 `/v1/robotics/stream` WebSocket 的兼容代理。Docker 中配置服务端 `GEMINI_API_BASE` 并启用 `ENABLE_LIVE_WS_PROXY`，静态部署在 Gemini 设置中填写兼容代理地址与 Key |
 
-- **定位**：需要模型 ID 长期稳定、不随旗舰滚动的生产负载，以及 3.8 Flash 上线前既有的工作流。
-- **优势**：与 3.8 Flash 同为 100 万 Token 上下文、65,536 Token 输出上限，支持深度思考与多模态输入；官方标注 **Stable**，且 `No shutdown date announced`。
-- **怎么选**：新项目优先 `gemini-4-hydrogen`；确实需要「上一代、不再滚动更新」时选 3.6。注意 `gemini-3.5-flash` 已被官方自动路由到 3.6。
-
-### 4. 超轻量低延迟：`gemini-3.5-flash-lite`
-
-- **定位**：高频简短查询、高吞吐批量处理，以及 AMC WebUI 内部的**思维链实时翻译代理引擎**。
-- **优势**：极低的调用成本与极致延迟，支持从 `Minimal` 开始的最轻量思维预算。
-
-### 5. 学术与高难推理：`gemini-3.1-pro-preview`
-
-- **定位**：涉及超长上下文（100 万 Token）、复杂数学证明、跨多源大型工程代码库重构分析。
-- **优势**：配备高达 32,768 Tokens 的完整思维预算，逻辑严密，抗幻觉能力顶尖。
-
-### 6. 具身与空间推理：`gemini-robotics-er-2-preview`
-
-- **定位**：三维空间关系推演、机器人操作规划、视觉空间几何测量。
-- **关键使用前置条件**：
-  - Google 官方强制要求：调用该模型的 API Key **必须已在 [Google AI Studio](https://aistudio.google.com/api-keys) 添加限制 (API Restriction)**（例如限制使用项目或来源），未设置限制的 Key 请求会直接被服务端拦截并返回 `403 Forbidden`。
-  - 建议将 `Thinking Level` 设为 `Medium` 以平衡空间几何解算的耗时与精度。
-
-### 7. 图像生成
-
-- `gemini-nano-banana-3` 支持文本、图片和视频输入，可选择 `1K`、`2K`、`4K` 或 `8K`，以及自动比例或 14 种固定比例。可选 `Minimal`、`Medium`、`High` 思考级别，也可使用 Google 网页和图片搜索。Google Gemini API 需要付费配额。
-- 在聊天输入框的「生图模式」中可选透明 PNG、可编辑 SVG 或遮罩编辑。SVG 模式会返回可编辑文件和 PNG 预览。使用遮罩时，依次添加原图和与原图尺寸相同的黑白 PNG，白色区域为编辑范围。视频参考支持本地文件和公开的 YouTube 链接。更多说明见 [Google 生图指南](https://ai.google.dev/gemini-api/docs/generate-content/image-generation)。
-- `gemini-nano-banana-2.1` 支持把 PDF 作为参考，最高可输出 `4K`。
-- `gemini-3.1-flash-lite-image` 适合优先考虑成本的 `1K` 生图任务。
+`gemini-4-argon` 已被 Google 标记为弃用。官方公告规定从 2026 年 12 月 15 日起，该 ID 的 API 请求自动转到 `gemini-4-carbon`，按 Carbon 费率计费。[Google 模型生命周期公告](https://ai.google.dev/gemini-api/docs/deprecations)

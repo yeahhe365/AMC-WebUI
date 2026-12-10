@@ -1,5 +1,7 @@
 # AMC-WebUI 冗余代码审计报告
 
+本文记录 2026 年 11 月审计及当时修复结果。测试数量、路径、实现状态与体积数据对应文中基线，当前使用指南见 [文档站](https://all-model-chat-docs.pages.dev/)。
+
 - **审计对象**: `/Volumes/WD_BLACK/Code/AMC-WebUI` (v1.23.0, HEAD `72a8740e` + 工作区未提交改动)
 - **代码规模**: `src` 1736 文件 / 295,759 行，`server` 82 / 14,313，`shared` 16 / 1,151，`docs-site` 47 / 23,483 — TS/TSX 合计约 **31 万行**
 - **审计方式**: 只读静态分析（本报告为新增文件）。**后续已按本报告第七节实施一批修复，见下一节。**
@@ -519,8 +521,21 @@ node scripts/run-vitest.mjs run && node_modules/.bin/vite build
 node scripts/check-i18n-coverage.mjs
 
 # 逐字节相同的已提交文件（本报告 P3-10 / 5-10 用的就是它）
-git ls-files -z | xargs -0 shasum | sort | \
-  awk -F'\t' '{if($1==p){if(!s){print pl; s=1} print $2} else {s=0} p=$1; pl=$2}'
+python3 - <<'PY'
+from collections import defaultdict
+from hashlib import sha256
+from pathlib import Path
+import subprocess
+
+groups = defaultdict(list)
+for name in subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0'):
+    file = Path(name)
+    if name and file.is_file():
+        groups[sha256(file.read_bytes()).hexdigest()].append(name)
+for paths in groups.values():
+    if len(paths) > 1:
+        print('\n'.join(paths), end='\n\n')
+PY
 
 # 关键路径 JS 体积（script + modulepreload）
 python3 - <<'PY'

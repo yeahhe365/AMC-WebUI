@@ -1,20 +1,20 @@
 ---
 title: 第三方兼容模型 (OpenAI-Compatible)
-description: 如何接入 DeepSeek、Claude、OpenRouter 等 OpenAI 兼容格式服务商，以及配置隔离与安全说明。
+description: 配置第三方服务商的端点、密钥、协议与可选服务端转发路由。
 ---
 
 # 第三方兼容模型 (OpenAI-Compatible)
 
-除了原生 Google Gemini 系列，AMC WebUI 提供了面向通用大模型生态的标准聊天路径，支持几乎所有兼容 OpenAI `/chat/completions` 标准协议的服务商。
+除了原生 Google Gemini 系列，AMC WebUI 支持第三方连接的 OpenAI Chat Completions、OpenAI Responses 与 Anthropic 协议。创建连接时选择与上游匹配的协议，具体能力取决于服务商实际实现。
 
 ---
 
-## 严格的双路由配置隔离
+## 独立连接配置
 
-AMC WebUI 在设计之初就确立了**配置物理隔离**准则：
+Google 原生与第三方连接分别管理端点、密钥和模型列表。
 
 - **独立 Base URL**：在 **设置 -> 第三方服务商 -> OpenAI 兼容** 填写的端点，仅用于第三方请求。
-- **独立 API Key**：第三方 Key 单独保存在本地 IndexedDB 中，绝不会被带入 Gemini 原生请求，反之亦然。
+- **独立 API Key**：第三方连接的 Key 与 Gemini Key 保存在应用设置的不同字段，请求根据选中的连接和协议读取对应配置。
 - **独立模型列表**：支持独立管理第三方模型名称（例如 `deepseek-flash`、`claude-opus-5-5`、`kimi-k3.1-pro` 等）。
 
 ---
@@ -27,12 +27,12 @@ AMC WebUI 在设计之初就确立了**配置物理隔离**准则：
 - **Base URL**：`https://api.deepseek.com/v1`
 - **常用模型**：`deepseek-flash`（V4.1 Flash）、`deepseek-v4-pro`
 - **思考支持**：两者默认开启 thinking，AMC WebUI 会把思维链折叠展示。
-- **注意**：旧的 `deepseek-chat` / `deepseek-reasoner` 已于 2026-07-24 下线，请求会直接报错，请改用上面的 ID。
+- 官方更新记录将旧的 `deepseek-chat` / `deepseek-reasoner` 退役日期列为 2026-07-24。新配置使用当前模型 ID。模型与思考模式以官方文档为准。[价格与模型说明](https://api-docs.deepseek.com/quick_start/pricing/) · [更新记录](https://api-docs.deepseek.com/updates)
 
 ### 2. OpenRouter (全球多模型聚合)
 
 - **Base URL**：`https://openrouter.ai/api/v1`
-- **常用模型**：`anthropic/claude-opus-5-5`、`meta-llama/Llama-4-Scout-17B-16E-Instruct`
+- **模型示例** `anthropic/claude-opus-5.5`、`meta-llama/llama-4-scout`。在连接中刷新模型列表，以返回的完整模型 ID 为准。[模型列表](https://openrouter.ai/models)
 
 ### 3. Google AI Studio (OpenAI 兼容端点)
 
@@ -45,7 +45,7 @@ Google 也提供了符合 OpenAI 协议的入口：
 
 ## Docker 环境下的转发路由表 (`THIRD_PARTY_ROUTES`)
 
-若你在私有服务器部署了 Docker，并且希望由后端统一反代第三方请求，可在服务端环境变量配置 `THIRD_PARTY_ROUTES`：
+Docker 默认将第三方请求转发到 `/api/openai/*`。没有预设路由时，浏览器可随请求提供自身的 Key 和 Base URL。若需固定上游地址或提供服务端 Key，可设置 `THIRD_PARTY_ROUTES`。
 
 ```json
 {
@@ -56,6 +56,6 @@ Google 也提供了符合 OpenAI 协议的入口：
 }
 ```
 
-- 前端请求发往 `/api/openai/*`，并携带请求头 `x-third-party-provider: deepseek`。
-- 遵循「浏览器 Key 优先、缺失时回落服务端 Key」策略。
-- 仅允许转发到公共 HTTPS 域名，杜绝 SSRF 内部网络扫描隐患。
+- DeepSeek 模板的请求携带 `x-third-party-provider: deepseek`，与示例路由键对应。请求头按服务商模板生成，自定义模板使用 `custom`。命中路由表后使用表中的上游地址，未命中时还会尝试 `openai` 路由作为兜底。
+- 默认浏览器 Key 优先，缺失时回落服务端 Key。`SERVER_KEY_PRIORITY=true` 可改为服务端 Key 优先。
+- 默认仅允许转发到公共 HTTPS 域名。可信内网部署可显式设置 `ENABLE_THIRD_PARTY_PRIVATE_HTTP=true`，此时才允许 HTTP 或私网目标。

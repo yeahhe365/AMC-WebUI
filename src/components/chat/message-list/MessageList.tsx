@@ -1,5 +1,5 @@
 import { logService } from '@/services/logService';
-import React, { useEffect, useMemo } from 'react';
+import React, { useContext, useEffect, useLayoutEffect, useMemo } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { Virtuoso } from 'react-virtuoso';
 import { Message } from '@/components/message/Message';
@@ -20,6 +20,7 @@ import { useChatStore } from '@/stores/chatStore';
 import { useUIStore } from '@/stores/uiStore';
 import { useChatState } from '@/hooks/chat/useChatState';
 import { useChatInputRuntime, useChatMessageListRuntime } from '@/components/layout/chat-runtime/ChatRuntimeContext';
+import { ChatPreviewContext } from '@/components/layout/chat-preview/ChatPreviewContext';
 import { useI18n } from '@/contexts/I18nContext';
 import { CHAT_INPUT_TEXTAREA_SELECTOR } from '@/constants/layout';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
@@ -153,6 +154,7 @@ const MessageListComponent: React.FC = () => {
 
   const {
     virtuosoRef,
+    captureReadingPosition,
     handleScrollerRef,
     atBottom,
     setAtBottom,
@@ -165,6 +167,15 @@ const MessageListComponent: React.FC = () => {
     scrollerRef,
     handleScroll,
   } = useMessageListScroll({ messages: visibleMessages, setScrollContainerRef, activeSessionId });
+
+  const previewScrollRef = useContext(ChatPreviewContext)?.captureReadingPosition;
+  useLayoutEffect(() => {
+    if (!previewScrollRef) return;
+    previewScrollRef.current = captureReadingPosition;
+    return () => {
+      previewScrollRef.current = null;
+    };
+  }, [captureReadingPosition, previewScrollRef]);
 
   const { turnItems, activeTurn, busyTurn, messageTurnMap, handleNavigateTurn } = useTurnNavigation({
     messages: visibleMessages,
@@ -222,7 +233,6 @@ const MessageListComponent: React.FC = () => {
             isGemini3={isGemini3}
             userMessageCollapse={userMessageCollapse}
             mcpPair={pair}
-            isTurnActive={isLoading}
           />
         </div>
       );
@@ -234,7 +244,6 @@ const MessageListComponent: React.FC = () => {
       handleLiveArtifactFollowUp,
       handleOpenHtmlPreview,
       isGemini3,
-      isLoading,
       mcpPairMap,
       messageRowClass,
       messageTurnMap,

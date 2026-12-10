@@ -49,6 +49,88 @@ describe('visibility mcp helpers', () => {
     expect(pairs.length).toBe(2);
   });
 
+  it('aligns responses by call id when a persisted history changes response order', () => {
+    const calls = [
+      { id: 'call-a', name: 'lookup_a', args: {} },
+      { id: 'call-b', name: 'lookup_b', args: {} },
+    ];
+    const msgs = [
+      {
+        id: 'm1',
+        isInternalToolMessage: true,
+        apiParts: [{ functionCall: calls[0] }, { functionCall: calls[1] }],
+        toolParentMessageId: 'p1',
+      } as any,
+      {
+        id: 'u1',
+        isInternalToolMessage: true,
+        apiParts: [
+          { functionResponse: { id: 'call-b', name: 'lookup_b', response: { result: 'B' } } },
+          { functionResponse: { id: 'call-a', name: 'lookup_a', response: { result: 'A' } } },
+        ],
+        toolParentMessageId: 'p1',
+      } as any,
+    ];
+
+    const pair = getMcpToolPairs(msgs)[0];
+    expect(pair.responses.map((part) => part?.functionResponse?.response)).toEqual([{ result: 'A' }, { result: 'B' }]);
+  });
+
+  it('keeps a missing response aligned with its call', () => {
+    const msgs = [
+      {
+        id: 'm1',
+        isInternalToolMessage: true,
+        apiParts: [
+          { functionCall: { id: 'call-a', name: 'lookup_a', args: {} } },
+          { functionCall: { id: 'call-b', name: 'lookup_b', args: {} } },
+        ],
+        toolParentMessageId: 'p1',
+      } as any,
+      {
+        id: 'u1',
+        isInternalToolMessage: true,
+        apiParts: [{ functionResponse: { id: 'call-b', name: 'lookup_b', response: { result: 'B' } } }],
+        toolParentMessageId: 'p1',
+      } as any,
+    ];
+
+    const pair = getMcpToolPairs(msgs)[0];
+    expect(pair.responses[0]).toBeUndefined();
+    expect(pair.responses[1]?.functionResponse?.response).toEqual({ result: 'B' });
+  });
+
+  it('reserves exact IDs before matching older calls by name', () => {
+    const msgs = [
+      {
+        id: 'm1',
+        isInternalToolMessage: true,
+        apiParts: [
+          { functionCall: { name: 'lookup', args: { query: 'old' } } },
+          { functionCall: { id: 'identified', name: 'lookup', args: { query: 'new' } } },
+          { functionCall: { name: 'other', args: {} } },
+        ],
+        toolParentMessageId: 'p1',
+      } as any,
+      {
+        id: 'u1',
+        isInternalToolMessage: true,
+        apiParts: [
+          { functionResponse: { id: 'identified', name: 'lookup', response: { result: 'new' } } },
+          { functionResponse: { name: 'other', response: { result: 'other' } } },
+          { functionResponse: { name: 'lookup', response: { result: 'old' } } },
+        ],
+        toolParentMessageId: 'p1',
+      } as any,
+    ];
+
+    expect(getMcpToolPairs(msgs)[0].responses.map((part) => part?.functionResponse?.response)).toEqual([
+      { result: 'old' },
+      { result: 'new' },
+      { result: 'other' },
+    ]);
+  });
+
   it('ignores non-internal messages', () => {
     const msgs = [
       {

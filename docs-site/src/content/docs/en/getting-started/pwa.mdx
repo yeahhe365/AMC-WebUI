@@ -7,6 +7,8 @@ description: Install AMC WebUI as a standalone desktop or mobile application wit
 
 AMC WebUI features full **PWA (Progressive Web App)** support, allowing you to run it as a lightweight desktop application without browser clutter.
 
+Installation and service workers require HTTPS or localhost. Installation controls and Document Picture-in-Picture availability depend on your browser and platform.
+
 ---
 
 ## Desktop Installation (macOS / Windows / Linux)
@@ -28,9 +30,9 @@ AMC WebUI features full **PWA (Progressive Web App)** support, allowing you to r
 
 Powered by an optimized Workbox Service Worker:
 
-- **Offline Shell**: HTML, CSS, JavaScript bundles, and UI icons are pre-cached for instant loading even without internet connectivity.
+- **Offline shell**. After installation, essential HTML, CSS, and JavaScript can load offline, along with history stored in the current browser. Model icons and large feature assets load on demand and may be unavailable on their first offline use.
 - **On-demand assets**. The PDF worker, code editor, spreadsheet parser, and local Python runtime download when first used. The service worker can cache successfully loaded assets for later offline use.
-- **Network-First API Requests**: All live conversational and streaming requests bypass the service worker to ensure fresh responses.
+- **Model requests require a network**. Same-origin `/api/*` requests use `NetworkOnly`, and external model requests go directly to the network. The cached shell can open offline, while new model replies require an upstream connection.
 
 ---
 

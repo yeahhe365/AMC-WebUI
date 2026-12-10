@@ -1,6 +1,6 @@
 ---
 title: Files & Multimodal Processing
-description: ZIP repository unpacking, browser-side audio compression worker, Gemini Cloud Files API management, and media previews.
+description: ZIP repository unpacking, browser-side audio compression, Gemini Files API, native document ranges, and media previews.
 ---
 
 # Files & Multimodal Processing
@@ -18,20 +18,22 @@ AMC WebUI provides robust pipelines for parsing project repositories, compressin
 
 ## 2. Client-Side Audio Compression Worker
 
-Audio inputs can quickly consume massive token allocations and bandwidth:
+Audio inputs can require substantial upload bandwidth:
 
 - AMC WebUI features a dedicated browser-based **Audio Compression Worker**.
-- Recorded or uploaded audio is resampled to **16 kHz mono** and encoded as **64 kbps MP3** client-side, cutting upload size and audio token usage while maintaining high recognition fidelity. To avoid needless work, compression is skipped for clips under `50 KiB` or shorter than `1.5 seconds`, and MP3s already below `80 kbps` are reused as-is.
+- Upload preprocessing enables compression by default, with a setting to disable it. The compression path resamples audio to **16 kHz mono** and encodes **64 kbps MP3**. Files in a Gemini-supported format can be retained when smaller than `50 KiB` or shorter than `1.5 seconds`. MP3s below `80 kbps` are also reused.
+- Voice input separately ensures recordings use a Gemini transcription-supported format, converting when needed regardless of the upload compression setting. Compression mainly reduces upload size. Audio tokens and cost still depend on the model's metering and duration.
 
 ---
 
-## 3. Gemini Cloud Files API Manager
+## 3. Gemini Files API and native document ranges
 
 For large documents, extended video clips, or high-res imagery:
 
-- **Policy Selection**: Toggle between inline Base64 payloads and Google's hosted Cloud Files API.
+- **Policy Selection**: Choose inline payloads or Google's hosted Gemini Files API independently for images, PDFs, audio, video, and text. Third-party compatible endpoints never receive Gemini Files API references, so AMC uses inline data or extracted text there.
+- **Native document inputs**: The Gemini-native route accepts PDF, DOC/DOCX, ODT, XLS/XLSX, ODS, PPT/PPTX, and ODP document or spreadsheet parts. Gemini 3 / 4 routes can send page ranges, worksheet and visible-cell ranges, audio/video time offsets, and media detail levels. The selected model and upstream endpoint still determine what is accepted.
 - **Cloud Files Modal**:
-  - View all active cloud files tied to your API key, including byte sizes, creation dates, and expiration countdowns.
+  - View all active cloud files tied to your API key, including byte sizes, creation dates, and the expiration returned by the upstream (Google Files API commonly retains uploads for about 48 hours).
   - Delete expired or obsolete assets with a single click.
 
 ---
@@ -39,5 +41,5 @@ For large documents, extended video clips, or high-res imagery:
 ## 4. Document & Media Previews
 
 - **PDF Viewer**: Embedded `pdfjs-dist` viewer with multi-page navigation and text selection.
-- **Office Previews**: Integrated `docx-preview` and `xlsx` (SheetJS) render Word documents and Excel spreadsheets into responsive tables.
-- **Visual Detail Levels**: Configure visual fidelity (Low, Medium, High, Ultra High) for precision engineering diagrams and fine OCR tasks.
+- **Office Previews**: `docx-preview` renders DOCX files in the browser, and `xlsx` (SheetJS) renders spreadsheet files. DOCX also has an extracted plain-text view for editing or adding context.
+- **Visual Detail Levels**: Choose model-supported detail levels for individual images. Ultra High is offered only when supported by the model.

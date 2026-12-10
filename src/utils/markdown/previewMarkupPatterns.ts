@@ -72,7 +72,7 @@ export const TOOL_RESULT_FRAGMENT_REGEX = /^<div\b(?=[^>]*\bclass=["'][^"']*\bto
 // 交互属性(data-amc-*)都是 LA 专有,作为解包误标代码块的强信号。
 const LIVE_ARTIFACT_MARKER_REGEX = /--amc-live-artifact-|data-amc-/i;
 
-export const normalizeLanguage = (language?: string): string => {
+const normalizeLanguage = (language?: string): string => {
   if (!language) return '';
   return language.trim().split(/\s+/)[0].toLowerCase();
 };

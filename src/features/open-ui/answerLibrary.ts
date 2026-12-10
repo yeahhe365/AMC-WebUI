@@ -17,7 +17,7 @@ const formField = z.object({
   options: z.array(label).min(2).max(16).optional(),
 });
 
-export const openUiFormSchema = z.object({
+const openUiFormSchema = z.object({
   title: label,
   instruction: z.string().trim().min(1).max(2000),
   fields: z.array(formField).min(1).max(12),

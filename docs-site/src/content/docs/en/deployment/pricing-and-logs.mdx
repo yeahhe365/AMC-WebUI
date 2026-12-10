@@ -1,28 +1,32 @@
 ---
-title: Cost Tracking & Developer Logs
-description: Exact token pricing estimation logic, usage analytics, and developer debugging logs in AMC WebUI.
+title: Usage, Costs & Developer Logs
+description: Understand usage statistics, cost calculation requirements, and the local log viewer in AMC WebUI.
 ---
 
-# Cost Tracking & Developer Logs
+# Usage, Costs & Developer Logs
 
-To assist developers in auditing API expenditures, AMC WebUI includes a strict-precision pricing tracker.
+AMC records request usage and application logs in your browser. Displayed dollar amounts use a built-in rate table. Final charges also depend on your provider, proxy rates, discounts, and taxes.
 
----
+## When costs are available
 
-## 1. Strict Precision Cost Model
+The usage panel displays an amount when a record contains the required billing metadata and the model and modalities have supported rates. Calculations distinguish prompt, cache, output, and tool-input tokens, applying context tiers and effective dates where supported.
 
-- **No Crude Estimations**: Avoids misleading fixed token rates that fail on multimodal inputs or long-context discount brackets.
-- **Evidence-Backed Display**: Specific dollar costs are shown only when recorded metadata matches Google's official pricing formulas:
-  - Distinguishes between prompt tokens, cached tokens, and reasoning/output tokens.
-  - Accounts for modal pricing (text vs audio vs image).
-  - Queries lacking precise metadata cleanly show `—` instead of inaccurate approximations.
+The following records display `—`, meaning their cost is currently unavailable.
 
----
+- Older records missing billing metadata, or responses with insufficient details for the pricing rules.
+- Models or input/output modalities without a supported rate.
+- TTS and `image_generate` requests, including historical Imagen requests.
+- Records using the legacy `gemini-2.5-pro` or `gemini-2.5-flash` IDs from December 1, 2026, because records do not retain the actual upstream route needed to identify the rate.
 
-## 2. Developer Logs Panel
+Summaries include the number of requests with unavailable pricing. Displayed totals cover the priced records.
 
-Open the **Logs Panel** from the sidebar footer:
+## Logs and usage panel
 
-- **Real-time API Tracing**: Captures HTTP status codes, network latency, and time-to-first-token (TTFT).
-- **Token Analytics**: Visual waterfall breakdown of input and output token counts per turn.
-- **Error Diagnostics**: View full JSON payload responses from upstream providers when encountering 4xx/5xx status codes.
+Open the log viewer from the sidebar footer to inspect the following views.
+
+- **Console** filters by level, category, and text. Expand entries to inspect recorded data, or export the filtered results as JSON. The logging setting controls whether the application continues recording logs.
+- **Usage overview** summarizes request counts, tokens, cache usage, and available costs, with a per-model table.
+- **Token usage** aggregates input, output, and total tokens by model.
+- **API key usage** appears when custom API configuration is enabled and shows usage counts with masked keys.
+
+Message metrics can also show recorded request duration and time to first token. Console entries expose errors captured by the application, with fields depending on the request path and logging point. Use your browser's network panel when you need full HTTP request traces.

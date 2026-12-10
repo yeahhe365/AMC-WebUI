@@ -1,5 +1,4 @@
 import React, { useCallback } from 'react';
-import type { FunctionCall, Part } from '@google/genai';
 import { type ChatMessage, type UploadedFile, type MessageAppSettings, type SideViewContent } from '@/types';
 import type { OpenHtmlPreviewHandler } from '@/utils/html-preview/previewPrivilege';
 import { MessageContent } from './MessageContent';
@@ -11,6 +10,7 @@ import { CHAT_USER_MESSAGE_INSET_CLASS } from '@/constants/layout';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
 import type { LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
 import type { UserMessageCollapseController } from './content/userMessageCollapse';
+import type { McpToolPair } from '@/utils/chat/visibility';
 import css from './Message.module.css';
 
 interface MessageProps {
@@ -34,8 +34,7 @@ interface MessageProps {
   onConfigureFile?: (file: UploadedFile, messageId: string) => void;
   isGemini3?: boolean;
   userMessageCollapse?: UserMessageCollapseController;
-  mcpPair?: { calls: FunctionCall[]; responses: Part[] };
-  isTurnActive?: boolean;
+  mcpPair?: McpToolPair;
 }
 
 export const Message: React.FC<MessageProps> = React.memo((props) => {
@@ -165,7 +164,7 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
             isGemini3={props.isGemini3}
             userMessageCollapse={props.userMessageCollapse}
             mcpPair={props.mcpPair}
-            isTurnActive={props.isTurnActive}
+            groupProcess
             onSwitchVariant={props.onSwitchVariant}
           />
         </div>

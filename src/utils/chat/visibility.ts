@@ -15,7 +15,8 @@ export const isMcpInternalMessage = (message: ChatMessage): boolean =>
 export interface McpToolPair {
   parentId: string;
   calls: FunctionCall[];
-  responses: Part[];
+  /** Responses are aligned with `calls`. A missing response is represented by `undefined`. */
+  responses: Array<Part | undefined>;
 }
 
 /**
@@ -43,10 +44,25 @@ export const getMcpToolPairs = (messages: ChatMessage[]): McpToolPair[] => {
     }
   }
 
-  return Array.from(toolPairsByParent.entries()).map(([parentId, toolData]) => ({
-    parentId,
-    ...toolData,
-  }));
+  return Array.from(toolPairsByParent.entries()).map(([parentId, toolData]) => {
+    const unmatchedResponses = [...toolData.responses];
+    const alignedResponses = toolData.calls.map((call) => {
+      const matchIndex = unmatchedResponses.findIndex((part) => call.id && part.functionResponse?.id === call.id);
+      return matchIndex < 0 ? undefined : unmatchedResponses.splice(matchIndex, 1)[0];
+    });
+
+    // Reserve exact ID matches before pairing older histories that only record tool names.
+    toolData.calls.forEach((call, index) => {
+      if (alignedResponses[index]) return;
+      const matchIndex = unmatchedResponses.findIndex(({ functionResponse }) => {
+        if (!functionResponse || (call.id && functionResponse.id)) return false;
+        return call.name === functionResponse.name;
+      });
+      if (matchIndex >= 0) alignedResponses[index] = unmatchedResponses.splice(matchIndex, 1)[0];
+    });
+
+    return { parentId, calls: toolData.calls, responses: alignedResponses };
+  });
 };
 
 /**

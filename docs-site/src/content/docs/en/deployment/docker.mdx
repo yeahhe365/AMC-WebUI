@@ -8,7 +8,7 @@ description: Deploying the web (frontend & reverse proxy) and api (Node backend 
 Docker Compose is the recommended deployment mode for self-hosting. It runs as two decoupled lightweight containers:
 
 - **`web`**: Serves pre-built static assets, listens on `WEB_PORT` (default `8080`), and reverse-proxies `/api/*` to the backend.
-- **`api`**: Node.js backend listening on `PORT` (`3001`), hosting Gemini API proxies, third-party routes, and the Live WebSocket proxy.
+- **`api`** serves Gemini, third-party, and Live WebSocket proxies on container port `3001`, fixed by Compose. A standalone API accepts `PORT`. Changing the port in Compose also requires updating the service configuration, web upstream, and health checks.
 
 ---
 
@@ -16,7 +16,7 @@ Docker Compose is the recommended deployment mode for self-hosting. It runs as t
 
 ### Option 1: Pull Official GHCR Prebuilt Images (Recommended)
 
-To run AMC WebUI without building from source, use the official multi-arch images (`linux/amd64` and `linux/arm64`):
+Clone the repository and enter its root directory to use the checked-in `docker-compose.yml`. Prebuilt images support `linux/amd64` and `linux/arm64`.
 
 ```bash
 # Pull latest images and start containers
@@ -25,6 +25,8 @@ docker compose up -d
 ```
 
 ### Option 2: Build from Source Locally
+
+Use Node.js 24 or 26 with pnpm 11.22.0, and run `pnpm install --frozen-lockfile` in the project root first.
 
 ```bash
 # 1. Build production bundles
@@ -82,6 +84,7 @@ docker compose down
 
 # Rebuild after pulling updates
 git pull
+pnpm install --frozen-lockfile
 pnpm run build:docker
 docker compose up -d --build
 ```

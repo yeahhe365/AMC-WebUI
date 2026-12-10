@@ -9,6 +9,8 @@ import { SlashCommandFinder } from '@/components/SlashCommandFinder';
 
 Type `/` in the chat input to invoke the command menu. Navigate using arrow keys and press Enter to execute commands without touching your mouse.
 
+The reference below lists supported commands. The input menu filters commands by the active model, provider, and available tools.
+
 <SlashCommandFinder client:load locale="en" />
 
 ---
@@ -21,13 +23,13 @@ Type `/model` to expand the inline model search panel. Filter through configured
 
 ### 2. Instant Thinking Toggle (`/fast`)
 
-When you need a quick answer in a complex conversation, submit `/fast` to drop thinking depth to `Minimal` (only Flash / Robotics models that accept Minimal, such as `gemini-3.5-flash-lite`) or `Low` (all other models, including `gemini-3.8-flash`, which rejects Minimal). Run `/fast` again to leave the lightweight tier.
+Execute `/fast` to switch thinking to `Minimal` on supported Flash / Robotics models such as `gemini-3.5-flash-lite`, or `Low` on other models with thinking-level support. Execute it again to switch to `High`.
 
 ### 3. Immediate Tool Toggles
 
 - `/online`: Toggle Google search grounding.
-- `/deep`: Enable deep multi-step planning search (Deep Search).
-- `/maps`: Open Google Maps location search.
-- `/code`: Toggle Python execution runtime.
-- `/url`: Fetch a URL's content into the conversation context.
+- `/deep` toggles Deep Search multi-step retrieval.
+- `/maps` toggles the Google Maps grounding tool.
+- `/code` toggles the upstream code execution tool.
+- `/url` toggles URL Context. Include links in your message so the upstream can decide whether to retrieve them.
 - `/file`: Launch the attachment file picker immediately.

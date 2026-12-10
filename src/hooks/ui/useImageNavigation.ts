@@ -18,9 +18,9 @@ export const useImageNavigation = (
 
   const currentIndex = useMemo(() => {
     if (!currentFile) return -1;
-    return images.findIndex(
-      (file) => file.id === currentFile.id || (Boolean(file.dataUrl) && file.dataUrl === currentFile.dataUrl),
-    );
+    const idIndex = images.findIndex((file) => file.id === currentFile.id);
+    if (idIndex !== -1) return idIndex;
+    return images.findIndex((file) => Boolean(file.dataUrl) && file.dataUrl === currentFile.dataUrl);
   }, [images, currentFile]);
 
   const handlePrev = useCallback(() => {

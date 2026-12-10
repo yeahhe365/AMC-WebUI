@@ -142,4 +142,54 @@ describe('usePdfHotkeys', () => {
     unmount();
     container.remove();
   });
+
+  it('leaves already handled and composing key events to the active control', () => {
+    const { container, onRotate, onNextPage, unmount } = setup();
+    container.dispatchEvent(new MouseEvent('mouseenter'));
+    const handled = new KeyboardEvent('keydown', { key: 'r', cancelable: true });
+    handled.preventDefault();
+
+    window.dispatchEvent(handled);
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', isComposing: true }));
+
+    expect(onRotate).not.toHaveBeenCalled();
+    expect(onNextPage).not.toHaveBeenCalled();
+    unmount();
+    container.remove();
+  });
+
+  it('ignores hover shortcuts while a different dialog holds focus', () => {
+    const { container, onRotate, unmount } = setup();
+    container.dispatchEvent(new MouseEvent('mouseenter'));
+    const dialog = document.createElement('div');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    const button = document.createElement('button');
+    dialog.appendChild(button);
+    document.body.appendChild(dialog);
+    button.focus();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+
+    expect(onRotate).not.toHaveBeenCalled();
+    dialog.remove();
+    unmount();
+    container.remove();
+  });
+
+  it('accepts shortcuts when focus starts on the surrounding preview dock', () => {
+    const { container, onRotate, unmount } = setup();
+    const dock = document.createElement('aside');
+    dock.setAttribute('data-chat-preview', 'file');
+    dock.tabIndex = -1;
+    container.replaceWith(dock);
+    dock.appendChild(container);
+    dock.focus();
+
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+
+    expect(onRotate).toHaveBeenCalledTimes(1);
+    unmount();
+    dock.remove();
+  });
 });

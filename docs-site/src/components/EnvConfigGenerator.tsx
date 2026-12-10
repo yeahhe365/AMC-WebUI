@@ -15,44 +15,59 @@ export const EnvConfigGenerator: React.FC<EnvConfigGeneratorProps> = ({ locale =
   const [port, setPort] = useState('8080');
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
+  const configFilename = deployMode === 'static' ? 'runtime-config.js' : 'amc.env';
 
   const generateConfig = () => {
     if (deployMode === 'static') {
-      return `# Cloudflare Pages / 静态前端环境配置 (.env.production)
-VITE_DEFAULT_LOCALE=zh-CN
-# 静态部署下，前端直连 Google 官方 Gemini 与 Live 服务 (纯 BYOK 模式)
-# 如需指定自定义代理网关，可解注并填写：
-# RUNTIME_API_PROXY_URL=https://your-api.example.com/api/gemini
+      return `// AMC-WebUI runtime configuration for static hosting.
+// Save as dist/runtime-config.js after building, before publishing dist/.
+// Only public configuration belongs here.
+window.__AMC_RUNTIME_CONFIG__ = {
+  serverManagedApi: false,
+  serverAccessPasswordRequired: false,
+  useCustomApiConfig: false,
+  useApiProxy: false,
+  apiProxyUrl: '/api/gemini',
+  liveApiBaseUrl: null,
+  thirdPartyProxyUrl: null,
+  pyodideBaseUrl: null,
+};
 `;
     }
 
+    const webPort = /^\d+$/.test(port) && Number(port) >= 1 && Number(port) <= 65535 ? port : '8080';
     const lines: string[] = [
-      '# AMC-WebUI Docker 容器环境变量配置 (.env)',
-      '# 端口映射设置',
-      `WEB_PORT=${port || '8080'}`,
-      'PORT=3001',
+      isEn ? '# AMC-WebUI Docker Compose configuration (.env)' : '# AMC-WebUI Docker Compose 环境变量 (.env)',
+      isEn
+        ? '# Published web port; Compose fixes the internal API port at 3001'
+        : '# Web 映射端口；Compose 内部 API 端口固定为 3001',
+      `WEB_PORT=${webPort}`,
       '',
-      '# 密钥与安全配置',
+      isEn ? '# API credentials and key priority' : '# API 凭据与密钥优先级',
+      'RUNTIME_SERVER_MANAGED_API=true',
+      'RUNTIME_USE_CUSTOM_API_CONFIG=true',
+      'RUNTIME_USE_API_PROXY=true',
     ];
 
     if (keyMode === 'byok') {
       lines.push(
-        '# 默认 BYOK 模式：浏览器设置中的 API Key 优先生效，以下服务端 Key 留空作为安全兜底',
+        isEn
+          ? '# Browser keys take priority; optionally fill the server key as a fallback'
+          : '# 浏览器 Key 优先；可选填入服务端 Key 作为兜底',
         'GEMINI_API_KEY=',
         'SERVER_KEY_PRIORITY=false',
       );
     } else {
       lines.push(
-        '# 服务端托管模式：所有未填写 Key 的客户端自动共享此服务端密钥',
+        isEn ? '# Prefer the server key, falling back to a browser key' : '# 服务端 Key 优先，缺失时使用浏览器 Key',
         'GEMINI_API_KEY=AIzaSyYourGeminiApiKeyHere',
         'SERVER_KEY_PRIORITY=true',
-        'RUNTIME_SERVER_MANAGED_API=true',
       );
     }
 
     lines.push(
       '',
-      '# Gemini 上游地址',
+      isEn ? '# Gemini upstream and frontend proxy URL' : '# Gemini 上游与前端代理地址',
       'GEMINI_API_BASE=https://generativelanguage.googleapis.com',
       'RUNTIME_API_PROXY_URL=/api/gemini',
     );
@@ -60,7 +75,7 @@ VITE_DEFAULT_LOCALE=zh-CN
     if (enableLiveProxy) {
       lines.push(
         '',
-        '# Live API WebSocket 全代理设置',
+        isEn ? '# Live API WebSocket proxy' : '# Live API WebSocket 代理',
         'ENABLE_LIVE_WS_PROXY=true',
         'RUNTIME_LIVE_API_BASE_URL=/api/live',
         'LIVE_WS_IDLE_TIMEOUT_MS=300000',
@@ -68,27 +83,36 @@ VITE_DEFAULT_LOCALE=zh-CN
     } else {
       lines.push(
         '',
-        '# Live API 浏览器直连官方端点 (无需代理)',
+        isEn ? '# Browser Live connections go directly to Google' : '# Live API 由浏览器直连 Google',
         'ENABLE_LIVE_WS_PROXY=false',
         'RUNTIME_LIVE_API_BASE_URL=',
       );
     }
 
     if (enableThirdParty) {
-      lines.push('', '# 第三方 OpenAI 兼容端点反代', 'RUNTIME_THIRD_PARTY_PROXY_URL=/api/openai');
-    }
-
-    if (enableMcpStdio) {
       lines.push(
         '',
-        '# MCP (Model Context Protocol) 高级能力',
-        '# 警告：仅在可信私有环境中开启 stdio 本地进程调用',
-        'ENABLE_MCP_STDIO=true',
-        'ENABLE_MCP_PRIVATE_HTTP=false',
+        isEn ? '# Third-party API proxy' : '# 第三方 API 代理',
+        'RUNTIME_THIRD_PARTY_PROXY_URL=/api/openai',
+      );
+    } else {
+      lines.push(
+        '',
+        isEn ? '# Browser connects directly to third-party APIs' : '# 第三方接口由浏览器直连',
+        'RUNTIME_THIRD_PARTY_PROXY_URL=',
       );
     }
 
-    return lines.join('\n');
+    lines.push(
+      '',
+      isEn
+        ? '# MCP; enable local process execution only for trusted deployments'
+        : '# MCP；仅在可信部署中启用本地进程调用',
+      `ENABLE_MCP_STDIO=${enableMcpStdio}`,
+      'ENABLE_MCP_PRIVATE_HTTP=false',
+    );
+
+    return `${lines.join('\n')}\n`;
   };
 
   const handleCopy = () => {
@@ -99,12 +123,13 @@ VITE_DEFAULT_LOCALE=zh-CN
 
   const handleDownload = () => {
     const content = generateConfig();
-    const filename = deployMode === 'static' ? '.env.production' : '.env';
-    const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+    const blob = new Blob([content], {
+      type: deployMode === 'static' ? 'text/javascript;charset=utf-8' : 'application/octet-stream',
+    });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = filename;
+    a.download = configFilename;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -134,7 +159,7 @@ VITE_DEFAULT_LOCALE=zh-CN
           <label
             style={{ display: 'block', fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', marginBottom: '6px' }}
           >
-            部署模式
+            {isEn ? 'Deployment mode' : '部署模式'}
           </label>
           <div style={{ display: 'flex', gap: '8px' }}>
             <button
@@ -152,7 +177,7 @@ VITE_DEFAULT_LOCALE=zh-CN
                 fontSize: '0.85rem',
               }}
             >
-              Docker 双容器
+              {isEn ? 'Docker Compose' : 'Docker 双容器'}
             </button>
             <button
               type="button"
@@ -169,7 +194,7 @@ VITE_DEFAULT_LOCALE=zh-CN
                 fontSize: '0.85rem',
               }}
             >
-              Cloudflare Pages
+              {isEn ? 'Static hosting' : '静态托管'}
             </button>
           </div>
         </div>
@@ -180,7 +205,7 @@ VITE_DEFAULT_LOCALE=zh-CN
               <label
                 style={{ display: 'block', fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', marginBottom: '6px' }}
               >
-                Key 管理模式
+                {isEn ? 'Key priority' : '密钥优先级'}
               </label>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
@@ -198,7 +223,7 @@ VITE_DEFAULT_LOCALE=zh-CN
                     fontSize: '0.85rem',
                   }}
                 >
-                  BYOK 自带 Key
+                  {isEn ? 'Browser key first' : '浏览器 Key 优先'}
                 </button>
                 <button
                   type="button"
@@ -215,7 +240,7 @@ VITE_DEFAULT_LOCALE=zh-CN
                     fontSize: '0.85rem',
                   }}
                 >
-                  服务端托管
+                  {isEn ? 'Server key first' : '服务端 Key 优先'}
                 </button>
               </div>
             </div>
@@ -224,10 +249,12 @@ VITE_DEFAULT_LOCALE=zh-CN
               <label
                 style={{ display: 'block', fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', marginBottom: '6px' }}
               >
-                访问端口 (WEB_PORT)
+                {isEn ? 'Web port (WEB_PORT)' : '访问端口 (WEB_PORT)'}
               </label>
               <input
-                type="text"
+                type="number"
+                min="1"
+                max="65535"
                 value={port}
                 onChange={(e) => setPort(e.target.value)}
                 style={{
@@ -259,15 +286,15 @@ VITE_DEFAULT_LOCALE=zh-CN
         >
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
             <input type="checkbox" checked={enableLiveProxy} onChange={(e) => setEnableLiveProxy(e.target.checked)} />
-            开启 Live WS 代理 (/api/live)
+            {isEn ? 'Live WS proxy (/api/live)' : '开启 Live WS 代理 (/api/live)'}
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
             <input type="checkbox" checked={enableThirdParty} onChange={(e) => setEnableThirdParty(e.target.checked)} />
-            开启第三方兼容反代 (/api/openai)
+            {isEn ? 'Third-party proxy (/api/openai)' : '开启第三方兼容反代 (/api/openai)'}
           </label>
           <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
             <input type="checkbox" checked={enableMcpStdio} onChange={(e) => setEnableMcpStdio(e.target.checked)} />
-            开启 MCP stdio 进程支持
+            {isEn ? 'MCP stdio processes' : '开启 MCP stdio 进程支持'}
           </label>
         </div>
       )}
@@ -307,13 +334,7 @@ VITE_DEFAULT_LOCALE=zh-CN
             }}
           >
             {downloaded ? <Check size={14} /> : <Download size={14} />}
-            {downloaded
-              ? isEn
-                ? 'Downloaded'
-                : '已下载'
-              : isEn
-                ? `Save ${deployMode === 'static' ? '.env.production' : '.env'}`
-                : `下载 ${deployMode === 'static' ? '.env.production' : '.env'}`}
+            {downloaded ? (isEn ? 'Downloaded' : '已下载') : isEn ? `Save ${configFilename}` : `下载 ${configFilename}`}
           </button>
           <button
             type="button"

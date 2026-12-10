@@ -46,7 +46,7 @@ import appPreviewDark from '../../../assets/app-preview-dark.webp';
     href="/en/models/thinking/"
     linkText="Explore Thinking Mode & Translation"
   >
-    Visualized chain-of-thought for Gemini 3.x models, custom token budgets, and real-time thought translation.
+    Thought summaries and levels for Gemini 3 / 4, model-specific token budgets, and on-demand translation.
   </HomeFeatureCard>
   <HomeFeatureCard
     icon="laptop"
@@ -70,7 +70,7 @@ import appPreviewDark from '../../../assets/app-preview-dark.webp';
     href="/en/tools/code-and-sandbox/"
     linkText="Discover WASM Python with Pyodide"
   >
-    Browser-side WASM environment with numpy/pandas preloaded, dynamic package installation, and plot capture.
+    Browser-side WASM Python with micropip, scientific packages loaded on demand, and automatic plot capture.
   </HomeFeatureCard>
   <HomeFeatureCard
     icon="add-document"
@@ -78,7 +78,7 @@ import appPreviewDark from '../../../assets/app-preview-dark.webp';
     href="/en/tools/mcp/"
     linkText="Connect Stdio & SSE MCP Servers"
   >
-    Full MCP client supporting local stdio and remote SSE/Stream servers with human-in-the-loop tool approvals.
+    Built-in browser tools and Node API bridging for stdio, SSE, and Streamable HTTP servers, with tool approvals.
   </HomeFeatureCard>
   <HomeFeatureCard
     icon="bars"
@@ -86,7 +86,8 @@ import appPreviewDark from '../../../assets/app-preview-dark.webp';
     href="/en/deployment/architecture/"
     linkText="Read Local Storage & Security Specs"
   >
-    IndexedDB persistence with Web Locks API concurrency control; Gemini and OpenAI settings strictly isolated.
+    Browser IndexedDB persistence with Web Locks support. Native Google and third-party connections manage their keys
+    and endpoints separately.
   </HomeFeatureCard>
 </div>
 
@@ -101,7 +102,7 @@ Find documentation, guides, and best practices tailored to your workflow:
 <CardGrid>
   <LinkCard
     title="Quickstart Guide"
-    description="Get started in 3 simple steps — choose between cloud-hosted and local deployment."
+    description="Choose the live demo, local development, or Docker Compose deployment."
     href="/en/getting-started/quickstart/"
   />
   <LinkCard
@@ -111,12 +112,12 @@ Find documentation, guides, and best practices tailored to your workflow:
   />
   <LinkCard
     title="PWA & Desktop Experience"
-    description="Install AMC WebUI as a borderless native app on macOS, Windows, Linux, and mobile."
+    description="Install a standalone window in supported browsers, and learn about offline caching and Picture-in-Picture."
     href="/en/getting-started/pwa/"
   />
   <LinkCard
     title="Built-in Model Matrix"
-    description="Compare Gemini 3.x and embodied model capabilities, context windows, and recommended use cases."
+    description="Compare Gemini 4 / 3.x and specialized models, with default-list and manual-add availability."
     href="/en/models/model-matrix/"
   />
 </CardGrid>
@@ -126,7 +127,7 @@ Find documentation, guides, and best practices tailored to your workflow:
 <CardGrid>
   <LinkCard
     title="Search & Maps Grounding"
-    description="Verified live Google Search and interactive Maps widgets with citations to eliminate hallucination."
+    description="Explore returned search sources and place citations to check web and geographic information."
     href="/en/tools/web-search-maps/"
   />
   <LinkCard
@@ -161,7 +162,7 @@ Find documentation, guides, and best practices tailored to your workflow:
   />
   <LinkCard
     title="Environment & Security Boundaries"
-    description="Production security checklists, API key isolation, and rate limiting guidelines."
+    description="Configure public runtime flags, server credentials, proxy behavior, and access controls."
     href="/en/deployment/environment-variables/"
   />
   <LinkCard

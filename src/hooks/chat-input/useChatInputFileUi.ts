@@ -5,6 +5,7 @@ import {
   type RefObject,
   type SetStateAction,
   useCallback,
+  useContext,
   useMemo,
   useState,
 } from 'react';
@@ -21,6 +22,7 @@ import { readUploadedTextFileContent } from '@/utils/chat-input/textFileToInput'
 import { useI18n } from '@/contexts/I18nContext';
 import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
 import { sanitizeFilename } from '@/utils/export/core';
+import { canPreviewChatFile, ChatPreviewContext } from '@/components/layout/chat-preview/ChatPreviewContext';
 
 interface UseChatInputFileUiOptions {
   selectedFiles: UploadedFile[];
@@ -62,6 +64,7 @@ export const useChatInputFileUi = ({
   setIsConverting,
 }: UseChatInputFileUiOptions) => {
   const { t } = useI18n();
+  const openChatPreview = useContext(ChatPreviewContext)?.open;
   const [showCreateTextFileEditor, setShowCreateTextFileEditor] = useState(false);
   const [editingFile, setEditingFile] = useState<UploadedFile | null>(null);
   const [showRecorder, setShowRecorder] = useState(false);
@@ -307,9 +310,13 @@ export const useChatInputFileUi = ({
 
   const handlePreviewFile = useCallback(
     (file: UploadedFile) => {
-      openPreview(file);
+      if (openChatPreview && canPreviewChatFile(file)) {
+        openChatPreview({ kind: 'file', file, gallery: selectedFiles });
+      } else {
+        openPreview(file);
+      }
     },
-    [openPreview],
+    [openChatPreview, openPreview, selectedFiles],
   );
 
   const handleMoveTextFileToInput = useCallback(

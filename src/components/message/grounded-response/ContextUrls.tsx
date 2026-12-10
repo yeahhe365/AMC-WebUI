@@ -5,37 +5,14 @@ import { getFavicon } from '@/utils/groundingFavicon';
 import { useI18n } from '@/contexts/I18nContext';
 import { interpolate } from '@/i18n/interpolate';
 import { SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
-import type { UrlContextItem } from '@/types';
+import { getUrlContextItems, getUrlContextStatus, isUrlContextIssue } from './urlContext';
 
 interface ContextUrlsProps {
   metadata: unknown;
+  entries?: 'all' | 'regular' | 'issues';
 }
 
-type StatusKind = 'success' | 'paywall' | 'unsafe' | 'error' | 'unspecified';
-
-const resolveStatusInfo = (rawStatus?: string): { kind: StatusKind; labelKey: string } => {
-  const normalizedStatus = rawStatus?.toUpperCase();
-  if (normalizedStatus === 'URL_RETRIEVAL_STATUS_SUCCESS' || normalizedStatus === 'SUCCESS') {
-    return { kind: 'success', labelKey: 'urlContextStatusSuccess' };
-  }
-  if (normalizedStatus === 'URL_RETRIEVAL_STATUS_PAYWALL' || normalizedStatus === 'PAYWALL') {
-    return { kind: 'paywall', labelKey: 'urlContextStatusPaywall' };
-  }
-  if (normalizedStatus === 'URL_RETRIEVAL_STATUS_UNSAFE' || normalizedStatus === 'UNSAFE') {
-    return { kind: 'unsafe', labelKey: 'urlContextStatusUnsafe' };
-  }
-  if (
-    normalizedStatus === 'URL_RETRIEVAL_STATUS_ERROR' ||
-    normalizedStatus === 'ERROR' ||
-    normalizedStatus === 'URL_RETRIEVAL_STATUS_FAILED' ||
-    normalizedStatus === 'FAILED'
-  ) {
-    return { kind: 'error', labelKey: 'urlContextStatusError' };
-  }
-  return { kind: 'unspecified', labelKey: 'unknown' };
-};
-
-const renderStatusIcon = (kind: StatusKind) => {
+const renderStatusIcon = (kind: ReturnType<typeof getUrlContextStatus>['kind']) => {
   switch (kind) {
     case 'success':
       return <CheckCircle size={12} className="text-[var(--theme-text-success)]" />;
@@ -50,16 +27,12 @@ const renderStatusIcon = (kind: StatusKind) => {
   }
 };
 
-const getUrlContextItems = (metadata: unknown): UrlContextItem[] => {
-  if (!metadata) return [];
-
-  const resolvedMetadata = metadata as { urlMetadata?: UrlContextItem[]; url_metadata?: UrlContextItem[] };
-  return resolvedMetadata.urlMetadata || resolvedMetadata.url_metadata || [];
-};
-
-export const ContextUrls: React.FC<ContextUrlsProps> = ({ metadata }) => {
+export const ContextUrls: React.FC<ContextUrlsProps> = ({ metadata, entries = 'all' }) => {
   const { t } = useI18n();
-  const items = useMemo<UrlContextItem[]>(() => getUrlContextItems(metadata), [metadata]);
+  const items = useMemo(() => {
+    const items = getUrlContextItems(metadata);
+    return entries === 'all' ? items : items.filter((item) => isUrlContextIssue(item) === (entries === 'issues'));
+  }, [metadata, entries]);
 
   if (items.length === 0) return null;
 
@@ -72,10 +45,9 @@ export const ContextUrls: React.FC<ContextUrlsProps> = ({ metadata }) => {
       <div className="flex flex-wrap gap-2">
         {items.map((item, itemIndex) => {
           const url = item.retrievedUrl || item.retrieved_url || '';
-          const rawStatus = item.urlRetrievalStatus || item.url_retrieval_status;
           if (!url) return null;
 
-          const { kind: statusKind, labelKey } = resolveStatusInfo(rawStatus);
+          const { kind: statusKind, labelKey } = getUrlContextStatus(item);
           const statusLabel = t(labelKey);
           const favicon = getFavicon(url);
           const statusIcon = renderStatusIcon(statusKind);

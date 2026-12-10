@@ -1,33 +1,36 @@
 ---
 title: Session & Data Management
-description: Full-text message search, session pinning and grouping, JSON import/export, and local data persistence.
+description: Search and organize chats, and export separate settings, history, and scenario backups.
 ---
 
 # Session & Data Management
 
-With our Local-First philosophy, your assets remain completely inside your browser. AMC WebUI provides comprehensive organization tools.
+AMC stores chats and app data in the current browser by default. Most data uses IndexedDB, with some interface preferences in localStorage. Each browser, device, and site origin has its own storage.
 
----
+## Search and organization
 
-## 1. Full-Text Search
+The sidebar search matches chat titles and queries message bodies in the database after a short pause in typing. Results can show matching snippets with highlighted terms. Clicking a result opens the conversation.
 
-- Global search input at the top of the sidebar.
-- Indexes both session titles and **complete message body contents** for immediate query matching and auto-scrolling to exact dialogue turns.
+Use the conversation menu or `/pin` to pin or unpin a chat. Custom groups organize conversations, and chats can be dragged between groups.
 
----
+## Separate backup files
 
-## 2. Grouping & Pinning
+Export the required files under **Settings → Data**.
 
-- **Pin Conversations**: Pin critical topics to the top of the sidebar via context menus or `/pin`.
-- **Custom Folders**: Organize chats into custom folders (e.g., "Research", "Coding", "Drafts").
+| Export         | Main contents                                      |
+| -------------- | -------------------------------------------------- |
+| Settings JSON  | App settings, custom models, and model preferences |
+| History JSON   | Saved conversations, messages, and groups          |
+| Scenarios JSON | Saved scenarios and their configuration            |
 
----
+Third-party provider settings also offer provider import and export. Normal exports hide keys. Exporting credentials requires an explicit choice in that menu.
 
-## 3. Backup, Export & Migration
+Settings backups redact API keys, access passwords, MCP credentials, and sensitive custom headers. Importing into the same browser can reuse credentials for matching connections. On a new device, enter the corresponding keys again. Save any library content or system logs you need separately.
 
-Under **Settings -> Data**:
+History imports merge data and skip existing conversations with the same ID. Both complete conversations and individual messages offer PNG, HTML, TXT, and JSON exports. The text-file editor can separately generate a PDF from Markdown content.
 
-- **Full JSON Export**: Back up all conversations, custom model configurations, and shortcuts into a portable `.json` snapshot.
-- **Export Single Chats**: Export individual chats into **Markdown (.md)**, **PNG screenshots**, or **PDF**.
-- **Restore & Import**: Seamlessly restore your entire workstation onto another computer or browser context.
-- **Storage Cleanup**: Selectively prune cached temporary files while protecting critical text archives.
+## Cleanup scope
+
+- **Reset preferences** keeps chats, credentials, providers, MCP configuration, and custom Gemini models.
+- **Delete Chats and Groups** removes saved chats, their drafts, and groups.
+- **Delete All App Data** clears local chats, settings, scenarios, and cached files, then reloads the page. Export the data you need beforehand.

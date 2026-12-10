@@ -28,6 +28,12 @@ const extractToolErrorMessage = (response: unknown): string | null => {
   if (!response || typeof response !== 'object') return null;
   const rawRecord = response as Record<string, unknown>;
 
+  const nestedResult = rawRecord.result;
+  if (nestedResult && typeof nestedResult === 'object') {
+    const nestedMessage = extractToolErrorMessage(nestedResult);
+    if (nestedMessage) return nestedMessage;
+  }
+
   if (typeof rawRecord.error === 'string' && rawRecord.error.trim()) {
     return rawRecord.error.trim();
   }
@@ -161,7 +167,7 @@ export const McpToolCallBlock: React.FC<{
     pendingApproval.request.serverId === display.serverId &&
     pendingApproval.request.toolName === display.toolName;
 
-  const argsStr = JSON.stringify(call.args, null, 2);
+  const argsStr = JSON.stringify(call.args ?? {}, null, 2);
   const truncated = argsStr.length > MAX_ARG_VALUE_LENGTH ? argsStr.slice(0, MAX_ARG_VALUE_LENGTH) + '…' : argsStr;
   const responseSegments = extractMcpResultSegments(responsePart?.functionResponse?.response);
   const errorMessage = status === 'error' ? extractToolErrorMessage(responsePart?.functionResponse?.response) : null;
@@ -184,7 +190,12 @@ export const McpToolCallBlock: React.FC<{
 
   return (
     <div className="rounded-lg border bg-[var(--theme-bg-secondary)] my-2">
-      <button onClick={() => setManualExpanded(!expanded)} className="w-full px-3 py-2 text-sm text-left">
+      <button
+        type="button"
+        aria-expanded={expanded}
+        onClick={() => setManualExpanded(!expanded)}
+        className="w-full px-3 py-2 text-sm text-left"
+      >
         <div className="flex w-full items-center justify-between gap-2">
           <span className="font-mono text-xs truncate min-w-0">
             {display

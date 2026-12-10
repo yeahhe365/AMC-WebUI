@@ -26,6 +26,7 @@ interface FilePreviewHeaderProps {
   className?: string;
   extraActions?: React.ReactNode;
   navigation?: React.ReactNode;
+  closeLabel?: string;
 }
 
 export interface FilePreviewHeaderHandle {
@@ -46,6 +47,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
       className = '',
       extraActions,
       navigation,
+      closeLabel,
     },
     ref,
   ) => {
@@ -114,7 +116,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
         className={`z-40 grid min-h-13 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-white/10 bg-[#101113] px-3 py-2 select-none sm:min-h-14 sm:px-5 ${className}`}
       >
         <div
-          className={`flex min-w-0 items-center gap-2.5 sm:gap-3 ${navigation ? 'col-span-2 min-[520px]:col-span-1' : ''}`}
+          className={`flex min-w-0 items-center gap-2.5 sm:gap-3 ${navigation ? 'col-span-2 @min-[520px]/file-preview:col-span-1' : ''}`}
         >
           <div
             className={`p-1.5 sm:p-2 rounded-lg ${bgClass} ${colorClass} transition-colors flex-shrink-0 flex items-center justify-center shadow-xs`}
@@ -153,7 +155,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
         </div>
 
         <div
-          className={`flex min-w-0 items-center gap-2 ${navigation ? 'col-span-2 justify-between min-[520px]:col-span-1 min-[520px]:gap-3' : ''}`}
+          className={`flex min-w-0 items-center gap-2 ${navigation ? 'col-span-2 justify-between @min-[520px]/file-preview:col-span-1 @min-[520px]/file-preview:gap-3' : ''}`}
         >
           {navigation}
           <div className="flex shrink-0 items-center gap-1 sm:gap-1.5">
@@ -221,17 +223,13 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
 
             <ToolbarDivider />
 
-            <Tooltip
-              text={isEditable ? t('filePreviewCancelEdit') : `${t('imageZoomCloseTitle')} (Esc)`}
-              side="bottom"
-              asChild
-            >
+            <Tooltip text={isEditable ? t('filePreviewCancelEdit') : t('imageZoomCloseTitle')} side="bottom" asChild>
               <ToolbarButton
                 onClick={isEditable && onToggleEdit ? onToggleEdit : onClose}
                 danger
                 className="!text-white/90 hover:!bg-red-500/30 hover:!text-red-200"
-                aria-label={isEditable ? t('filePreviewCancelEdit') : t('imageZoomCloseAria')}
-                title={isEditable ? t('filePreviewCancelEdit') : `${t('imageZoomCloseTitle')} (Esc)`}
+                aria-label={isEditable ? t('filePreviewCancelEdit') : (closeLabel ?? t('imageZoomCloseAria'))}
+                title={isEditable ? t('filePreviewCancelEdit') : t('imageZoomCloseTitle')}
               >
                 <X size={18} strokeWidth={2} />
               </ToolbarButton>

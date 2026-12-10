@@ -45,7 +45,7 @@ export default defineConfig({
           attrs: {
             name: 'keywords',
             content:
-              'AMC WebUI, Google Gemini, Thinking Model, Live API, Local-First, Model Context Protocol, Pyodide, Artifacts',
+              'AMC WebUI, Google Gemini, Thinking Model, Live API, Local-First, Model Context Protocol, Pyodide, OpenUI',
           },
         },
         {
@@ -96,7 +96,7 @@ export default defineConfig({
               slug: 'tools/code-and-sandbox',
               translations: { en: 'Code & Python Sandbox' },
             },
-            { label: 'Live UI 构件', slug: 'tools/live-ui', translations: { en: 'Live UI' } },
+            { label: 'OpenUI 可视化回复', slug: 'tools/live-ui', translations: { en: 'OpenUI visual replies' } },
             { label: '高级文件与多模态', slug: 'tools/files-multimodal', translations: { en: 'Files & Multimodal' } },
             { label: 'MCP 协议生态', slug: 'tools/mcp', translations: { en: 'Model Context Protocol' } },
           ],
@@ -136,7 +136,7 @@ export default defineConfig({
               translations: { en: 'Env & Security' },
             },
             {
-              label: '精确计费与开发者日志',
+              label: '用量、费用与开发者日志',
               slug: 'deployment/pricing-and-logs',
               translations: { en: 'Pricing & Logs' },
             },

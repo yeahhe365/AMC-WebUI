@@ -108,19 +108,26 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
   const ErrorIcon = CATEGORY_STYLES['error'].Icon;
   const canCopyFileId = Boolean(file.fileApiName && isActive && !file.error);
   const configureButtonColorClass = file.mediaResolution ? getResolutionColor(file.mediaResolution) : '';
+  const canPreview = isActive && Boolean(onPreview);
+  const PreviewElement = canPreview ? 'button' : 'div';
 
   return (
     <div
       className={`group relative flex w-[8.25rem] flex-shrink-0 items-start gap-1.5 ${isNewlyActive ? 'newly-active-file-animate' : ''} select-none`}
     >
       <div className="w-24 min-w-0">
-        <div
-          onClick={() => {
-            if (isActive && onPreview) {
-              onPreview(file);
-            }
-          }}
-          className={`${FILE_PREVIEW_BOX_CLASS} ${isActive && onPreview ? 'cursor-pointer hover:opacity-90' : ''}`}
+        <PreviewElement
+          type={canPreview ? 'button' : undefined}
+          aria-label={canPreview ? `${t('preview')} · ${file.name}` : undefined}
+          onClick={
+            canPreview
+              ? (event) => {
+                  event.currentTarget.focus({ preventScroll: true });
+                  onPreview?.(file);
+                }
+              : undefined
+          }
+          className={`${FILE_PREVIEW_BOX_CLASS} ${canPreview ? 'cursor-pointer hover:opacity-90 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]' : ''}`}
         >
           <div
             className={`absolute inset-0 overflow-hidden rounded-xl flex items-center justify-center p-2 transition-all duration-300 ${isUploading || isProcessing ? 'opacity-30 blur-[1px] scale-95' : 'opacity-100'}`}
@@ -162,7 +169,7 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
               <CheckCircle size={24} className="text-[var(--theme-text-success)] drop-shadow-md" />
             </div>
           )}
-        </div>
+        </PreviewElement>
 
         <div className="mt-1.5 px-0.5 text-left w-full min-h-[3rem] flex flex-col justify-start">
           <FileNameLabel

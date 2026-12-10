@@ -1,45 +1,26 @@
 ---
 title: 典型报错排查 (Common Errors)
-description: 常见 API 错误排查指南：Robotics 403 Forbidden、Thinking 级别不兼容、429 配额限制等。
+description: Gemini 原生 API 常见鉴权、模型能力和配额错误的排查步骤。
 ---
 
-# 典型报错排查 (Common Errors)
+# 典型报错排查
 
-以下是使用过程中最常见的几类问题与快速解决方法。
+先查看 AMC 记录的上游错误消息和详情，再按鉴权、模型可用性或配额方向排查。相同 HTTP 状态可能对应不同原因。
 
----
+## `403 Forbidden`
 
-## 1. `gemini-robotics-er-2-preview` 返回 `403 Forbidden`
+403 不是单一的 Robotics 模型密钥限制。请检查上游错误详情，并确认：
 
-### 错误原因
+1. 请求使用的 API Key 有效，所属项目已启用 Gemini API，且该项目有权访问目标模型。
+2. API Key 的限制允许当前请求。浏览器 BYOK 请求应检查应用域名限制，服务端请求则检查服务端所用 Key 和项目设置。
+3. 当前模型 ID 及其 API 功能可由配置的上游直接提供。第三方兼容代理可能不支持 Google 的专用端点。
 
-Google 官方对具身智能 Robotics 模型实施了安全风控策略：**未配置使用限制的 API Key 会被直接拒绝**。
+Google 的 API Key 文档说明，从 2026 年 5 月 28 日起，AI Studio 新创建的 Key 默认采用 authorization key；未限制的旧式 standard key 会被 Gemini API 拒绝。请按[官方 Key 管理指南](https://ai.google.dev/gemini-api/docs/api-key)确认当前 Key 类型与限制。
 
-### 解决方案
+## 模型不接受思考等级
 
-1. 登录 [Google AI Studio API Keys](https://aistudio.google.com/api-keys)。
-2. 找到你的 API Key，点击编辑设置 **API 限制 (API restrictions)**。
-3. 将其限制为特定应用、IP 或指定端点后保存。
-4. 重新在 AMC WebUI 发起请求即可正常工作。
+不同模型接受的思考等级不同。AMC 的思考菜单只显示该模型配置的等级。若上游仍返回参数校验错误，检查当前模型支持的等级，并在输入框思考菜单或 Google Gemini 的模型参数中选择受支持选项。
 
----
+## `429 Too Many Requests`
 
-## 2. Thinking 等级报错（如 Minimal 级别不可用）
-
-### 错误原因
-
-`gemini-3.8-flash` 在官方模型卡（Model Card）中明确声明：**仅支持 Low、Medium、High 三档思考等级，不支持 Minimal**。
-
-### 解决方案
-
-- 进入 **设置 -> 对话与生成 (Chat & Generation)**，将思考等级调整为 `Low` 或更高。
-- 除 `gemini-3.8-flash`、`gemini-3.8-live-extended-thinking` 与 Gemini 3 Pro 文本模型外，其余 Gemini 3.x 模型均接受 `Minimal` 等级，应用也会在发送请求时自动为不受支持的模型回退到 `Low`。
-
----
-
-## 3. `429 Too Many Requests` 配额超限
-
-### 解决方案
-
-1. **添加多个 Key 自动轮询**：在服务商设置中填入多个 Google AI Studio API Key，AMC WebUI 会在每个请求间均匀轮询分发。
-2. **降低 Thinking Token 预算**：深度思考会消耗大量输出 Token，将思考预算滑动条由上限 32k 适当调低至 4096，可大幅延缓配额耗尽。
+检查该项目和模型的请求速率、每日配额与计费状态。多个 API Key 不一定带来独立配额。同一 Google Cloud 项目内的密钥可能共享项目配额，轮换也不能保证消除 429。可降低请求频率、等待配额恢复或在上游允许的情况下调整计费/配额设置。

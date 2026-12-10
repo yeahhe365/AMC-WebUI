@@ -1,43 +1,32 @@
 ---
 title: Real-time Audio & Video (Live API)
-description: Low-latency bidirectional voice conversations, camera vision, screen sharing, and WebSocket proxy architecture.
+description: Gemini Live conversations, Live Translate, live transcription, and deployment paths.
 ---
 
 # Real-time Audio & Video (Live API)
 
-Gemini Live API provides bidirectional streaming across audio and visual modalities. AMC WebUI delivers a rich UI client for real-time interaction.
+AMC's Gemini Live integration includes real-time voice conversations, audio/video input, Live Translate, and live transcription. Available options depend on the selected model and upstream service.
 
----
+## Real-time voice and audio/video
 
-## Core Interaction Modes
+Select `gemini-4-live` or a compatible Live model and start a real-time session in the composer. The browser captures microphone audio, and the call view provides live feedback for input and generated speech. Supported models can use camera and screen-share input. `gemini-4-live` also offers supported thinking levels, preset voices, and proactive video configuration.
 
-### 1. Natural Voice Streaming
+Some Live models support tools such as Search, function calls, and local Python, subject to model capabilities. Browser access to the microphone and screen sharing requires HTTPS or localhost.
 
-- Leverages the browser's native **AudioWorklet API** to record 16kHz PCM audio and stream directly over WebSockets.
-- Supports instant interruption: speaking naturally interrupts model speech immediately.
-- Real-time frequency waveform visualizer for acoustic clarity.
+## Live translation and transcription
 
-### 2. Camera Vision
+- `gemini-4-live-translate` is included in the default model list as a dedicated Live Translate endpoint. Set a target language for the call. The model detects the source language and returns translated audio. Gemini 4 Live Translate supports preset voice selection.
+- `gemini-3.5-live-translate-preview` is a legacy preview endpoint that can be added manually from the catalog.
+- `gemini-3.5-transcribe-live` provides streaming speech-to-text. It is not a voice-conversation model.
 
-- Stream frames directly from your webcam.
-- The model continuously analyzes visual objects, diagrams, text, or hardware components in real time.
+Translation and transcription endpoints use dedicated request parameters. They do not expose the tools and thinking controls of a standard Live conversation.
 
-### 3. Screen Sharing
+## Deployment connection modes
 
-- Share application windows, Chrome tabs, or your full desktop.
-- Ideal for live coding reviews, troubleshooting system errors, or navigating software workflows.
+| Deployment     | Browser connection                                                                        |
+| -------------- | ----------------------------------------------------------------------------------------- |
+| Docker Compose | Same-origin `/api/live` WebSocket by default, proxied by the Node API                     |
+| Static hosting | Direct from the browser to Google with the user's local key by default                    |
+| Standalone API | Set a public Live proxy in `liveApiBaseUrl` and forward it to `/api/live` on the Node API |
 
----
-
-## Communication Modes & Proxies
-
-| Deployment Mode      | Live Connection                        | Best For     | Details                                                                                      |
-| :------------------- | :------------------------------------- | :----------- | :------------------------------------------------------------------------------------------- |
-| **Docker Compose**   | **Full WebSocket Proxy (`/api/live`)** | Self-hosting | Proxied via the backend Node server with automatic reconnection and idle recycling.          |
-| **Cloudflare Pages** | **Browser Direct**                     | Static CDN   | Browser connects directly to official Google endpoints using the locally configured API key. |
-
-> ⚙️ **Docker Environment Variables**:
->
-> - `ENABLE_LIVE_WS_PROXY=true`: Enables backend WebSocket proxy.
-> - `RUNTIME_LIVE_API_BASE_URL=/api/live`: Points client to proxy endpoint.
-> - `LIVE_WS_IDLE_TIMEOUT_MS=300000`: Automatically recycles connections idle for 5 minutes.
+For WebSocket access through a reverse proxy, allow connection upgrades. Docker defaults to `ENABLE_LIVE_WS_PROXY=true` and `RUNTIME_LIVE_API_BASE_URL=/api/live`. `LIVE_WS_IDLE_TIMEOUT_MS` controls reclamation of idle proxy connections.

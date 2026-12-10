@@ -7,7 +7,7 @@ export type StandardMarkdownRendererTestProps = Partial<ComponentProps<typeof St
   content: string;
 };
 
-export const createStandardMarkdownRendererElement = (props: StandardMarkdownRendererTestProps) => (
+const createStandardMarkdownRendererElement = (props: StandardMarkdownRendererTestProps) => (
   <StandardMarkdownRenderer
     isLoading={false}
     onImageClick={vi.fn()}

@@ -7,6 +7,8 @@ description: 如何在桌面端/移动端将 AMC WebUI 安装为独立应用，�
 
 AMC WebUI 提供了完整的 **PWA (Progressive Web App)** 支持，能够将其以接近原生桌面与移动端客户端的形态安装运行，摆脱浏览器标签页混乱的困扰。
 
+安装和 Service Worker 需要 HTTPS 或 localhost。具体安装入口与画中画能力取决于浏览器和平台支持。
+
 ---
 
 ## 安装为桌面端应用 (macOS / Windows / Linux)
@@ -28,9 +30,9 @@ AMC WebUI 提供了完整的 **PWA (Progressive Web App)** 支持，能够将其
 
 AMC WebUI 内置了精心调优的 Workbox Service Worker：
 
-- **静态资源离线优先**：HTML、CSS、JS 主包与 UI 图标默认被预缓存，无网状态下依然可以瞬间秒开应用外壳并翻阅历史聊天记录。
+- **应用外壳预缓存**。安装完成后，启动必需的 HTML、CSS 和 JS 可离线加载，也可查看已保存在当前浏览器中的历史记录。模型图标与大型功能资源按需加载，首次离线使用时可能尚未缓存。
 - **大型组件按需加载**。PDF Worker、代码编辑器、表格解析器和本地 Python 在首次使用时下载。网络可用时成功加载的资源可以由 Service Worker 缓存供离线访问。
-- **在线模型请求透传**：所有发往 Google / OpenAI 的 API 请求均保持网络优先（Network Only），保障对话流式输出的时效性。
+- **模型请求需要网络**。同源 `/api/*` 请求使用 `NetworkOnly`，外部模型请求直接走网络。缓存的应用外壳可在离线时打开，新模型回复仍需要连接上游。
 
 ---
 

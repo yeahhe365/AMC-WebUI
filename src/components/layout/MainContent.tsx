@@ -5,6 +5,7 @@ import type { AppViewModel } from '@/hooks/app/useApp';
 import { useChatStore } from '@/stores/chatStore';
 import { useMainContentViewModel } from './useMainContentViewModel';
 import { ChatRuntimeProvider } from './chat-runtime/ChatRuntimeContext';
+import { ChatPreviewProvider } from './chat-preview/ChatPreviewProvider';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import {
   HISTORY_SIDEBAR_DEFAULT_WIDTH_PX,
@@ -98,7 +99,7 @@ export const MainContent: React.FC<MainContentProps> = ({ app }) => {
         />
       </Suspense>
 
-      <div ref={contentRef} className="contents">
+      <div ref={contentRef} className="flex h-full min-w-0 flex-1">
         {activeView === 'library' ? (
           <Suspense
             fallback={<div className="flex-1 h-full flex items-center justify-center bg-[var(--theme-bg-primary)]" />}
@@ -127,9 +128,16 @@ export const MainContent: React.FC<MainContentProps> = ({ app }) => {
             />
           </Suspense>
         ) : (
-          <ChatRuntimeProvider app={app}>
-            <ChatArea />
-          </ChatRuntimeProvider>
+          <ChatPreviewProvider
+            sessionId={app.chatState.activeSessionId}
+            containerRef={contentRef}
+            isCodePanelOpen={Boolean(sidePanelContent)}
+            onCloseCodePanel={handleCloseSidePanel}
+          >
+            <ChatRuntimeProvider app={app}>
+              <ChatArea />
+            </ChatRuntimeProvider>
+          </ChatPreviewProvider>
         )}
 
         <Suspense fallback={null}>

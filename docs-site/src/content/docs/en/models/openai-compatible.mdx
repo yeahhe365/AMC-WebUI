@@ -1,20 +1,20 @@
 ---
 title: OpenAI-Compatible Models
-description: Connecting DeepSeek, Claude, OpenRouter, and standard endpoints with complete configuration isolation.
+description: Configure third-party provider endpoints, keys, protocols, and optional server-side routes.
 ---
 
 # OpenAI-Compatible Models
 
-In addition to Google Gemini, AMC WebUI connects to standard OpenAI `/chat/completions` API endpoints across the AI ecosystem.
+Alongside native Google Gemini, AMC WebUI supports third-party connections using OpenAI Chat Completions, OpenAI Responses, and Anthropic protocols. Select the protocol matching your provider. Available capabilities depend on its implementation.
 
 ---
 
-## Configuration Isolation
+## Independent connection settings
 
-AMC WebUI implements strict data isolation:
+Native Google and third-party connections manage their endpoints, credentials, and model lists separately.
 
 - **Independent Base URL**: Configured in **Settings -> Third-Party Providers -> OpenAI Compatible**, completely separated from Gemini routes.
-- **Independent Key Storage**: Saved in a separate IndexedDB table, preventing accidental exposure to Google endpoints.
+- Third-party keys and Gemini keys use different fields within application settings. Requests read the configuration for the selected connection and protocol.
 - **Custom Model Lists**: Manage custom model names (e.g., `deepseek-flash`, `claude-opus-5-5`, `kimi-k3.1-pro`) independently.
 
 ---
@@ -26,12 +26,12 @@ AMC WebUI implements strict data isolation:
 - **Base URL**: `https://api.deepseek.com/v1`
 - **Models**: `deepseek-flash` (V4.1 Flash), `deepseek-v4-pro`
 - **Reasoning Support**: Both are thinking models by default; AMC WebUI folds the thinking tokens into the UI thought container.
-- **Note**: the old `deepseek-chat` / `deepseek-reasoner` slugs were retired on 2026-07-24 and now fail outright — use the IDs above.
+- The official changelog lists July 24, 2026 as the retirement date for `deepseek-chat` and `deepseek-reasoner`. Use current model IDs for new configurations. Consult the official model and thinking-mode documentation for availability. [Model pricing](https://api-docs.deepseek.com/quick_start/pricing/) · [Changelog](https://api-docs.deepseek.com/updates)
 
 ### 2. OpenRouter
 
 - **Base URL**: `https://openrouter.ai/api/v1`
-- **Models**: `anthropic/claude-opus-5-5`, `meta-llama/Llama-4-Scout-17B-16E-Instruct`
+- Example IDs include `anthropic/claude-opus-5.5` and `meta-llama/llama-4-scout`. Refresh the connection's model list and use the complete IDs returned by OpenRouter. [Model catalog](https://openrouter.ai/models)
 
 ### 3. Google AI Studio (OpenAI Endpoint)
 
@@ -42,7 +42,7 @@ AMC WebUI implements strict data isolation:
 
 ## Server-Side Proxy Routing (`THIRD_PARTY_ROUTES`)
 
-When deploying via Docker, configure `THIRD_PARTY_ROUTES` to route requests through your server proxy:
+Docker routes third-party requests through `/api/openai/*` by default. Without a preconfigured route, the browser can supply its own key and Base URL. Configure `THIRD_PARTY_ROUTES` to fix an upstream address or supply a server key.
 
 ```json
 {
@@ -53,5 +53,6 @@ When deploying via Docker, configure `THIRD_PARTY_ROUTES` to route requests thro
 }
 ```
 
-- Requests go to `/api/openai/*` with header `x-third-party-provider: deepseek`.
-- Browser API keys take priority, falling back to server keys when absent.
+- The DeepSeek template sends `x-third-party-provider: deepseek`, matching the example route key. Headers use provider template IDs, with `custom` for custom templates. A matching route determines the upstream URL. The server also tries the `openai` route as a fallback.
+- Browser keys take priority by default, falling back to server keys. Set `SERVER_KEY_PRIORITY=true` to prefer server keys.
+- Routes are limited to public HTTPS hosts by default. Trusted self-hosted deployments can explicitly set `ENABLE_THIRD_PARTY_PRIVATE_HTTP=true` to allow HTTP or private targets.

@@ -8,7 +8,7 @@ description: 使用 Docker Compose 部署 web (前端静态托管与反代) 与 
 Docker Compose 是官方推荐的自用与局域网私有化部署方案。它将应用解耦为两个高效运行的轻量容器：
 
 - **`web`**：基于轻量 Node 服务托管前端静态资源，对外监听 `WEB_PORT`（默认 `8080`），并自动反代 `/api/*` 到后台。
-- **`api`**：Node.js API 服务，内部监听 `PORT`（默认 `3001`），承载 Gemini API 代理、第三方接口转发与 Live API WebSocket 全代理。
+- **`api`**：Node.js API 服务，Compose 固定在容器内监听 `3001`，承载 Gemini API 代理、第三方接口转发与 Live API WebSocket 全代理。独立运行 API 时可用 `PORT` 改端口；Compose 中改端口需同步调整服务配置、Web 上游与健康检查。
 
 ---
 
@@ -16,7 +16,7 @@ Docker Compose 是官方推荐的自用与局域网私有化部署方案。它�
 
 ### 方式一：直接拉取 GHCR 预构建镜像（推荐，免本地编译）
 
-如果您不需要修改源码，可直接使用官方预构建的多架构镜像（支持 `linux/amd64` 与 `linux/arm64`）：
+先克隆仓库并进入项目根目录，使用仓库中的 `docker-compose.yml`。预构建镜像支持 `linux/amd64` 与 `linux/arm64`。
 
 ```bash
 # 拉取最新官方镜像并启动
@@ -25,6 +25,8 @@ docker compose up -d
 ```
 
 ### 方式二：本地源码构建
+
+需要 Node.js 24 或 26 与 pnpm 11.22.0。在项目根目录先运行 `pnpm install --frozen-lockfile`。
 
 ```bash
 # 1. 在项目根目录构建前后端生产包
@@ -82,6 +84,7 @@ docker compose down
 
 # 代码更新后的重构流程
 git pull
+pnpm install --frozen-lockfile
 pnpm run build:docker
 docker compose up -d --build
 ```

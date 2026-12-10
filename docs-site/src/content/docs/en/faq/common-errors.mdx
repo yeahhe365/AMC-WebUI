@@ -1,44 +1,26 @@
 ---
 title: Common Error Troubleshooting
-description: Diagnostic resolutions for Robotics 403 Forbidden, incompatible Thinking levels, and 429 quota exhaustion.
+description: Diagnose Gemini API authentication, model-capability, and quota errors using upstream details.
 ---
 
 # Common Error Troubleshooting
 
-Quick solutions for frequent upstream error codes and parameter mismatches.
+Start with the upstream error message recorded by AMC. The same HTTP status can have different causes, including authentication, model access, and quota limits.
 
----
+## `403 Forbidden`
 
-## 1. `403 Forbidden` on `gemini-robotics-er-2-preview`
+A 403 is not a Robotics-specific API-key restriction. Review the upstream error details and check that:
 
-### Cause
+1. The API key is valid, the associated project has the Gemini API enabled, and the project can access the requested model.
+2. API-key restrictions allow the request. For browser BYOK requests, check allowed application origins. For server requests, check the server key and project configuration.
+3. The selected model ID and API feature are available through the configured upstream. A third-party compatibility proxy may not implement Google-specific endpoints.
 
-Google enforces a mandatory policy for Robotics models: **API Keys without explicit usage restrictions are rejected**.
+Google's API-key guide states that, from May 28, 2026, new keys created in AI Studio default to authorization keys. Gemini API rejects unrestricted legacy standard keys. Check the current key type and restrictions in the [official key-management guide](https://ai.google.dev/gemini-api/docs/api-key).
 
-### Resolution
+## Unsupported thinking level
 
-1. Visit [Google AI Studio API Keys](https://aistudio.google.com/api-keys).
-2. Edit your key and apply an **API Restriction** (e.g., restricting by domain, IP, or project).
-3. Save changes and retry your request in AMC WebUI.
+Available thinking levels differ by model. AMC shows the levels configured for that model. If the upstream still rejects a parameter, select a supported level from the composer menu or the model parameters in Google Gemini settings.
 
----
+## `429 Too Many Requests`
 
-## 2. Incompatible Thinking Level Errors
-
-### Cause
-
-Per official model cards, `gemini-3.8-flash` rejects `Minimal` reasoning levels with API validation errors.
-
-### Resolution
-
-- Adjust the reasoning depth to `Low`, `Medium`, or `High`.
-- Apart from `gemini-3.8-flash`, `gemini-3.8-live-extended-thinking`, and Gemini 3 Pro text models, the remaining Gemini 3.x models accept `Minimal`; the app also falls back to `Low` automatically when sending a request to a model that rejects it.
-
----
-
-## 3. `429 Too Many Requests` (Quota Limit Reached)
-
-### Resolution
-
-1. **Key Rotation**: Provide multiple Gemini API keys in Settings. AMC WebUI will round-robin across them automatically.
-2. **Cap Thinking Budget**: Dial down reasoning token budget sliders from 32K to 4096 to conserve quota.
+Check project and model request rates, daily quotas, and billing status. Multiple API keys do not necessarily have separate quotas. Keys in one Google Cloud project may share its quota, so rotation cannot guarantee that 429 errors will stop. Reduce request frequency, wait for quota to recover, or adjust billing and quota settings where the upstream permits.

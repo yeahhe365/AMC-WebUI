@@ -31,6 +31,7 @@ interface MessageThoughtsProps {
   isMermaidRenderingEnabled: boolean;
   isGraphvizRenderingEnabled: boolean;
   onOpenSidePanel: (content: SideViewContent) => void;
+  renderProcess?: (thoughts: React.ReactNode) => React.ReactNode;
 }
 
 export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
@@ -42,6 +43,7 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
   onOpenHtmlPreview,
   expandCodeBlocksByDefault,
   onOpenSidePanel,
+  renderProcess,
 }) => {
   const { t } = useI18n();
   const { content, thoughts, isLoading, role, id: messageId } = message;
@@ -92,7 +94,7 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
     !hasSettledThinking &&
     (Boolean(message.thinkingActive) || (Boolean(isLoading) && message.thinkingActive === undefined));
 
-  if (!areThoughtsVisible) return null;
+  if (!areThoughtsVisible) return renderProcess?.(null) ?? null;
 
   const handleTranslateThoughts = async (event: React.MouseEvent) => {
     event.stopPropagation();
@@ -167,8 +169,8 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
 
   const hasFiles = message.files && message.files.length > 0;
 
-  return (
-    <div className={`mb-2 ${hasFiles ? 'mt-1' : '-mt-2'} message-thoughts-block`}>
+  const thoughtsBlock = (
+    <div className={`${renderProcess ? 'my-1' : `mb-2 ${hasFiles ? 'mt-1' : '-mt-2'}`} message-thoughts-block`}>
       <div
         className={`group rounded-xl bg-[var(--theme-bg-tertiary)]/20 overflow-hidden transition-all duration-200 ${isExpanded ? 'bg-[var(--theme-bg-tertiary)]/30 shadow-sm' : ''}`}
       >
@@ -230,4 +232,5 @@ export const MessageThoughts: React.FC<MessageThoughtsProps> = ({
       </div>
     </div>
   );
+  return renderProcess ? renderProcess(thoughtsBlock) : thoughtsBlock;
 };

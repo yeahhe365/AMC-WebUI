@@ -32,6 +32,8 @@ export function usePdfHotkeys({
 
     let isHovered = false;
     const container = containerRef.current;
+    const targetDocument = container?.ownerDocument ?? document;
+    const targetWindow = targetDocument.defaultView ?? window;
 
     const handleMouseEnter = () => {
       isHovered = true;
@@ -46,17 +48,22 @@ export function usePdfHotkeys({
     }
 
     const handleKeyDown = (event: KeyboardEvent) => {
-      const activeEl = document.activeElement;
+      if (event.defaultPrevented || event.isComposing) return;
+      const currentContainer = containerRef.current;
+      if (!currentContainer || currentContainer.closest('[inert], [aria-hidden="true"]')) return;
+      const activeEl = targetDocument.activeElement;
       const isInputFocused =
-        activeEl instanceof HTMLInputElement ||
-        activeEl instanceof HTMLTextAreaElement ||
-        (activeEl instanceof HTMLElement && activeEl.isContentEditable);
+        activeEl instanceof targetWindow.HTMLInputElement ||
+        activeEl instanceof targetWindow.HTMLTextAreaElement ||
+        (activeEl instanceof targetWindow.HTMLElement && activeEl.isContentEditable);
 
       if (isInputFocused) return;
 
-      const currentContainer = containerRef.current;
+      const activeOverlay = activeEl?.closest('[aria-modal="true"], [role="menu"], [role="listbox"]');
+      if (activeOverlay && !activeOverlay.contains(currentContainer)) return;
+      const dock = currentContainer.closest('[data-chat-preview]');
       const isContainerFocused =
-        isHovered || currentContainer === activeEl || (currentContainer ? currentContainer.contains(activeEl) : false);
+        isHovered || currentContainer === activeEl || currentContainer.contains(activeEl) || dock === activeEl;
 
       if (!isContainerFocused) return;
 
@@ -95,14 +102,14 @@ export function usePdfHotkeys({
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
+    targetWindow.addEventListener('keydown', handleKeyDown);
 
     return () => {
       if (container) {
         container.removeEventListener('mouseenter', handleMouseEnter);
         container.removeEventListener('mouseleave', handleMouseLeave);
       }
-      window.removeEventListener('keydown', handleKeyDown);
+      targetWindow.removeEventListener('keydown', handleKeyDown);
     };
   }, [
     enabled,

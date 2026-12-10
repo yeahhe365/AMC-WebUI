@@ -1,39 +1,30 @@
 ---
 title: Code Execution & Python Sandbox
-description: Comparing server-side Gemini Code Execution with browser-side Pyodide WASM scientific computing sandbox in AMC WebUI.
+description: Setup, file handling, and data flow for Gemini cloud execution and browser-side Pyodide.
 ---
 
 # Code Execution & Python Sandbox
 
-AMC WebUI provides **two distinct execution engines** for computation, data analysis, and mathematical verification.
+AMC provides Gemini cloud code execution and a browser-side Pyodide Python environment.
 
----
+| Aspect         | Gemini code execution          | Local Pyodide                                                     |
+| -------------- | ------------------------------ | ----------------------------------------------------------------- |
+| Execution host | Google servers                 | Browser Web Worker                                                |
+| Enable through | Tools menu or `/code`          | Settings → MCP → built-in Python sandbox                          |
+| Dependencies   | Upstream runtime               | micropip included, scientific packages loaded on demand           |
+| Files          | Attachments supported upstream | Available chat input files mounted in a virtual working directory |
+| Outputs        | Upstream execution results     | Text, captured images, and generated files                        |
 
-## Engine Comparison
+## Gemini cloud execution
 
-| Feature               | ☁️ Gemini Code Execution         | 🐍 Local Pyodide WASM Sandbox                             |
-| :-------------------- | :------------------------------- | :-------------------------------------------------------- |
-| **Execution Host**    | Google Cloud stateless container | Browser Web Worker (WebAssembly)                          |
-| **Data Privacy**      | Sent to Google for processing    | **100% Local**, zero network leaks                        |
-| **Package Loading**   | Standard Google runtime          | Dynamic on-import loading (numpy, pandas, matplotlib)     |
-| **Package Expansion** | Fixed environment                | **On-demand micropip installation** (scipy, scikit-learn) |
-| **File I/O**          | Attachment analysis on server    | Working directory mounting & output file export           |
-| **Plot Rendering**    | Text output or static images     | **Automatic matplotlib plot interception**                |
+With a supported Gemini-native model, toggle code execution in the tools menu or with `/code`. The model can generate Python for upstream execution. AMC displays the returned code and `codeExecutionResult.output`. Dependencies and resource limits are determined by the upstream runtime.
 
----
+## Local Python
 
-## 1. Server-Side Code Execution
+Enable the built-in Python sandbox under **Settings → MCP** to let the model invoke its tool. Executable Python code blocks also offer a local run action.
 
-- **Toggle**: Select **Code Execution** in the tools menu, or type `/code`.
-- **Workflow**: The model writes and executes Python in Google's cloud runtime. Real stdout/stderr output is injected back into the conversation for self-correcting logic.
+Pyodide runs in a Web Worker. Only `micropip` is preloaded. Packages such as numpy, pandas, and matplotlib load on first import. Additional Pyodide-compatible packages can be installed through micropip. Packages requiring native host extensions may be unavailable.
 
----
+Available CSV, text, and similar chat inputs can be read with relative filenames such as `pandas.read_csv('data.csv')`. The sandbox captures matplotlib figures as PNG using the Agg backend and collects generated files for download.
 
-## 2. Browser-Side Local Python Sandbox (Pyodide)
-
-A standalone Python environment running entirely client-side:
-
-1. **Independent Worker**: Runs inside an isolated Web Worker to avoid blocking UI interactions.
-2. **On-Demand Package Loading**: Core runtime initializes with standard libraries and micropip. Packages like numpy, pandas, and matplotlib are automatically detected from `import` statements and fetched/cached on demand.
-3. **Matplotlib Visualizer**: Automatically catches `plt.show()` canvas outputs and embeds responsive graphs directly in the message flow.
-4. **Virtual File System**: Uploaded files mount directly into the execution working directory, enabling direct access via relative paths (e.g. `pandas.read_csv('filename.csv')` without absolute path prefixes). Generated output files can be downloaded directly from chat.
+Computation happens in the browser. During model-driven tool use, code and tool results still participate in model requests. The runtime and missing packages may also require network downloads. Offline execution needs the corresponding resources cached beforehand.

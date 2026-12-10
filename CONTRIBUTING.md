@@ -15,6 +15,7 @@ Node.js 26 is recommended for local development. The repository includes `.nvmrc
 
 ```bash
 nvm use
+npm install -g pnpm@11.22.0
 pnpm install
 pnpm dev
 ```
@@ -28,6 +29,8 @@ pnpm run test
 pnpm run build
 ```
 
+For documentation changes, also run `pnpm run docs:build` and check both language versions of the affected pages.
+
 For end-to-end coverage:
 
 ```bash
@@ -37,16 +40,16 @@ pnpm run test:e2e
 
 ## Adding a new language
 
-1. Add the language to `src/i18n/languageRegistry.ts`:
+1. Add the language to `src/i18n/languageRegistry.ts`. For example, append Italian while keeping existing languages.
    ```ts
-   export const SUPPORTED_LANGUAGES = ['en', 'zh', 'ja', 'ko'] as const;
-   // and LANGUAGE_META.ko, BROWSER_LANG_PREFIX_MAP['ko']
+   export const SUPPORTED_LANGUAGES = ['en', 'zh', 'ja', 'ko', 'es', 'fr', 'de', 'it'] as const;
+   // Also add LANGUAGE_META.it and BROWSER_LANG_PREFIX_MAP['it'].
    ```
 2. Generate placeholders:
    ```bash
-   node scripts/add-language.mjs ko
+   node scripts/add-language.mjs it
    ```
-3. Fill `ko: ''` in each `src/i18n/translations/**/*.ts` with translations (keep `{placeholders}` intact).
+3. Fill `it: ''` in each `src/i18n/translations/**/*.ts` with translations (keep `{placeholders}` intact).
 4. Verify:
    ```bash
    pnpm run i18n:check

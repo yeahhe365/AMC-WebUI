@@ -27,7 +27,7 @@
   </p>
 
   <p>
-    <img src="https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
+  <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
     <img src="https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
     <img src="https://img.shields.io/badge/Tailwind-4.2-38BDF8?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind">
     <img src="https://img.shields.io/badge/Gemini_SDK-2.20%2B-8E75B2?style=flat-square&logo=google&logoColor=white" alt="Gemini SDK">
@@ -56,7 +56,8 @@
 
 > 📢 **Gemini Robotics-ER 模型迁移公告（2026-08-01）**
 > 项目已停止支持 `gemini-robotics-er-1.6-preview`（该模型已于 **2026-08-31** 停服），内置模型已迁移至 **`gemini-robotics-er-2-preview`**，全项目统一由常量 `ROBOTICS_MODEL`（`src/constants/modelConfiguration.ts`）定义。
-> 使用 Robotics 模型前：1) 请确保 `GEMINI_API_KEY` 已在 [AI Studio](https://aistudio.google.com/api-keys) 添加 API 限制，无限制 Key 会返回 `403 Forbidden`；2) 建议 `thinking_level` 默认 `medium`（延迟与性能平衡），仅高精度空间任务使用 `high`；3) 高精度场景可对同一输入多次查询取平均以降低方差。
+>
+> Robotics 请求若返回 `403`，请先查看上游错误详情，并核对 Key、项目权限、模型可用性和 API 限制。新旧 Key 类型与限制要求见 [Google 密钥指南](https://ai.google.dev/gemini-api/docs/api-key)。
 
 ## API 模式说明
 
@@ -71,6 +72,8 @@
 - 请求会发送到 `POST {Base URL}/chat/completions`，适用于 OpenAI 官方接口、Gemini 的 OpenAI 兼容端点，或其他兼容 `chat/completions` 的服务
 - 支持普通响应与流式响应，并保留系统提示词、`temperature`、`top_p` 等通用聊天参数
 
+第三方连接还可选择 OpenAI Responses 或 Anthropic 协议，应用会按协议构造请求。请按上游实际提供的接口选择协议。
+
 ### 需要注意
 
 - OpenAI 兼容模式 **不会覆盖** Gemini 原生配置；两套 Key 分开保存，模型列表也独立维护
@@ -83,9 +86,9 @@
 
 ### 深度推理 (Thinking)
 
-- 支持 Gemini 3.x 系列模型的思维链可视化
-- 可设置 **Token 预算** 或 **推理等级** (Off / Minimal / Low / Medium / High / XHigh / Max)
-- 实时查看 AI 的逻辑演算过程
+- Gemini 3 / 4 按模型使用思考等级，部分较早模型使用 Token 预算
+- 思考强度菜单显示当前模型可用的等级
+- 可查看上游返回的思考摘要，并按需翻译
 
 ### 实时音视频 (Live API)
 
@@ -101,7 +104,7 @@
 
 ### 高级文件处理
 
-- 浏览器端音频预处理与压缩流程，尽量降低音频上传的 Token 与带宽消耗
+- 浏览器端音频预处理与压缩流程，降低上传体积。音频 Token 用量取决于模型的计量方式与音频时长
 - 支持 ZIP / 文件夹拖入，自动解析代码库结构
 - 支持图片、PDF、视频、音频、文本等多种文件类型
 - 可配置各文件类型使用 Gemini Files API 还是直接 Base64 上传
@@ -109,13 +112,13 @@
 
 ### 生产力工具链
 
-- **深度搜索**：聚合 Google Search，自动规划搜索任务并提供精准引用
-- **URL 上下文**：自动抓取 URL 内容作为对话上下文
+- **Deep Search**：启用 Google Search 并向模型提供分解问题、多轮搜索和交叉核验的提示词，实际步骤由模型与上游决定
+- **URL Context**：启用 Gemini URL Context 工具，具体页面访问能力取决于上游
 - **本地 Python 沙箱**：基于 Pyodide (WASM) 的浏览器端 Python 运行环境
   - 内置 micropip；`import` 到 numpy、pandas、matplotlib 等库时按需自动加载
   - 自动检测代码依赖，并在需要时按需安装 scipy、scikit-learn 等包
   - 支持文件挂载与生成文件下载
-  - matplotlib 图表自动捕获输出
+  - matplotlib 图表由 Agg 后端捕获为图片
 - **TTS 语音合成**：30 种语音可选
 - **语音转录**：通过 Gemini 3.5 Transcribe 模型进行语音转文字
 - **Gemini 原生图片生成（Nano Banana）**：支持宽高比、尺寸与四图生成
@@ -124,14 +127,15 @@
 
 - 支持标准 Model Context Protocol (MCP)，通过 Node API（`/api/mcp/*`）提供服务端桥接
 - 支持 **stdio**、**SSE** 及 **Streamable HTTP** 三种传输协议（HTTP/SSE 连接受 `ENABLE_MCP_PRIVATE_HTTP` 私网安全策略保护）
-- 人在回路（Human-in-the-loop）工具调用授权机制：**默认所有 MCP 工具在调用前都会弹窗征得授权**，只有在设置里显式标记为「自动批准」的工具才跳过弹窗；内置虚拟工具（Python/JS 沙箱、图书馆检索、聊天记忆）在代码里声明了各自的只读白名单
+- 外部 MCP 工具默认需要批准，可选择单次批准或当前会话批准；显式加入自动批准列表的工具可免确认
+- 内置工具按各自的自动批准列表执行，列表中的能力不一定只读
 - 完整的 MCP 工具、提示词（Prompts）、资源（Resources）管理与连接状态展示
 - 支持开发者日志监控与实时错误排查
 
 ### 企业级 API 管理
 
 - **双 API 模式**：支持在 Gemini 原生 与 OpenAI 兼容 两条请求路径之间切换
-- **多 Key 轮询**：Gemini 原生 Key 与 OpenAI 兼容 Key 均支持多 Key 轮询
+- **多 Key 选择**：支持配置多把 Key 并在未锁定密钥的请求间轮换；同一项目的密钥可能共享配额，轮换不保证避免限流
 - **配置隔离**：OpenAI 兼容模式使用独立 Key、独立 Base URL、独立模型列表，不会污染 Gemini 设置
 - **Gemini API 代理**：Gemini 原生模式支持通过 SDK 原生 `baseUrl` 配置接入自定义 Gemini API 代理
 
@@ -144,20 +148,21 @@
 
 - 提供完整 Web App Manifest、Service Worker 与安装/更新提示
 - 可安装为桌面/移动端应用，并支持离线打开应用 Shell
-- 运行时接口请求保持网络优先，模型响应与远端 API 能力仍需联网
+- 模型 API 请求使用网络连接，模型响应与远端 API 能力仍需联网
 - 支持画中画 (Picture-in-Picture) 模式
 
 ### 日志价格统计
 
-- 日志与用量页采用“严格精确”模式：只有在已存储字段足以精确还原官方费用时才显示价格
+- 日志与用量页采用“严格精确”模式，根据已存储的计费字段和内置价格表计算可确定的费用。代理定价、折扣、税费与最终账单以服务商为准
 - 新生成的聊天、TTS、转写与部分图片生成请求会记录更完整的计费元数据
 - 纯文本聊天请求会在本地补齐 `TEXT -> TEXT` 模态证据，因此纯文本 `gemini-3.8-flash`、`gemini-3.1-pro-preview`、`gemini-3.5-flash-lite` 等对话可显示价格
 - 历史记录或缺少精确定价字段的请求会继续显示 `—`
+- TTS、`image_generate` 和缺少受支持费率的请求当前无法显示费用，计费元数据可保留供用量查看
 
 ### 多标签同步
 
-- 基于 BroadcastChannel 的跨标签页同步，并通过 Web Locks API 保护 IndexedDB 写入
-- 确保多标签页同时操作时数据一致性
+- 在同一浏览器、同一来源的标签页之间通过 BroadcastChannel 通知会话和设置更新
+- 浏览器支持 Web Locks 时为写入加锁，不支持时直接使用 IndexedDB 事务
 
 ### 自定义快捷键
 
@@ -180,7 +185,7 @@
 - 完整的聊天记录导入 / 导出
 - 会话分组管理
 - 会话搜索（标题 + 内容全文搜索）
-- 开发者日志面板（API 调用监控、Token 用量统计）
+- 日志与用量面板（本地系统日志、Token 用量、可用时的成本记录）
 
 ---
 
@@ -194,6 +199,9 @@
 # 克隆仓库
 git clone https://github.com/yeahhe365/AMC-WebUI.git
 cd AMC-WebUI
+
+# 安装仓库声明的 pnpm 版本
+npm install -g pnpm@11.22.0
 
 # 安装依赖（必须使用 pnpm，仓库仅提供 pnpm-lock.yaml）
 pnpm install
@@ -210,14 +218,16 @@ pnpm run build:analyze
 
 命令会生成 `dist/bundle-stats.html`，用于查看主包、懒加载 chunk 与 PWA 预缓存边界。
 
-访问 `http://localhost:5175`，在 **设置 -> 第三方服务商 (Third-Party Providers)** 中填入你的 Gemini API Key。
+访问 `http://localhost:5175`，在 **设置 -> Google 原生 (Google Gemini)** 中填入你的 Gemini API Key。
 
-除了在界面中手动配置，也可在根目录创建 `.env.local`（仅前端开发模式使用）：
+本地开发也可在根目录创建 `.env.local` 预置前端密钥。Gemini 环境变量用于关闭「自定义 API 配置」时的请求，`VITE_OPENAI_API_KEY` 用于未单独填写 Key 的 OpenAI 兼容连接：
 
 ```bash
 VITE_GEMINI_API_KEY=your_api_key_here
 VITE_OPENAI_API_KEY=your_openai_compatible_key_here
 ```
+
+Vite 在开发和生产构建时都会读取这些变量。构建时提供的 `VITE_*` 值会进入可公开读取的前端资源，发布前请移除本地密钥，部署托管密钥使用服务端的 `GEMINI_API_KEY`。
 
 如需配置第三方服务商（OpenAI 兼容等）：
 
@@ -242,7 +252,8 @@ VITE_OPENAI_API_KEY=your_openai_compatible_key_here
 运行方式：
 
 ```bash
-# 在仓库根目录
+# 在仓库根目录安装依赖并构建
+pnpm install --frozen-lockfile
 pnpm run build:docker
 docker compose up -d --build
 ```
@@ -251,7 +262,7 @@ docker compose up -d --build
 
 说明：
 
-- Docker 默认是 BYOK 自用模式：启动后在 **设置 -> 第三方服务商 (Third-Party Providers)** 填入 Gemini API Key 即可使用普通聊天、Live API 与第三方兼容接口，不需要在 `.env` 或 `docker-compose.yml` 里配置 `GEMINI_API_KEY` 或 `THIRD_PARTY_ROUTES`。服务端 Key 仅在浏览器未携带 Key 时兜底。
+- Docker 默认是 BYOK 自用模式：启动后在 **设置 -> Google 原生 (Google Gemini)** 填入 Gemini API Key，即可使用普通聊天与 Live API。第三方兼容模型仍在 **设置 -> 第三方服务商 (Third-Party Providers)** 中单独配置，不需要在 `.env` 或 `docker-compose.yml` 里配置 `GEMINI_API_KEY` 或 `THIRD_PARTY_ROUTES`。服务端 Key 仅在浏览器未携带 Key 时兜底。
 - `web` 镜像默认直接打包宿主机已生成的 `dist/`，不再在容器内执行前端生产构建。
 - `api` 镜像使用固定版本 pnpm，通过 frozen `pnpm deploy --prod` 从仓库锁文件与安全 overrides 提取 API 运行依赖；构建和运行阶段均无需安装前端依赖。
 - 修改前端或后端 API 代码后，请先重新执行 `pnpm run build:docker`，再执行 `docker compose up -d --build`。
@@ -264,39 +275,43 @@ docker compose up -d --build
 
 ### 运行时配置与环境变量
 
-> 📌 **Gemini Robotics-ER 模型的 API Key 前置条件**（`gemini-robotics-er-2-preview` 等 Robotics 端点）：Google 要求该模型的 API Key **必须已在 [AI Studio](https://aistudio.google.com/api-keys) 添加 API 限制**（restriction），无限制的 Key 会被拒绝并返回 `403 Forbidden`。使用 Robotics 模型前请在 AI Studio 为对应 Key 配置限制（如限定项目/域名），并在部署文档与 CI secrets 说明中同步该要求。
+> Robotics 模型返回 `403` 时，请依据上游错误详情检查 API Key、项目权限、模型访问权限和请求来源限制。Google 的[API Key 指南](https://ai.google.dev/gemini-api/docs/api-key)会说明当前密钥政策。
 
 部署时请区分两类配置：
 
-| 变量名                           | 用途                                                                         | 公开性             | Docker 默认值                               |
-| :------------------------------- | :--------------------------------------------------------------------------- | :----------------- | :------------------------------------------ |
-| `GEMINI_API_KEY`                 | 可选的服务端托管 Gemini API Key；浏览器 BYOK 优先，留空则回落此 Key          | **仅服务端**       | 空                                          |
-| `LIVE_GEMINI_API_KEY`            | 可选的 Live API 专属服务端 Gemini API Key；优先级高于 `GEMINI_API_KEY`       | 仅服务端           | 空                                          |
-| `PORT`                           | `api` 服务监听端口                                                           | 仅服务端           | `3001`                                      |
-| `WEB_PORT`                       | `web` 服务宿主机映射端口                                                     | 仅宿主机           | `8080`                                      |
-| `GEMINI_API_BASE`                | Gemini 上游地址（代理目标）                                                  | 仅服务端           | `https://generativelanguage.googleapis.com` |
-| `ALLOWED_ORIGINS`                | 逗号分隔 CORS 白名单（跨域部署时使用）                                       | 仅服务端           | 空                                          |
-| `TRUST_PROXY_HEADERS`            | API 是否信任 Docker Web 注入的客户端地址头                                   | 仅服务端           | `true`                                      |
-| `WEB_TRUST_PROXY_HOPS`           | Web 前置可信反向代理数量；直连 NAS 保持 `0`                                  | 仅 Web 容器        | `0`                                         |
-| `ENABLE_MCP_STDIO`               | 启用 `stdio` MCP 服务调用能力                                                | 仅服务端           | `false`                                     |
-| `ENABLE_MCP_PRIVATE_HTTP`        | 允许 API 服务访问内网/本机 HTTP MCP 地址                                     | 仅服务端           | `false`                                     |
-| `ENABLE_LIVE_WS_PROXY`           | 启用 `/api/live` WebSocket 全代理（Docker 默认开启）                         | 仅服务端           | `true`                                      |
-| `LIVE_WS_IDLE_TIMEOUT_MS`        | Live WS 空闲回收时间（毫秒）                                                 | 仅服务端           | `300000`                                    |
-| `SERVER_KEY_PRIORITY`            | Key 优先级：`false`=浏览器 BYOK 优先·服务端兜底；`true`=服务端优先           | 仅服务端           | `false`                                     |
-| `THIRD_PARTY_ROUTES`             | JSON：provider → { baseUrl, apiKey } 第三方路由表（仅 https、非私网）        | 仅服务端           | 空                                          |
-| `RUNTIME_SERVER_MANAGED_API`     | 前端默认启用服务端托管 API                                                   | **公开运行时配置** | `true`                                      |
-| `RUNTIME_USE_CUSTOM_API_CONFIG`  | 前端默认启用“自定义 API 配置”                                                | 公开运行时配置     | `true`                                      |
-| `RUNTIME_USE_API_PROXY`          | 前端默认启用 API 代理                                                        | 公开运行时配置     | `true`                                      |
-| `RUNTIME_API_PROXY_URL`          | 前端默认 Gemini 代理地址                                                     | 公开运行时配置     | `/api/gemini`                               |
-| `RUNTIME_LIVE_API_BASE_URL`      | 前端 Live API 代理地址（留空则浏览器直连官方 WS）                            | 公开运行时配置     | `/api/live`                                 |
-| `RUNTIME_THIRD_PARTY_PROXY_URL`  | 前端第三方兼容接口代理地址（留空则浏览器直连 provider）                      | 公开运行时配置     | `/api/openai`                               |
-| `RUNTIME_PYODIDE_BASE_URL`       | 可选 Pyodide 运行时资源地址；留空时使用同源 `/pyodide/`                      | 公开运行时配置     | 空                                          |
-| `RUNTIME_SERVER_ACCESS_PASSWORD` | **不写入前端**：仅在服务端用于 WS 桥接补头；前端只收到“是否启用口令”的布尔值 | 仅服务端           | 空                                          |
+| 变量名                            | 用途                                                                                 | 公开性             | Docker 默认值                               |
+| :-------------------------------- | :----------------------------------------------------------------------------------- | :----------------- | :------------------------------------------ |
+| `GEMINI_API_KEY`                  | 可选的服务端托管 Gemini API Key；浏览器 BYOK 优先，留空则回落此 Key                  | **仅服务端**       | 空                                          |
+| `LIVE_GEMINI_API_KEY`             | 可选的 Live API 专属服务端 Gemini API Key；优先级高于 `GEMINI_API_KEY`               | 仅服务端           | 空                                          |
+| `PORT`                            | 独立 API 的监听端口；Compose 内部固定为 `3001`                                       | 仅服务端           | `3001`                                      |
+| `WEB_PORT`                        | `web` 服务宿主机映射端口                                                             | 仅宿主机           | `8080`                                      |
+| `GEMINI_API_BASE`                 | Gemini 上游地址（代理目标）                                                          | 仅服务端           | `https://generativelanguage.googleapis.com` |
+| `ALLOWED_ORIGINS`                 | 逗号分隔 CORS 白名单（跨域部署时使用）                                               | 仅服务端           | 空                                          |
+| `TRUST_PROXY_HEADERS`             | API 是否信任 Docker Web 注入的客户端地址头                                           | 仅服务端           | `true`                                      |
+| `WEB_TRUST_PROXY_HOPS`            | Web 前置可信反向代理数量；直连 NAS 保持 `0`                                          | 仅 Web 容器        | `0`                                         |
+| `ENABLE_MCP_STDIO`                | 启用 `stdio` MCP 服务调用能力                                                        | 仅服务端           | `false`                                     |
+| `ENABLE_MCP_PRIVATE_HTTP`         | 允许 API 服务访问内网/本机 HTTP MCP 地址                                             | 仅服务端           | `false`                                     |
+| `ENABLE_THIRD_PARTY_PRIVATE_HTTP` | 允许第三方路由访问内网/本机 HTTP 端点（如 Ollama）                                   | 仅服务端           | `false`                                     |
+| `ENABLE_LIVE_WS_PROXY`            | 启用 `/api/live` WebSocket 全代理（Docker 默认开启）                                 | 仅服务端           | `true`                                      |
+| `LIVE_WS_IDLE_TIMEOUT_MS`         | Live WS 空闲回收时间（毫秒）                                                         | 仅服务端           | `300000`                                    |
+| `SERVER_KEY_PRIORITY`             | Key 优先级：`false`=浏览器 BYOK 优先·服务端兜底；`true`=服务端优先                   | 仅服务端           | `false`                                     |
+| `THIRD_PARTY_ROUTES`              | JSON：provider → { baseUrl, apiKey } 第三方路由表（默认仅 https、非私网）            | 仅服务端           | 空                                          |
+| `RUNTIME_SERVER_MANAGED_API`      | 前端默认启用服务端托管凭据流程（密钥仍只在 API 容器中）                              | **公开运行时配置** | `true`                                      |
+| `RUNTIME_USE_CUSTOM_API_CONFIG`   | 前端默认启用“自定义 API 配置”                                                        | 公开运行时配置     | `true`                                      |
+| `RUNTIME_USE_API_PROXY`           | 前端默认启用 API 代理                                                                | 公开运行时配置     | `true`                                      |
+| `RUNTIME_API_PROXY_URL`           | 前端默认 Gemini 代理地址                                                             | 公开运行时配置     | `/api/gemini`                               |
+| `RUNTIME_LIVE_API_BASE_URL`       | 前端 Live API 代理地址（留空则浏览器直连官方 WS）                                    | 公开运行时配置     | `/api/live`                                 |
+| `RUNTIME_THIRD_PARTY_PROXY_URL`   | 前端第三方兼容接口代理地址（留空则浏览器直连 provider）                              | 公开运行时配置     | `/api/openai`                               |
+| `RUNTIME_PYODIDE_BASE_URL`        | 可选 Pyodide 运行时资源地址；留空时使用同源 `/pyodide/`                              | 公开运行时配置     | 空                                          |
+| `ACCESS_PASSWORD`                 | 保护 API 请求的部署口令                                                              | **仅服务端**       | 空                                          |
+| `SERVER_ACCESS_TOKEN`             | `ACCESS_PASSWORD` 的兼容别名                                                         | **仅服务端**       | 空                                          |
+| `RUNTIME_SERVER_ACCESS_PASSWORD`  | **不写入前端**：由 Web 容器用于 WebSocket 桥接认证，前端只收到“是否需要口令”的布尔值 | Web 容器内部       | 空                                          |
 
 说明：
 
-- 上述 `RUNTIME_*` 会在容器启动时写入 `runtime-config.js`，可被浏览器读取，因此只能放“可公开”信息。
-- `RUNTIME_SERVER_ACCESS_PASSWORD` 是例外：它**不会**写进 `runtime-config.js`。`runtime-config.js` 在站点根目录公开可取，写进去等于把口令公开（任何访问者 `curl /runtime-config.js` 即可拿到）。容器只用它在 WebSocket 握手里补 `x-access-token`，并向前端下发一个 `serverAccessPasswordRequired` 布尔值；浏览器首次打开时会提示用户输入 `ACCESS_PASSWORD`，口令只保存在该浏览器的本地存储中。因此**部署口令不是安全边界**（拿到口令的人仍可调用 Node API），请配合网络层访问控制使用。
+- 公开的 `RUNTIME_*` 配置会在容器启动时写入 `runtime-config.js`，可被浏览器读取。`RUNTIME_SERVER_ACCESS_PASSWORD` 仅供 Web 容器使用。
+- Web 容器使用 `RUNTIME_SERVER_ACCESS_PASSWORD` 在 WebSocket 握手中补充 `x-access-token`，并向前端下发 `serverAccessPasswordRequired` 布尔值。用户输入的 `ACCESS_PASSWORD` 保存在当前浏览器的应用设置中。部署口令提供共享访问控制，持有口令即可访问受保护的 API，也可结合网络层访问控制使用。
+- 独立运行 Node API 时，`TRUST_PROXY_HEADERS` 和 `ENABLE_LIVE_WS_PROXY` 默认为 `false`，启动命令不会自动读取 `.env`。Compose 会从根 `.env` 注入其声明的变量，并将这两个开关默认设为 `true`。
 - Live WebSocket 部署认证只接受请求头或验证后签发的 HttpOnly Cookie，不再从 URL 查询参数读取部署口令，避免口令进入代理访问日志。若 Web 容器前有反向代理，应确认它会正确清理并生成 `X-Forwarded-For`，再按代理跳数设置 `WEB_TRUST_PROXY_HOPS`。
 - public/runtime-config.js 模板用于纯静态构建，默认不启用自定义 API 配置或代理；Docker 部署会由 `docker/web-server.js` 在容器启动时按上表默认值覆盖该文件。
 - 默认生产构建将 Pyodide 核心和科学计算包复制到 `dist/pyodide/`，运行时从同源 `/pyodide/` 按需加载。首次构建按运行时清单下载包并校验 SHA-256，后续复用本地缓存。若部署独立版本化资源源，可执行 `PYODIDE_ASSETS_EXTERNAL=true pnpm run build` 省略这些资源，并将 `RUNTIME_PYODIDE_BASE_URL` 设置为与安装版本匹配的完整目录 URL，例如 `https://cdn.jsdelivr.net/pyodide/v0.27.7/full/`；纯静态部署需在 `runtime-config.js` 设置对应值。
@@ -305,7 +320,7 @@ docker compose up -d --build
 - 如需服务端统一托管普通 Gemini 请求的 key，可配置 `GEMINI_API_KEY` 并将 `RUNTIME_SERVER_MANAGED_API=true`；Live API 与第三方接口同样遵循「浏览器 Key 优先·服务端兜底」（除非显式设 `SERVER_KEY_PRIORITY=true`）。
 - 服务端普通 Gemini Key 始终发往管理员配置的 `GEMINI_API_BASE`；浏览器自定义地址只与浏览器 BYOK Key 一起生效。管理员地址属于受信任配置，可指向本地反代。
 - MCP 的 `stdio` 与内网/本机 HTTP 访问默认关闭；仅在可信自托管环境中按需设置 `ENABLE_MCP_STDIO=true` 或 `ENABLE_MCP_PRIVATE_HTTP=true`。
-- 第三方兼容接口（OpenAI / DeepSeek / Anthropic / OpenRouter / Qwen / Kimi / GLM / Custom）经 `/api/openai/*` 转发，按请求头 `x-third-party-provider` 在 `THIRD_PARTY_ROUTES` 路由表中查上游，仅接受 https、非私网 host；浏览器 Key 优先、缺失时回落路由表里的服务端 Key。静态部署（Pages）不注入 `RUNTIME_THIRD_PARTY_PROXY_URL`，前端自动回退浏览器直连 provider。
+- 第三方请求经 `/api/openai/*` 转发时，按服务商模板对应的 `x-third-party-provider` 查 `THIRD_PARTY_ROUTES`，未命中时还会尝试 `openai` 路由。没有预设路由时，可使用浏览器携带的 Key 和 Base URL。默认只允许公共 HTTPS 目标，`ENABLE_THIRD_PARTY_PRIVATE_HTTP=true` 可允许 HTTP 或私网。Key 优先级受 `SERVER_KEY_PRIORITY` 控制。静态部署默认直连服务商，也可在 `runtime-config.js` 中配置 `thirdPartyProxyUrl`。
 - 浏览器本地 key 适合自用/可信部署。它不会因为“保存在本地”而变成服务器密钥，同一浏览器上下文中的脚本、扩展、XSS 或设备风险仍可能读取它。
 - 前端在 Docker 部署时依赖后端端点：`/api/gemini/*`、`/api/openai/*`、`/api/live`（WS）；静态部署（Pages）不注入这些 runtime 地址，前端自动回退浏览器直连官方 Live/第三方上游。
 - 全部新行为由 env 门控：置 `ENABLE_LIVE_WS_PROXY=false` 并清空 `RUNTIME_LIVE_API_BASE_URL` 即恢复 Live 浏览器直连；清空 `THIRD_PARTY_ROUTES` 与 `RUNTIME_THIRD_PARTY_PROXY_URL` 即恢复第三方直连，无需改代码重构建。
@@ -329,18 +344,23 @@ pnpm run build:api
 pnpm run start:api
 ```
 
-3. 在前端运行时配置中将以下值指向后端公开地址（示例）：
+3. 在发布目录的 `runtime-config.js` 配置后端地址，并启用自定义 API 配置和代理。示例：
 
-```text
-RUNTIME_API_PROXY_URL=https://your-api.example.com/api/gemini
+```js
+window.__AMC_RUNTIME_CONFIG__ = {
+  serverManagedApi: true,
+  useCustomApiConfig: true,
+  useApiProxy: true,
+  apiProxyUrl: 'https://your-api.example.com/api/gemini',
+};
 ```
 
 4. 如需服务端统一托管普通 Gemini 请求的密钥，在后端环境设置 `GEMINI_API_KEY`；如果使用 BYOK，可不设置该变量。跨域部署时按需配置 `ALLOWED_ORIGINS=https://your-pages-domain.pages.dev`。在静态部署下，Live API 由浏览器使用本地 Key 直连官方服务。
 
 补充：
 
-- `server/` 当前承载的是 Gemini 原生代理链路；OpenAI 兼容模式默认不会经过这个 Node API 服务
-- 如果你希望 OpenAI 兼容模式也走自建网关，请把该网关的兼容 Base URL 直接填到前端设置中
+- `server/` 同时提供 Gemini 原生代理和 `/api/openai/*` 第三方代理。静态部署若未配置 `thirdPartyProxyUrl`，第三方请求由浏览器直连
+- 使用独立 Node API 转发第三方请求时，将 `thirdPartyProxyUrl` 指向其 `/api/openai` 地址，并配置允许的前端来源
 
 #### 可选：使用 AIStudio2API 作为 Gemini 兼容后端
 
@@ -352,13 +372,13 @@ RUNTIME_API_PROXY_URL=https://your-api.example.com/api/gemini
 RUNTIME_API_PROXY_URL=https://your-aistudio2api.example.com/v1beta
 ```
 
-在界面中也可以进入 **设置 -> 第三方服务商 (Third-Party Providers)**（或 API 配置），启用“自定义 API 配置 / API 代理”，并填入 AIStudio2API 的 Gemini 兼容 Base URL（例如 `http://localhost:2048/v1beta`）。AMC WebUI 中填写的 API Key 应与 AIStudio2API 部署时配置的 `PROXY_API_KEY` 对应。
+在界面中也可以进入 **设置 -> Google 原生 (Google Gemini)**（或 API 配置），启用“自定义 API 配置 / API 代理”，并填入 AIStudio2API 的 Gemini 兼容 Base URL（例如 `http://localhost:2048/v1beta`）。AMC WebUI 中填写的 API Key 应与 AIStudio2API 部署时配置的 `PROXY_API_KEY` 对应。
 
-文件附件建议开启上文的 Files API：AIStudio2API 会把附件上传到生成账号的 Google Drive 再按文件引用，省去把大文件内联进请求体的开销；该账号需在 AI Studio 里授权过 Drive，未授权时服务会自动回退为内联 Base64 发送。
+AIStudio2API 提供 Gemini Files 兼容接口，可用于上传并复用附件。其当前文档说明，生成请求中的内联附件也会优先上传到生成账号的 Drive，未授予 Drive 权限或配额不足时保持内联发送。这是该代理的存储行为，保留期限由代理实现决定。详见 [AIStudio2API API 使用说明](https://github.com/Mag1cFall/AIStudio2API#api-使用)。
 
-注意：AIStudio2API 属于第三方项目，请自行评估账号登录、鉴权、限流与公网暴露风险；它可替代普通 Gemini API 代理来源。静态部署下 AMC WebUI 的 Live API 采用浏览器直连官方 Live 服务。
+AIStudio2API 的模型可用性取决于代理版本、账号订阅和权限。Gemini 自定义地址控制普通请求，Live 使用独立的连接配置。静态部署默认直连 Google，Docker 的普通 Live 桥接固定连接 Google 官方服务。
 
-备选：[AIStudioToAPI](https://github.com/iBUHub/AIStudioToAPI)（Node 实现）同样提供 `/v1beta/*` 接口，但它依赖的 AI Studio「Build」通道已被上游停用，需要自行打补丁才能正常生成，建议优先使用 AIStudio2API。
+备选项目 [AIStudioToAPI](https://github.com/iBUHub/AIStudioToAPI) 通过浏览器自动化使用 AI Studio Build App。接口、模型和部署要求请按该项目当前文档核对。
 
 ### 构建与预览
 
@@ -508,34 +528,31 @@ AMC-WebUI/
 
 ---
 
-## Gemini 原生默认模型
+## Gemini 原生模型列表
 
-OpenAI 兼容模式使用独立模型列表，可在设置中手动维护或从兼容端点拉取；下表列出应用内置的 Gemini 原生默认模型。
+下表区分新安装默认选择器、连接测试和需手动添加的条目。模型配置不保证上游账号已获访问权限。
 
-| 类型                | 模型                                                                      |
-| :------------------ | :------------------------------------------------------------------------ |
-| **Gemini 4**        | gemini-4-hydrogen, gemini-4-carbon, gemini-4-neon                         |
-| **Gemini 4 Live**   | gemini-4-live, gemini-4-live-translate                                    |
-| **Robotics**        | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`  |
-| **决策**            | `gemini-decision-1`                                                       |
-| **深度研究**        | `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026`      |
-| **Gemma 4**         | gemma-4-31b-it, gemma-4-26b-a4b-it                                        |
-| **图片生成**        | gemini-nano-banana-3, gemini-nano-banana-2.1, gemini-3.1-flash-lite-image |
-| **视频生成与编辑**  | gemini-omni-1.2-flash（文字或参考图片生成视频，支持连续编辑；需付费）     |
-| **音乐生成**        | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                |
-| **TTS**             | gemini-3.8-flash-tts (默认，30 种语音), gemini-3.8-flash-lite-tts         |
-| **转写 / 实时转写** | gemini-3.5-transcribe, gemini-3.5-transcribe-live                         |
+### 默认模型列表（23 项）
 
-选择 Lyria 后，可以用文字或参考图片生成音乐，并在聊天里试听和下载。直连 Google 时使用 Gemini Interactions API，经 AIStudio2API 时使用 Gemini 兼容的 `generateContent` 接口。模型可用性取决于上游账号。
+| 类型                | 模型 ID                                                                                                                                                             |
+| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Gemini 通用与多模态 | `gemini-omni-1.2-flash`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                    |
+| Live 与转写         | `gemini-4-live`, `gemini-4-live-translate`, `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                                                                   |
+| Robotics 与专用流程 | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
+| Gemma 4             | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                              |
+| TTS                 | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                 |
+| 音乐生成            | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                                                                                                          |
+| 图像生成            | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                                                                                     |
 
-在聊天中选择 Gemini Decision 1，可以输入是非题，也可以从决策模板发起选项分类或等级评分，结果会显示答案、概率和置信度。Deep Research 和 Deep Research Max 在 Gemini Interactions API 后台运行，聊天中显示报告和引用，可用停止按钮取消。
+### 连接测试选项（9 项）
 
-Gemini Robotics-ER 2 Streaming 在聊天中接收文字输入并流式返回文字。Docker 部署将 `GEMINI_API_BASE` 指向提供 `/v1/robotics/stream` 的 AIStudio2API 入口，并启用 `ENABLE_LIVE_WS_PROXY`。静态部署可在 Gemini 设置中填写兼容代理地址及其 API Key。
+`gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
 
-> Google 已弃用 `gemini-4-argon`，2026 年 12 月 15 日起旧 ID 的 API 请求将自动路由至 `gemini-4-carbon`。
+### 注册表中的其他手动添加项（6 项）
 
-> 以下模型可在设置中手动添加。连接测试有独立的模型选项。
-> `gemini-3.5-live-translate-preview`, `gemini-3.5-flash-lite`, `gemini-3.6-flash`, `gemini-3.8-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.1-pro-preview`, `gemini-3-pro-image`
+`gemini-4-argon`, `gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`
+
+连接测试中未列入默认聊天选择器的模型，也需要在聊天模型列表中手动添加。Lyria、Decision、Deep Research、Live Translate 和 Robotics Streaming 使用各自的请求流程，上游须实现相应端点。Nano Banana 的尺寸和比例以应用提供选项及上游接受的参数为准。
 
 ---
 

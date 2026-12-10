@@ -163,6 +163,26 @@ describe('wrapGetComputedStyleWithColorSanitizer', () => {
 });
 
 describe('prepareElementForExport', () => {
+  it('keeps previewable images, filenames, and folded source links in export snapshots', async () => {
+    const container = document.createElement('div');
+    container.innerHTML = `
+      <button data-file-preview-trigger><img src="data:image/png;base64,YWJj" alt="Chart"></button>
+      <button data-file-preview-trigger><span>report.pdf</span></button>
+      <section data-message-process>
+        <button>Tool activity</button>
+        <div hidden data-message-process-detail><a href="https://example.com/">Report source</a></div>
+      </section>
+    `;
+
+    const clone = await prepareElementForExport(container);
+
+    expect(clone.querySelector('img[alt="Chart"]')).not.toBeNull();
+    expect(clone.textContent).toContain('report.pdf');
+    expect(clone.querySelector('[data-message-process-detail]')).not.toHaveAttribute('hidden');
+    expect(clone.querySelector('a')).toHaveTextContent('Report source');
+    expect(clone.querySelector('button')).toBeNull();
+  });
+
   // Builds a Live Artifact frame the same way React renders <div data-artifact-source={html}>:
   it('expands code blocks and removes overlays even when expandDetails is false', async () => {
     const container = document.createElement('div');

@@ -20,7 +20,6 @@ const COMMAND_LIST: SlashItem[] = [
     category: 'session',
     descriptionZh: '快速呼出模型选择浮层，支持实时过滤与切换',
     descriptionEn: 'Open the model picker popover with quick search',
-    shortcut: 'Tab',
     scope: '全局',
   },
   {
@@ -91,9 +90,9 @@ const COMMAND_LIST: SlashItem[] = [
   {
     name: '/url',
     category: 'tools',
-    descriptionZh: '提取并抓取网页 URL 内容注入对话上下文',
-    descriptionEn: 'Extract and inject web URL content into context',
-    scope: '通用',
+    descriptionZh: '切换 URL Context 工具，在消息中提供希望上游读取的链接',
+    descriptionEn: 'Toggle URL Context for links provided in your message',
+    scope: 'Gemini 原生',
   },
   {
     name: '/file',
@@ -119,15 +118,15 @@ const COMMAND_LIST: SlashItem[] = [
   {
     name: '/fast',
     category: 'system',
-    descriptionZh: '在低推理等级 (Low/Minimal) 与完全思考间快速切换',
+    descriptionZh: '在 Low/Minimal 与 High 思考等级间切换',
     descriptionEn: 'Quickly toggle thinking level between fast and high',
     scope: 'Thinking 模型',
   },
   {
     name: '/artifacts',
     category: 'system',
-    descriptionZh: '切换 Live Artifacts 交互沙箱自动生成模式',
-    descriptionEn: 'Toggle Live Artifacts sandbox generation prompt',
+    descriptionZh: '切换 OpenUI 可视化回复提示词',
+    descriptionEn: 'Toggle the OpenUI visual-reply prompt',
     scope: '生成模型',
   },
   {
@@ -156,6 +155,18 @@ const COMMAND_LIST: SlashItem[] = [
 
 export const SlashCommandFinder: React.FC<SlashCommandFinderProps> = ({ locale = 'zh' }) => {
   const isEn = locale === 'en';
+  const scopeLabels: Record<string, string> = {
+    全局: 'Global',
+    当前会话: 'Current chat',
+    侧边栏: 'Sidebar',
+    输入框: 'Composer',
+    'Gemini 原生': 'Native Gemini',
+    多模态: 'Attachments',
+    资料库: 'Library',
+    'Thinking 模型': 'Thinking models',
+    生成模型: 'Chat models',
+    应用视图: 'App view',
+  };
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<'all' | 'session' | 'tools' | 'system'>('all');
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
@@ -335,7 +346,7 @@ export const SlashCommandFinder: React.FC<SlashCommandFinderProps> = ({ locale =
                     border: '1px solid rgba(56, 189, 248, 0.2)',
                   }}
                 >
-                  {item.scope}
+                  {isEn ? scopeLabels[item.scope] || item.scope : item.scope}
                 </span>
               </div>
               <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--sl-color-gray-2)', lineHeight: 1.4 }}>

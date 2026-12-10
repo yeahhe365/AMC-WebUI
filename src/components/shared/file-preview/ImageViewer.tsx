@@ -213,8 +213,11 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
   }, []);
 
   useEffect(() => {
+    const viewport = viewportRef.current;
     const handleKeyDown = (event: KeyboardEvent) => {
-      const activeEl = document.activeElement;
+      const activeEl = viewport?.ownerDocument.activeElement;
+      const dock = viewport?.closest('[data-chat-preview]');
+      if (dock && !dock.contains(activeEl ?? null)) return;
       if (
         activeEl instanceof HTMLInputElement ||
         activeEl instanceof HTMLTextAreaElement ||
@@ -227,8 +230,9 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
         handleToggleActualSize();
       }
     };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    const targetWindow = viewport?.ownerDocument.defaultView;
+    targetWindow?.addEventListener('keydown', handleKeyDown);
+    return () => targetWindow?.removeEventListener('keydown', handleKeyDown);
   }, [handleToggleActualSize]);
 
   const focusHighlight = useCallback(() => {

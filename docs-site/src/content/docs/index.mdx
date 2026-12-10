@@ -46,7 +46,7 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
     href="/models/thinking/"
     linkText="查看思考模式配置与翻译指南"
   >
-    支持 Gemini 3.x 系列深度思维链可视化、Token 预算精细控制与思维链实时双向翻译。
+    支持 Gemini 3 / 4 思考摘要与等级控制，按模型提供 Token 预算，并可手动翻译思考内容。
   </HomeFeatureCard>
   <HomeFeatureCard
     icon="laptop"
@@ -65,10 +65,10 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
     href="/tools/code-and-sandbox/"
     linkText="了解零服务器算力本地 Python"
   >
-    浏览器端 WASM 独立安全环境执行科学计算，预装 numpy/pandas，动态安装 scipy/sklearn，本地图表自动捕获。
+    浏览器端 WASM 环境执行 Python，内置 micropip，科学计算包按需加载，自动捕获图表。
   </HomeFeatureCard>
   <HomeFeatureCard icon="add-document" title="扩展协议支持 (MCP)" href="/tools/mcp/" linkText="接入本地与远程 MCP 服务">
-    完整支持 Model Context Protocol，兼容本地 stdio 进程与远程 SSE/Stream 服务，提供严谨的工具调用审批流。
+    管理浏览器内置工具，通过 Node API 桥接 stdio、SSE 和 Streamable HTTP 服务，并支持工具调用审批。
   </HomeFeatureCard>
   <HomeFeatureCard
     icon="bars"
@@ -76,7 +76,7 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
     href="/deployment/architecture/"
     linkText="深入 Local-First 架构与安全模型"
   >
-    数据默认存储于浏览器 IndexedDB 并由 Web Locks 保护；Gemini 原生与 OpenAI 兼容配置严格隔离。
+    数据默认存储于浏览器 IndexedDB，支持 Web Locks 跨标签写锁。Google 原生和第三方连接分别管理密钥与端点。
   </HomeFeatureCard>
 </div>
 
@@ -91,7 +91,7 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
 <CardGrid>
   <LinkCard
     title="快速启动 (Quickstart)"
-    description="3 步快速配置，选择最适合您的浏览器在线体验或本地运行方式。"
+    description="选择在线体验、本地开发或 Docker Compose 部署。"
     href="/getting-started/quickstart/"
   />
   <LinkCard
@@ -101,12 +101,12 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
   />
   <LinkCard
     title="PWA 桌面与多端体验"
-    description="免下载安装包，直接将控制台作为轻量无边框独立桌面 App 安装到系统。"
+    description="通过受支持的浏览器安装为独立窗口应用，并查看离线缓存与画中画说明。"
     href="/getting-started/pwa/"
   />
   <LinkCard
     title="内置模型矩阵速查"
-    description="Gemini 3.x 及具身智能模型特性对照、上下文窗口尺寸与最佳适用场景选型。"
+    description="Gemini 4 / 3.x 与专用模型能力对照，区分默认模型和需手动添加的选项。"
     href="/models/model-matrix/"
   />
 </CardGrid>
@@ -116,7 +116,7 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
 <CardGrid>
   <LinkCard
     title="联网检索与地图引用 (Search & Maps)"
-    description="独家实名引用与地图交互卡片，消除幻觉并直观呈现地理与商户信息。"
+    description="展示上游返回的搜索来源与地点引用，方便查阅网页和地理信息。"
     href="/tools/web-search-maps/"
   />
   <LinkCard
@@ -141,7 +141,7 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
 <CardGrid>
   <LinkCard
     title="Docker Compose 双容器部署"
-    description="前端 Web + 独立 Node API 极简编排，支持本地私有代理与无外网内网部署。"
+    description="部署 Web 与 Node API，配置上游连接、私有代理和 Live WebSocket。"
     href="/deployment/docker/"
   />
   <LinkCard
@@ -156,7 +156,7 @@ import appPreviewDark from '../../assets/app-preview-dark.webp';
   />
   <LinkCard
     title="缓存维护与数据迁移"
-    description="IndexedDB 存储配额监控、数据一键 JSON 导出与跨设备迁移指南。"
+    description="浏览器存储维护、设置与历史分别备份，以及跨设备迁移指南。"
     href="/faq/storage-and-reset/"
   />
 </CardGrid>

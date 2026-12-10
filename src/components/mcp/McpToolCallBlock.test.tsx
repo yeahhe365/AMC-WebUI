@@ -168,6 +168,23 @@ describe('McpToolCallBlock', () => {
     expect(screen.getByText(/"ok": true/)).toBeInTheDocument();
   });
 
+  it('surfaces errors nested in the MCP result envelope', () => {
+    render(
+      <McpToolCallBlock
+        call={{ name: 'nested-error', args: {} } as any}
+        responsePart={{
+          functionResponse: {
+            name: 'nested-error',
+            response: { result: { isError: true, content: [{ type: 'text', text: 'Upstream failed' }] } },
+          },
+        }}
+        status="error"
+      />,
+    );
+
+    expect(screen.getByTestId('mcp-tool-error-summary')).toHaveTextContent('Upstream failed');
+  });
+
   it('shows live progress lines and a percent bar for the running call', () => {
     const argsRef = { target: 'page' };
     const runId = beginMcpToolRun(argsRef);

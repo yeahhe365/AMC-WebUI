@@ -90,6 +90,7 @@ test('executes a real MCP tool inside the Gemini tool loop', async ({ page }) =>
   await expect(approval).toBeVisible({ timeout: 30_000 });
   await expect(approval).toContainText('E2E StdIO');
   await expect(approval).toContainText('echo');
+  await expect(page.locator('[data-message-process]').getByText('Awaiting approval')).toBeVisible();
   await page.getByTestId('mcp-approval-session').click();
   await expect(approval).toBeHidden();
 
@@ -98,6 +99,7 @@ test('executes a real MCP tool inside the Gemini tool loop', async ({ page }) =>
   // The final answer must embed the REAL stdio MCP server's output, including
   // the environment variable only the real child process could see.
   await expect(messageList.getByText('echo: loop-test (env=loop-env-ok)')).toBeVisible();
+  await expect(messageList.getByRole('button', { name: /Tool calls \(1\)/ })).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('skips the approval dialog for a tool the server allowlists', async ({ page }) => {

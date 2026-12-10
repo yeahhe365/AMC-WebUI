@@ -16,8 +16,8 @@ Choose the quickest way to get started based on your workflow.
 You can try the online demo hosted on Cloudflare Pages without installing anything:
 👉 **[Live Demo](https://all-model-chat.pages.dev/)**
 
-1. Click the **Settings** icon in the upper right corner.
-2. Enter your Google Gemini API Key under **Third-Party Providers**.
+1. Open **Settings**.
+2. Enter your Google Gemini API Key under **Google Gemini**.
 3. Start chatting immediately! All data is stored in your local browser.
 
 ---
@@ -27,38 +27,39 @@ You can try the online demo hosted on Cloudflare Pages without installing anythi
 ### Prerequisites
 
 - **Node.js**: Recommended **Node.js 26** (`.nvmrc` provided in repo), minimum Node.js 24.
-- **Package Manager**: **pnpm 11+**.
+- **Package Manager**: **pnpm 11.22.0**.
 
 ### Startup steps
 
 <Tabs>
   <TabItem label="Git Clone & Run">
+
 ```bash
 # 1. Clone the repository
 git clone https://github.com/yeahhe365/AMC-WebUI.git
 cd AMC-WebUI
 
-# 2. Use recommended Node version
-
+# 2. Use the recommended Node version (with nvm) and install pnpm
 nvm use
+npm install -g pnpm@11.22.0
 
 # 3. Install dependencies
-
 pnpm install
 
 # 4. Start development server
-
 pnpm dev
+```
 
-````
   </TabItem>
   <TabItem label="Preconfigured Env (Optional)">
-Create a `.env.local` in the project root:
+
+Create `.env.local` in the project root to preconfigure default keys. Vite reads these values during development and production builds. Built `VITE_*` values are visible to visitors. The Gemini default applies when custom API configuration is disabled, while the OpenAI default applies to compatible connections without their own key.
 
 ```bash
+# Public frontend build variables
 VITE_GEMINI_API_KEY=AIzaSyYourGeminiApiKey
 VITE_OPENAI_API_KEY=sk-YourOpenAiKey
-````
+```
 
   </TabItem>
 </Tabs>
@@ -68,6 +69,8 @@ Visit `http://localhost:5175` in your browser.
 ---
 
 ## Method 3: Docker Compose (Recommended for Self-Hosting)
+
+Docker runs separate web and API containers with the Live WebSocket proxy enabled by default. MCP stdio process execution requires `ENABLE_MCP_STDIO=true`. Clone the repository and install dependencies as above, then run these commands from the project root.
 
 ```bash
 # 1. Build frontend & backend artifacts
@@ -79,3 +82,4 @@ docker compose up -d --build
 
 - Accessible at **`http://localhost:8080`**.
 - Stop anytime with `docker compose down`.
+- See the [Docker Compose guide](/en/deployment/docker/) for server-managed keys, Live settings, and other deployment options.

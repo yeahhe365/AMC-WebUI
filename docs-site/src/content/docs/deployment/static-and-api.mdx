@@ -1,51 +1,58 @@
 ---
 title: 静态托管 + 独立 API 部署 (Static Hosting + API)
-description: Cloudflare Pages / Vercel 静态前端托管配合独立 Node API 服务的分离部署模式与跨域 CORS 配置。
+description: 通过 runtime-config.js 配置静态前端与独立 Gemini API、CORS 和 MCP 桥接。
 ---
 
 # 静态托管 + 独立 API 部署
 
-如果你希望将前端部署在 Cloudflare Pages、Vercel 或 AWS S3 享受全球边缘 CDN 带来的极致加载速度，同时把需要服务端密钥的 Node API 部署在独立云服务器上，可采用**动静分离架构**。
+静态前端可以托管在 Cloudflare Pages、Vercel 或其他静态站点服务，Node API 则运行在另一台服务器。前端通过发布目录中的 `runtime-config.js` 连接 API。
 
----
-
-## 1. 前端构建与 Pages 部署
-
-1. 在项目根目录构建前端纯静态包：
-   ```bash
-   pnpm run build
-   ```
-2. 将输出目录 `dist/` 部署至 Cloudflare Pages 或 Vercel。
-3. 在部署设置中将输出目录指向 `dist`，构建命令为 `pnpm run build`。
-
----
-
-## 2. 后端独立 API 启动
-
-在独立服务器（如 Ubuntu / Debian 虚拟机）上：
+## 构建前端
 
 ```bash
-# 编译并启动 Node API 服务
+pnpm run build
+```
+
+将 `dist/` 发布到静态主机。需要连接 API 时，在发布前编辑 `dist/runtime-config.js`，将配置指向可从浏览器访问的 API 地址：
+
+```js
+window.__AMC_RUNTIME_CONFIG__ = {
+  serverManagedApi: true,
+  serverAccessPasswordRequired: false,
+  useCustomApiConfig: true,
+  useApiProxy: true,
+  apiProxyUrl: 'https://api.example.com/api/gemini',
+  liveApiBaseUrl: null,
+  thirdPartyProxyUrl: null,
+  pyodideBaseUrl: null,
+};
+```
+
+启用 `serverManagedApi` 时，在 API 服务端配置 `GEMINI_API_KEY`。若让用户使用浏览器内自己的 Key，可设为 `false`。`runtime-config.js` 是公开文件，只放公开的 URL 和开关，绝不放密钥或访问口令。
+
+## 启动独立 Node API
+
+先按快速启动指南安装依赖，再在 Node.js 24–26 环境中构建并启动。
+
+```bash
 pnpm run build:api
 pnpm run start:api
 ```
 
-### 跨域白名单配置 (`ALLOWED_ORIGINS`)
+Node 启动脚本不会自动读取项目根目录 `.env`。通过容器、systemd `EnvironmentFile` 或其他进程管理器向 API 进程注入环境变量。
 
-由于前端与后端处于不同域名，必须在后端环境配置允许跨域访问的前端域名：
+设置 CORS 允许列表以匹配前端来源：
 
-```bash
+```text
 PORT=3001
-ALLOWED_ORIGINS=https://your-amc-app.pages.dev,https://chat.yourdomain.com
-GEMINI_API_KEY=AIzaSyYourServerManagedKey
+ALLOWED_ORIGINS=https://your-amc-app.pages.dev
+GEMINI_API_KEY=your_server_managed_key
 ```
 
----
+保护 API 端点免受未授权访问。浏览器向独立域名发请求时，还需确保反向代理支持需要的 HTTP 与 WebSocket 转发。
 
-## 3. 前端与后端对接
+## 外部工具和 Live API
 
-打开部署好的前端页面，进入 **设置 -> 第三方服务商 (Third-Party Providers)**：
+静态前端没有同源 `/api/mcp/*` 服务。若使用外部 MCP，需要在静态站点或反向代理中配置 `/api/mcp/*` 到 Node API 的同源转发。Google Gemini 自定义代理地址只负责 Gemini 请求，不会自动转发 MCP。
 
-- 开启「自定义 API 配置 / 代理」。
-- 填写后端的公开 API 地址，例如：`https://api.yourdomain.com/api/gemini`。
-- 此时普通的 Gemini 请求即走你的后端服务器代理，兼顾了前端的高速缓存与后端的安全代理。
+Live API 默认可由浏览器使用本地 Gemini Key 直连 Google。若使用部署端 Live WebSocket 代理，需在 API 进程设置 `ENABLE_LIVE_WS_PROXY=true`，配置可由浏览器访问的 `liveApiBaseUrl`，并让该路径转发到 API 服务的 `/api/live`。浏览器麦克风功能需要 HTTPS 或 localhost。

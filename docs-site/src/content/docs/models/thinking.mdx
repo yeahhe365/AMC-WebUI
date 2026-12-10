@@ -1,53 +1,43 @@
 ---
 title: 深度思考 (Thinking Mode)
-description: Gemini 3.x 思维链可视化、Token 预算调节、推理等级与思维链实时翻译机制。
+description: 按模型选择思考等级或 Token 预算、查看 API 返回的思考摘要，并按需翻译。
 ---
 
 # 深度思考 (Thinking Mode)
 
-Google Gemini 3 系列模型原生引入了深度思维推理机制（Chain of Thought）。AMC WebUI 为其提供了全面的控制与交互展现能力。
+AMC 根据当前模型提供思考等级或 Token 预算控制。输入框底部的思考强度菜单用于调整当前会话，Google 原生设置中的模型配置可保存该模型的默认参数。
 
----
+## 思考等级
 
-## 思考控制维度
+Gemini 3 / 4 使用 `thinkingLevel`。可选档位随模型变化，菜单只显示应用支持的等级。
 
-进入 **设置 -> 对话与生成 (Chat & Generation)**，可针对当前模型配置思考行为：
+| 模型                                                     | 可选等级                      |
+| -------------------------------------------------------- | ----------------------------- |
+| Gemini 4 Hydrogen、Neon                                  | Low / Medium / High / XHigh   |
+| Gemini 4 Carbon、Argon、Gemini 3.1 Pro、Gemini 3.8 Flash | Low / Medium / High           |
+| 支持 Minimal 的 Flash / Robotics 模型                    | Minimal / Low / Medium / High |
+| Gemini 4 Live                                            | Minimal / Low / Medium / High |
+| Nano Banana 3、2.1                                       | Minimal / Medium / High       |
+| Gemma 4                                                  | Minimal / High                |
 
-### 1. 推理等级 (Thinking Level)
+在模型参数中选择 Default 会移除该模型的显式等级覆盖。会话中手动选择的等级优先于模型默认值。Minimal 仍是思考等级，不能视为关闭所有推理。
 
-针对 Gemini 3.x 模型，设置面板提供 **6 个档位按钮**（`设置 -> 对话与生成 (Chat & Generation)`）：
+输入 `/fast` 会在轻量档和 High 之间切换。支持 Minimal 的 Flash / Robotics 模型使用 Minimal，其余模型使用 Low。再次执行切回 High。
 
-- **Default**：不显式指定，交由应用与模型按默认策略决定。
-- **Off**（`NONE`）：完全关闭思维推理。
-- **Minimal**：仅执行最基础的内部一致性检查（注意：`gemini-3.8-flash` 官方限制不开放 Minimal 级别，应用会自动回退到 Low）。
-- **Low**：轻量级推演，适合日常简单问答与快速响应。
-- **Medium**：标准平衡模式，推荐用于大部分涉及逻辑和工具调用的任务。
-- **High**：全马力深度思维演算，充分探索逻辑分支，适合算法设计、疑难排查。
+## Token 思考预算
 
-> 💡 **快捷切换技巧**：在输入框输入 `/fast` 并回车，即可在当前会话的轻量档与 Standard 档之间快速切换（切到 `Minimal` 仅限支持该等级的 Flash / Robotics 模型，如 `gemini-3.5-flash-lite`；`gemini-3.8-flash` 等不支持 Minimal 的型号会切到 `Low`）；再次输入 `/fast` 即退出该轻量档，无需进入设置面板。
+Gemini 2.5 等使用预算参数的模型可设置 `thinkingBudget`。模型参数界面提供 `0` 到 `65,536`、步长 `1,024` 的控件，实际有效范围由模型决定。正数会保存为显式预算，留空或归零使用默认策略。Gemini 3 / 4 使用等级控制。
 
-### 2. Token 思考预算滑动条 (Thinking Budget)
+Robotics 可在输入区选择思考等级。其模型参数弹窗提供兼容的 Token 预算，设置正数预算时，请求会优先发送预算参数。
 
-- 未启用推理等级的模型（如 Gemini 2.5 系列）使用预算滑块，可在 `0` 到 `65,536` Tokens 之间拖动（步长 1024），各模型另有专属的有效区间（例如 Gemini 3.x 为 `128`–`32,768`）。
-- 设置为 `-1` 时，代表由模型根据问题的复杂度自行决定需要的思考量（Auto/Unlimited）。
+## 思考摘要与签名
 
----
+模型返回思考摘要时，AMC 会在消息的可折叠过程区域中显示，并根据可用元数据显示耗时或思考 Token 数。摘要能否出现、内容和统计字段取决于上游返回结果。
 
-## 思维链可视化与交互
+AMC 会在适用的多轮请求中保留 `thoughtSignature` 等签名元数据，供上游验证后续请求。签名是不透明数据，界面展示的是 API 提供的摘要。
 
-在聊天界面中，模型的思考过程会以优雅的折叠容器呈现：
+## 按需翻译
 
-- **实时流式展现**：在模型开始吐出最终回答前，你可以实时观察 AI 的脑力推演、假设检验和自我反思。
-- **耗时与消耗统计**：思考完成后，容器会显示推演耗时（秒）以及思考 Token 占用量。
-- **多轮对话保留 (Thought Signatures)**：在多轮复杂上下文中，AMC WebUI 会完整保留上轮思考特征元数据，确保深度对话的连续性。
-
----
-
-## 思维链实时双向翻译 (Thought Translation)
-
-很多时候，大模型在深度思考时倾向于使用英语进行逻辑推演。
-为了提升中文阅读体验，AMC WebUI 内置了 **思维链自动翻译** 功能：
-
-1. 开启设置中的「思维链自动翻译」开关。
-2. 应用会在后台调用极速的 `gemini-3.5-flash-lite` 模型，将模型的英文思考过程近乎无感地翻译为中文。
-3. 翻译过程在后台并行执行，不会阻塞主回复内容的流式输出。
+1. 在 **设置 → 对话与生成 → 翻译** 中选择思考翻译的目标语言和模型。默认翻译模型为 `gemini-3.5-flash-lite`。
+2. 展开思考内容，点击语言按钮发起翻译。
+3. 翻译完成后可切换译文与原文。翻译是独立请求，会产生相应的 API 用量。

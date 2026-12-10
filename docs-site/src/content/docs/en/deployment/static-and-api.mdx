@@ -1,48 +1,58 @@
 ---
 title: Static Hosting + Standalone API
-description: Deploying the static frontend on Cloudflare Pages or Vercel alongside a standalone Node API backend with CORS.
+description: Configure a static frontend and standalone Gemini API using runtime-config.js, CORS, and MCP bridging.
 ---
 
 # Static Hosting + Standalone API
 
-For global CDN performance, you can deploy the static frontend to Cloudflare Pages or Vercel while hosting the Node API backend on a separate server.
+Host the static frontend on Cloudflare Pages, Vercel, or another static site service. Run the Node API on a separate server. The frontend connects through `runtime-config.js` in the published directory.
 
----
+## Build the frontend
 
-## 1. Frontend Pages Deployment
+```bash
+pnpm run build
+```
 
-1. Build the frontend:
-   ```bash
-   pnpm run build
-   ```
-2. Publish the `dist/` directory to Cloudflare Pages or Vercel.
+Publish `dist/` to the static host. To use the API, edit `dist/runtime-config.js` before publishing and point it at a browser-accessible API URL:
 
----
+```js
+window.__AMC_RUNTIME_CONFIG__ = {
+  serverManagedApi: true,
+  serverAccessPasswordRequired: false,
+  useCustomApiConfig: true,
+  useApiProxy: true,
+  apiProxyUrl: 'https://api.example.com/api/gemini',
+  liveApiBaseUrl: null,
+  thirdPartyProxyUrl: null,
+  pyodideBaseUrl: null,
+};
+```
 
-## 2. Standalone Backend Setup
+When `serverManagedApi` is enabled, set `GEMINI_API_KEY` in the API server environment. Set it to `false` when users provide their own browser keys. `runtime-config.js` is public. Only put public URLs and flags there. Never include an API key or access password.
 
-On your server (e.g. Linux VPS):
+## Run the standalone Node API
+
+Install dependencies as described in Quickstart, then build and start the API in a Node.js 24–26 environment.
 
 ```bash
 pnpm run build:api
 pnpm run start:api
 ```
 
-### CORS Configuration (`ALLOWED_ORIGINS`)
+The Node startup script does not load a project-root `.env` file automatically. Inject variables into the process using a container, systemd `EnvironmentFile`, or another process manager.
 
-Because frontend and backend reside on different domains, set `ALLOWED_ORIGINS` in your backend environment:
+Set CORS to allow the deployed frontend origin:
 
-```bash
+```text
 PORT=3001
-ALLOWED_ORIGINS=https://your-app.pages.dev
-GEMINI_API_KEY=AIzaSyYourServerManagedKey
+ALLOWED_ORIGINS=https://your-amc-app.pages.dev
+GEMINI_API_KEY=your_server_managed_key
 ```
 
----
+Protect API endpoints from unauthorized access. When the browser calls a separate domain, the reverse proxy must also support the required HTTP and WebSocket forwarding.
 
-## 3. Client Connection
+## External tools and Live API
 
-In the deployed frontend, navigate to **Settings -> Third-Party Providers**:
+A static frontend has no same-origin `/api/mcp/*` service. To use external MCP servers, configure a same-origin `/api/mcp/*` route on the static host or reverse proxy and forward it to the Node API. A custom Gemini proxy URL does not forward MCP requests.
 
-- Enable "Custom API Config / Proxy".
-- Set the proxy endpoint: `https://api.yourdomain.com/api/gemini`.
+By default, Live API connects directly from the browser to Google using the user's Gemini key. To use the deployment's Live WebSocket proxy, set `ENABLE_LIVE_WS_PROXY=true` in the API process environment, configure a browser-accessible `liveApiBaseUrl`, and forward that path to `/api/live` on the API server. Browser microphone access requires HTTPS or localhost.

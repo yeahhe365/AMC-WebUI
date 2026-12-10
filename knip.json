@@ -6,7 +6,8 @@
         "src/utils/export/dom.ts",
         "src/utils/export/files.ts",
         "src/utils/export/image.ts",
-        "src/utils/export/templates.ts"
+        "src/utils/export/templates.ts",
+        "vite/disabledOpenUiDevtools.ts"
       ]
     },
     "server": {

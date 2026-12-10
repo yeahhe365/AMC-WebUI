@@ -5,7 +5,7 @@ description: Deep dive into the React SPA frontend, IndexedDB persistence, Web L
 
 # System Architecture & Local-First
 
-Understanding AMC WebUI's architecture and request pipelines is essential for self-hosting, customization, and enterprise deployment.
+AMC WebUI stores conversations in the browser and connects directly to providers or through an optional Node API, depending on configuration.
 
 ---
 
@@ -42,12 +42,13 @@ Understanding AMC WebUI's architecture and request pipelines is essential for se
 
 ### 1. IndexedDB with Web Locks Mutex
 
-To enable safe multitasking across multiple browser tabs without database corruption, AMC WebUI guards write operations with `navigator.locks.request` and synchronizes UI state changes in real time via `BroadcastChannel`.
+The database write wrapper requests an exclusive Web Lock when the browser supports it. Otherwise, it executes the IndexedDB transaction directly. Sessions and settings use `BroadcastChannel` to notify tabs within the same browser and origin about updates. Moving data across devices requires exporting and importing it.
 
 ### 2. Role of the Node API Backend
 
 The Node API backend (`server/`) serves as an optional trusted self-hosted gateway:
 
-- **BYOK Priority**: Browser keys take precedence by default. Server keys act strictly as fallbacks.
+- Browser keys take precedence by default. Regular Gemini requests fall back to `GEMINI_API_KEY`, while Live and third-party routes use their respective server credentials.
+- Administrators can set `SERVER_KEY_PRIORITY=true` to prefer server keys and fall back to browser keys. Regular Gemini requests using server keys target `GEMINI_API_BASE`.
 - **WebSocket Gateway**: Bridges complex client WebSockets to Google Live endpoints.
 - For public-facing deployments, front the application with authentication gateways (e.g., Cloudflare Access, Authelia, or Nginx).

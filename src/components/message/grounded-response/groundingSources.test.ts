@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
-import { extractSources, formatUrlPath, getDomain, insertCitations } from './groundingSources';
+import { extractSources, formatUrlPath, getDomain } from './groundingSources';
+import { insertCitations } from './insertCitations';
 import { extractMapsPlaces, buildMapsEmbedUrl } from '@/utils/groundingMetadata';
 
 describe('grounding source helpers', () => {

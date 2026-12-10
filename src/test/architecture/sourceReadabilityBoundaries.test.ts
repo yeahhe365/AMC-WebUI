@@ -223,6 +223,7 @@ describe('source readability boundaries', () => {
   it('keeps compact UI helpers readable through domain names', () => {
     const durationFormatSource = readProjectFile('src/utils/format/durationFormat.ts');
     const contextUrlsSource = readProjectFile('src/components/message/grounded-response/ContextUrls.tsx');
+    const contextUrlStatusSource = readProjectFile('src/components/message/grounded-response/urlContext.ts');
     const sendControlsSource = readProjectFile('src/components/chat/input/actions/SendControls.tsx');
 
     expect(durationFormatSource).not.toContain('const m =');
@@ -230,9 +231,9 @@ describe('source readability boundaries', () => {
     expect(durationFormatSource).toContain('const minutes =');
     expect(durationFormatSource).toContain('const remainingSeconds =');
 
-    expect(contextUrlsSource).not.toContain('const s = status?.toUpperCase()');
+    expect(contextUrlStatusSource).not.toContain('const s = status?.toUpperCase()');
     expect(contextUrlsSource).not.toContain('(item, i) =>');
-    expect(contextUrlsSource).toContain('const normalizedStatus =');
+    expect(contextUrlStatusSource).toContain('const normalizedStatus =');
     expect(contextUrlsSource).toContain('(item, itemIndex) =>');
 
     expect(sendControlsSource).not.toContain('const x = e.clientX');

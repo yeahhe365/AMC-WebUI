@@ -1,44 +1,37 @@
 ---
 title: 服务商与 API 配置 (API Configuration)
-description: 详细了解 Gemini 原生路径、OpenAI 兼容端点配置、多 Key 轮询与自定义代理。
+description: 配置 Google Gemini 原生服务、OpenAI 兼容服务商、多 Key 选择和自定义代理。
 ---
 
 import { Steps } from '@astrojs/starlight/components';
 
 # 服务商与 API 配置
 
-AMC WebUI 采用严格的**双 API 隔离架构**。在进行配置时，请先明确你希望配置的是 **Gemini 原生路径** 还是 **OpenAI 兼容路径**。
+AMC 将 Google Gemini 原生 API 和 OpenAI 兼容服务商分别配置，密钥与模型列表互相独立。
 
----
-
-## 1. Gemini 原生配置 (BYOK 模式)
-
-Gemini 原生路径是体验 AMC WebUI 专属高阶能力的通道（包括 Thinking 思考过程、Live API 实时音视频、Google Grounding 搜索与地图、本地 Python 沙箱等）。
+## Google Gemini 原生配置
 
 <Steps>
-1. 前往 [Google AI Studio](https://aistudio.google.com/api-keys) 创建你的 `GEMINI_API_KEY`。
-2. 打开 AMC WebUI，进入 **设置 -> 第三方服务商 (Third-Party Providers)**。
-3. 在 **Gemini 原生配置** 区域填入你的 API Key。
-4. **多 Key 轮询**：如果你拥有多个免费或付费配额的 Gemini Key，可以直接点击「添加 Key」填入多行，应用会在请求时自动执行负载轮询，降低频率触发 429 的概率。
+
+1. 在 Google AI Studio 创建 API Key，并确认其类型、API 限制和项目配额适用于你的部署方式。[Google AI Studio](https://aistudio.google.com/api-keys)
+2. 在 AMC 打开 **设置 → Google 原生**。
+3. 在 Gemini 配置中添加 API Key。使用 Docker 服务端托管密钥时，按部署指南设置服务端环境变量。
+4. 添加多把 Key 时，AMC 会在未锁定密钥的请求间轮换选择。对话锁定某把 Key 后会继续复用该密钥。同一项目内的 Key 可能共享配额，轮换不保证避免 429。
+
 </Steps>
 
-### 自定义 Gemini API 代理 (Custom Proxy)
+### 自定义 Gemini 代理
 
-如果你的网络无法直连 Google 服务器，可配置自定义反向代理：
+在 Google Gemini 设置中可指定自定义 API 地址和是否使用代理。代理至少需要支持聊天请求中实际使用的 Gemini API 端点和能力；Files、Live、Interactions 等功能还依赖对应端点是否兼容。
 
-- 在设置中开启 **自定义 API 配置 / API 代理** 开关。
-- 填写代理 Base URL（例如第三方转发服务或 Cloudflare Worker 代理）。
-- 支持接入 [AIStudio2API](https://github.com/Mag1cFall/AIStudio2API) 等将 Web 端转为 Native `/v1beta/*` 格式的代理服务（原生流式，支持文件上传与图片 / 视频生成）；[AIStudioToAPI](https://github.com/iBUHub/AIStudioToAPI) 亦可，但其依赖的 Build 通道已被上游停用。
+Gemini 代理地址属于受信任配置。服务端托管 Key 会通过 `GEMINI_API_BASE` 使用服务端上游地址，浏览器 BYOK Key 才能使用浏览器自定义地址。
 
----
+## OpenAI 兼容服务商
 
-## 2. OpenAI 兼容端点配置 (第三方服务商)
+打开 **设置 → 第三方服务商**，创建或编辑兼容连接：
 
-针对非 Gemini 体系的模型（如 `deepseek-flash`、`claude-opus-5-5`、`gpt-6-astra`、`qwen3.8-max` 等），请进入 **OpenAI 兼容** 面板：
+- **Base URL** 填服务商 API 根路径，例如 `https://api.openai.com/v1`。协议会根据配置使用对应聊天路径。
+- Key 和模型列表保存在第三方连接中，与 Gemini 配置分开。
+- 可使用连接测试读取服务商提供的模型，也可自行添加模型 ID。
 
-- **Base URL 规范**：填写到接口根路径（例如 `https://api.openai.com/v1` 或 `https://api.deepseek.com/v1`），客户端发起聊天请求时会自动补齐 `/chat/completions`。
-- **独立 API Key**：第三方兼容 Key 会保存在独立的 IndexedDB 字段中，**绝对不会** 与你的 Gemini Key 产生任何混淆或互相覆盖。
-- **模型列表维护**：支持点击「测试连通性并拉取模型」自动从第三方 `/models` 接口同步模型，也可手动增删自定义模型 ID。
-
-> ⚠️ **注意**
-> OpenAI 兼容模式当前不走 Gemini 原生的 Google 搜索和地图工具链，专注于提供纯粹标准的高性能聊天响应。
+OpenAI 兼容连接调用其自身支持的聊天功能。Google Search、Maps、Gemini Live 和 Gemini Files 等原生能力不会自动随第三方端点可用。

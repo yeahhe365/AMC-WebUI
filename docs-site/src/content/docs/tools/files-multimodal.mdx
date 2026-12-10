@@ -1,11 +1,11 @@
 ---
 title: 高级文件与多模态 (Files & Multimodal)
-description: ZIP 代码库解包、浏览器端音频压缩、Gemini Cloud Files API 空间管理与媒体预览。
+description: ZIP 代码库解包、浏览器端音频压缩、Gemini Files API、原生文档范围与媒体预览。
 ---
 
 # 高级文件与多模态 (Files & Multimodal)
 
-AMC WebUI 为多模态文件输入、复杂工程代码库解析与音频预处理提供了业界领先的管线支持。
+AMC WebUI 为多模态文件输入、复杂工程代码库解析与音频预处理提供了处理流程。
 
 ---
 
@@ -18,26 +18,28 @@ AMC WebUI 为多模态文件输入、复杂工程代码库解析与音频预处�
 
 ## 2. 浏览器端音频压缩预处理 (Audio Compression Worker)
 
-语音和音频文件通常体积庞大、消耗极高 Token 与上传带宽：
+语音和音频文件可能占用较多上传带宽：
 
 - AMC WebUI 在浏览器端实现了独立的 **Audio Compression Worker**。
-- 用户录制或上传的音频，会在客户端自动重采样为 **16 kHz 单声道** 并编码为 **64 kbps MP3**，在维持语音辨识度的同时显著降低网络上传体积与 Token 消耗。为节省开销，原始文件小于 `50 KiB` 或时长不足 `1.5 秒` 时会跳过压缩；本身码率已低于 `80 kbps` 的 MP3 也会直接复用。
+- 上传预处理默认开启音频压缩，可在设置中关闭。压缩路径会将音频重采样为 **16 kHz 单声道** 并编码为 **64 kbps MP3**。原文件格式已受 Gemini 支持、且小于 `50 KiB` 或短于 `1.5 秒` 时可保留原文件；低于 `80 kbps` 的 MP3 也会复用。
+- 普通语音输入会先确保录音格式可供 Gemini 转写，必要时转换格式。此步骤独立于上传压缩开关。压缩主要减少上传体积，音频 Token 和费用仍取决于模型计量方式与时长。
 
 ---
 
-## 3. Gemini Cloud Files API 空间管理
+## 3. Gemini Files API 与原生文档范围
 
 针对超大文档、长视频或高分辨率图像，AMC WebUI 提供了对 Google 官方 **Gemini Files API** 的深度管理面板：
 
-- **上传策略自由切换**：在上传设置中，可为每类文件指定走「直接 Base64 内嵌」还是走「Cloud Files API 独立托管」。
+- **上传策略自由切换**：在上传设置中，可为图片、PDF、音频、视频和文本分别指定走「直接内嵌」还是走「Gemini Files API 独立托管」。第三方兼容端点不会接收 Gemini Files API 引用，会改用内嵌内容或文本转换。
+- **原生文档输入**：Gemini 原生路径可将 PDF、DOC/DOCX、ODT、XLS/XLSX、ODS、PPT/PPTX 和 ODP 作为文档或表格输入。Gemini 3 / 4 路径支持按 PDF/文档页、工作表与可见单元格范围裁切，也支持音视频时间范围和图片、视频的媒体细节等级。实际能力仍取决于所选模型和上游端点。
 - **云端文件管理器 (Cloud Files Modal)**：
-  - 支持查看当前 API Key 关联的云端已上传文件列表、文件大小、创建时间与过期剩余时间（官方通常保留 48 小时）。
+  - 支持查看当前 API Key 关联的云端已上传文件列表、文件大小、创建时间与上游返回的过期时间（Google Files API 通常为上传后约 48 小时）。
   - 支持一键删除废弃云端文件，释放存储配额。
 
 ---
 
 ## 4. 富文本与媒体预览能力
 
-- **PDF 阅读器**：内置 `pdfjs-dist` 与 `react-pdf` 高性能渲染器，支持多页缩放与文字检索。
-- **办公文档解析**：内置 `docx-preview` 与 `xlsx` (SheetJS)，直接在前端将 Word 与 Excel 转化为可视化预览表格。
-- **图像细节等级 (Detail Level)**：支持针对单张图片指定 Low / Medium / High / Ultra High（超高精度细节），满足细微裂痕识别或密集图纸阅读需求。
+- **PDF 阅读器**：内置 `pdfjs-dist` 与 `react-pdf` 高性能渲染器，支持多页导航、缩放与文字选择。
+- **办公文档解析**：内置 `docx-preview` 与 `xlsx` (SheetJS)，在浏览器中预览 DOCX 与表格文件。DOCX 还可切换到提取后的纯文本视图，供编辑或作为对话上下文。
+- **图像细节等级 (Detail Level)**：可针对单张图片选择模型支持的细节等级。Ultra High 仅在模型支持时提供，满足细微裂痕识别或密集图纸阅读需求。

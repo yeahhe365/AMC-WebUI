@@ -2,7 +2,6 @@ import { getMarkdownCodeBlocks } from './markdownCodeBlocks';
 import {
   getAutoPreviewType,
   getCodeBlockPreviewType,
-  getPreviewMarkupType,
   getStandaloneDocumentPreviewType,
   hasStreamingMarkupFence,
   isLikelyHtml,
@@ -18,7 +17,6 @@ export {
   hasStreamingMarkupFence,
   getCodeBlockPreviewType,
   getAutoPreviewType,
-  getPreviewMarkupType,
   normalizePreviewableMarkdownContent,
   isLikelyHtml,
 };

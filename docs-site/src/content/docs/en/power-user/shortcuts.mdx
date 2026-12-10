@@ -1,57 +1,46 @@
 ---
-title: Shortcuts & Ergonomics
-description: Tab cycling favorite models, text selection asking, message queuing, and global keyboard shortcuts.
+title: Shortcuts & Gestures
+description: Model cycling, independent selection questions, queued messages, and the scope of default shortcuts.
 ---
 
-# Shortcuts & Ergonomics
+# Shortcuts & Gestures
 
-AMC WebUI is engineered with a keyboard-first philosophy for rapid, friction-free operation.
+## Tab model cycling
 
----
+Press `Tab` in the composer to cycle through the configured model subset. Select participating models under **Settings → Shortcuts → Tab Cycle Models**. Rotation follows the model list and includes only currently available models.
 
-## 1. Tab Key Model Cycling
+When the slash-command menu is open, Tab selects an item in that menu.
 
-- **Workflow**: Instantly toggle between your go-to models (e.g., `gemini-4-hydrogen`, `gemini-3.1-pro-preview`, `gemini-3.5-flash-lite`) to compare answers.
-- **Action**: Press `Tab` inside the chat input to cycle through your favorited model rotation.
-- **Customization**: Configure your cycle sequence in **Settings -> Shortcuts -> Tab Cycle Models**.
+## Selection Ask
 
----
+1. Select message text or code and click the floating toolbar's ask action.
+2. Enter a question in the separate panel, or choose Explain, Translate, or Summarize.
+3. The configured selection-ask model handles an independent request and shows its answer in the panel. You can insert or quote the result in the main conversation when needed.
 
-## 2. Selection Ask Model
+Configure the selection-ask model under **Settings → Chat & Generation**. Requests include up to the first `6,000` selected characters.
 
-When inspecting long responses or code blocks:
+## Queued submissions
 
-1. **Highlight Text**: Select any text or code snippet within a message bubble.
-2. **Action Popover**: A contextual popover automatically docks near your selection.
-3. **One-click Inquiry**: Click prompt presets (e.g., "Explain this", "Refactor", "Translate") to inject the quoted context directly into the conversation without copy-pasting.
+While a reply is generating, write the next prompt and use the send action to queue it. Queued prompts run in order after the current generation ends. On mobile, plain Enter inserts a newline. Use the send button to submit or queue a message.
 
----
+## Default shortcuts
 
-## 3. Queued Submissions
+Bindings can be customized under **Settings → Shortcuts**. The relevant input or panel must have focus where indicated.
 
-When inspiration strikes while the model is still generating:
+| Action and scope                               | macOS              | Windows / Linux    |
+| ---------------------------------------------- | ------------------ | ------------------ |
+| Send from desktop composer                     | `Enter`            | `Enter`            |
+| New line in composer                           | `Shift + Enter`    | `Shift + Enter`    |
+| New chat                                       | `Cmd + Shift + O`  | `Ctrl + Shift + O` |
+| Command palette                                | `Cmd + Shift + P`  | `Ctrl + Shift + P` |
+| Search chats                                   | `Cmd + K`          | `Ctrl + K`         |
+| Developer logs                                 | `Cmd + Option + L` | `Ctrl + Alt + L`   |
+| Picture-in-Picture                             | `Cmd + Option + P` | `Ctrl + Alt + P`   |
+| Edit last message with empty composer          | `↑`                | `↑`                |
+| Cycle models in composer                       | `Tab`              | `Tab`              |
+| Toggle composer fullscreen                     | `Cmd + Option + F` | `Ctrl + Alt + F`   |
+| Confirm save in scenario editor                | `Cmd + Enter`      | `Ctrl + Enter`     |
+| Previous / next file in preview                | `←` / `→`          | `←` / `→`          |
+| Stop generation or dismiss current interaction | `Escape`           | `Escape`           |
 
-- Type your next instruction and press Enter immediately.
-- AMC WebUI registers the prompt in the **Queued Submission List**.
-- Once the current turn finishes, queued prompts dispatch automatically in sequence.
-
----
-
-## 4. Key Global Shortcuts
-
-| Action                  | macOS                      | Windows / Linux             |
-| :---------------------- | :------------------------- | :-------------------------- |
-| **Send Message**        | `Enter` (or `Cmd + Enter`) | `Enter` (or `Ctrl + Enter`) |
-| **New Line**            | `Shift + Enter`            | `Shift + Enter`             |
-| **New Chat**            | `Cmd + Shift + O`          | `Ctrl + Shift + O`          |
-| **Command Palette**     | `Cmd + Shift + P`          | `Ctrl + Shift + P`          |
-| **Search Chats**        | `Cmd + K`                  | `Ctrl + K`                  |
-| **Developer Logs**      | `Cmd + Option + L`         | `Ctrl + Alt + L`            |
-| **Toggle PiP**          | `Cmd + Option + P`         | `Ctrl + Alt + P`            |
-| **Edit Last Message**   | `↑` (when input is empty)  | `↑` (when input is empty)   |
-| **Cycle Models**        | `Tab` in input box         | `Tab` in input box          |
-| **Toggle Fullscreen**   | `Cmd + Option + F`         | `Ctrl + Alt + F`            |
-| **Send / Save Confirm** | `Cmd + Enter`              | `Ctrl + Enter`              |
-| **Previous File**       | `←`                        | `←`                         |
-| **Next File**           | `→`                        | `→`                         |
-| **Stop Generating**     | `Escape`                   | `Escape`                    |
+Escape follows the active panel, editing state, or generation state. PiP also requires browser support for Document Picture-in-Picture.

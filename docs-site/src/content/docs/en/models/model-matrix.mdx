@@ -1,60 +1,37 @@
 ---
 title: Model Matrix
-description: Comprehensive overview of native Google Gemini models, context window specifications, and recommended use cases in AMC WebUI.
+description: AMC's native Gemini model catalog, distinguishing default models, connection-test options, and manual additions.
 ---
 
 import { ModelBadgeList } from '@/components/ModelBadgeList';
 
 # Built-in Model Matrix
 
-AMC WebUI natively supports Google's latest Gemini 4 and Gemini 3.x series, embodied robotics models, and dedicated multimodal endpoints.
+This page lists native models in AMC's registry and indicates default availability, connection-test options, or manual addition. The application can also recognize other catalog models and manually added IDs. Actual availability depends on the upstream account, model lifecycle, and API permissions.
 
 <ModelBadgeList client:visible locale="en" />
 
----
+## Thinking controls
 
-## Model Selection Guidelines
+Thinking options follow each model's capabilities. Gemini 3 / 4 use levels. Some earlier models, including Gemini 2.5, use token budgets. Set a model default in Google Gemini model parameters or adjust the current conversation with the composer menu. [Thinking guide](/en/models/thinking/)
 
-### 1. Flagship Reasoning: `gemini-4-carbon` / `gemini-4-neon` / `gemini-4-argon`
+## Image generation
 
-- **Role**: The hardest long-horizon reasoning, math and science heavy lifting, autonomous multi-step agents, and refactors that need very long output.
-- **Highlights**: A shared 1M-token context window, thinking levels, and OpenUI visual replies. AMC supports synchronous responses up to 65,536 tokens; long decode is not implemented.
-- **Which one**: `gemini-4-carbon` is Google's most capable reasoning model (stronger factual accuracy and complex engineering); `gemini-4-argon` is faster with lower token spend per turn, better for latency-sensitive hard tasks.
+- AMC offers `1K`, `2K`, `4K`, and `8K` image-size options for `gemini-nano-banana-3`, with automatic and supported fixed aspect ratios. Its image modes include transparent backgrounds and SVG layering.
+- `gemini-nano-banana-2.1` provides image generation, PDF references, and image sizes up to `4K`.
+- `gemini-3.1-flash-lite-image` is the lightweight option in the image model menu. Refer to its model card and configuration for size, aspect-ratio, and input options.
 
-- **Neon**: A fast frontier model with up to XHIGH thinking and a standard synchronous output limit of 65,536 tokens.
+These are request options AMC can send. An upstream proxy may not support every model parameter. Check the returned error and adjust the request if the model or proxy rejects an option.
 
-### 2. Default Workhorse: `gemini-4-hydrogen`
+## Other specialized endpoints
 
-- **Role**: The default pick for daily programming, writing, tool invocation, and long-context processing — a fresh install starts here.
-- **Highlights**: 1M-token context with a 65,536-token output cap, `LOW`–`XHIGH` thinking levels (defaults to `HIGH`), and multimodal input; cheaper per token than Carbon or Argon, so it works as an everyday driver.
-- **Previous workhorse**: `gemini-3.8-flash` remains in the default picker (1M context, 65K output, `LOW`–`HIGH` thinking) as the official replacement for Gemini 2.5 Pro.
+Lyria, TTS, transcription, Live Translate, Robotics, Decision, Deep Research, and Omni have dedicated input, output, or request flows. Connection-test options are managed separately from the chat-model list. [Live API](/en/models/live-api/) · [Speech Synthesis & Transcription](/en/power-user/tts-transcribe/) · [Files & Multimodal](/en/tools/files-multimodal/)
 
-### 3. Older Stable Release: `gemini-3.6-flash`
+| Model or workflow   | AMC request path and deployment requirements                                                                                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Lyria               | Direct Google connections use Interactions. Compatible proxies receive `generateContent` first, with Interactions attempted on 404, 405, or 501. The upstream must support the corresponding music output                            |
+| Decision            | Uses `/v1beta/decisions` with judgment, classification, or scoring templates and displays the returned answers as JSON                                                                                                               |
+| Deep Research / Max | Creates and polls background tasks through `/v1beta/interactions` and sends a cancellation request when stopped                                                                                                                      |
+| Robotics Streaming  | Requires a compatible `/v1/robotics/stream` WebSocket proxy. Docker deployments set the server's `GEMINI_API_BASE` and enable `ENABLE_LIVE_WS_PROXY`. Static deployments configure a compatible proxy URL and key in Gemini settings |
 
-- **Role**: Production workloads that need a model ID that stays put instead of rolling with the flagship, plus workflows built before 3.8 Flash shipped.
-- **Highlights**: Same 1M-token context and 65,536-token output cap as 3.8 Flash, with thinking and multimodal input; Google marks it **Stable** with "No shutdown date announced".
-- **Which to pick**: Use `gemini-4-hydrogen` for anything new; choose 3.6 only when you genuinely want the previous-generation Flash. Note that `gemini-3.5-flash` now auto-routes to 3.6.
-
-### 4. Ultra-fast & Lightweight: `gemini-3.5-flash-lite`
-
-- **Role**: High-throughput micro-queries, rapid classifications, and the dedicated background engine for **real-time chain-of-thought translation**.
-- **Highlights**: Minimal token cost and latency with support for the `Minimal` thinking level.
-
-### 5. Advanced Reasoning: `gemini-3.1-pro-preview`
-
-- **Role**: Complex mathematical reasoning, academic research, and massive cross-repository codebase refactoring.
-- **Highlights**: 1M token context window and up to 32,768 thinking token budget.
-
-### 6. Embodied & Spatial Intelligence: `gemini-robotics-er-2-preview`
-
-- **Role**: Spatial geometry, 3D spatial relationship deduction, and robotic task planning.
-- **Key Requirement**:
-  - Google requires the calling API Key to have **API Restrictions applied in [Google AI Studio](https://aistudio.google.com/api-keys)**. Unrestricted keys will be rejected with `403 Forbidden`.
-  - Recommended `Thinking Level: Medium` to balance spatial calculation accuracy with latency.
-
-### 7. Image generation
-
-- `gemini-nano-banana-3` accepts text, images, and video. Choose `1K`, `2K`, `4K`, or `8K`, and automatic framing or one of 14 fixed aspect ratios. It supports `Minimal`, `Medium`, and `High` thinking levels and grounding with Google Web and Image Search. The Gemini API requires a paid tier.
-- The composer's **Image task** menu offers Transparent PNG, Editable SVG, and Mask edit. SVG mode returns an editable file and a PNG preview. For a masked edit, attach the original image first, then a black-and-white PNG of the same size. White marks the edit area. You can use local videos and public YouTube links as references. [Google image generation guide](https://ai.google.dev/gemini-api/docs/generate-content/image-generation).
-- `gemini-nano-banana-2.1` accepts PDF references and produces images up to `4K`.
-- `gemini-3.1-flash-lite-image` is the lower-cost option for `1K` generation.
+Google has deprecated `gemini-4-argon`. Its announcement specifies that, from December 15, 2026, API requests using this ID will route to `gemini-4-carbon` at Carbon rates. [Google model lifecycle announcement](https://ai.google.dev/gemini-api/docs/deprecations)

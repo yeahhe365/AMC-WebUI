@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAppSettings } from '@/test/data/factories';
-import { insertCitations } from '@/components/message/grounded-response/groundingSources';
+import { insertCitations } from '@/components/message/grounded-response/insertCitations';
 import { buildChatInputSubmitText } from '@/utils/chat-input/chatInputContent';
 import { createDecisionTemplate } from '@/utils/chat/decisionPrompt';
 import { createGeminiDecision } from './decisionApi';

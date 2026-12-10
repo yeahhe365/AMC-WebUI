@@ -1,8 +1,9 @@
-import { act } from 'react';
+import { act, type PropsWithChildren } from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { renderHook } from '@/test/render/renderer';
 import { useMessageListUi } from './useMessageListUi';
 import type { ChatMessage, UploadedFile } from '@/types';
+import { ChatPreviewContext } from '@/components/layout/chat-preview/ChatPreviewContext';
 
 describe('useMessageListUi - Single Message Gallery Isolation', () => {
   const onUpdateMessageFile = vi.fn();
@@ -103,5 +104,58 @@ describe('useMessageListUi - Single Message Gallery Isolation', () => {
 
     expect(result.current.currentImageIndex).toBe(1);
     expect(result.current.previewFile?.dataUrl).toBe('data:image/png;base64,inline2');
+  });
+
+  it('keeps PDF navigation within the clicked message when it has no images', () => {
+    const open = vi.fn();
+    const pdf: UploadedFile = {
+      id: 'pdf-1',
+      name: 'report.pdf',
+      type: 'application/pdf',
+      size: 200,
+      dataUrl: 'blob:pdf',
+    };
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <ChatPreviewContext.Provider value={{ open, captureReadingPosition: { current: null } }}>
+        {children}
+      </ChatPreviewContext.Provider>
+    );
+    const { result } = renderHook(
+      () =>
+        useMessageListUi({
+          messages: [
+            ...messages,
+            { id: 'pdf-message', role: 'user', timestamp: new Date(), content: 'Review the report.', files: [pdf] },
+          ],
+          onUpdateMessageFile,
+        }),
+      { wrapper },
+    );
+
+    act(() => result.current.handleFileClick(pdf, 'pdf-message'));
+
+    expect(open).toHaveBeenCalledWith({ kind: 'file', file: pdf, gallery: [pdf] });
+  });
+
+  it('opens the clicked attachment when two files share the same image data', () => {
+    const open = vi.fn();
+    const duplicate = { ...file1, id: 'duplicate', name: 'duplicate.png' };
+    const wrapper = ({ children }: PropsWithChildren) => (
+      <ChatPreviewContext.Provider value={{ open, captureReadingPosition: { current: null } }}>
+        {children}
+      </ChatPreviewContext.Provider>
+    );
+    const { result } = renderHook(
+      () =>
+        useMessageListUi({
+          messages: [{ ...messages[0], content: '', files: [file1, duplicate] }],
+          onUpdateMessageFile,
+        }),
+      { wrapper },
+    );
+
+    act(() => result.current.handleFileClick(duplicate, 'msg-1'));
+
+    expect(open).toHaveBeenCalledWith({ kind: 'file', file: duplicate, gallery: [file1, duplicate] });
   });
 });

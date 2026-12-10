@@ -1,30 +1,23 @@
 ---
 title: Storage Maintenance & Reset
-description: IndexedDB troubleshooting, clearing temporary caches, and complete factory resets.
+description: Troubleshoot browser storage and stale assets, then back up and reset using the available exports.
 ---
 
 # Storage Maintenance & Reset
 
-AMC WebUI uses browser IndexedDB for local persistence. Here is how to maintain cache health and perform backups.
+AMC stores local data in IndexedDB and localStorage. Clearing site storage affects this site's data in the current browser.
 
----
+## Frozen pages or stale assets
 
-## 1. Troubleshooting Sync Delays or Freezes
+1. Close other AMC tabs and refresh. An old tab can block a database upgrade, and an active background operation can make other tabs wait.
+2. If stale assets persist, unregister the Service Worker under **Developer Tools → Application → Service Workers**, then hard refresh to load the current build.
+3. If the console reports insufficient storage, export the data you need before using the corresponding deletion controls in settings.
 
-### Triage steps
+## Backup and reset
 
-1. **Check Background Tabs**: Web Locks API prevents simultaneous multi-tab collisions. If a tab crashed while holding a lock, close duplicate tabs and refresh.
-2. **Unregister Service Worker**:
-   - Open Developer Tools (F12) -> **Application** -> **Service Workers**.
-   - Click **Unregister** and hard refresh (`Cmd+Shift+R` or `Ctrl+F5`) to fetch fresh assets.
+1. Under **Settings → Data**, export settings, history, and scenarios as separate JSON files. Save required library content and logs separately.
+2. Check that the downloaded backups are readable. Settings exports redact credentials, which need to be entered again when restoring on another device.
+3. Use **Delete All App Data** to clear chats, settings, scenarios, and caches and reload AMC. Alternatively, use **Developer Tools → Application → Storage → Clear site data** to clear the site's browser storage.
+4. Import the settings, history, and scenario files separately, then configure missing credentials.
 
----
-
-## 2. Factory Reset & Restoration
-
-To return AMC WebUI to clean factory defaults:
-
-1. Navigate to **Settings -> Data** and click **Export Full Data (JSON)** to archive your history.
-2. Open Developer Tools (F12) -> **Application** -> **Storage** -> Click **Clear site data**.
-3. Refresh the page to initialize a clean slate.
-4. To restore previous sessions, import the saved `.json` backup file.
+History imports merge with existing data and skip conversations with duplicate IDs. Moving to a different site origin also requires export and import.

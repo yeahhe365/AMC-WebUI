@@ -2,7 +2,8 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { type UploadedFile, type SideViewContent } from '@/types';
 import type { OpenHtmlPreviewHandler } from '@/utils/html-preview/previewPrivilege';
 import { LazyMarkdownRenderer } from './LazyMarkdownRenderer';
-import { insertCitations, extractSources } from './grounded-response/groundingSources';
+import { extractSources } from './grounded-response/groundingSources';
+import { insertCitations } from './grounded-response/insertCitations';
 import { extractMapsPlaces } from '@/utils/groundingMetadata';
 import { ContextUrls } from './grounded-response/ContextUrls';
 import { SearchSources } from './grounded-response/SearchSources';
@@ -27,6 +28,7 @@ interface GroundedResponseProps {
   files?: UploadedFile[];
   liveArtifactFontSize?: number;
   allowOpenUi?: boolean;
+  showGroundingDetails?: boolean;
 }
 
 interface SearchQueryMetadata {
@@ -179,9 +181,13 @@ export const GroundedResponse: React.FC<GroundedResponseProps> = ({
   files,
   liveArtifactFontSize,
   allowOpenUi,
+  showGroundingDetails = true,
 }) => {
   const content = useMemo(() => insertCitations(text, metadata, allowOpenUi), [text, metadata, allowOpenUi]);
-  const sources = useMemo(() => extractSources(metadata), [metadata]);
+  const sources = useMemo(
+    () => (showGroundingDetails ? extractSources(metadata) : []),
+    [metadata, showGroundingDetails],
+  );
   const mapsPlaces = useMemo(() => extractMapsPlaces(metadata), [metadata]);
   const searchEntryPointContent = useMemo(() => {
     if (typeof metadata !== 'object' || metadata === null) {
@@ -216,7 +222,7 @@ export const GroundedResponse: React.FC<GroundedResponseProps> = ({
         />
       </div>
 
-      <ContextUrls metadata={urlContextMetadata} />
+      {showGroundingDetails && <ContextUrls metadata={urlContextMetadata} />}
 
       {mapsPlaces.length > 0 && <MapsWidget places={mapsPlaces} />}
       {sources.length > 0 && <SearchSources sources={sources} />}

@@ -114,6 +114,7 @@ export default defineConfig(async ({ mode, command }) => {
       alias: {
         '@': path.resolve('./src'),
         '@panzoom/panzoom': path.resolve('./node_modules/@panzoom/panzoom/dist/panzoom.es.js'),
+        '@openuidev/devtools': path.resolve('./vite/disabledOpenUiDevtools.ts'),
       },
     },
     build: {

@@ -1,51 +1,43 @@
 ---
 title: Deep Reasoning (Thinking Mode)
-description: Visualizing Gemini 3.x chain of thought, token budgets, thinking levels, and automated thought translation.
+description: Model-specific thinking levels, token budgets, API thought summaries, and on-demand translation.
 ---
 
 # Deep Reasoning (Thinking Mode)
 
-Google Gemini 3 models feature built-in reasoning mechanisms (Chain of Thought). AMC WebUI provides granular controls and real-time visualization for this process.
+AMC provides thinking levels or token budgets according to the selected model. The thinking menu below the composer changes the current chat. Model configuration under Google Gemini settings stores per-model defaults.
 
----
+## Thinking levels
 
-## Control Dimensions
+Gemini 3 / 4 use `thinkingLevel`. The available options depend on the model.
 
-Under **Settings -> Chat & Generation**:
+| Model                                                    | Available levels              |
+| -------------------------------------------------------- | ----------------------------- |
+| Gemini 4 Hydrogen and Neon                               | Low / Medium / High / XHigh   |
+| Gemini 4 Carbon, Argon, Gemini 3.1 Pro, Gemini 3.8 Flash | Low / Medium / High           |
+| Flash / Robotics models with Minimal support             | Minimal / Low / Medium / High |
+| Gemini 4 Live                                            | Minimal / Low / Medium / High |
+| Nano Banana 3 and 2.1                                    | Minimal / Medium / High       |
+| Gemma 4                                                  | Minimal / High                |
 
-### 1. Thinking Level
+Choosing Default in model parameters removes the explicit model-level override. A level selected in the conversation takes precedence over the model default. Minimal is a reasoning level and can still involve internal reasoning.
 
-For Gemini 3.x models the settings panel exposes **6 buttons** under **Settings -> Chat & Generation**:
+The `/fast` command toggles between a lightweight level and High. Flash / Robotics models that support Minimal use Minimal. Other models use Low. Running the command again selects High.
 
-- **Default**: Leave unset; the app and model apply their default policy.
-- **Off** (`NONE`): Disable reasoning entirely.
-- **Minimal**: Basic internal consistency check only (`gemini-3.8-flash` rejects Minimal per API constraints; the app falls back to Low).
-- **Low**: Light reasoning, suitable for straightforward queries.
-- **Medium**: Balanced exploration for general problem solving.
-- **High**: Full-power deep reasoning for complex architecture, logic, and mathematics.
+## Thinking token budgets
 
-> 💡 **Quick Toggle**: Type `/fast` in the chat input to switch the current session to the lightweight tier (`Minimal` only for Flash / Robotics models that accept it, such as `gemini-3.5-flash-lite`; models that reject Minimal, including `gemini-3.8-flash`, fall back to `Low`); run `/fast` again to leave it.
+Models such as Gemini 2.5 use `thinkingBudget`. The model-parameter control covers `0` to `65,536` in steps of `1,024`, with the valid range determined by the model. Positive values are saved as explicit budgets. An empty field or zero uses the default policy. Gemini 3 / 4 use levels.
 
-### 2. Thinking Token Budget
+Robotics offers thinking levels in the composer. Its model-parameter dialog provides a compatible token budget. A positive budget takes precedence in the request.
 
-- Models without thinking levels (e.g. the Gemini 2.5 family) use the budget slider, adjustable from `0` to `65,536` tokens (step 1024); each model keeps its own effective range (Gemini 3.x uses `128`–`32,768`).
-- Set to `-1` for automatic allocation determined by the model based on question difficulty.
+## Thought summaries and signatures
 
----
+When the API returns a thought summary, AMC displays it in the collapsible process area. Elapsed time and thinking-token counts appear when the relevant metadata is available. Summary content and statistics depend on the upstream response.
 
-## Chain of Thought Visualization
+AMC preserves `thoughtSignature` metadata in applicable multi-turn requests for upstream validation. Signatures are opaque data. The visible text is the summary supplied by the API.
 
-In conversation view:
+## On-demand translation
 
-- **Streaming Steps**: Watch the model examine hypotheses and self-correct before producing final answers.
-- **Metrics**: View elapsed reasoning time and token consumption upon completion.
-- **Thought Signatures**: Preserves internal thought tokens across turns to sustain context continuity.
-
----
-
-## Automated Thought Translation
-
-Gemini models frequently formulate internal reasoning in English. AMC WebUI includes an automatic translation engine:
-
-1. Turn on "Translate Thought Process" in settings.
-2. Lightweight `gemini-3.5-flash-lite` translates English thoughts into your chosen UI language in the background without delaying the primary streaming response.
+1. Select the thought-translation language and model under **Settings → Chat & Generation → Translation**. The default model is `gemini-3.5-flash-lite`.
+2. Expand the thought content and click its language button to request a translation.
+3. After translation, switch between the original and translated text. Translation makes a separate API request and incurs its own usage.

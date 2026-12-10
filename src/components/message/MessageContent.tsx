@@ -1,14 +1,14 @@
 import React, { Suspense } from 'react';
-import type { FunctionCall, Part } from '@google/genai';
 import { type ChatMessage, type UploadedFile, type MessageAppSettings, type SideViewContent } from '@/types';
 import type { OpenHtmlPreviewHandler } from '@/utils/html-preview/previewPrivilege';
 import { MessageFiles } from './content/MessageFiles';
 import { MessageThoughts } from './content/MessageThoughts';
-import { McpToolCallGroup } from '@/components/mcp/McpToolCallGroup';
+import { MessageProcess } from './content/MessageProcess';
 import { MessageFooter } from './content/MessageFooter';
 import type { LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
 import type { UserMessageCollapseController } from './content/userMessageCollapse';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
+import type { McpToolPair } from '@/utils/chat/visibility';
 
 const LazyMessageText = lazyNamedComponent(() => import('./content/MessageText'), 'MessageText');
 
@@ -31,8 +31,8 @@ interface MessageContentProps {
   isGemini3?: boolean;
   userMessageCollapse?: UserMessageCollapseController;
   diagramLoadMode?: 'deferred' | 'eager';
-  mcpPair?: { calls: FunctionCall[]; responses: Part[] };
-  isTurnActive?: boolean;
+  mcpPair?: McpToolPair;
+  groupProcess?: boolean;
   onSwitchVariant?: (messageId: string, targetVariantIndex: number) => void;
 }
 
@@ -53,17 +53,14 @@ export const MessageContent: React.FC<MessageContentProps> = React.memo((props) 
         hasContentOrAudio={hasContentOrAudio}
       />
 
-      <MessageThoughts {...props} />
-
-      {props.mcpPair && props.mcpPair.calls.length > 0 && (
-        <div className="w-full my-1">
-          <McpToolCallGroup
-            calls={props.mcpPair.calls}
-            responses={props.mcpPair.responses}
-            turnActive={props.isTurnActive ?? false}
-          />
-        </div>
-      )}
+      <MessageThoughts
+        {...props}
+        renderProcess={
+          props.groupProcess && message.role !== 'user'
+            ? (thoughts) => <MessageProcess message={message} thoughts={thoughts} mcpPair={props.mcpPair} />
+            : undefined
+        }
+      />
 
       <Suspense
         fallback={
@@ -72,7 +69,7 @@ export const MessageContent: React.FC<MessageContentProps> = React.memo((props) 
           </div>
         }
       >
-        <LazyMessageText {...props} />
+        <LazyMessageText {...props} hasToolActivity={Boolean(props.mcpPair?.calls.length)} />
       </Suspense>
 
       <MessageFooter

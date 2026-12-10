@@ -1,6 +1,6 @@
 ---
 title: Environment Variables & Security
-description: Reference of all backend and public runtime environment variables with an interactive .env file generator.
+description: Reference of AMC Docker and API environment variables with an interactive .env file generator.
 ---
 
 import { EnvConfigGenerator } from '@/components/EnvConfigGenerator';
@@ -13,42 +13,50 @@ Distinguishing between sensitive server-only variables and public runtime config
 
 ## Interactive Configuration Generator
 
+Copy the Docker configuration into `.env` at the repository root, or download `amc.env` and rename it to `.env`. Static mode generates `runtime-config.js` to place in `dist/` after building and before publishing.
+
 <EnvConfigGenerator client:load locale="en" />
 
 ---
 
 ## Environment Variables Matrix
 
-| Variable                          | Purpose                                                                         | Scope                                             | Default                                     |
-| :-------------------------------- | :------------------------------------------------------------------------------ | :------------------------------------------------ | :------------------------------------------ |
-| `WEB_PORT`                        | Host exposed port for web container                                             | Host                                              | `8080`                                      |
-| `PORT`                            | Node API server listening port                                                  | Server                                            | `3001`                                      |
-| `GEMINI_API_KEY`                  | Optional server-managed Gemini key                                              | **Server only**                                   | empty                                       |
-| `LIVE_GEMINI_API_KEY`             | Dedicated server key for Live WS proxy                                          | **Server only**                                   | empty                                       |
-| `GEMINI_API_BASE`                 | Upstream Gemini API base URL (point at your own proxy)                          | Server                                            | `https://generativelanguage.googleapis.com` |
-| `SERVER_KEY_PRIORITY`             | `true`=server priority; `false`=browser key first                               | Server                                            | `false`                                     |
-| `ACCESS_PASSWORD`                 | Shared password protecting the Node API from anonymous calls                    | **Server only**                                   | empty                                       |
-| `SERVER_ACCESS_TOKEN`             | Legacy alias for `ACCESS_PASSWORD`                                              | **Server only**                                   | empty                                       |
-| `ALLOWED_ORIGINS`                 | Comma-separated CORS whitelist                                                  | Server                                            | empty                                       |
-| `ENABLE_LIVE_WS_PROXY`            | Enable `/api/live` WebSocket proxying                                           | Server                                            | `true`                                      |
-| `LIVE_WS_IDLE_TIMEOUT_MS`         | Idle timeout before the Live WS proxy recycles a connection (ms)                | Server                                            | `300000`                                    |
-| `ENABLE_MCP_STDIO`                | Allow running local stdio MCP processes                                         | Server                                            | `false`                                     |
-| `ENABLE_MCP_PRIVATE_HTTP`         | Allow MCP servers on intranet/localhost HTTP endpoints                          | Server                                            | `false`                                     |
-| `ENABLE_THIRD_PARTY_PRIVATE_HTTP` | Allow third-party routes to reach intranet endpoints (e.g. local Ollama)        | Server                                            | `false`                                     |
-| `THIRD_PARTY_ROUTES`              | Third-party provider routing table JSON                                         | **Server only**                                   | empty                                       |
-| `NPM_REGISTRY`                    | npm registry used when building the images                                      | Build arg                                         | `https://registry.npmjs.org`                |
-| `RUNTIME_SERVER_MANAGED_API`      | Frontend consumes the server-managed key                                        | Public runtime                                    | `true` (Docker)                             |
-| `RUNTIME_SERVER_ACCESS_PASSWORD`  | Password for the protected Node API; **never written into `runtime-config.js`** | Server only (the browser receives a boolean flag) | empty                                       |
-| `RUNTIME_USE_API_PROXY`           | Route frontend requests through the Node API                                    | Public runtime                                    | `true` (Docker)                             |
-| `RUNTIME_USE_CUSTOM_API_CONFIG`   | Let the browser override API configuration                                      | Public runtime                                    | `true` (Docker)                             |
-| `RUNTIME_API_PROXY_URL`           | Frontend Gemini proxy endpoint                                                  | Public runtime                                    | `/api/gemini`                               |
-| `RUNTIME_LIVE_API_BASE_URL`       | Frontend Live WS endpoint                                                       | Public runtime                                    | `/api/live`                                 |
-| `RUNTIME_THIRD_PARTY_PROXY_URL`   | Third-party proxy endpoint                                                      | Public runtime                                    | `/api/openai`                               |
-| `RUNTIME_PYODIDE_BASE_URL`        | Pyodide WASM asset base URL (empty uses same-origin `/pyodide/`)                | Public runtime                                    | empty                                       |
+Defaults below describe the checked-in Docker Compose configuration. A standalone Node API defaults `TRUST_PROXY_HEADERS` and `ENABLE_LIVE_WS_PROXY` to `false`. Enable them explicitly when needed. Compose fixes the API port at `3001`, so changing `PORT` in the root `.env` does not change that port.
 
-Server-selected regular Gemini keys always use `GEMINI_API_BASE`; browser base URL overrides apply only to browser BYOK keys. The administrator's base URL is trusted and may point to a local proxy. Restricted proxies validate DNS at connection time. MCP rejects cross-origin and HTTPS downgrade redirects. The `198.18.0.0/15` Fake-IP allowance remains for Clash/Surge/Mihomo TUN compatibility.
+| Variable                          | Purpose                                                                                                  | Scope                                                | Default                                     |
+| :-------------------------------- | :------------------------------------------------------------------------------------------------------- | :--------------------------------------------------- | :------------------------------------------ |
+| `WEB_PORT`                        | Host exposed port for web container                                                                      | Host                                                 | `8080`                                      |
+| `PORT`                            | Node API server listening port                                                                           | Server                                               | `3001`                                      |
+| `GEMINI_API_KEY`                  | Optional server-managed Gemini key                                                                       | **Server only**                                      | empty                                       |
+| `LIVE_GEMINI_API_KEY`             | Dedicated server key for Live WS proxy                                                                   | **Server only**                                      | empty                                       |
+| `GEMINI_API_BASE`                 | Upstream Gemini API base URL (point at your own proxy)                                                   | Server                                               | `https://generativelanguage.googleapis.com` |
+| `SERVER_KEY_PRIORITY`             | `true`=server priority; `false`=browser key first                                                        | Server                                               | `false`                                     |
+| `ACCESS_PASSWORD`                 | Shared password protecting the Node API from anonymous calls                                             | **Server only**                                      | empty                                       |
+| `SERVER_ACCESS_TOKEN`             | Legacy alias for `ACCESS_PASSWORD`                                                                       | **Server only**                                      | empty                                       |
+| `ALLOWED_ORIGINS`                 | Comma-separated CORS whitelist                                                                           | Server                                               | empty                                       |
+| `TRUST_PROXY_HEADERS`             | Trust the client-address header injected by the web proxy                                                | Server                                               | `true`                                      |
+| `WEB_TRUST_PROXY_HOPS`            | Trusted reverse-proxy hops before the web container; keep `0` for direct NAS                             | Web container                                        | `0`                                         |
+| `ENABLE_LIVE_WS_PROXY`            | Enable `/api/live` WebSocket proxying                                                                    | Server                                               | `true`                                      |
+| `LIVE_WS_IDLE_TIMEOUT_MS`         | Idle timeout before the Live WS proxy recycles a connection (ms)                                         | Server                                               | `300000`                                    |
+| `ENABLE_MCP_STDIO`                | Allow running local stdio MCP processes                                                                  | Server                                               | `false`                                     |
+| `ENABLE_MCP_PRIVATE_HTTP`         | Allow MCP servers on intranet/localhost HTTP endpoints                                                   | Server                                               | `false`                                     |
+| `ENABLE_THIRD_PARTY_PRIVATE_HTTP` | Allow third-party routes to reach intranet endpoints (e.g. local Ollama)                                 | Server                                               | `false`                                     |
+| `THIRD_PARTY_ROUTES`              | Third-party provider routing table JSON                                                                  | **Server only**                                      | empty                                       |
+| `NPM_REGISTRY`                    | npm registry for installing API image runtime dependencies                                               | Build arg                                            | `https://registry.npmjs.org`                |
+| `RUNTIME_SERVER_MANAGED_API`      | Enables the frontend server-managed credential flow; the key is never sent to the browser                | Public runtime                                       | `true` (Docker)                             |
+| `RUNTIME_SERVER_ACCESS_PASSWORD`  | Password the web container adds to the Live WebSocket bridge; **never written into `runtime-config.js`** | Web container only (browser receives a boolean flag) | empty                                       |
+| `RUNTIME_USE_API_PROXY`           | Enables API proxy mode by default                                                                        | Public runtime                                       | `true` (Docker)                             |
+| `RUNTIME_USE_CUSTOM_API_CONFIG`   | Enables custom API configuration by default                                                              | Public runtime                                       | `true` (Docker)                             |
+| `RUNTIME_API_PROXY_URL`           | Frontend Gemini proxy endpoint                                                                           | Public runtime                                       | `/api/gemini`                               |
+| `RUNTIME_LIVE_API_BASE_URL`       | Frontend Live WS endpoint                                                                                | Public runtime                                       | `/api/live`                                 |
+| `RUNTIME_THIRD_PARTY_PROXY_URL`   | Third-party proxy endpoint                                                                               | Public runtime                                       | `/api/openai`                               |
+| `RUNTIME_PYODIDE_BASE_URL`        | Pyodide WASM asset base URL (empty uses same-origin `/pyodide/`)                                         | Public runtime                                       | empty                                       |
 
-Stream jobs default to 32 active jobs, 256 retained jobs, 64 MiB of history overall, and 8 MiB per event and per job. Jobs terminate after 120 seconds without upstream activity or one hour of runtime; completed history expires after ten minutes. Compose exposes the `AMC_STREAM_JOB_*` settings. Expired or evicted replay history returns `409`; preserve existing output and start a new request. In-memory history does not survive process restarts.
+`RUNTIME_SERVER_MANAGED_API`, `RUNTIME_USE_CUSTOM_API_CONFIG`, `RUNTIME_USE_API_PROXY`, and `RUNTIME_API_PROXY_URL` supply app-setting defaults. Corresponding settings already saved in the browser take precedence. Check the current values in Gemini settings after changing deployment defaults.
+
+Server-selected regular Gemini keys always use `GEMINI_API_BASE`; browser base URL overrides apply only to browser BYOK keys. `RUNTIME_SERVER_MANAGED_API` is a public flag that enables the frontend flow, while the actual key remains in the API container. The administrator's base URL is trusted and may point to a local proxy. Restricted proxies validate DNS at connection time. MCP rejects cross-origin and HTTPS downgrade redirects. The `198.18.0.0/15` Fake-IP allowance remains for Clash/Surge/Mihomo TUN compatibility.
+
+Stream jobs default to 32 active jobs, 256 retained jobs, 64 MiB of history overall, and 8 MiB per event and per job. Jobs terminate after 120 seconds without upstream activity or one hour of runtime; completed history expires after ten minutes. Compose exposes the `AMC_STREAM_JOB_*` suffixes `TTL_MS`, `HARD_MS`, `IDLE_MS`, `EVENT_BYTES`, `RETAINED_BYTES`, `TOTAL_RETAINED_BYTES`, `TOTAL_PENDING_BYTES`, `MAX_JOBS`, `MAX_ACTIVE`, `MAX_SUBSCRIBERS`, `TOTAL_SUBSCRIBERS`, `WRITE_BYTES`, `TOTAL_WRITE_BYTES`, `DRAIN_MS`, `MAX_CHUNKS`, and `TOTAL_CHUNKS`. Expired or evicted replay history returns `409`; preserve existing output and start a new request. In-memory history does not survive process restarts.
 
 Default builds download scientific packages using the installed Pyodide integrity manifest and cache verified files. To use an external versioned asset host, run `PYODIDE_ASSETS_EXTERNAL=true pnpm run build` and set `RUNTIME_PYODIDE_BASE_URL` to the matching runtime version.
 

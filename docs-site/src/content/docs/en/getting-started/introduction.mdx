@@ -15,18 +15,18 @@ import { Card, CardGrid } from '@astrojs/starlight/components';
 
 ### 1. Local-First Privacy
 
-In AMC WebUI, all conversation history, settings, and session data are **stored locally in your browser** (IndexedDB) by default, protected by the Web Locks API against concurrent multi-tab corruption:
+Conversation history and settings are stored in the current browser by default, primarily in IndexedDB, with some preferences in localStorage. The write wrapper acquires an exclusive cross-tab lock when the browser supports Web Locks.
 
 - Sensitive API keys remain in your browser storage (BYOK mode).
-- Chat histories and token usage logs are strictly under your control, supporting instant export and backup.
+- Export settings, chat history, and scenarios separately. System logs have their own export in the log viewer.
 - No third-party account registration required.
 
 ### 2. Dual-Routing Engine
 
-Unlike generic chat UIs, AMC WebUI splits network communication into two isolated pathways:
+AMC uses native Gemini or a third-party protocol according to the selected connection.
 
 - **Gemini Native Route**: Powered by `@google/genai` official SDK, supporting Thinking chain visualization, Live API (bidirectional audio/video), Google Grounding (Search & Maps), and Cloud Files API.
-- **OpenAI-Compatible Route**: Standard endpoints for third-party LLMs (DeepSeek, Claude, OpenRouter, Qwen, etc.) with independent API keys, base URLs, and custom model lists.
+- Third-party connections support OpenAI Chat Completions, OpenAI Responses, and Anthropic protocols. Each connection has its own key, Base URL, and model list.
 
 ---
 
@@ -34,16 +34,16 @@ Unlike generic chat UIs, AMC WebUI splits network communication into two isolate
 
 <CardGrid>
   <Card title="🧠 Deep Reasoning (Thinking)" icon="rocket">
-    Fine-tune thinking token budgets (slider up to 65,536 tokens; 128–32,768 effective for Gemini 3.x) and levels (Off /
-    Minimal / Low / Medium / High), with automated thought translation powered by lightweight models.
+    Choose model-specific thinking levels or token budgets. Gemini 3 / 4 use levels, with per-chat controls and
+    on-demand translation of returned thought summaries.
   </Card>
   <Card title="🎙️ Real-time Audio/Video (Live API)" icon="laptop">
     Low-latency bidirectional voice chat, webcam vision analysis, and screen sharing powered by WebSocket and
     AudioWorklet rendering.
   </Card>
   <Card title="🧩 OpenUI & Diagrams" icon="puzzle">
-    Automatic sandbox rendering of HTML/SVG code blocks. Built-in **Apache ECharts**, **Mermaid**, and **Graphviz**
-    visualization engines.
+    Render `openui-lang` as React metrics, tables, charts, and forms. Separate **Apache ECharts**, **Mermaid**, and
+    **Graphviz** renderers support diagrams.
   </Card>
   <Card title="🐍 Local Python WASM Sandbox" icon="setting">
     Run Python code directly in a Web Worker via Pyodide with automatic plot capture and zero server overhead. The
@@ -59,7 +59,7 @@ Unlike generic chat UIs, AMC WebUI splits network communication into two isolate
 AMC WebUI adapts to very different environments:
 
 1. **Static SPA**:
-   - The build output deploys as-is to Cloudflare Pages, Vercel, or GitHub Pages.
+   - Deploy the build output to Cloudflare Pages, Vercel, or another static host. A GitHub Pages project subpath requires a matching Vite `base` at build time.
    - The browser talks to Google's endpoints directly, so there is no server to host or maintain.
 2. **Docker Compose, two containers (recommended for self-hosting)**:
    - A lightweight `web` container plus a Node `api` service.

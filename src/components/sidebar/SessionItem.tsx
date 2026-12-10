@@ -273,7 +273,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
           role="treeitem"
           aria-selected={isSelected}
           data-selected={isSelected ? 'true' : undefined}
-          className={`group relative my-0.5 rounded-lg transition-colors duration-150 ease-out ${
+          className={`group relative my-0.5 list-none rounded-lg transition-colors duration-150 ease-out ${
             isSelected || isRightClickAnimating || isContextMenuOpen
               ? 'bg-[var(--theme-bg-tertiary)]'
               : 'hover:bg-[var(--theme-bg-tertiary)]/65'

@@ -32,7 +32,9 @@ docs/model-logos/
 | `deepmind-*.svg`                     | DeepMind                          | Lobe Icons                                 | Community                        |
 | `google-color.svg`                   | Google G                          | Lobe Icons                                 | Community recreation             |
 
-## Runtime mapping
+## Root runtime assets
+
+`ModelIcon.tsx` uses the root brand assets below for native model rendering. Direct `resolveIconRef` callers use Lyria and image overrides, then the Cherry catalog for other matches. See `src/assets/model-icons/README.md` for the lookup order.
 
 | App icon (`src/assets/model-icons/`) | Source here            |
 | ------------------------------------ | ---------------------- |

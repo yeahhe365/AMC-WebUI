@@ -18,8 +18,8 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 
 在打开的页面中：
 
-1. 点击右上角的 **设置 (Settings)** 图标。
-2. 在 **第三方服务商** 面板填入你的 Google Gemini API Key。
+1. 点击 **设置 (Settings)** 入口。
+2. 在 **Google 原生** 面板填入你的 Google Gemini API Key。
 3. 即可立即开启对话！数据均保存在你的当前浏览器本地。
 
 ---
@@ -29,39 +29,39 @@ import { Tabs, TabItem } from '@astrojs/starlight/components';
 ### 前置环境要求
 
 - **Node.js**：推荐使用 **Node.js 26**（项目根目录提供 `.nvmrc`），最低支持 Node.js 24。
-- **包管理器**：**pnpm 11+**（项目配置了严谨的 `engine-strict` 校验）。
+- **包管理器**：**pnpm 11.22.0**（项目配置了严谨的 `engine-strict` 校验）。
 
 ### 启动步骤
 
 <Tabs>
   <TabItem label="Git 克隆与启动">
+
 ```bash
 # 1. 克隆代码仓库
 git clone https://github.com/yeahhe365/AMC-WebUI.git
 cd AMC-WebUI
 
-# 2. 切换推荐的 Node 版本（如使用 nvm）
-
+# 2. 切换推荐的 Node 版本（如使用 nvm），安装 pnpm
 nvm use
+npm install -g pnpm@11.22.0
 
 # 3. 安装依赖
-
 pnpm install
 
 # 4. 启动本地开发服务
-
 pnpm dev
+```
 
-````
   </TabItem>
   <TabItem label="环境变量预置 (可选)">
-本地开发模式下，你可以在项目根目录创建 `.env.local` 预置默认密钥，避免每次清空缓存后手动输入：
+
+可以在项目根目录创建 `.env.local` 预置默认密钥。Vite 开发服务和生产构建都会读取这些变量，生产产物中的 `VITE_*` 值对访问者可见。Gemini 预置密钥在关闭自定义 API 配置时作为默认值，OpenAI 预置密钥供未配置自身密钥的兼容连接使用。
 
 ```bash
-# 仅本地开发模式生效 (前端 Vite 环境变量)
+# 前端公开构建变量
 VITE_GEMINI_API_KEY=AIzaSyYourGeminiApiKey
 VITE_OPENAI_API_KEY=sk-YourOpenAiKey
-````
+```
 
   </TabItem>
 </Tabs>
@@ -72,10 +72,10 @@ VITE_OPENAI_API_KEY=sk-YourOpenAiKey
 
 ## 方式三：Docker Compose 一键部署 (自用推荐)
 
-Docker 部署提供前后端双容器联动，能够完整激活 Live API 的 WebSocket 全代理以及 MCP 本地服务调用能力。
+Docker 部署包含 Web 和 API 两个容器，默认启用 Live WebSocket 代理。MCP 的 stdio 本地进程调用需另设 `ENABLE_MCP_STDIO=true`。先按上面的步骤克隆仓库并安装依赖，再在项目根目录执行下列命令。
 
 ```bash
-# 1. 构建前后端镜像产物
+# 1. 在宿主机构建前后端生产包
 pnpm run build:docker
 
 # 2. 启动容器编排

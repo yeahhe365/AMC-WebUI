@@ -76,14 +76,20 @@ export const useMessageListScroll = ({
     [detachListeners, setScrollContainerRef],
   );
 
-  const { cancelScrollRestoration, handleScroll, isScrollRestored, lastRestoredSessionIdRef, initialTopMostItemIndex } =
-    useMessageListScrollRestoration({
-      activeSessionId,
-      messages,
-      scrollerRef: scrollerElementRef,
-      virtuosoRef,
-      scrollToRealBottom,
-    });
+  const {
+    captureReadingPosition,
+    cancelScrollRestoration,
+    handleScroll,
+    isScrollRestored,
+    lastRestoredSessionIdRef,
+    initialTopMostItemIndex,
+  } = useMessageListScrollRestoration({
+    activeSessionId,
+    messages,
+    scrollerRef: scrollerElementRef,
+    virtuosoRef,
+    scrollToRealBottom,
+  });
 
   const { clearAnchorTimeout } = useMessageListNewTurnAnchor({
     messages,
@@ -129,6 +135,7 @@ export const useMessageListScroll = ({
 
   return {
     virtuosoRef,
+    captureReadingPosition,
     handleScrollerRef,
     atBottom,
     setAtBottom,

@@ -236,6 +236,11 @@ export const prepareElementForExport = async (
     form.replaceWith(staticForm);
   });
 
+  clone.querySelectorAll('[data-file-preview-trigger]').forEach((trigger) => {
+    trigger.replaceWith(...trigger.childNodes);
+  });
+  clone.querySelectorAll('[data-message-process-detail]').forEach((detail) => detail.removeAttribute('hidden'));
+
   const selectorsToRemove = [
     'button',
     '.message-actions',

@@ -13,7 +13,7 @@ import '@openuidev/react-ui/layered/styles/followUpItem.css';
 import '@openuidev/react-ui/layered/styles/steps.css';
 import '@openuidev/react-ui/layered/styles/table.css';
 import '@openuidev/react-ui/layered/styles/textContent.css';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, PanelRightOpen } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import {
   answerComponents,
@@ -29,6 +29,11 @@ import { OpenUiFormControls } from './OpenUiFormControls';
 import type { LiveArtifactInteractionProperty } from '@/utils/live-ui/liveUiInteraction';
 import styles from './OpenUiAnswerBlock.module.css';
 import { TableBlock } from './TableBlock';
+import {
+  ChatPreviewContext,
+  type OpenUiPreviewRequest,
+  type OpenUiVisualPart,
+} from '@/components/layout/chat-preview/ChatPreviewContext';
 
 interface OpenUiAnswerBlockProps {
   code: string;
@@ -39,8 +44,32 @@ interface OpenUiAnswerBlockProps {
   fallback: ReactNode;
 }
 
-type AnswerInteraction = Pick<OpenUiAnswerBlockProps, 'isInteractive' | 'onFollowUp'>;
+type AnswerInteraction = Pick<OpenUiAnswerBlockProps, 'isInteractive' | 'onFollowUp' | 'baseFontSize'>;
 const AnswerInteractionContext = createContext<AnswerInteraction>({ isInteractive: false });
+
+function OpenUiVisual({ part, value, children }: { part: OpenUiVisualPart; value: unknown; children: ReactNode }) {
+  const openChatPreview = useContext(ChatPreviewContext)?.open;
+  const { isInteractive, baseFontSize } = useContext(AnswerInteractionContext);
+  const { t } = useI18n();
+  if (!isInteractive || !openChatPreview) return children;
+
+  return (
+    <div className={styles.visual}>
+      <button
+        type="button"
+        className={styles.previewButton}
+        aria-label={t('openVisualPreview')}
+        title={t('openVisualPreview')}
+        onClick={(event) =>
+          openChatPreview({ kind: 'openui', part, value, fontSize: baseFontSize }, event.currentTarget)
+        }
+      >
+        <PanelRightOpen size={15} aria-hidden="true" />
+      </button>
+      {children}
+    </div>
+  );
+}
 
 function renderComponent(name: AnswerPartName, value: unknown, { isInteractive, onFollowUp }: AnswerInteraction) {
   switch (name) {
@@ -241,6 +270,32 @@ function renderComponent(name: AnswerPartName, value: unknown, { isInteractive, 
   }
 }
 
+function AnswerPart({ name, value }: { name: AnswerPartName; value: unknown }) {
+  const interaction = useContext(AnswerInteractionContext);
+  const rendered = renderComponent(name, value, interaction);
+  if (rendered && (name === 'Bars' || name === 'Branches' || name === 'Comparison' || name === 'Flow')) {
+    return (
+      <OpenUiVisual part={name} value={value}>
+        {rendered}
+      </OpenUiVisual>
+    );
+  }
+  return rendered;
+}
+
+export function OpenUiVisualPreview({ part, value, fontSize }: OpenUiPreviewRequest) {
+  return (
+    <section
+      data-openui-visual-preview=""
+      data-openui-answer="true"
+      className={styles.answer}
+      style={fontSize ? { fontSize } : undefined}
+    >
+      {renderComponent(part, value, { isInteractive: false })}
+    </section>
+  );
+}
+
 function Answer({ props, renderNode }: ComponentRenderProps) {
   const { t } = useI18n();
   const headingId = useId();
@@ -272,8 +327,8 @@ function Answer({ props, renderNode }: ComponentRenderProps) {
 
 const library = createAnswerLibrary<ComponentRenderer>((name) => {
   if (name === ANSWER_ROOT_NAME) return Answer;
-  return function AnswerPart({ props }) {
-    return renderComponent(name, props, useContext(AnswerInteractionContext));
+  return function RenderAnswerPart({ props }) {
+    return <AnswerPart name={name} value={props} />;
   };
 });
 
@@ -288,8 +343,8 @@ export function OpenUiAnswerBlock({
   const { t } = useI18n();
   const canRender = useMemo(() => readAnswerProgram(code, isLoading) !== null, [code, isLoading]);
   const interaction = useMemo(
-    () => ({ isInteractive: isInteractive && !isLoading, onFollowUp }),
-    [isInteractive, isLoading, onFollowUp],
+    () => ({ isInteractive: isInteractive && !isLoading, onFollowUp, baseFontSize }),
+    [isInteractive, isLoading, onFollowUp, baseFontSize],
   );
   if (!isLoading && !canRender) return fallback;
 

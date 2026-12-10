@@ -1,50 +1,43 @@
 ---
 title: Model Context Protocol (MCP)
-description: Integrating Anthropic open Model Context Protocol in AMC WebUI, supporting stdio processes, remote http/sse servers, and tool approval workflows.
+description: Built-in browser tools, external stdio/http/sse servers, same-origin API bridging, and approvals.
 ---
 
 # Model Context Protocol (MCP)
 
-**MCP (Model Context Protocol)** is an open standard designed to seamlessly bridge AI models with external tools, local data sources, file systems, and databases. AMC WebUI delivers a complete MCP client implementation.
+MCP is an open protocol connecting models, tools, and data sources. Manage AMC's built-in tools and external servers under **Settings → MCP**.
 
----
+## Built-in browser tools
 
-## Supported Server Transports
+Built-in Python and JavaScript sandboxes, library, chat memory, and app configuration tools run in the browser. Enable or disable them in settings. They work without an external MCP bridge, subject to the selected model and request path supporting tool calls.
 
-### 1. Local Process (`stdio`)
+## External servers and deployment
 
-- **Prerequisite**: Requires **Docker Compose** or self-hosted Node backend.
-- **Sample Configuration**:
-  ```json
-  {
-    "mcpServers": {
-      "filesystem": {
-        "command": "npx",
-        "args": ["-y", "@modelcontextprotocol/server-filesystem", "/workspace"]
-      }
+External `stdio`, Streamable HTTP (`http`), and SSE (`sse`) connections use the Node API bridge at `/api/mcp/*`.
+
+- `stdio` commands execute on the API host or inside its container. Enable `ENABLE_MCP_STDIO=true` and install the required command dependencies there.
+- The API connects to remote `http` / `sse` servers. Enable `ENABLE_MCP_PRIVATE_HTTP=true` to allow intranet or localhost HTTP addresses.
+- Docker Compose supplies same-origin `/api/*` forwarding. Static hosting needs a same-origin `/api/mcp/*` route to the Node API for external MCP servers. The custom Gemini proxy URL controls Gemini requests only.
+
+You can import the following stdio configuration. The example directory must be accessible to the API process. Mount the corresponding directory for container deployments.
+
+```json
+{
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/workspace"]
     }
   }
-  ```
-- **Security Flag**: Backend must have `ENABLE_MCP_STDIO=true` explicitly set.
+}
+```
 
-### 2. Remote Network Service (`http` / `sse`)
+## Tools, prompts, and resources
 
-- **Protocol**: Connects via Streamable HTTP long-lived connections (`http`) or Server-Sent Events (`sse`) to remote MCP hosts.
-- **Backend Requirement**: All MCP transports (both local `stdio` and remote `http` / `sse`) are securely bridged through the Node API service (`api` container or standalone `server/`) via `/api/mcp/*`. Pure static frontend hosting (e.g. Cloudflare Pages) requires a companion Node API backend and cannot run MCP independently.
-- **Private Network Access**: To allow the API server to connect to intranet or localhost HTTP MCP servers, explicitly enable `ENABLE_MCP_PRIVATE_HTTP=true` on the server.
+After connecting, inspect the server's tools and JSON Schemas, apply prompt templates, or read resources into the conversation. Available content depends on the server's capabilities.
 
----
+External tools request approval by default. Allow a call once, allow it for the current session, or deny it. Tools can also be explicitly configured for automatic approval. Built-in tools have their own approval allowlists, and configuration changes may still require confirmation.
 
-## Key Management Tabs
+## Logs
 
-Navigate to **Settings -> MCP**:
-
-1. **MCP Tools**:
-   - Automatically synchronizes tool schemas from active servers.
-   - **Human-in-the-loop Approvals**: Require user confirmation before executing potentially destructive actions (e.g., file edits or database mutations).
-2. **MCP Prompts**:
-   - Discover and apply server-provided prompt templates to instantly scaffold multi-step tasks.
-3. **MCP Resources**:
-   - Mount server-side data files (`file:///...` or `db://...`) into conversational context.
-4. **Live Logs**:
-   - Monitor real-time JSON-RPC request and response payloads for rapid debugging.
+The log view shows server connection and runtime records with levels and messages, with a copy action. It refreshes periodically while visible and supports manual refresh. Tool progress notifications appear during chat execution when supplied by the server.

@@ -17,14 +17,15 @@ description: 解决 WebSocket 代理断连、CORS 跨域报错与反向代理常
 - **Nginx 反向代理配置**：如果在外层使用了 Nginx 反向代理，必须显式传递 WebSocket 升级头：
   ```nginx
   location /api/live {
-      proxy_pass http://127.0.0.1:3001;
+      proxy_pass http://127.0.0.1:8080;
       proxy_http_version 1.1;
       proxy_set_header Upgrade $http_upgrade;
       proxy_set_header Connection "Upgrade";
       proxy_read_timeout 86400s;
   }
   ```
-- **超时断开**：如果闲置超过 5 分钟未说话，后端会按 `LIVE_WS_IDLE_TIMEOUT_MS` 回收连接，重新点击麦克风即可重新建立会话。
+- 上例假设 Nginx 与 Compose 在同一宿主机，通过默认公开的 Web 端口 `8080` 转发。若修改了 `WEB_PORT` 或绑定地址，请同步修改 `proxy_pass`。默认 API 端口 `3001` 仅在容器网络内可达。
+- **超时断开**：客户端和上游之间连续 5 分钟没有 WebSocket 消息时，后端默认回收连接。`LIVE_WS_IDLE_TIMEOUT_MS` 控制这一超时，语音静默本身不等于连接空闲。重新连接即可建立新会话。
 
 ---
 
@@ -36,10 +37,10 @@ description: 解决 WebSocket 代理断连、CORS 跨域报错与反向代理常
 
 ### 解决方案
 
-在 Node API 后端服务的 `.env` 中加入前端域名：
+将前端 Origin 加入 Node API 进程的环境变量。使用 Docker Compose 时，在项目根目录的 `.env` 中设置后重新创建容器即可生效。
 
 ```bash
 ALLOWED_ORIGINS=https://my-app.pages.dev
 ```
 
-多个域名使用英文逗号 `,` 分隔，修改后重启后端服务。
+多个 Origin 使用英文逗号 `,` 分隔，并包含协议与实际端口。独立运行 `pnpm run start:api` 时，需通过 shell、systemd 或进程管理器传入此变量，该命令不会自动读取 `.env` 文件。
