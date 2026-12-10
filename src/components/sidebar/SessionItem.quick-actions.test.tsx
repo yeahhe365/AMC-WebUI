@@ -97,6 +97,10 @@ describe('SessionItem quick actions and title mask', () => {
     expect(marks.length).toBeGreaterThan(0);
     expect(marks[0].textContent).toBe('persistence');
     expect(renderer.container.textContent).toContain('state persistence across');
+    const link = renderer.container.querySelector('a');
+    expect(link).toHaveAccessibleName(session.title);
+    expect(link).toHaveAccessibleDescription(/Ungrouped now .*state persistence across/);
+    expect(renderer.container.querySelector('[data-testid="session-relative-time"]')).not.toBeInTheDocument();
   });
 
   it('distinguishes the active session with a neutral fill and an accessible current link', () => {
@@ -108,7 +112,6 @@ describe('SessionItem quick actions and title mask', () => {
 
     const li = renderer.container.querySelector('li');
     expect(li).not.toBeNull();
-    expect(li?.getAttribute('aria-selected')).toBe('true');
     expect(li?.className).toContain('bg-[var(--theme-bg-tertiary)]');
     expect(li?.querySelector('a')?.getAttribute('aria-current')).toBe('page');
 
@@ -116,7 +119,7 @@ describe('SessionItem quick actions and title mask', () => {
     expect(titleEl?.className).toContain('font-medium');
   });
 
-  it('renders unselected session with aria-selected=false, hover:bg-tertiary, and no indicator', () => {
+  it('renders an unselected session with a neutral hover surface and no indicator', () => {
     const session = makeSession('s-inactive', false);
 
     act(() => {
@@ -125,7 +128,6 @@ describe('SessionItem quick actions and title mask', () => {
 
     const li = renderer.container.querySelector('li');
     expect(li).not.toBeNull();
-    expect(li?.getAttribute('aria-selected')).toBe('false');
     expect(li?.className).toContain('hover:bg-[var(--theme-bg-tertiary)]');
 
     const indicator = renderer.container.querySelector('[data-testid="session-active-indicator"]');

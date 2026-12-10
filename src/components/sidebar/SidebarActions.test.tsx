@@ -1,15 +1,10 @@
 import React, { act, useState } from 'react';
+import { fireEvent, screen } from '@testing-library/react';
 import { setupTestRenderer } from '@/test/render/renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SidebarActions } from './SidebarActions';
 
 const SEARCH_BUTTON = 'button[aria-label="Search chat history"]';
-
-const setInputValue = (input: HTMLInputElement, value: string) => {
-  const descriptor = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
-  descriptor?.set?.call(input, value);
-  input.dispatchEvent(new Event('input', { bubbles: true }));
-};
 
 const SidebarActionsHarness = ({
   onNewChat = vi.fn(),
@@ -19,7 +14,6 @@ const SidebarActionsHarness = ({
   onCloseSidebar?: () => void;
 }) => {
   const [isSearching, setIsSearching] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
 
   return (
     <SidebarActions
@@ -27,9 +21,10 @@ const SidebarActionsHarness = ({
       onCloseSidebar={onCloseSidebar}
       onAddNewGroup={vi.fn()}
       isSearching={isSearching}
-      searchQuery={searchQuery}
-      setIsSearching={setIsSearching}
-      setSearchQuery={setSearchQuery}
+      searchQuery=""
+      onOpenSearch={() => setIsSearching(true)}
+      onCloseSearch={() => setIsSearching(false)}
+      onSearchQueryChange={vi.fn()}
     />
   );
 };
@@ -48,41 +43,7 @@ describe('SidebarActions', () => {
     vi.restoreAllMocks();
   });
 
-  it('keeps Library in navigation and puts Search, View Options and New Group beside the history title', () => {
-    const onAddNewGroup = vi.fn();
-    const container = render(
-      <SidebarActions
-        onNewChat={vi.fn()}
-        onAddNewGroup={onAddNewGroup}
-        isSearching={false}
-        searchQuery=""
-        setIsSearching={vi.fn()}
-        setSearchQuery={vi.fn()}
-        onDisplayModeChange={vi.fn()}
-      />,
-    );
-
-    const nav = container.querySelector('nav');
-    const toolbar = container.querySelector('h2')?.parentElement;
-    const folderIcon = container.querySelector('[data-testid="new-group-folder-icon"]');
-
-    expect(Array.from(nav?.querySelectorAll('a') ?? [], (element) => element.textContent)).toEqual([
-      'New Chat',
-      'Library',
-    ]);
-    expect(
-      Array.from(toolbar?.querySelectorAll('button') ?? [], (element) => element.getAttribute('aria-label')),
-    ).toEqual(['Search chat history', 'History view options', 'Create new group']);
-    const newGroup = toolbar?.querySelector<HTMLButtonElement>('button[aria-label="Create new group"]');
-    act(() => newGroup?.click());
-    expect(onAddNewGroup).toHaveBeenCalledOnce();
-    expect(folderIcon).not.toBeNull();
-    expect(folderIcon?.getAttribute('viewBox')).toBe('0 0 24 24');
-    expect(folderIcon?.querySelectorAll('path').length).toBeGreaterThan(0);
-    expect(container.querySelector('[data-testid="new-group-icon"]')).toBeNull();
-  });
-
-  it('returns to group view when creating a group from time view', () => {
+  it('keeps Library in navigation and puts group creation in the history options menu', () => {
     const onAddNewGroup = vi.fn();
     const onDisplayModeChange = vi.fn();
     const container = render(
@@ -91,16 +52,35 @@ describe('SidebarActions', () => {
         onAddNewGroup={onAddNewGroup}
         isSearching={false}
         searchQuery=""
-        setIsSearching={vi.fn()}
-        setSearchQuery={vi.fn()}
-        displayMode="time"
+        onOpenSearch={vi.fn()}
+        onCloseSearch={vi.fn()}
+        onSearchQueryChange={vi.fn()}
         onDisplayModeChange={onDisplayModeChange}
       />,
     );
 
-    act(() => container.querySelector<HTMLButtonElement>('button[aria-label="Create new group"]')?.click());
+    const nav = container.querySelector('nav');
+    const toolbar = container.querySelector('h2')?.parentElement;
+
+    expect(Array.from(nav?.querySelectorAll('a') ?? [], (element) => element.textContent)).toEqual([
+      'New Chat',
+      'Library',
+    ]);
+    expect(
+      Array.from(toolbar?.querySelectorAll('button') ?? [], (element) => element.getAttribute('aria-label')),
+    ).toEqual(['Search chat history', 'History options']);
+    const options = screen.getByRole('button', { name: 'History options' });
+    fireEvent.keyDown(options, { key: 'Enter' });
+    expect(screen.getByRole('menuitemradio', { name: 'By group' })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByText('View', { exact: true })).toBeInTheDocument();
+    expect(screen.getByText('Actions', { exact: true })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'By time' }));
+    expect(onDisplayModeChange).toHaveBeenCalledWith('time');
+    fireEvent.keyDown(options, { key: 'Enter' });
+    const newGroup = screen.getByRole('menuitem', { name: 'Create new group' });
+    expect(newGroup.querySelector('[data-testid="new-group-folder-icon"]')).toBeInTheDocument();
+    fireEvent.click(newGroup);
     expect(onAddNewGroup).toHaveBeenCalledOnce();
-    expect(onDisplayModeChange).toHaveBeenCalledWith('group');
   });
 
   it('shows a compact new-chat shortcut and includes the history shortcut in the search tooltip', () => {
@@ -113,8 +93,9 @@ describe('SidebarActions', () => {
         onAddNewGroup={vi.fn()}
         isSearching={false}
         searchQuery=""
-        setIsSearching={vi.fn()}
-        setSearchQuery={vi.fn()}
+        onOpenSearch={vi.fn()}
+        onCloseSearch={vi.fn()}
+        onSearchQueryChange={vi.fn()}
         newChatShortcut="⌘ + Shift + O"
         searchChatsShortcut="⌘ + K"
       />,
@@ -130,7 +111,7 @@ describe('SidebarActions', () => {
     expect(container.querySelector(SEARCH_BUTTON)).toHaveAttribute('title', 'Search chat history (⌘ + K)');
   });
 
-  it('clears the search query when Escape closes the search input', () => {
+  it('uses the history header for search and restores the options when search closes', () => {
     const container = render(<SidebarActionsHarness />);
 
     const openSearchButton = container.querySelector<HTMLButtonElement>(SEARCH_BUTTON);
@@ -140,27 +121,11 @@ describe('SidebarActions', () => {
       openSearchButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const searchInput = container.querySelector('input');
-    expect(searchInput).not.toBeNull();
-
-    act(() => {
-      setInputValue(searchInput as HTMLInputElement, 'invoice');
-    });
-    expect((searchInput as HTMLInputElement).value).toBe('invoice');
-
-    act(() => {
-      searchInput?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-    });
-
-    const reopenedSearchButton = container.querySelector<HTMLButtonElement>(SEARCH_BUTTON);
-    expect(reopenedSearchButton).toHaveFocus();
-
-    act(() => {
-      reopenedSearchButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
-
-    const reopenedInput = container.querySelector('input');
-    expect((reopenedInput as HTMLInputElement).value).toBe('');
+    expect(screen.getByRole('search')).toContainElement(screen.getByRole('textbox', { name: 'Search chat history' }));
+    expect(screen.queryByRole('button', { name: 'History options' })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Close search' }));
+    expect(screen.queryByRole('search')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'History options' })).toBeInTheDocument();
   });
 
   it('only applies the focused search border while the input is actually focused', () => {
@@ -177,7 +142,7 @@ describe('SidebarActions', () => {
     const searchShell = searchInput?.parentElement;
 
     expect(searchShell).not.toBeNull();
-    expect(searchShell?.className).toContain('border-[var(--theme-border-secondary)]');
+    expect(searchShell?.className).toContain('border-[color-mix');
     expect(searchShell?.className).toContain('focus-within:border-[var(--theme-border-focus)]');
     expect(searchShell?.className).not.toContain('border-[var(--theme-border-focus)] rounded-lg');
   });

@@ -242,13 +242,13 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
         if (event.currentTarget.contains(event.relatedTarget as Node)) return;
         setDragOverId(null);
       }}
-      className={`relative rounded-xl transition-all duration-200 ease-out mb-1 ${
+      className={`relative mb-1 rounded-xl transition-colors duration-150 ease-out ${
         dragOverId === group.id
-          ? 'scale-[1.015] bg-[var(--theme-bg-accent)]/15 ring-2 ring-[var(--theme-bg-accent)]/70 shadow-md'
+          ? 'bg-[color-mix(in_srgb,var(--theme-bg-accent)_10%,transparent)] ring-1 ring-inset ring-[color-mix(in_srgb,var(--theme-bg-accent)_55%,transparent)]'
           : 'hover:bg-[var(--theme-bg-secondary)]/30'
-      } ${dragOverId === `group-${group.id}` ? 'ring-2 ring-[var(--theme-bg-accent)] ring-offset-1' : ''} ${
+      } ${dragOverId === `group-${group.id}` ? 'ring-1 ring-inset ring-[var(--theme-bg-accent)]' : ''} ${
         isMenuOpenInGroup ? 'z-20' : 'z-0'
-      } ${isDraggingThisGroup ? 'opacity-30 scale-[0.97]' : ''}`}
+      } ${isDraggingThisGroup ? 'opacity-35' : ''}`}
     >
       {showGroupBefore && (
         <div className="absolute -top-1 left-2 right-2 h-0.5 rounded-full bg-[var(--theme-bg-accent)] shadow-[0_0_8px_var(--theme-bg-accent)] pointer-events-none z-10 animate-in fade-in duration-100 flex items-center">
@@ -270,7 +270,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
         }}
       >
         <summary
-          className={`group flex min-h-8 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-10 ${
+          className={`group flex min-h-9 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-11 ${
             dragOverId === group.id
               ? 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
               : 'hover:bg-[var(--theme-bg-tertiary)]'
@@ -340,7 +340,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
               type="button"
               {...dragHandleProps}
               onClick={(event) => event.stopPropagation()}
-              className={`grid size-5 shrink-0 cursor-grab touch-none place-items-center rounded-md text-[var(--theme-text-tertiary)] transition-opacity active:cursor-grabbing [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+              className={`grid size-8 shrink-0 cursor-grab touch-none place-items-center rounded-md text-[var(--theme-text-tertiary)] transition-opacity active:cursor-grabbing [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-10 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
               title={t('historyGroupReorderHint')}
               aria-label={t('historyGroupReorderHint')}
             >
@@ -353,7 +353,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
                 type="button"
                 aria-label={t('historyGroupOptions')}
                 onClick={(event) => event.stopPropagation()}
-                className={`grid size-6 shrink-0 cursor-pointer place-items-center rounded-md text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)] hover:text-[var(--theme-text-primary)] data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-9 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+                className={`grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)] hover:text-[var(--theme-text-primary)] data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-10 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
               >
                 <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
               </button>

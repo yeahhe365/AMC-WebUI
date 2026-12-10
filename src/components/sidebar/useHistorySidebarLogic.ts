@@ -1,4 +1,4 @@
-import { useCallback, useState, useEffect } from 'react';
+import { useCallback } from 'react';
 import type { SavedChatSession, ChatGroup } from '@/types';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { useI18n } from '@/contexts/I18nContext';
@@ -98,7 +98,8 @@ export const useHistorySidebarLogic = ({
     searchPending,
     setSearchQuery,
     isSearching,
-    setIsSearching,
+    openSearch,
+    closeSearch,
     searchInputRef,
     filteredSessions,
     sessionsByGroupId,
@@ -115,25 +116,6 @@ export const useHistorySidebarLogic = ({
     language,
     t,
   });
-
-  const [searchOnExpand, setSearchOnExpand] = useState(false);
-
-  const handleMiniSearchClick = useCallback(() => {
-    onToggle();
-    setIsSearching(true);
-    setSearchOnExpand(true);
-  }, [onToggle, setIsSearching]);
-
-  useEffect(() => {
-    if (!isOpen || !searchOnExpand) {
-      return undefined;
-    }
-    const timer = targetWindow.setTimeout(() => {
-      searchInputRef.current?.focus({ preventScroll: true });
-      setSearchOnExpand(false);
-    }, 300);
-    return () => targetWindow.clearTimeout(timer);
-  }, [isOpen, searchOnExpand, searchInputRef, targetWindow]);
 
   const handleEmptySpaceClick = useCallback(
     (event: React.MouseEvent) => {
@@ -160,7 +142,8 @@ export const useHistorySidebarLogic = ({
     searchPending,
     setSearchQuery,
     isSearching,
-    setIsSearching,
+    openSearch,
+    closeSearch,
     editingItem,
     setEditingItem,
     activeMenu,
@@ -198,10 +181,8 @@ export const useHistorySidebarLogic = ({
     handleSessionDragOver,
     handleSessionDropIndicatorClear,
     handleGroupDragOver,
-    handleMiniSearchClick,
     handleEmptySpaceClick,
     handleSessionSelect,
     handleRegenerateTitle,
-    searchOnExpand,
   };
 };

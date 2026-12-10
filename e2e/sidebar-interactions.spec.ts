@@ -195,6 +195,52 @@ test('sidebar session menu still opens after a slight pointer move', async ({ pa
   await expect(page.getByRole('menuitem', { name: /^Edit/ })).toBeVisible();
 });
 
+test('blank sessions do not expose pin actions until they have content', async ({ page }) => {
+  const { activeSession } = await seedSidebarFixture(page);
+  await addSessions(page, [
+    {
+      ...createSession('sidebar-blank', 'New Chat', Date.now() + 1_000),
+      messages: [],
+    },
+  ]);
+
+  await page.goto(`/chat/${activeSession.id}`);
+
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  const blankRow = history.locator('[data-row-key="session:sidebar-blank"]');
+  await expect(blankRow.getByRole('link', { name: 'Empty chat', exact: true })).toBeVisible();
+  await expect(blankRow.getByRole('button', { name: /^(Pin|Unpin)$/ })).toHaveCount(0);
+  await expect(blankRow.getByRole('button', { name: 'Session options', exact: true })).toHaveCount(0);
+});
+
+test('sidebar chrome uses spacing without horizontal dividers', async ({ page }) => {
+  const { activeSession } = await seedSidebarFixture(page);
+  await page.goto(`/chat/${activeSession.id}`);
+
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  const dividerStyleChecks = await history.evaluate((sidebar) => {
+    const elements = Array.from(sidebar.querySelectorAll<HTMLElement>('*'));
+    return elements
+      .filter((element) => {
+        const style = getComputedStyle(element);
+        const borderWidth = Number.parseFloat(style.borderTopWidth);
+        return (
+          element.closest('[data-testid="session-relative-time"]') === null &&
+          borderWidth > 0 &&
+          style.borderTopStyle !== 'none' &&
+          style.borderTopColor !== 'transparent'
+        );
+      })
+      .map((element) => ({
+        tag: element.tagName,
+        className: element.className,
+        borderTopWidth: getComputedStyle(element).borderTopWidth,
+      }));
+  });
+
+  expect(dividerStyleChecks).toEqual([]);
+});
+
 test('collapsed recent chats popover stays open while traversing from button to panel', async ({ page }) => {
   const { activeSession } = await seedSidebarFixture(page, { collapsed: true });
 
@@ -315,8 +361,17 @@ test('shows content matches from closed groups and gives feedback for an empty s
   await page.goto(`/chat/${activeSession.id}`);
   const history = page.getByRole('complementary', { name: 'History', exact: true });
   const search = history.getByRole('button', { name: 'Search chat history' });
+  const options = history.getByRole('button', { name: 'History options' });
+  const heading = history.getByRole('heading', { name: 'History', exact: true });
+  const header = heading.locator('..');
+  const headerBounds = (await header.boundingBox())!;
   await search.click();
   const query = history.getByRole('textbox', { name: 'Search chat history' });
+  await expect(query).toBeFocused();
+  await expect(options).toHaveCount(0);
+  const searchBounds = (await history.getByRole('search').boundingBox())!;
+  expect(searchBounds.y).toBe(headerBounds.y);
+  expect(searchBounds.height).toBe(headerBounds.height);
   await query.fill('routing reference');
   const result = history.getByRole('link', { name: new RegExp(groupedSession.title) });
   await expect(result.locator('mark')).toHaveText('routing reference');
@@ -324,14 +379,22 @@ test('shows content matches from closed groups and gives feedback for an empty s
   await expect(history.locator('summary')).toHaveCount(0);
   await query.fill('Unrelated term with no matches');
   await expect(history.getByText('No matching chats', { exact: true })).toBeVisible();
-  await query.press('Escape');
+  await history.getByRole('button', { name: 'Close search' }).focus();
+  await page.keyboard.press('Escape');
+  await expect(search).toBeFocused();
   await expect(history.locator('details')).not.toHaveAttribute('open', '');
 
-  await history.getByRole('button', { name: 'History view options' }).click();
+  await options.click();
   await history.getByRole('menuitemradio', { name: 'By time' }).click();
-  await search.click();
+  await history.getByRole('button', { name: 'Close history sidebar' }).click();
+  await history.getByRole('button', { name: /^Search \(/ }).click();
+  await expect(query).toBeFocused();
   await query.fill('another unmatched term');
   await expect(history.getByText('No matching chats', { exact: true })).toBeVisible();
+  await history.getByRole('button', { name: 'Close search' }).focus();
+  await page.keyboard.press('ControlOrMeta+k');
+  await expect(query).toBeFocused();
+  await expect(query).toHaveValue('another unmatched term');
 });
 
 test('opens the matching group and reveals the selected conversation when leaving search', async ({ page }) => {
@@ -462,7 +525,7 @@ test('aligns the navigation rows and reveals the new chat shortcut without shift
   const { activeSession } = await seedSidebarFixture(page);
   await page.goto(`/chat/${activeSession.id}`);
   const history = page.getByRole('complementary', { name: 'History', exact: true });
-  const navigation = history.getByRole('navigation', { name: 'History', exact: true });
+  const navigation = history.getByRole('navigation', { name: 'Primary navigation', exact: true });
   const newChat = navigation.getByRole('link', { name: 'Start a new chat session', exact: true });
   const logo = history.getByRole('link', { name: 'Start a new chat in a new tab', exact: true });
   const library = navigation.getByRole('link', { name: 'Library', exact: true });
@@ -576,10 +639,9 @@ test.describe('mobile sidebar tap targets', () => {
     await page.goto(`/chat/${activeSession.id}`);
 
     const history = page.getByRole('complementary', { name: 'History', exact: true });
-    const viewOptions = history.getByRole('button', { name: 'History view options', exact: true });
+    const viewOptions = history.getByRole('button', { name: 'History options', exact: true });
     const search = history.getByRole('button', { name: 'Search chat history', exact: true });
     const library = history.getByRole('link', { name: 'Library', exact: true });
-    const createGroup = history.getByRole('button', { name: 'Create new group', exact: true });
     const newChat = history
       .getByRole('navigation')
       .getByRole('link', { name: 'Start a new chat session', exact: true });
@@ -588,7 +650,7 @@ test.describe('mobile sidebar tap targets', () => {
     await expect(newChat.getByTestId('sidebar-action-shortcut')).toBeHidden();
     expect((await library.boundingBox())!.y).toBeLessThan((await viewOptions.boundingBox())!.y);
     expect((await search.boundingBox())!.y).toBe((await viewOptions.boundingBox())!.y);
-    expect((await createGroup.boundingBox())!.y).toBe((await viewOptions.boundingBox())!.y);
+    await expect(history.getByRole('button', { name: 'Create new group', exact: true })).toHaveCount(0);
     expect((await viewOptions.boundingBox())!.width).toBeGreaterThanOrEqual(40);
     await expect(history.getByRole('link', { name: 'Empty chat', exact: true })).toBeVisible();
 
@@ -619,6 +681,26 @@ test.describe('mobile sidebar tap targets', () => {
       'aria-checked',
       'true',
     );
+    const createGroup = history.getByRole('menuitem', { name: 'Create new group', exact: true });
+    await expect(createGroup).toHaveCSS('min-height', '40px');
+    await createGroup.tap();
+    await expect(history.locator('summary')).toHaveText('Untitled');
+    await expect(history.locator('summary')).toBeInViewport();
+    await viewOptions.tap();
+    await expect(history.getByRole('menuitemradio', { name: 'By group', exact: true })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    await page.keyboard.press('Escape');
+    await search.tap();
+    const query = history.getByRole('textbox', { name: 'Search chat history' });
+    await expect(query).toBeFocused();
+    await expect(query).toHaveCSS('font-size', '16px');
+    await expect(viewOptions).toHaveCount(0);
+    await query.fill('Planning');
+    await query.press('Escape');
+    await expect(search).toBeFocused();
+    await expect(history.getByRole('dialog', { name: 'History' })).toBeVisible();
   });
 
   test('the session link stays tappable next to the mobile actions button', async ({ page }) => {

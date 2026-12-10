@@ -8,7 +8,7 @@ export const SIDEBAR_CLICKABLE_ICON_BUTTON_CLASS = `${SIDEBAR_ICON_BUTTON_CLASS}
 
 export const SIDEBAR_ICON_LINK_BUTTON_CLASS = `${SIDEBAR_CLICKABLE_ICON_BUTTON_CLASS} no-underline`;
 
-export const SIDEBAR_TOOL_BUTTON_CLASS = `${SIDEBAR_ICON_CONTROL_CLASS} size-7 cursor-pointer rounded-md [@media(hover:none)]:size-10`;
+export const SIDEBAR_TOOL_BUTTON_CLASS = `${SIDEBAR_ICON_CONTROL_CLASS} size-9 cursor-pointer rounded-md [@media(hover:none)]:size-10`;
 
 export const SIDEBAR_DRAFT_LABEL_CLASS =
   'ml-2 shrink-0 rounded-md border border-[var(--theme-border-secondary)] px-1.5 text-[10px] leading-4 font-medium text-[var(--theme-text-secondary)]';
@@ -17,4 +17,4 @@ const SIDEBAR_ACTION_ROW_CLASS = `flex w-full min-w-0 cursor-pointer items-cente
 
 export const SIDEBAR_NAV_ACTION_CLASS = `${SIDEBAR_ACTION_ROW_CLASS} min-h-9 no-underline hover:bg-[var(--theme-bg-tertiary)]/70 active:bg-[var(--theme-bg-tertiary)] [@media(hover:none)]:min-h-11`;
 
-export const SIDEBAR_SECONDARY_ACTION_CLASS = `${SIDEBAR_ACTION_ROW_CLASS} min-h-8 text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] [@media(hover:none)]:min-h-10`;
+export const SIDEBAR_SECONDARY_ACTION_CLASS = `${SIDEBAR_ACTION_ROW_CLASS} min-h-9 text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] [@media(hover:none)]:min-h-11`;

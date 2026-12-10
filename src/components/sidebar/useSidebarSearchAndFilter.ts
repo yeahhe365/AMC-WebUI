@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import type { SavedChatSession, ChatGroup } from '@/types';
 import type { SupportedLanguage } from '@/i18n/languageRegistry';
 import { FOCUS_HISTORY_SEARCH_EVENT } from '@/constants/layout';
@@ -41,20 +41,35 @@ export const useSidebarSearchAndFilter = ({
   const searchPending = Boolean(trimmedQuery && !currentResult);
 
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const { document: targetDocument, window: targetWindow } = useWindowContext();
+  const focusSearchOnOpen = useRef(false);
+  const { document: targetDocument } = useWindowContext();
+
+  const openSearch = useCallback(() => {
+    if (isOpen && searchInputRef.current) {
+      searchInputRef.current.focus({ preventScroll: true });
+      return;
+    }
+    focusSearchOnOpen.current = true;
+    if (!isOpen) onToggle();
+    setIsSearching(true);
+  }, [isOpen, onToggle]);
+
+  const closeSearch = useCallback(() => {
+    focusSearchOnOpen.current = false;
+    setIsSearching(false);
+    setSearchQuery('');
+  }, []);
 
   useEffect(() => {
-    const handleFocusHistorySearch = () => {
-      if (!isOpen) {
-        onToggle();
-      }
-      setIsSearching(true);
-      targetWindow.setTimeout(() => searchInputRef.current?.focus(), 0);
-    };
+    if (!isOpen || !isSearching || !focusSearchOnOpen.current) return;
+    focusSearchOnOpen.current = false;
+    searchInputRef.current?.focus({ preventScroll: true });
+  }, [isOpen, isSearching]);
 
-    targetDocument.addEventListener(FOCUS_HISTORY_SEARCH_EVENT, handleFocusHistorySearch);
-    return () => targetDocument.removeEventListener(FOCUS_HISTORY_SEARCH_EVENT, handleFocusHistorySearch);
-  }, [isOpen, onToggle, targetDocument, targetWindow]);
+  useEffect(() => {
+    targetDocument.addEventListener(FOCUS_HISTORY_SEARCH_EVENT, openSearch);
+    return () => targetDocument.removeEventListener(FOCUS_HISTORY_SEARCH_EVENT, openSearch);
+  }, [openSearch, targetDocument]);
 
   // Debounced DB-backed content search.
   useEffect(() => {
@@ -134,7 +149,8 @@ export const useSidebarSearchAndFilter = ({
     searchPending,
     setSearchQuery,
     isSearching,
-    setIsSearching,
+    openSearch,
+    closeSearch,
     searchInputRef,
     filteredSessions,
     sessionsByGroupId,

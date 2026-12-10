@@ -10,7 +10,7 @@ describe('HistorySidebar cursor affordances', () => {
     const source = fs.readFileSync(historySidebarPath, 'utf8');
 
     expect(source).toContain('cursor-ew-resize overflow-y-auto');
-    expect(source).toContain('cursor-auto px-2.5 py-4');
+    expect(source).toContain('flex cursor-auto flex-col items-center');
     expect(source).toContain('transition-colors min-h-[50px] cursor-auto');
     expect(source).toContain('w-full min-w-14 cursor-ew-resize');
     expect(SIDEBAR_CLICKABLE_ICON_BUTTON_CLASS).toContain('cursor-pointer');

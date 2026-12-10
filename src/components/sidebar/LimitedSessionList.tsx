@@ -15,6 +15,10 @@ interface LimitedSessionListProps {
   className?: string;
   isDragging?: boolean;
   scrollParent?: HTMLElement | null;
+  label?: string;
+  animateExits?: boolean;
+  /** Remounts the row container when switching between filtered and full lists. */
+  listKey?: string;
 }
 
 export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
@@ -23,6 +27,9 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
   className,
   isDragging,
   scrollParent: propScrollParent,
+  label,
+  animateExits = true,
+  listKey,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const virtuosoRef = useRef<VirtuosoHandle>(null);
@@ -45,24 +52,24 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
 
   const activeSessionId = sessionItemProps?.activeSessionId ?? context?.activeSessionId ?? null;
   const isSearchResult = Boolean(context?.searchQuery?.trim());
+  const activeIndex =
+    isLargeList && !isSearchResult ? sessions.findIndex((session) => session.id === activeSessionId) : -1;
 
   useEffect(() => {
-    if (isSearchResult || !isLargeList || !activeSessionId || !virtuosoRef.current) return;
-    const index = sessions.findIndex((session) => session.id === activeSessionId);
-    if (index >= 0) {
-      virtuosoRef.current.scrollIntoView({ index, behavior: 'auto', align: 'center' });
+    if (activeIndex >= 0) {
+      virtuosoRef.current?.scrollIntoView({ index: activeIndex, behavior: 'auto', align: 'center' });
     }
-  }, [activeSessionId, isLargeList, isSearchResult, sessions]);
+  }, [activeIndex, activeSessionId, scrollParent]);
 
   const VirtuosoList = useMemo(() => {
     return React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
       ({ style, children, ...props }, ref) => (
-        <div ref={ref} role="list" style={style} className={className} {...props}>
+        <div ref={ref} role="list" aria-label={label} style={style} className={className} {...props}>
           {children}
         </div>
       ),
     );
-  }, [className]);
+  }, [className, label]);
 
   const virtuosoComponents = useMemo(
     () => ({
@@ -74,9 +81,12 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
   if (!isLargeList) {
     return (
       <AnimatedRows
+        key={listKey}
         className={className}
         rowKeys={sessions.map((session) => `session:${session.id}`)}
         ready={!isDragging}
+        label={label}
+        animateExits={animateExits}
       >
         {sessions.map((session) => (
           <SessionItem key={session.id} session={session} {...sessionItemProps} />
@@ -96,11 +106,12 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
           itemContent={(_index, session) => <SessionItem key={session.id} session={session} {...sessionItemProps} />}
           components={virtuosoComponents}
           defaultItemHeight={ESTIMATED_ITEM_HEIGHT}
-          initialItemCount={Math.min(sessions.length, 50)}
+          initialTopMostItemIndex={activeIndex > 0 ? { index: activeIndex, align: 'center' } : 0}
+          initialItemCount={activeIndex > 0 ? 0 : VIRTUALIZATION_THRESHOLD}
           increaseViewportBy={{ top: 200, bottom: 200 }}
         />
       ) : (
-        <ul className={className}>
+        <ul className={className} aria-label={label}>
           {sessions.slice(0, VIRTUALIZATION_THRESHOLD).map((session) => (
             <SessionItem key={session.id} session={session} {...sessionItemProps} />
           ))}

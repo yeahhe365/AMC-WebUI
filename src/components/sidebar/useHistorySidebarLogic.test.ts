@@ -154,14 +154,10 @@ describe('handleRegenerateTitle', () => {
   });
 });
 
-describe('handleMiniSearchClick', () => {
-  it('triggers onToggle, opens search, and focuses after expand delay', () => {
-    vi.useFakeTimers();
-    let isOpen = false;
-    const onToggle = vi.fn(() => {
-      isOpen = true;
-    });
-    const { result, rerender, unmount } = renderHook(() =>
+describe('openSearch', () => {
+  it('waits for the sidebar to open before focusing search and refocuses on repeat requests', () => {
+    const onToggle = vi.fn();
+    const useLogic = (isOpen: boolean) =>
       useHistorySidebarLogic({
         isOpen,
         onToggle,
@@ -173,8 +169,8 @@ describe('handleMiniSearchClick', () => {
         onRenameGroup: () => {},
         onMoveSessionToGroup: () => {},
         onSelectSession: () => {},
-      }),
-    );
+      });
+    const { result, rerender, unmount } = renderHook(() => useLogic(false));
 
     const mockFocus = vi.fn();
     const inputElement = document.createElement('input');
@@ -182,26 +178,22 @@ describe('handleMiniSearchClick', () => {
     (result.current.searchInputRef as { current: HTMLInputElement }).current = inputElement;
 
     act(() => {
-      result.current.handleMiniSearchClick();
+      result.current.openSearch();
     });
 
     expect(onToggle).toHaveBeenCalledTimes(1);
     expect(result.current.isSearching).toBe(true);
-    expect(result.current.searchOnExpand).toBe(true);
     expect(mockFocus).not.toHaveBeenCalled();
 
-    rerender();
-
-    expect(mockFocus).not.toHaveBeenCalled();
-
-    act(() => {
-      vi.advanceTimersByTime(300);
-    });
+    rerender(() => useLogic(true));
 
     expect(mockFocus).toHaveBeenCalledWith({ preventScroll: true });
-    expect(result.current.searchOnExpand).toBe(false);
+    expect(mockFocus).toHaveBeenCalledTimes(1);
 
-    vi.useRealTimers();
+    act(() => result.current.openSearch());
+    expect(mockFocus).toHaveBeenCalledTimes(2);
+    expect(onToggle).toHaveBeenCalledTimes(1);
+
     unmount();
   });
 });

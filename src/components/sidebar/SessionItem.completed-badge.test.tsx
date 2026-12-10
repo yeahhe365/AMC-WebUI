@@ -58,7 +58,7 @@ describe('SessionItem completed badge', () => {
 
     const dot = renderer.container.querySelector('.rounded-full.h-2.w-2');
     expect(dot).not.toBeNull();
-    expect(dot?.getAttribute('class')).toContain('bg-[#22c55e]');
+    expect(dot?.getAttribute('class')).toContain('bg-[var(--theme-text-success)]');
     expect(dot?.getAttribute('aria-label')).toBe('Completed');
   });
 
@@ -71,7 +71,7 @@ describe('SessionItem completed badge', () => {
 
     const dot = renderer.container.querySelector('.rounded-full.h-2.w-2');
     expect(dot).not.toBeNull();
-    expect(dot?.getAttribute('class')).toContain('bg-[#ef4444]');
+    expect(dot?.getAttribute('class')).toContain('bg-[var(--theme-text-danger)]');
     expect(dot?.getAttribute('aria-label')).toBe('Generation failed');
   });
 

@@ -19,6 +19,8 @@ export interface AnimatedRowsProps {
   ready?: boolean;
   /** Changes that replace the view or reveal hidden rows settle immediately. */
   resetKey?: string;
+  /** Keeps replaced views from rendering temporary duplicate rows during an exit fade. */
+  animateExits?: boolean;
 }
 
 interface RowPosition {
@@ -73,6 +75,7 @@ export class AnimatedRows extends Component<AnimatedRowsProps> {
       !this.armed ||
       sameRows(previous, this.props) ||
       previous.resetKey !== this.props.resetKey ||
+      this.props.animateExits === false ||
       previous.ready === false ||
       this.props.ready === false ||
       list === null ||
@@ -101,7 +104,8 @@ export class AnimatedRows extends Component<AnimatedRowsProps> {
       if (
         !sameRows(previous, this.props) ||
         previous.resetKey !== this.props.resetKey ||
-        previous.ready !== this.props.ready
+        previous.ready !== this.props.ready ||
+        this.props.animateExits === false
       ) {
         this.clear();
       }
@@ -225,7 +229,7 @@ export class AnimatedRows extends Component<AnimatedRowsProps> {
         <ul
           ref={this.list}
           className={this.props.className}
-          role="tree"
+          role="list"
           aria-label={this.props.label}
           onPointerDownCapture={() => {
             this.armed = true;

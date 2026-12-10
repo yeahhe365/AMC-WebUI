@@ -5,10 +5,6 @@ import { FOCUS_HISTORY_SEARCH_EVENT } from '@/constants/layout';
 import { createHistorySidebarProps } from '@/test/sidebar/historySidebar';
 import { HistorySidebar } from './HistorySidebar';
 
-vi.mock('@formkit/auto-animate/react', () => ({
-  useAutoAnimate: () => [vi.fn()],
-}));
-
 describe('HistorySidebar search shortcut', () => {
   const renderer = setupTestRenderer({ providers: { language: 'en' } });
 
@@ -18,20 +14,25 @@ describe('HistorySidebar search shortcut', () => {
     });
   };
 
-  it('opens and focuses chat search when the global focus event is dispatched', async () => {
+  it.each(['shortcut', 'rail'] as const)('focuses chat search after opening the sidebar from the %s', async (entry) => {
     const onToggle = vi.fn();
-
     await renderSidebar({ onToggle, searchChatsShortcut: 'Ctrl + K' });
 
     await act(async () => {
-      document.dispatchEvent(new Event(FOCUS_HISTORY_SEARCH_EVENT));
-      await new Promise((resolve) => window.setTimeout(resolve, 0));
+      if (entry === 'shortcut') {
+        document.dispatchEvent(new Event(FOCUS_HISTORY_SEARCH_EVENT));
+      } else {
+        renderer.container.querySelector<HTMLButtonElement>('button[aria-label="Search (Ctrl + K)"]')?.click();
+      }
     });
 
     expect(onToggle).toHaveBeenCalledTimes(1);
     const searchInput = renderer.container.querySelector<HTMLInputElement>('input[aria-label="Search chat history"]');
     expect(searchInput).not.toBeNull();
-    expect(document.activeElement).toBe(searchInput);
+    expect(searchInput).not.toHaveFocus();
+
+    await renderSidebar({ isOpen: true, onToggle, searchChatsShortcut: 'Ctrl + K' });
+    expect(searchInput).toHaveFocus();
   });
 
   it('shows the chat search shortcut in the collapsed search tooltip', async () => {

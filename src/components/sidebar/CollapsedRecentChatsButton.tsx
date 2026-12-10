@@ -18,6 +18,8 @@ import type { SavedChatSession } from '@/types';
 import { SIDEBAR_DRAFT_LABEL_CLASS, SIDEBAR_ICON_BUTTON_CLASS } from './sidebarStyles';
 import { useSidebarDraftPreview } from './useSidebarDraftPreview';
 import { interpolate } from '@/i18n/interpolate';
+import { formatRelativeTime } from '@/utils/relativeTime';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 
 interface CollapsedRecentChatsButtonProps {
   enabled?: boolean;
@@ -34,19 +36,41 @@ const CLOSE_DELAY_MS = 120;
 
 type PopoverOpenMode = 'hover' | 'click';
 
-const RecentChatTitle = ({ session }: { session: SavedChatSession }) => {
+const RecentChatItem = ({ session }: { session: SavedChatSession }) => {
   const { t } = useI18n();
   const isBlank = session.blank ?? (session.title === 'New Chat' && !session.messages.length);
   const draftPreview = useSidebarDraftPreview(isBlank ? session.id : null);
   const title =
     session.title === 'New Chat' ? (draftPreview ?? t(isBlank ? 'historyBlankChatTitle' : 'newChat')) : session.title;
+  const relativeTime = formatRelativeTime(session.timestamp, t);
+  const completedOutcome = useChatStore((state) => state.completedSessions[session.id]);
 
   return (
-    <span className="flex min-w-0 items-center">
-      <span className="truncate" title={title}>
-        {title}
+    <span className="flex min-w-0 items-start gap-2">
+      <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--theme-border-secondary)]" aria-hidden="true" />
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate font-medium" title={title}>
+            {title}
+          </span>
+          {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
+        </span>
+        <span className="flex items-center gap-1.5 text-[11px] text-[var(--theme-text-tertiary)]">
+          <span className="tabular-nums">{relativeTime}</span>
+          {completedOutcome && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span
+                className={
+                  completedOutcome === 'error' ? 'text-[var(--theme-text-danger)]' : 'text-[var(--theme-text-success)]'
+                }
+              >
+                {t(completedOutcome === 'error' ? 'sessionCompletedWithError' : 'sessionCompleted')}
+              </span>
+            </>
+          )}
+        </span>
       </span>
-      {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
     </span>
   );
 };
@@ -288,10 +312,15 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
             role="dialog"
             aria-label={t('historyRecentChats')}
           >
-            <div className="px-4 py-3 text-sm font-semibold text-[var(--theme-text-primary)]">
-              {t('historyRecentChats')}
+            <div className="flex items-center justify-between gap-3 border-b border-[color-mix(in_srgb,var(--theme-border-secondary)_60%,transparent)] px-4 py-3">
+              <span className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('historyRecentChats')}</span>
+              {recentSessions.length > 0 && (
+                <span className="text-[11px] tabular-nums text-[var(--theme-text-tertiary)]">
+                  {recentSessions.length}
+                </span>
+              )}
             </div>
-            <div className="max-h-[min(420px,calc(100vh-120px))] overflow-y-auto py-1 custom-scrollbar">
+            <div className="max-h-[min(420px,calc(100vh-120px))] overflow-y-auto p-1 custom-scrollbar">
               {recentSessions.length > 0 ? (
                 recentSessions.map((session) => (
                   <a
@@ -305,13 +334,16 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
                         closePopover();
                       }
                     }}
-                    className="block px-4 py-2.5 text-sm text-[var(--theme-text-primary)] no-underline hover:bg-[var(--theme-bg-tertiary)] focus:bg-[var(--theme-bg-tertiary)] focus:outline-none"
+                    className={`block min-h-11 rounded-lg px-3 py-2.5 text-sm text-[var(--theme-text-primary)] no-underline transition-colors hover:bg-[var(--theme-bg-tertiary)] focus:bg-[var(--theme-bg-tertiary)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
                   >
-                    <RecentChatTitle session={session} />
+                    <RecentChatItem session={session} />
                   </a>
                 ))
               ) : (
-                <p className="px-4 py-3 text-sm font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
+                <div className="flex flex-col items-center px-4 py-6 text-center">
+                  <IconHistory size={20} strokeWidth={1.6} className="mb-2 text-[var(--theme-text-tertiary)]" />
+                  <p className="text-sm font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
+                </div>
               )}
             </div>
           </div>,

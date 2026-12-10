@@ -29,8 +29,8 @@ beforeEach(() => {
   });
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
     if (this.dataset.rowKey === undefined) return new DOMRect(0, 0, 200, 102);
-    const tree = this.closest('[role="tree"]') as HTMLElement;
-    const index = Array.from(tree.querySelectorAll('[data-row-key]')).indexOf(this);
+    const list = this.closest('[role="list"]') as HTMLElement;
+    const index = Array.from(list.querySelectorAll('[data-row-key]')).indexOf(this);
     return new DOMRect(0, index * 34, 200, 32);
   });
 });
@@ -54,7 +54,7 @@ function renderRows(keys: readonly string[], options: { ready?: boolean; resetKe
         resetKey={options.resetKey ?? 'manual'}
       >
         {keys.map((key) => (
-          <li key={key} data-row-key={key} role="treeitem" style={{ opacity: 1 }}>
+          <li key={key} data-row-key={key} style={{ opacity: 1 }}>
             {key}
             {options.suffix}
           </li>
@@ -65,9 +65,9 @@ function renderRows(keys: readonly string[], options: { ready?: boolean; resetKe
 }
 
 function arm(): HTMLElement {
-  const tree = screen.getByRole('tree');
-  fireEvent.pointerDown(tree);
-  return tree;
+  const list = screen.getByRole('list');
+  fireEvent.pointerDown(list);
+  return list;
 }
 
 function finish(animation: Animation): void {

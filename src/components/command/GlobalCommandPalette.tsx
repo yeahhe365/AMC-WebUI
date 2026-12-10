@@ -96,6 +96,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   // Global keyboard shortcuts listener
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented) return;
       const isCmdOrCtrl = isMac ? event.metaKey : event.ctrlKey;
       // ⌘K or ⌘⇧P or Ctrl+K or Ctrl+Shift+P
       if (

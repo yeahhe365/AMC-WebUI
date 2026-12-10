@@ -103,7 +103,6 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
           <Pin size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         )}
         <span>{session.isPinned ? t('historyUnpin') : t('historyPin')}</span>
-        <Shortcut>⌘P</Shortcut>
       </Item>
 
       <Item onSelect={handleCopyLink} title={t('historyCopyLink')}>

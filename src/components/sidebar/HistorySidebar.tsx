@@ -1,10 +1,9 @@
 import React from 'react';
-import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { type SavedChatSession, type ChatGroup } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { SidebarHeader } from './SidebarHeader';
 import { SidebarActions } from './SidebarActions';
-import { Settings } from 'lucide-react';
+import { Inbox, Loader2, RotateCcw, SearchX, Settings } from 'lucide-react';
 import { useHistorySidebarLogic, type HistoryDisplayMode } from './useHistorySidebarLogic';
 import { useUIStore } from '@/stores/uiStore';
 import { isSessionDrag } from './sidebarDragTypes';
@@ -15,11 +14,7 @@ import { SessionListGroup } from './SessionListGroup';
 import { SidebarGroupSortDnd } from './SidebarGroupSortDnd';
 import { SidebarCollapsedRail } from './SidebarCollapsedRail';
 import { SidebarItemContext, type SidebarItemContextValue } from './SidebarItemContext';
-import {
-  HISTORY_SIDEBAR_DEFAULT_WIDTH_PX,
-  HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX,
-  HISTORY_SIDEBAR_ID,
-} from '@/constants/layout';
+import { HISTORY_SIDEBAR_DEFAULT_WIDTH_PX, HISTORY_SIDEBAR_ID } from '@/constants/layout';
 import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { SIDEBAR_SECONDARY_ACTION_CLASS } from './sidebarStyles';
@@ -64,7 +59,7 @@ interface HistorySidebarProps {
 
 export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const { t } = useI18n();
-  const { document: targetDocument, window: targetWindow } = useWindowContext();
+  const { document: targetDocument } = useWindowContext();
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
   const {
@@ -121,7 +116,8 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     searchPending,
     setSearchQuery,
     isSearching,
-    setIsSearching,
+    openSearch,
+    closeSearch,
     editingItem,
     setEditingItem,
     activeMenu,
@@ -156,11 +152,9 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     handleSessionDragOver,
     handleSessionDropIndicatorClear,
     handleGroupDragOver,
-    handleMiniSearchClick,
     handleEmptySpaceClick,
     handleSessionSelect,
     handleRegenerateTitle,
-    searchOnExpand,
   } = useHistorySidebarLogic({
     isOpen,
     onToggle,
@@ -183,6 +177,12 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const hasSearchQuery = Boolean(trimmedSearchQuery);
   const searchSelectionToReveal = React.useRef<string | null>(null);
 
+  const handleAddNewGroup = () => {
+    onAddNewGroup();
+    if (displayMode === 'time') onDisplayModeChange?.('group');
+    if (scrollContainerRef.current) scrollContainerRef.current.scrollTop = 0;
+  };
+
   const handleHistorySessionSelect = (sessionId: string) => {
     searchSelectionToReveal.current = hasSearchQuery ? sessionId : null;
     if (hasSearchQuery) {
@@ -191,8 +191,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
         const group = groups.find((candidate) => candidate.id === groupId);
         if (group?.isExpanded === false) onToggleGroupExpansion(group.id);
       }
-      setIsSearching(false);
-      setSearchQuery('');
+      closeSearch();
     }
     handleSessionSelect(sessionId);
   };
@@ -252,32 +251,52 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     searchMatches,
   };
 
-  const [listParentRef] = useAutoAnimate<HTMLDivElement>({ duration: 200 });
   const expandedPaneRef = React.useRef<HTMLDivElement>(null);
-  const collapsedRailRef = React.useRef<HTMLDivElement>(null);
+  const collapsedRailRef = React.useRef<HTMLElement>(null);
   const closeDrawerRef = React.useRef<HTMLButtonElement>(null);
   const expandToggleRef = React.useRef<HTMLButtonElement>(null);
+  const searchButtonRef = React.useRef<HTMLButtonElement>(null);
   const transferToggleFocus = React.useRef(false);
+  const restoreSearchFocus = React.useRef(false);
+  const previousIsOpen = React.useRef(isOpen);
+
+  const handleDismissSearch = () => {
+    restoreSearchFocus.current = true;
+    closeSearch();
+  };
 
   const handleToggleClick = (event: React.MouseEvent) => {
-    transferToggleFocus.current = event.detail === 0 && targetWindow.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX;
+    transferToggleFocus.current = event.detail === 0;
     onToggle();
   };
 
   React.useLayoutEffect(() => {
     const departingView = isOpen ? collapsedRailRef.current : expandedPaneRef.current;
     const activeElement = targetDocument.activeElement as HTMLElement | null;
+    const opening = !previousIsOpen.current && isOpen;
+    const closing = previousIsOpen.current && !isOpen;
+    previousIsOpen.current = isOpen;
+
     if (departingView?.contains(activeElement)) {
       activeElement?.blur();
     }
     expandedPaneRef.current?.toggleAttribute('inert', !isOpen);
     collapsedRailRef.current?.toggleAttribute('inert', isOpen);
-    if (transferToggleFocus.current) {
-      transferToggleFocus.current = false;
-      const nextToggle = isOpen ? closeDrawerRef.current : expandToggleRef.current;
-      nextToggle?.focus({ preventScroll: true });
+    if (isDrawer) return;
+
+    if (closing && transferToggleFocus.current) {
+      expandToggleRef.current?.focus({ preventScroll: true });
+    } else if (opening && transferToggleFocus.current) {
+      closeDrawerRef.current?.focus({ preventScroll: true });
     }
-  }, [isOpen, targetDocument]);
+    transferToggleFocus.current = false;
+  }, [isDrawer, isOpen, targetDocument]);
+
+  React.useLayoutEffect(() => {
+    if (isSearching || !restoreSearchFocus.current) return;
+    restoreSearchFocus.current = false;
+    if (isOpen) searchButtonRef.current?.focus({ preventScroll: true });
+  }, [isOpen, isSearching]);
 
   useFocusTrap(expandedPaneRef, isDrawer, { initialFocusRef: closeDrawerRef, onEscape: onToggle });
 
@@ -348,7 +367,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
                  absolute lg:relative top-0 left-0 z-50
                  overflow-hidden
                  ${isOpen ? 'lg:w-(--sidebar-expanded-width) translate-x-0' : 'lg:w-14 -translate-x-full lg:translate-x-0'}
-                 border-r border-[var(--theme-border-primary)]`}
+                 border-r border-[color-mix(in_srgb,var(--theme-border-secondary)_72%,transparent)] shadow-[1px_0_0_color-mix(in_srgb,var(--theme-text-primary)_3%,transparent)]`}
       style={
         {
           '--sidebar-default-width': `${HISTORY_SIDEBAR_DEFAULT_WIDTH_PX}px`,
@@ -368,6 +387,12 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
         aria-label={isDrawer ? t('historyTitle') : undefined}
         aria-hidden={!isOpen}
         tabIndex={isDrawer ? -1 : undefined}
+        onKeyDown={(event) => {
+          if (isSearching && event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+            event.preventDefault();
+            handleDismissSearch();
+          }
+        }}
         className={`w-full lg:w-(--sidebar-expanded-width) h-full flex flex-col shrink-0 lg:absolute lg:inset-0 transition-opacity duration-200 ${
           isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-100 pointer-events-none lg:opacity-0'
         }`}
@@ -384,117 +409,163 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
           <SidebarActions
             onNewChat={onNewChat}
             onCloseSidebar={onAutoClose}
-            onAddNewGroup={onAddNewGroup}
+            onAddNewGroup={handleAddNewGroup}
             isSearching={isSearching}
-            setIsSearching={setIsSearching}
+            onOpenSearch={openSearch}
+            onCloseSearch={handleDismissSearch}
             searchQuery={searchQuery}
-            setSearchQuery={setSearchQuery}
+            onSearchQueryChange={setSearchQuery}
             searchInputRef={searchInputRef}
+            searchButtonRef={searchButtonRef}
             newChatShortcut={newChatShortcut}
             searchChatsShortcut={searchChatsShortcut}
             activeSessionId={activeSessionId}
-            searchOnExpand={searchOnExpand}
             displayMode={displayMode}
             onDisplayModeChange={onDisplayModeChange}
-          />
-          <div
-            ref={scrollContainerRef}
-            className="min-h-0 flex-1 cursor-ew-resize overflow-y-auto overscroll-contain px-3 pt-1.5 pb-2 quiet-scrollbar custom-scrollbar"
-            onClick={handleEmptySpaceClick}
-            onDragOver={handleScrollContainerDragOver}
-            onDrop={stopEdgeScroll}
-            onDragLeave={stopEdgeScroll}
-            onDragEnd={stopEdgeScroll}
           >
-            {hasSearchQuery ? (
-              filteredSessions.length > 0 ? (
-                <div className="cursor-auto">
-                  <SessionListGroup sessions={filteredSessions} />
+            <div
+              ref={scrollContainerRef}
+              className="min-h-0 flex-1 cursor-ew-resize overflow-y-auto overscroll-contain px-3 pt-1 pb-2 quiet-scrollbar custom-scrollbar"
+              onClick={handleEmptySpaceClick}
+              onDragOver={handleScrollContainerDragOver}
+              onDrop={stopEdgeScroll}
+              onDragLeave={stopEdgeScroll}
+              onDragEnd={stopEdgeScroll}
+            >
+              {hasSearchQuery ? (
+                filteredSessions.length > 0 ? (
+                  <div className="cursor-auto">
+                    <SessionListGroup
+                      sessions={filteredSessions}
+                      label={t('historySearchResults')}
+                      animateExits={false}
+                      listKey="history-search-results"
+                    />
+                  </div>
+                ) : (
+                  <div
+                    role="status"
+                    className="mx-auto flex cursor-auto flex-col items-center px-4 py-8 text-center text-[var(--theme-text-secondary)]"
+                  >
+                    <span className="mb-3 grid size-9 place-items-center rounded-full bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)]">
+                      {searchPending ? (
+                        <Loader2 size={17} strokeWidth={1.7} className="motion-safe:animate-spin" aria-hidden="true" />
+                      ) : (
+                        <SearchX size={17} strokeWidth={1.7} aria-hidden="true" />
+                      )}
+                    </span>
+                    <p className="text-[13px] font-medium text-[var(--theme-text-primary)]">
+                      {t(searchPending ? 'historySearching' : 'historySearchNoResults')}
+                    </p>
+                    {!searchPending && (
+                      <p className="mt-1 line-clamp-2 max-w-full break-words text-xs text-[var(--theme-text-tertiary)]">
+                        “{trimmedSearchQuery}”
+                      </p>
+                    )}
+                    {!searchPending && (
+                      <button
+                        type="button"
+                        onClick={handleDismissSearch}
+                        className="mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-2.5 text-xs font-medium text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] [@media(hover:none)]:min-h-10"
+                      >
+                        <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
+                        {t('historySearchClearAria')}
+                      </button>
+                    )}
+                  </div>
+                )
+              ) : sessions.length === 0 && (displayMode === 'time' || groups.length === 0) ? (
+                <div
+                  role="status"
+                  className="mx-auto flex cursor-auto flex-col items-center px-4 py-8 text-center text-[var(--theme-text-secondary)]"
+                >
+                  <span className="mb-3 grid size-9 place-items-center rounded-full bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)]">
+                    <Inbox size={17} strokeWidth={1.7} aria-hidden="true" />
+                  </span>
+                  <p className="text-[13px] font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
+                </div>
+              ) : displayMode === 'time' ? (
+                <div className="rounded-lg min-h-[50px] cursor-auto">
+                  {categorizedTimeModePinned.length > 0 && (
+                    <SessionListGroup
+                      title={t('historyPinned')}
+                      sessions={categorizedTimeModePinned}
+                      variant="pinned"
+                      isDragging={isDragging}
+                    />
+                  )}
+                  {categoryOrder.map((categoryName) => (
+                    <SessionListGroup
+                      key={categoryName}
+                      title={categoryName}
+                      sessions={categories[categoryName]}
+                      isDragging={isDragging}
+                    />
+                  ))}
                 </div>
               ) : (
-                <p role="status" className="cursor-auto px-2.5 py-4 text-[13px] text-[var(--theme-text-secondary)]">
-                  {t(searchPending ? 'historySearching' : 'historySearchNoResults')}
-                </p>
-              )
-            ) : sessions.length === 0 && (displayMode === 'time' || groups.length === 0) ? (
-              <p className="cursor-auto px-2.5 py-4 text-[13px] text-[var(--theme-text-secondary)]">
-                {t('historyEmpty')}
-              </p>
-            ) : displayMode === 'time' ? (
-              <div ref={listParentRef} className="rounded-lg min-h-[50px] cursor-auto">
-                {categorizedTimeModePinned.length > 0 && (
-                  <SessionListGroup
-                    title={t('historyPinned')}
-                    sessions={categorizedTimeModePinned}
+                <div
+                  onDragOver={handleDragOver}
+                  onDrop={(event) => handleDrop(event, 'all-conversations')}
+                  onDragEnter={(event) => {
+                    if (!isSessionDrag(event)) return;
+                    setDragOverId('all-conversations');
+                  }}
+                  onDragLeave={handleMainDragLeave}
+                  onDragEnd={handleSessionDragEnd}
+                  className={`rounded-lg transition-colors min-h-[50px] cursor-auto ${
+                    dragOverId === 'all-conversations'
+                      ? 'bg-[color-mix(in_srgb,var(--theme-bg-accent)_8%,transparent)] ring-1 ring-[color-mix(in_srgb,var(--theme-bg-accent)_45%,transparent)] ring-inset'
+                      : ''
+                  }`}
+                >
+                  <SidebarGroupSortDnd
+                    sortedGroups={sortedGroups}
+                    sessionsByGroupId={sessionsByGroupId}
+                    dragOverId={dragOverId}
+                    groupDropIndicator={groupDropIndicator}
                     isDragging={isDragging}
+                    handleGroupDragOver={handleGroupDragOver}
+                    handleGroupDragStart={handleGroupDragStart}
+                    handleGroupDragEnd={handleGroupDragEnd}
+                    onReorderGroups={onReorderGroups}
+                    onToggleGroupExpansion={onToggleGroupExpansion}
+                    onNewChatInGroup={onNewChatInGroup}
+                    onAutoClose={onAutoClose}
+                    handleGroupStartEdit={(item) => handleStartEdit('group', item)}
+                    handleDrop={handleDrop}
+                    handleDragOver={handleDragOver}
+                    onDeleteGroup={onDeleteGroup}
+                    onClearGroup={onClearGroup}
                   />
-                )}
-                {categoryOrder.map((categoryName) => (
-                  <SessionListGroup
-                    key={categoryName}
-                    title={categoryName}
-                    sessions={categories[categoryName]}
-                    isDragging={isDragging}
-                  />
-                ))}
-              </div>
-            ) : (
-              <div
-                ref={listParentRef}
-                onDragOver={handleDragOver}
-                onDrop={(event) => handleDrop(event, 'all-conversations')}
-                onDragEnter={(event) => {
-                  if (!isSessionDrag(event)) return;
-                  setDragOverId('all-conversations');
-                }}
-                onDragLeave={handleMainDragLeave}
-                onDragEnd={handleSessionDragEnd}
-                className={`rounded-lg transition-colors min-h-[50px] cursor-auto ${
-                  dragOverId === 'all-conversations'
-                    ? 'bg-[color-mix(in_srgb,var(--theme-bg-accent)_12%,transparent)] ring-2 ring-[color-mix(in_srgb,var(--theme-bg-accent)_50%,transparent)] ring-inset'
-                    : ''
-                }`}
-              >
-                <SidebarGroupSortDnd
-                  sortedGroups={sortedGroups}
-                  sessionsByGroupId={sessionsByGroupId}
-                  dragOverId={dragOverId}
-                  groupDropIndicator={groupDropIndicator}
-                  isDragging={isDragging}
-                  handleGroupDragOver={handleGroupDragOver}
-                  handleGroupDragStart={handleGroupDragStart}
-                  handleGroupDragEnd={handleGroupDragEnd}
-                  onReorderGroups={onReorderGroups}
-                  onToggleGroupExpansion={onToggleGroupExpansion}
-                  onNewChatInGroup={onNewChatInGroup}
-                  onAutoClose={onAutoClose}
-                  handleGroupStartEdit={(item) => handleStartEdit('group', item)}
-                  handleDrop={handleDrop}
-                  handleDragOver={handleDragOver}
-                  onDeleteGroup={onDeleteGroup}
-                  onClearGroup={onClearGroup}
-                />
 
-                {pinnedUngrouped.length > 0 && (
-                  <SessionListGroup title={t('historyPinned')} sessions={pinnedUngrouped} isDragging={isDragging} />
-                )}
+                  {pinnedUngrouped.length > 0 && (
+                    <SessionListGroup
+                      title={t('historyPinned')}
+                      sessions={pinnedUngrouped}
+                      variant="pinned"
+                      isDragging={isDragging}
+                    />
+                  )}
 
-                <SessionListGroup sessions={unpinnedUngroupedSessions} isDragging={isDragging} />
-              </div>
-            )}
-          </div>
+                  <SessionListGroup sessions={unpinnedUngroupedSessions} isDragging={isDragging} />
+                </div>
+              )}
+            </div>
+          </SidebarActions>
           <div className="mx-3 shrink-0 py-2">
-            <button type="button" onClick={onOpenSettingsModal} className={SIDEBAR_SECONDARY_ACTION_CLASS}>
-              <Settings size={16} strokeWidth={1.9} className="shrink-0" />
+            <button type="button" onClick={onOpenSettingsModal} className={`${SIDEBAR_SECONDARY_ACTION_CLASS} pt-1.5`}>
+              <Settings size={16} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
               <span>{t('settingsTitle')}</span>
             </button>
           </div>
         </SidebarItemContext.Provider>
       </div>
 
-      <div
+      <nav
         ref={collapsedRailRef}
         aria-hidden={isOpen}
+        aria-label={t('sidebarPrimaryNavigation')}
         className={`hidden lg:flex absolute inset-0 flex-col items-center pt-2 pb-2 h-full gap-2 w-full min-w-14 cursor-ew-resize transition-opacity duration-200 ${
           isOpen ? 'opacity-0 pointer-events-none' : 'opacity-100 pointer-events-auto'
         }`}
@@ -509,14 +580,14 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
           brandHref={brandHref}
           activeView={activeView}
           setActiveView={setActiveView}
-          onMiniSearchClick={handleMiniSearchClick}
+          onMiniSearchClick={openSearch}
           searchChatsShortcut={searchChatsShortcut}
           sessions={sessions}
           activeSessionId={activeSessionId}
           onSelectSession={handleSessionSelect}
           onOpenSettingsModal={onOpenSettingsModal}
         />
-      </div>
+      </nav>
 
       <SidebarResizeHandle
         isOpen={isOpen}

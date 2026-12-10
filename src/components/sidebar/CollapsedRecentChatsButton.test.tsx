@@ -51,7 +51,7 @@ describe('CollapsedRecentChatsButton', () => {
     const recentLinks = Array.from(document.body.querySelectorAll('a[href^="/chat/"]'));
     expect(recentLinks).toHaveLength(8);
     expect(document.body.textContent).not.toContain('Chat active');
-    expect(recentLinks.map((link) => link.textContent?.trim())).toEqual([
+    expect(recentLinks.map((link) => link.querySelector('span.truncate.font-medium')?.textContent?.trim())).toEqual([
       'Chat 1',
       'Chat 2',
       'Chat 3',

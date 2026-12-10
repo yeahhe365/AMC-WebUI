@@ -116,7 +116,7 @@ export const SidebarCollapsedRail: React.FC<SidebarCollapsedRailProps> = ({
         onSelectSession={onSelectSession}
       />
 
-      <div className="mt-auto">
+      <div className="mt-auto flex w-full flex-col items-center pt-2">
         <MiniSidebarButton onClick={onOpenSettingsModal} icon={Settings} title={t('settingsTitle')} />
       </div>
     </>

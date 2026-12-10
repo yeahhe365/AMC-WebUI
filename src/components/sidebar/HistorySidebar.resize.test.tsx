@@ -1,13 +1,9 @@
 import { act } from 'react';
 import { fireEvent } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
-import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach } from 'vitest';
 import { createHistorySidebarProps } from '@/test/sidebar/historySidebar';
 import { HistorySidebar } from './HistorySidebar';
-
-vi.mock('@formkit/auto-animate/react', () => ({
-  useAutoAnimate: () => [vi.fn()],
-}));
 
 describe('HistorySidebar resize functionality', () => {
   const renderer = setupTestRenderer({ providers: { language: 'en' } });

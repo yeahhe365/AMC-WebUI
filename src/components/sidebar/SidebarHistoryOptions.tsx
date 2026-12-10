@@ -1,0 +1,99 @@
+import React from 'react';
+import { Check, MoreHorizontal, Sparkles } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
+import { IconNewGroup } from '@/components/icons';
+import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuItemIndicator,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/shared/DropdownMenu';
+import { SIDEBAR_TOOL_BUTTON_CLASS } from './sidebarStyles';
+import type { HistoryDisplayMode } from './useHistorySidebarLogic';
+
+interface SidebarHistoryOptionsProps {
+  displayMode: HistoryDisplayMode;
+  onDisplayModeChange?: (mode: HistoryDisplayMode) => void;
+  onAddNewGroup: () => void;
+  searchQuery: string;
+}
+
+const HISTORY_OPTION_CLASS = 'min-h-8 [@media(hover:none)]:min-h-10 [@media(hover:none)]:text-sm';
+
+export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
+  displayMode,
+  onDisplayModeChange,
+  onAddNewGroup,
+  searchQuery,
+}) => {
+  const { t } = useI18n();
+  const openMultimodalSearch = useMultimodalSearchStore((state) => state.openModal);
+  const optionLabelClass =
+    'px-2.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-wide text-[var(--theme-text-tertiary)]';
+
+  return (
+    <DropdownMenu modal={false}>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          aria-label={t('historyOptions')}
+          title={t('historyOptions')}
+          className={`${SIDEBAR_TOOL_BUTTON_CLASS} data-[state=open]:bg-[var(--theme-bg-tertiary)]`}
+        >
+          <MoreHorizontal size={17} strokeWidth={1.8} aria-hidden="true" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent portalled={false} align="end" className="w-52" aria-label={t('historyOptions')}>
+        {onDisplayModeChange && (
+          <>
+            <DropdownMenuLabel className={optionLabelClass}>{t('historyViewSection')}</DropdownMenuLabel>
+            <DropdownMenuRadioGroup aria-label={t('historyViewOptions')} value={displayMode}>
+              {(['group', 'time'] as const).map((mode) => (
+                <DropdownMenuRadioItem
+                  key={mode}
+                  value={mode}
+                  onSelect={() => onDisplayModeChange(mode)}
+                  title={mode === 'time' ? t('historyReorderDisabledInTimeView') : undefined}
+                  className={`flex cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs font-medium outline-none data-[highlighted]:bg-[var(--theme-bg-tertiary)] ${HISTORY_OPTION_CLASS}`}
+                >
+                  <span className="grid size-4 shrink-0 place-items-center text-[var(--theme-text-secondary)]">
+                    <DropdownMenuItemIndicator>
+                      <Check size={14} strokeWidth={2} aria-hidden="true" />
+                    </DropdownMenuItemIndicator>
+                  </span>
+                  {t(mode === 'group' ? 'historyDisplayModeGroup' : 'historyDisplayModeTime')}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+            <DropdownMenuSeparator />
+          </>
+        )}
+        <DropdownMenuLabel className={optionLabelClass}>{t('historyActionsSection')}</DropdownMenuLabel>
+        <DropdownMenuItem className={HISTORY_OPTION_CLASS} onSelect={() => openMultimodalSearch(searchQuery)}>
+          <Sparkles
+            size={16}
+            strokeWidth={1.8}
+            className="shrink-0 text-[var(--theme-text-secondary)]"
+            aria-hidden="true"
+          />
+          {t('multimodalSearchTitle')}
+        </DropdownMenuItem>
+        <DropdownMenuItem className={HISTORY_OPTION_CLASS} onSelect={onAddNewGroup}>
+          <IconNewGroup
+            size={16}
+            strokeWidth={1.8}
+            className="shrink-0 text-[var(--theme-text-secondary)]"
+            aria-hidden="true"
+          />
+          {t('newGroupAria')}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+};

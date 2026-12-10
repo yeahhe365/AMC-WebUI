@@ -60,7 +60,7 @@ describe('SessionItem background running breathing dot and viewed dismissal', ()
     });
 
     // Green dot is visible initially
-    expect(renderer.container.querySelector('.bg-\\[\\#22c55e\\]')).not.toBeNull();
+    expect(renderer.container.querySelector('.bg-\\[var\\(--theme-text-success\\)\\]')).not.toBeNull();
 
     // Click the session link
     const link = renderer.container.querySelector('a') as HTMLAnchorElement;

@@ -1,14 +1,10 @@
 import { act, screen } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import type { SavedChatSession } from '@/types';
 import { createChatSettings } from '@/test/data/factories';
 import { createHistorySidebarProps, createHistorySidebarSession } from '@/test/sidebar/historySidebar';
 import { HistorySidebar } from './HistorySidebar';
-
-vi.mock('@formkit/auto-animate/react', () => ({
-  useAutoAnimate: () => [vi.fn()],
-}));
 
 const createSession = (index: number): SavedChatSession => createHistorySidebarSession(index, createChatSettings());
 
