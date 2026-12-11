@@ -28,7 +28,7 @@ jobs:
       - run: pnpm run i18n:check
 
   dependency-security:
-    name: Dependency security
+    name: Dependency security / pnpm audit
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
