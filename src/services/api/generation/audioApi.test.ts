@@ -175,10 +175,10 @@ describe('transcribeAudioApi request config', () => {
   });
 
   it('sends dedicated transcription payload with audio and prompt parts without developer instruction or thinking config', async () => {
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe');
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1');
 
     expect(generateContentMock).toHaveBeenCalledWith({
-      model: 'gemini-3.5-transcribe',
+      model: 'gemini-transcribe-1',
       contents: {
         parts: [
           { text: 'Transcribe voice input exactly.' },
@@ -196,7 +196,22 @@ describe('transcribeAudioApi request config', () => {
   it('returns an empty string when the model finds no recognizable speech', async () => {
     generateContentMock.mockResolvedValue({ text: '' });
 
-    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe')).resolves.toBe('');
+    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1')).resolves.toBe('');
+  });
+
+  it('sends existing audio uploads by file URI without encoding them again', async () => {
+    const fileUri = 'https://generativelanguage.googleapis.com/v1beta/files/recording';
+    await transcribeAudioApi('api-key', { fileUri, mimeType: 'audio/mpeg' }, 'gemini-transcribe-1');
+
+    expect(blobToBase64Mock).not.toHaveBeenCalled();
+    expect(generateContentMock).toHaveBeenCalledWith(
+      expect.objectContaining({
+        model: 'gemini-transcribe-1',
+        contents: {
+          parts: [{ text: 'Transcribe voice input exactly.' }, { fileData: { fileUri, mimeType: 'audio/mpeg' } }],
+        },
+      }),
+    );
   });
 
   it('extracts transcription text from structured audioTranscription parts', async () => {
@@ -218,7 +233,7 @@ describe('transcribeAudioApi request config', () => {
       ],
     });
 
-    const result = await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe');
+    const result = await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1');
     expect(result).toBe('你好，这是语音转录测试');
   });
 
@@ -234,7 +249,7 @@ describe('transcribeAudioApi request config', () => {
   });
 
   it('normalizes legacy bare language codes to BCP-47 in the prompt and config', async () => {
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', { language: 'zh' });
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', { language: 'zh' });
 
     const call = generateContentMock.mock.calls[0][0];
     expect(call.contents.parts[0].text).toContain('Primary language: cmn-Hans-CN.');
@@ -242,7 +257,7 @@ describe('transcribeAudioApi request config', () => {
   });
 
   it('keeps already-canonical BCP-47 language codes untouched in prompt and config', async () => {
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', { language: 'yue-Hant-HK' });
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', { language: 'yue-Hant-HK' });
 
     const call = generateContentMock.mock.calls[0][0];
     expect(call.contents.parts[0].text).toContain('Primary language: yue-Hant-HK.');
@@ -252,20 +267,20 @@ describe('transcribeAudioApi request config', () => {
   it('rejects with the prompt block reason instead of silently returning an empty transcript', async () => {
     generateContentMock.mockResolvedValue({ promptFeedback: { blockReason: 'SAFETY' } });
 
-    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe')).rejects.toThrow('SAFETY');
+    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1')).rejects.toThrow('SAFETY');
   });
 
   it('reports the actual finish reason without claiming a safety block', async () => {
     generateContentMock.mockResolvedValue({ candidates: [{ finishReason: 'RECITATION' }] });
 
-    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe')).rejects.toThrow('RECITATION');
-    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe')).rejects.not.toThrow(/safety/i);
+    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1')).rejects.toThrow('RECITATION');
+    await expect(transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1')).rejects.not.toThrow(/safety/i);
   });
 
   it('caps the custom vocabulary list at the model limit of 1000 terms', async () => {
     const vocabulary = Array.from({ length: 1200 }, (_, index) => `term${index}`).join(', ');
 
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', { customVocabulary: vocabulary });
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', { customVocabulary: vocabulary });
 
     const config = generateContentMock.mock.calls[0][0].config;
     expect(config.audioTranscriptionConfig.customVocabulary).toHaveLength(1000);
@@ -274,7 +289,7 @@ describe('transcribeAudioApi request config', () => {
   it('keeps the custom vocabulary prompt instruction aligned with the capped list', async () => {
     const vocabulary = Array.from({ length: 1200 }, (_, index) => `term${index}`).join(', ');
 
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', { customVocabulary: vocabulary });
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', { customVocabulary: vocabulary });
 
     const call = generateContentMock.mock.calls[0][0];
     expect(call.contents.parts[0].text).toContain('Custom vocabulary: term0, term1, term2');
@@ -282,7 +297,7 @@ describe('transcribeAudioApi request config', () => {
   });
 
   it('sends speaker diarization as the documented `diarization` field', async () => {
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', { speakerLabels: true });
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', { speakerLabels: true });
 
     const config = generateContentMock.mock.calls[0][0].config;
     expect(config.audioTranscriptionConfig.diarization).toBe(true);
@@ -290,7 +305,7 @@ describe('transcribeAudioApi request config', () => {
   });
 
   it('sends mode: SMART in audioTranscriptionConfig when smartMode is enabled', async () => {
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', { smartMode: true });
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', { smartMode: true });
 
     const config = generateContentMock.mock.calls[0][0].config;
     expect(config.audioTranscriptionConfig.mode).toBe('SMART');
@@ -299,7 +314,7 @@ describe('transcribeAudioApi request config', () => {
   });
 
   it('enforces mutual exclusion when smartMode and diarization/timestamps are both requested', async () => {
-    await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', {
+    await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', {
       smartMode: true,
       speakerLabels: true,
       wordTimestamps: true,
@@ -349,7 +364,7 @@ describe('transcribeAudioApi request config', () => {
       ],
     });
 
-    const result = await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', {
+    const result = await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', {
       wordTimestamps: true,
       speakerLabels: true,
     });
@@ -383,7 +398,7 @@ describe('transcribeAudioApi request config', () => {
       ],
     });
 
-    const result = await transcribeAudioApi('api-key', audioFile, 'gemini-3.5-transcribe', {
+    const result = await transcribeAudioApi('api-key', audioFile, 'gemini-transcribe-1', {
       speakerLabels: true,
     });
 

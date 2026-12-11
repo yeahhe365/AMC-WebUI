@@ -32,7 +32,8 @@ vi.mock('@/features/audio/audioCompression', () => ({
   prepareAudioForGeminiTranscription: prepareAudioMock,
 }));
 
-vi.mock('@/features/audio/audioDuration', () => ({
+vi.mock('@/features/audio/audioDuration', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/audio/audioDuration')>()),
   getAudioDurationSeconds: getAudioDurationSecondsMock,
 }));
 
@@ -123,7 +124,7 @@ describe('transcribeStrategy', () => {
           isCompletionNotificationEnabled: true,
         }),
         currentChatSettings: createChatSettings({
-          modelId: 'gemini-3.5-transcribe',
+          modelId: 'gemini-transcribe-1',
           systemInstruction: '聊天系统提示词',
           transcriptionSystemInstruction: '转写格式要求',
           transcriptionLanguage: 'zh',
@@ -145,7 +146,7 @@ describe('transcribeStrategy', () => {
     expect(transcribeAudioMock).toHaveBeenCalledWith(
       'api-key',
       expect.anything(),
-      'gemini-3.5-transcribe',
+      'gemini-transcribe-1',
       expect.objectContaining({
         prompt: '请详细转写',
         systemInstruction: '转写格式要求',
@@ -190,7 +191,7 @@ describe('transcribeStrategy', () => {
         setActiveSessionId,
         runMessageLifecycle,
       }),
-    ).rejects.toThrow('Gemini 3.5 Transcribe 需要上传音频或视频文件进行转写。');
+    ).rejects.toThrow('Gemini Transcribe 需要上传音频或视频文件进行转写。');
   });
 
   it('transcribes video attachment, extracts audio, and formats SRT subtitles with timestamps', async () => {
@@ -212,7 +213,8 @@ describe('transcribeStrategy', () => {
         abortController,
         appSettings: createAppSettings(),
         currentChatSettings: createChatSettings({
-          modelId: 'gemini-3.5-transcribe',
+          modelId: 'gemini-transcribe-1',
+          transcriptionSpeakerLabels: true,
         }),
         text: '',
         files: [fakeVideoFile],
@@ -232,6 +234,8 @@ describe('transcribeStrategy', () => {
       undefined,
       42,
       expect.objectContaining({
+        modelId: 'gemini-transcribe-1',
+        speakerLabels: true,
         language: undefined,
         prompt: undefined,
         systemInstruction: undefined,
@@ -452,8 +456,11 @@ describe('transcribeStrategy', () => {
     expect(transcribeAudioMock).not.toHaveBeenCalled();
   });
 
-  it('rejects audio longer than 30 minutes when speaker labels are enabled', async () => {
-    getAudioDurationSecondsMock.mockResolvedValue(45 * 60);
+  it.each([
+    { modelId: 'gemini-3.5-transcribe', maxMinutes: 30 },
+    { modelId: 'models/gemini-transcribe-1', maxMinutes: 15 },
+  ])('caps $modelId at $maxMinutes minutes with speaker labels', async ({ modelId, maxMinutes }) => {
+    getAudioDurationSecondsMock.mockResolvedValue(maxMinutes * 60 + 1);
 
     await expect(
       sendTranscribeMessage({
@@ -463,7 +470,7 @@ describe('transcribeStrategy', () => {
         abortController: new AbortController(),
         appSettings: createAppSettings(),
         currentChatSettings: createChatSettings({
-          modelId: 'gemini-3.5-transcribe',
+          modelId,
           transcriptionSpeakerLabels: true,
         }),
         text: '',
@@ -473,11 +480,15 @@ describe('transcribeStrategy', () => {
         setActiveSessionId: vi.fn(),
         runMessageLifecycle: vi.fn(async ({ execute }) => execute()),
       }),
-    ).rejects.toThrow('30 分钟');
+    ).rejects.toThrow(`${maxMinutes} 分钟`);
+    expect(transcribeAudioMock).not.toHaveBeenCalled();
   });
 
-  it('allows audio between 30 and 60 minutes when no limiting features are enabled', async () => {
-    getAudioDurationSecondsMock.mockResolvedValue(45 * 60);
+  it.each([
+    { modelId: 'gemini-3.5-transcribe', minutes: 45, wordTimestamps: false },
+    { modelId: 'gemini-transcribe-1', minutes: 8 * 60, wordTimestamps: true },
+  ])('accepts $minutes minutes with $modelId', async ({ modelId, minutes, wordTimestamps }) => {
+    getAudioDurationSecondsMock.mockResolvedValue(minutes * 60);
 
     await expect(
       sendTranscribeMessage({
@@ -486,7 +497,7 @@ describe('transcribeStrategy', () => {
         generationId: 'generation-1',
         abortController: new AbortController(),
         appSettings: createAppSettings(),
-        currentChatSettings: createChatSettings({ modelId: 'gemini-3.5-transcribe' }),
+        currentChatSettings: createChatSettings({ modelId, transcriptionWordTimestamps: wordTimestamps }),
         text: '',
         files: [fakeAudioFile],
         t: getTranslator('zh'),
@@ -499,8 +510,11 @@ describe('transcribeStrategy', () => {
     expect(transcribeAudioMock).toHaveBeenCalledTimes(1);
   });
 
-  it('rejects audio longer than 60 minutes even without limiting features', async () => {
-    getAudioDurationSecondsMock.mockResolvedValue(61 * 60);
+  it.each([
+    { modelId: 'gemini-3.5-transcribe', maxMinutes: 60 },
+    { modelId: 'gemini-transcribe-1', maxMinutes: 8 * 60 },
+  ])('caps $modelId at $maxMinutes minutes without speaker labels', async ({ modelId, maxMinutes }) => {
+    getAudioDurationSecondsMock.mockResolvedValue(maxMinutes * 60 + 1);
 
     await expect(
       sendTranscribeMessage({
@@ -509,7 +523,7 @@ describe('transcribeStrategy', () => {
         generationId: 'generation-1',
         abortController: new AbortController(),
         appSettings: createAppSettings(),
-        currentChatSettings: createChatSettings({ modelId: 'gemini-3.5-transcribe' }),
+        currentChatSettings: createChatSettings({ modelId }),
         text: '',
         files: [fakeAudioFile],
         t: getTranslator('zh'),
@@ -517,7 +531,7 @@ describe('transcribeStrategy', () => {
         setActiveSessionId: vi.fn(),
         runMessageLifecycle: vi.fn(async ({ execute }) => execute()),
       }),
-    ).rejects.toThrow('60 分钟');
+    ).rejects.toThrow(`${maxMinutes} 分钟`);
 
     expect(transcribeAudioMock).not.toHaveBeenCalled();
   });

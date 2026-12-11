@@ -18,8 +18,6 @@ export const REQUIRED_THINKING_MODEL_IDS: readonly string[] = [
   'models/gemini-4-carbon',
   'gemini-4-neon',
   'models/gemini-4-neon',
-  'gemini-4-argon',
-  'models/gemini-4-argon',
   'gemini-3.1-pro-preview',
   'models/gemini-3.1-pro-preview',
   'gemini-3-flash-preview',
@@ -36,7 +34,6 @@ export const REQUIRED_THINKING_MODEL_IDS: readonly string[] = [
 
 export const MODELS_SUPPORTING_RAW_MODE = [
   'gemini-4-carbon',
-  'gemini-4-argon',
   'gemini-3.6-flash',
   'gemini-3.8-flash',
   'gemini-3.7-flash',
@@ -97,7 +94,8 @@ export const DEFAULT_SHOW_THOUGHTS = true;
 export const DEFAULT_THINKING_BUDGET = -1; // -1 for auto/unlimited budget
 export const DEFAULT_TTS_VOICE = 'Zephyr';
 
-export const DEFAULT_TRANSCRIPTION_MODEL_ID = 'gemini-3.5-transcribe';
+export const DEFAULT_TRANSCRIPTION_MODEL_ID = 'gemini-transcribe-1';
+export const DEFAULT_LIVE_TRANSCRIPTION_MODEL_ID = 'gemini-transcribe-live-1';
 export const DEFAULT_TTS_MODEL_ID = 'gemini-3.8-flash-tts';
 // Name is historical (the Live Artifacts picker is gone); this now seeds the
 // connection-test dropdown, which must default to the model a fresh install chats with.

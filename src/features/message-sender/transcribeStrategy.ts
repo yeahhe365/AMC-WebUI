@@ -1,8 +1,10 @@
 import { type AppSettings, type ChatSettings as IndividualChatSettings, type UploadedFile } from '@/types';
-import { transcribeAudioApi } from '@/services/api/generation/audioApi';
+import { transcribeAudioApi, type TranscriptionFileReference } from '@/services/api/generation/audioApi';
 import { prepareAudioForGeminiTranscription } from '@/features/audio/audioCompression';
-import { getAudioDurationSeconds } from '@/features/audio/audioDuration';
-import { isAudioMimeType, isVideoMimeType } from '@/utils/file/fileTypeClassification';
+import { enforceTranscriptionDurationLimit, getAudioDurationSeconds } from '@/features/audio/audioDuration';
+import { isAudioMimeType, isVideoMimeType, normalizeMimeType } from '@/utils/file/fileTypeClassification';
+import { usesRemoteFileReference } from '@/utils/chat/fileTransferStrategy';
+import { SUPPORTED_AUDIO_MIME_TYPES } from '@/constants/fileTypeSupport';
 import { extractAudioFromVideo } from '@/utils/video-subtitles/extractAudioFromVideo';
 import { transcribeAudioWithGemini } from '@/utils/video-subtitles/geminiTranscribeService';
 import {
@@ -15,28 +17,32 @@ import { getCachedSubtitles, saveCachedSubtitles } from '@/utils/video-subtitles
 import { formatDuration } from '@/utils/format/durationFormat';
 import { runOptimisticMessagePipeline, type MessageLifecycleRunner } from './messagePipeline';
 import type { MessageSenderTranslator, SessionsUpdater } from './messageSenderTypes';
+import { resolveUploadableFile } from './fileApiReference';
 
-/** Gemini 3.5 Transcribe hard caps: 1h per request, 30min with diarization/timestamps enabled. */
-const MAX_TRANSCRIPTION_DURATION_SECONDS = 60 * 60;
-const MAX_FEATURE_DURATION_SECONDS = 30 * 60;
-
-const enforceTranscriptionDurationLimit = async (
-  file: File,
-  settings: IndividualChatSettings,
-  t: MessageSenderTranslator,
-) => {
-  const durationSeconds = await getAudioDurationSeconds(file);
-  if (durationSeconds === null) {
-    return;
+const prepareTranscriptionAudio = async (mediaFile: UploadedFile, signal: AbortSignal) => {
+  const { fileUri, type } = mediaFile;
+  const mimeType = normalizeMimeType(type);
+  if (fileUri && usesRemoteFileReference(mediaFile) && SUPPORTED_AUDIO_MIME_TYPES.includes(mimeType)) {
+    const audio: TranscriptionFileReference = { fileUri, mimeType };
+    const durationSeconds = mediaFile.rawFile ? await getAudioDurationSeconds(mediaFile.rawFile) : null;
+    return { audio, durationSeconds };
   }
 
-  // Word-level timestamps and speaker diarization halve the documented per-request limit.
-  const hasLimitingFeatures = Boolean(settings.transcriptionWordTimestamps || settings.transcriptionSpeakerLabels);
-  const limitSeconds = hasLimitingFeatures ? MAX_FEATURE_DURATION_SECONDS : MAX_TRANSCRIPTION_DURATION_SECONDS;
+  const source = await resolveUploadableFile(mediaFile);
+  if (!source) throw new Error('Audio file data is missing or could not be loaded.');
 
-  if (durationSeconds > limitSeconds) {
-    throw new Error(t('messageSenderTranscribeDurationExceeded'));
-  }
+  const audio = await prepareAudioForGeminiTranscription(source, signal);
+  return { audio, durationSeconds: await getAudioDurationSeconds(audio) };
+};
+
+const prepareSubtitleAudio = async (mediaFile: UploadedFile, signal: AbortSignal) => {
+  if (!isVideoMimeType(mediaFile.type)) return prepareTranscriptionAudio(mediaFile, signal);
+
+  const source = await resolveUploadableFile(mediaFile);
+  if (!source) throw new Error(`Video file data for "${mediaFile.name}" is missing or could not be loaded.`);
+
+  const { audioBlob, durationSeconds } = await extractAudioFromVideo(source, signal);
+  return { audio: audioBlob, durationSeconds };
 };
 
 export interface SendTranscribeMessageParams {
@@ -101,7 +107,7 @@ export const sendTranscribeMessage = async ({
 
         const isVideo = isVideoMimeType(mediaFile.type);
         const shouldOutputSubtitles = isVideo || Boolean(currentChatSettings.transcriptionOutputSubtitles);
-
+        const { modelId, transcriptionSpeakerLabels: speakerLabels } = currentChatSettings;
         if (shouldOutputSubtitles) {
           let cues: SubtitleCue[];
           let srtContent: string;
@@ -109,56 +115,30 @@ export const sendTranscribeMessage = async ({
           let isFromCache = false;
 
           const cached = await getCachedSubtitles(mediaFile);
-          if (cached && cached.cues.length > 0) {
+          if (cached?.cues.length && (!speakerLabels || cached.cues.some((cue) => cue.speaker))) {
             cues = cached.cues;
             srtContent = cached.srtContent;
             durationSeconds = cached.durationSeconds ?? 0;
             isFromCache = true;
           } else {
-            let audioBlobToTranscribe: Blob;
-            let resolvedDurationSeconds: number;
+            const { audio, durationSeconds: detectedDuration } = await prepareSubtitleAudio(
+              mediaFile,
+              abortController.signal,
+            );
 
-            if (isVideo) {
-              if (!(mediaFile.rawFile instanceof Blob)) {
-                throw new Error(`Video file data for "${mediaFile.name}" is missing or could not be loaded.`);
-              }
-
-              const extracted = await extractAudioFromVideo(mediaFile.rawFile, abortController.signal);
-              audioBlobToTranscribe = extracted.audioBlob;
-              resolvedDurationSeconds = extracted.durationSeconds;
-            } else {
-              let fileToTranscribe: File;
-              if (mediaFile.rawFile instanceof File) {
-                fileToTranscribe = await prepareAudioForGeminiTranscription(mediaFile.rawFile, abortController.signal);
-              } else if (mediaFile.rawFile instanceof Blob) {
-                const named = new File([mediaFile.rawFile], mediaFile.name || 'audio.mp3', {
-                  type: mediaFile.type || mediaFile.rawFile.type || 'audio/mpeg',
-                });
-                fileToTranscribe = await prepareAudioForGeminiTranscription(named, abortController.signal);
-              } else {
-                throw new Error('Audio file data is missing or could not be loaded.');
-              }
-
-              await enforceTranscriptionDurationLimit(fileToTranscribe, currentChatSettings, t);
-              const detectedDuration = await getAudioDurationSeconds(fileToTranscribe);
-              resolvedDurationSeconds = detectedDuration ?? 0;
-              audioBlobToTranscribe = fileToTranscribe;
-            }
-
-            durationSeconds = resolvedDurationSeconds;
-
-            if (durationSeconds > MAX_TRANSCRIPTION_DURATION_SECONDS) {
-              throw new Error(t('messageSenderTranscribeDurationExceeded'));
-            }
+            enforceTranscriptionDurationLimit(detectedDuration, modelId, { wordTimestamps: true, speakerLabels }, t);
+            durationSeconds = detectedDuration ?? 0;
 
             const annotations = await transcribeAudioWithGemini(
               keyToUse,
-              audioBlobToTranscribe,
+              audio,
               `${mediaFile.name.replace(/\.[^/.]+$/, '')}-audio.wav`,
               abortController.signal,
               undefined,
               durationSeconds,
               {
+                modelId,
+                speakerLabels,
                 language: currentChatSettings.transcriptionLanguage || undefined,
                 prompt: text.trim() ? text.trim() : undefined,
                 systemInstruction: currentChatSettings.transcriptionSystemInstruction?.trim() || undefined,
@@ -211,27 +191,21 @@ export const sendTranscribeMessage = async ({
 
           results.push(outputText);
         } else {
-          let fileToTranscribe: File;
-          if (mediaFile.rawFile instanceof File) {
-            fileToTranscribe = await prepareAudioForGeminiTranscription(mediaFile.rawFile, abortController.signal);
-          } else if (mediaFile.rawFile instanceof Blob) {
-            const named = new File([mediaFile.rawFile], mediaFile.name || 'audio.mp3', {
-              type: mediaFile.type || mediaFile.rawFile.type || 'audio/mpeg',
-            });
-            fileToTranscribe = await prepareAudioForGeminiTranscription(named, abortController.signal);
-          } else {
-            throw new Error('Audio file data is missing or could not be loaded.');
-          }
-
-          await enforceTranscriptionDurationLimit(fileToTranscribe, currentChatSettings, t);
+          const { audio, durationSeconds } = await prepareTranscriptionAudio(mediaFile, abortController.signal);
+          enforceTranscriptionDurationLimit(
+            durationSeconds,
+            modelId,
+            { wordTimestamps: currentChatSettings.transcriptionWordTimestamps, speakerLabels },
+            t,
+          );
 
           const promptText = text.trim() ? text.trim() : undefined;
-          const transcribedText = await transcribeAudioApi(keyToUse, fileToTranscribe, currentChatSettings.modelId, {
+          const transcribedText = await transcribeAudioApi(keyToUse, audio, modelId, {
             prompt: promptText,
             systemInstruction: currentChatSettings.transcriptionSystemInstruction?.trim() || undefined,
             language: currentChatSettings.transcriptionLanguage || undefined,
             wordTimestamps: currentChatSettings.transcriptionWordTimestamps,
-            speakerLabels: currentChatSettings.transcriptionSpeakerLabels,
+            speakerLabels,
             smartMode: currentChatSettings.transcriptionSmartMode,
             customVocabulary: currentChatSettings.transcriptionCustomVocabulary?.trim() || undefined,
             abortSignal: abortController.signal,

@@ -357,6 +357,29 @@ describe('calculateApiUsageRecordPriceUsd', () => {
 
     expect(calculateApiUsageRecordPriceUsd(record)).toBeNull();
   });
+
+  it.each([
+    { modelId: 'gemini-transcribe-1', expected: 2 },
+    { modelId: 'gemini-transcribe-live-1', expected: 4 },
+  ])('uses the published audio input and text output rates for $modelId', ({ modelId, expected }) => {
+    const record: ApiUsageRecord = {
+      timestamp: Date.now(),
+      modelId,
+      promptTokens: 1_000_000,
+      cachedPromptTokens: 0,
+      completionTokens: 100_000,
+      totalTokens: 1_100_000,
+      exactPricing: {
+        version: 1,
+        requestKind: 'transcription',
+        promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 1_000_000 }],
+        responseTokensDetails: [{ modality: 'TEXT', tokenCount: 100_000 }],
+      },
+    };
+
+    expect(calculateApiUsageRecordPriceUsd(record)).toBeCloseTo(expected, 6);
+    expect(estimateMessageCostUsd(modelId, record)).toBeCloseTo(expected, 6);
+  });
 });
 
 describe('estimateMessageCostUsd and formatCostUsd', () => {

@@ -62,7 +62,7 @@ describe('GlobalCommandPalette', () => {
     expect(screen.getByText('React 19 Hooks')).toBeInTheDocument();
     expect(screen.getByText('Switch AI Model')).toBeInTheDocument();
     expect(screen.getByText('Claude Sonnet 5')).toBeInTheDocument();
-    expect(screen.getByText('GPT-6 Sol')).toBeInTheDocument();
+    expect(screen.getByText('GPT-6.2 Sol')).toBeInTheDocument();
   });
 
   it('renders command palette in Chinese when language is zh', () => {
@@ -108,11 +108,11 @@ describe('GlobalCommandPalette', () => {
   it('allows switching model by selecting a model item', () => {
     renderPalette();
 
-    const gptItem = screen.getByText('GPT-6 Sol');
+    const gptItem = screen.getByText('GPT-6.2 Sol');
     fireEvent.click(gptItem);
 
     const session = useChatStore.getState().savedSessions.find((s) => s.id === 'session-1');
-    expect(session?.settings?.modelId).toBe('gpt-6-sol');
+    expect(session?.settings?.modelId).toBe('gpt-6.2-sol');
     expect(useUIStore.getState().isCommandPaletteOpen).toBe(false);
   });
 

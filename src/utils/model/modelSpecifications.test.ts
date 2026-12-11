@@ -116,20 +116,20 @@ describe('modelSpecifications', () => {
 
   it('resolves specifications for Image models (Nano Banana series)', () => {
     const flashImage = getModelSpecification({ id: 'gemini-3.1-flash-image', name: 'Nano Banana 2' });
-    expect(flashImage.contextWindow).toContain('128K');
-    expect(flashImage.maxOutput).toContain('32K');
+    expect(flashImage.contextWindow).toBe('65,536 (64K)');
+    expect(flashImage.maxOutput).toBe('65,536 (64K)');
     expect(flashImage.thinkingLevelRange).toBe('Minimal / High (默认 Minimal)');
     expect(flashImage.thinkingBudgetRange).toBeUndefined();
 
     const liteImage = getModelSpecification({ id: 'gemini-3.1-flash-lite-image', name: 'Nano Banana 2 Lite' });
-    expect(liteImage.contextWindow).toContain('64K');
-    expect(liteImage.maxOutput).toContain('4K');
+    expect(liteImage.contextWindow).toBe('65,536 (64K)');
+    expect(liteImage.maxOutput).toBe('65,536 (64K)');
     expect(liteImage.thinkingLevelRange).toBe('Minimal / High (默认 Minimal)');
     expect(liteImage.thinkingBudgetRange).toBeUndefined();
 
     const proImage = getModelSpecification({ id: 'gemini-3-pro-image', name: 'Nano Banana Pro' });
-    expect(proImage.contextWindow).toContain('64K');
-    expect(proImage.maxOutput).toContain('32K');
+    expect(proImage.contextWindow).toBe('131,072 (128K)');
+    expect(proImage.maxOutput).toBe('32,768 (32K)');
     expect(proImage.thinkingLevelRange).toBe('内置思考（不可调节）');
     expect(proImage.thinkingBudgetRange).toBeUndefined();
   });
@@ -149,8 +149,8 @@ describe('modelSpecifications', () => {
   it('resolves specifications for Nano Banana 2.1, whose id no longer says "image"', () => {
     const spec = getModelSpecification({ id: 'gemini-nano-banana-2.1', name: 'Nano Banana 2.1' });
 
-    expect(spec.contextWindow).toContain('128K');
-    expect(spec.maxOutput).toContain('32K');
+    expect(spec.contextWindow).toBe('65,536 (64K)');
+    expect(spec.maxOutput).toBe('65,536 (64K)');
     // minimal / medium (default) / high, unlike the two-level 3.1 image models.
     expect(spec.thinkingLevelRange).toContain('Minimal');
     expect(spec.thinkingLevelRange).toContain('Medium');

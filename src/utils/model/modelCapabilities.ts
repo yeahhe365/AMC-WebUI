@@ -127,7 +127,12 @@ const isTtsModel = (modelId: string): boolean => modelId.toLowerCase().includes(
 
 export const isOpenAIGpt5FamilyModel = (modelId: string): boolean => {
   const lowerId = modelId.toLowerCase();
-  return lowerId.startsWith('gpt-5') || lowerId.includes('/gpt-5');
+  return (
+    lowerId.startsWith('gpt-5') ||
+    lowerId.includes('/gpt-5') ||
+    lowerId.startsWith('gpt-6') ||
+    lowerId.includes('/gpt-6')
+  );
 };
 
 export const isDeepSeekReasoningModel = (modelId: string): boolean => {
@@ -177,6 +182,8 @@ export const isOpenAIReasoningModel = (modelId: string): boolean => {
     lowerId.includes('/o4') ||
     lowerId.startsWith('gpt-5') ||
     lowerId.includes('/gpt-5') ||
+    lowerId.startsWith('gpt-6') ||
+    lowerId.includes('/gpt-6') ||
     lowerId.startsWith('muse-') ||
     lowerId.includes('muse-') ||
     lowerId.includes('reasoner') ||
@@ -191,7 +198,9 @@ export const isGrokReasoningModel = (modelId: string): boolean => {
   const lowerId = modelId.toLowerCase();
   return (
     lowerId.includes('grok-4.6') ||
-    lowerId.includes('grok-build-0.1') ||
+    lowerId.includes('grok-4.7') ||
+    lowerId.includes('grok-build') ||
+    lowerId.includes('grok-4.20') ||
     lowerId.includes('grok-4.20-0309-reasoning') ||
     lowerId.includes('grok-420-reasoning') ||
     (lowerId.includes('grok') && (lowerId.includes('reasoning') || lowerId.includes('thinking')))

@@ -1026,9 +1026,9 @@ describe('appendFunctionDeclarationsToTools', () => {
     });
   });
 
-  it('does not attach mediaResolution or tools for Gemini 3.5 Transcribe', async () => {
+  it('does not attach mediaResolution or tools for Gemini Transcribe 1', async () => {
     const config = await buildGenerationConfig({
-      modelId: 'gemini-3.5-transcribe',
+      modelId: 'gemini-transcribe-1',
       systemInstruction: 'Transcribe this audio',
       config: { temperature: 1, topP: 0.95, topK: 64 },
       showThoughts: false,

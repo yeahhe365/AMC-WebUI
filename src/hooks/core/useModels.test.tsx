@@ -48,7 +48,7 @@ describe('useModels', () => {
     const { result, unmount } = renderHook(() => useModels());
 
     expect(result.current.apiModels.some((model) => model.id === 'gemini-2.5-flash-preview-09-2025')).toBe(true);
-    expect(result.current.apiModels.some((model) => model.id === 'gemini-3.5-transcribe')).toBe(true);
+    expect(result.current.apiModels.some((model) => model.id === 'gemini-transcribe-1')).toBe(true);
     unmount();
   });
 
@@ -63,7 +63,7 @@ describe('useModels', () => {
 
     const { result, unmount } = renderHook(() => useModels());
 
-    expect(result.current.apiModels.some((m) => m.id === 'gemini-3.5-transcribe')).toBe(true);
+    expect(result.current.apiModels.some((m) => m.id === 'gemini-transcribe-1')).toBe(true);
     expect(result.current.apiModels.some((m) => m.id === 'custom-gpt-4o')).toBe(true);
     expect(result.current.apiModels.some((m) => m.id === 'gemini-3.7-flash')).toBe(true);
     unmount();
@@ -103,7 +103,7 @@ describe('useModels', () => {
 
   it('keeps removals and pin choices from a saved list while adding previously unseen defaults', () => {
     const { result, unmount } = renderHook(() => useModels());
-    const removedId = 'gemini-3.5-transcribe';
+    const removedId = 'gemini-transcribe-1';
     const unpinnedId = 'gemini-4-carbon';
     const laterDefaultId = 'gemma-4-31b-it';
 
@@ -125,6 +125,33 @@ describe('useModels', () => {
     expect(models.find((model) => model.id === removedId)).toBeUndefined();
     expect(models.find((model) => model.id === unpinnedId)?.isPinned).toBe(false);
     expect(models.find((model) => model.id === laterDefaultId)).toBeDefined();
+    reloaded.unmount();
+  });
+
+  it('replaces cached speech defaults on upgrade and respects later edits to the list', () => {
+    useModelPreferencesStore.setState({
+      customModels: [
+        { id: 'gemini-3.5-transcribe', name: 'Gemini 3.5 Transcribe', isPinned: false },
+        { id: 'models/gemini-3.5-transcribe-live', name: 'Gemini 3.5 Transcribe Live', isPinned: false },
+        { id: 'custom-model', name: 'Custom model', isPinned: true },
+      ],
+      knownDefaultModelIds: ['gemini-3.5-transcribe', 'gemini-3.5-transcribe-live'],
+      legacyModelPreferencesHydrated: true,
+    });
+
+    const { result, unmount } = renderHook(() => useModels());
+    const models = result.current.apiModels;
+    expect(models.map(({ id }) => id)).toEqual(
+      expect.arrayContaining(['gemini-transcribe-1', 'gemini-transcribe-live-1', 'custom-model']),
+    );
+    expect(models.some(({ id }) => id.includes('3.5-transcribe'))).toBe(false);
+    const legacyModel = { id: 'gemini-3.5-transcribe', name: 'Gemini 3.5 Transcribe', isPinned: true };
+
+    act(() => result.current.setApiModels([...models, legacyModel]));
+    unmount();
+
+    const reloaded = renderHook(() => useModels());
+    expect(reloaded.result.current.apiModels).toContainEqual(legacyModel);
     reloaded.unmount();
   });
 

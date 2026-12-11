@@ -126,7 +126,7 @@ describe('getKeyForRequest', () => {
       },
       {
         ...chatSettings,
-        modelId: 'gpt-6-sol',
+        modelId: openaiProvider.modelId,
         providerId: undefined,
       },
     );

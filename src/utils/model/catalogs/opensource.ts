@@ -1,13 +1,14 @@
 import type { CatalogModelSpec } from './types';
 
 /**
- * Open-weight vendors — verified on 2026-11-12 against the Amazon Bedrock model cards
+ * Open-weight vendors — verified on 2026-12-11 against the Amazon Bedrock model cards
  * (https://docs.aws.amazon.com/bedrock/latest/userguide/model-cards.html) and Mistral docs
  * (https://docs.mistral.ai/models). Notes:
  * - Meta's own API no longer serves any Llama model, so the Bedrock/self-host figures are the
  *   reference numbers. Llama 3.1 405B and the two 3.2 vision models hit EOL on 2026-07-07.
- * - `pixtral-large-latest` was retired on 2026-05-31; Mistral Large 3 (256K, deprecated
- *   2026-10-31) is superseded by Mistral Large 4.
+ * - `pixtral-large-latest` was retired on 2026-05-31. Codestral 25.08 is deprecated
+ *   as of 2026-11-30, so it remains available for saved ids but is no longer a
+ *   recommended template entry. Mistral Large 4 is the current flagship.
  * - xAI publishes only a context window, so Grok entries omit maxOutputTokens.
  * Hugging Face style IDs (`meta-llama/Llama-4-Scout-17B-16E-Instruct`) resolve to these keys
  * because normalization keeps only the segment after the last `/`.
@@ -63,6 +64,7 @@ export const OPENSOURCE_MODELS: Record<string, CatalogModelSpec> = {
 
   // Mistral
   'mistral-large-4': MISTRAL_LARGE_4,
+  'mistral-large-latest': MISTRAL_LARGE_4,
   'codestral-latest': CODESTRAL,
   'codestral-2508': CODESTRAL,
 
@@ -81,6 +83,13 @@ export const OPENSOURCE_MODELS: Record<string, CatalogModelSpec> = {
     capabilities: { vision: true, thinking: true, tools: true },
     ownedBy: 'xai',
   },
+  'grok-4.5': {
+    id: 'grok-4.5',
+    name: 'Grok 4.5',
+    contextWindow: 500_000,
+    capabilities: { vision: true, thinking: true, tools: true },
+    ownedBy: 'xai',
+  },
   'grok-4.3': {
     id: 'grok-4.3',
     name: 'Grok 4.3',
@@ -88,10 +97,31 @@ export const OPENSOURCE_MODELS: Record<string, CatalogModelSpec> = {
     capabilities: { vision: true, thinking: true, tools: true },
     ownedBy: 'xai',
   },
-  'grok-build-0.1': {
-    id: 'grok-build-0.1',
-    name: 'Grok Build 0.1',
-    contextWindow: 256_000,
+  'grok-build-latest': {
+    id: 'grok-build-latest',
+    name: 'Grok Build Latest',
+    contextWindow: 500_000,
+    capabilities: { vision: true, thinking: true, tools: true },
+    ownedBy: 'xai',
+  },
+  'grok-4.20-0309-reasoning': {
+    id: 'grok-4.20-0309-reasoning',
+    name: 'Grok 4.20 Reasoning',
+    contextWindow: 1_000_000,
+    capabilities: { vision: true, thinking: true, tools: true },
+    ownedBy: 'xai',
+  },
+  'grok-4.20-0309-non-reasoning': {
+    id: 'grok-4.20-0309-non-reasoning',
+    name: 'Grok 4.20 Non-Reasoning',
+    contextWindow: 1_000_000,
+    capabilities: { vision: true, thinking: false, tools: true },
+    ownedBy: 'xai',
+  },
+  'grok-4.20-multi-agent-0309': {
+    id: 'grok-4.20-multi-agent-0309',
+    name: 'Grok 4.20 Multi-Agent',
+    contextWindow: 1_000_000,
     capabilities: { vision: true, thinking: true, tools: true },
     ownedBy: 'xai',
   },

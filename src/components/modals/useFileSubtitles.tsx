@@ -5,6 +5,8 @@ import { logService } from '@/services/logService';
 import { toastError, toastSuccess } from '@/stores/toastStore';
 import { formatApiKeyErrorMessage, getGeminiKeyForRequest } from '@/utils/api/apiKeySelection';
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
+import { DEFAULT_TRANSCRIPTION_MODEL_ID } from '@/constants/modelConfiguration';
+import { enforceTranscriptionDurationLimit } from '@/features/audio/audioDuration';
 import { getErrorMessage } from '@/utils/errorMessage';
 import { extractAudioFromVideo } from '@/utils/video-subtitles/extractAudioFromVideo';
 import { transcribeAudioWithGemini } from '@/utils/video-subtitles/geminiTranscribeService';
@@ -187,7 +189,7 @@ export const useFileSubtitles = ({
     let apiKey: string | null = null;
     const keyResult = getGeminiKeyForRequest(
       appSettings,
-      { ...DEFAULT_CHAT_SETTINGS, modelId: 'gemini-3.5-transcribe' },
+      { ...DEFAULT_CHAT_SETTINGS, modelId: DEFAULT_TRANSCRIPTION_MODEL_ID },
       { skipIncrement: true },
     );
 
@@ -230,7 +232,9 @@ export const useFileSubtitles = ({
       // 1. Extract audio pure client-side via Web Audio API
       const { audioBlob, durationSeconds } = await extractAudioFromVideo(videoBlob, abortController.signal);
 
-      // 2. Transcribe with gemini-3.5-transcribe
+      enforceTranscriptionDurationLimit(durationSeconds, DEFAULT_TRANSCRIPTION_MODEL_ID, { wordTimestamps: true }, t);
+
+      // 2. Transcribe with word timestamps
       const annotations = await transcribeAudioWithGemini(
         apiKey,
         audioBlob,

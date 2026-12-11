@@ -1,9 +1,10 @@
 import type { File as GeminiFile } from '@google/genai';
+import { DEFAULT_TRANSCRIPTION_MODEL_ID } from '@/constants/modelConfiguration';
 import { uploadFileApi, deleteFileApi } from '@/services/api/fileApi';
 import { getConfiguredApiClient, getConfiguredApiClientContext } from '@/services/api/apiClient';
 import { getServerAuthHeaders } from '@/services/api/apiAuthHeaders';
 import { logService } from '@/services/logService';
-import { normalizeTranscriptionLanguage } from '@/services/api/generation/audioApi';
+import { normalizeTranscriptionLanguage, type TranscriptionFileReference } from '@/services/api/generation/audioApi';
 import type { WordAnnotation } from './subtitleFormatter';
 
 export type { WordAnnotation };
@@ -160,7 +161,7 @@ export function extractWordAnnotations(data: any, durationSeconds?: number): Wor
             text: wText,
             start_offset: String(w.start_offset || w.startTime || w.startOffset || '0s'),
             end_offset: String(w.end_offset || w.endTime || w.endOffset || '0s'),
-            speaker: w.speaker ? String(w.speaker) : undefined,
+            speaker: w.speaker ?? transcription.speakerLabel ?? transcription.speaker_label,
           });
         }
       }
@@ -203,6 +204,8 @@ export function extractWordAnnotations(data: any, durationSeconds?: number): Wor
 }
 
 export interface TranscribeAudioWithGeminiOptions {
+  modelId?: string;
+  speakerLabels?: boolean;
   language?: string;
   prompt?: string;
   systemInstruction?: string;
@@ -210,13 +213,12 @@ export interface TranscribeAudioWithGeminiOptions {
 }
 
 /**
- * Transcribes audio using Gemini 3.5 Transcribe model (`gemini-3.5-transcribe`).
- * Uploads audioBlob to Gemini Files API, calls generateContent,
- * and cleans up the temporary file on completion.
+ * Transcribes audio with word timestamps for subtitles. Local audio is uploaded
+ * temporarily and removed after transcription.
  */
 export async function transcribeAudioWithGemini(
   apiKey: string,
-  audioBlob: Blob,
+  audio: Blob | TranscriptionFileReference,
   fileName: string,
   signal: AbortSignal,
   onProgress?: TranscribeProgressCallback,
@@ -231,25 +233,33 @@ export async function transcribeAudioWithGemini(
     throw new DOMException('Transcription was aborted by user.', 'AbortError');
   }
 
-  const audioMimeType = audioBlob.type || 'audio/wav';
-  const audioFile = new File([audioBlob], fileName, { type: audioMimeType });
-
+  const modelId = options?.modelId || DEFAULT_TRANSCRIPTION_MODEL_ID;
+  const audioMimeType = audio instanceof Blob ? audio.type || 'audio/wav' : audio.mimeType;
   let uploadedFile: GeminiFile | null = null;
 
   try {
-    // 1. Upload audio to Gemini Files API
-    logService.info(`[VideoSubtitles] Uploading extracted audio (${audioFile.size} bytes) for transcription`);
-    uploadedFile = await uploadFileApi(apiKey, audioFile, audioMimeType, fileName, signal, (loaded, total) => {
-      const percent = total > 0 ? Math.round((loaded / total) * 100) : undefined;
-      onProgress?.('uploading', percent);
-    });
+    let fileUri: string | undefined;
+    if (audio instanceof Blob) {
+      const audioFile = new File([audio], fileName, { type: audioMimeType });
+      logService.info(`[VideoSubtitles] Uploading extracted audio (${audioFile.size} bytes) for transcription`);
+      uploadedFile = await uploadFileApi(apiKey, audioFile, audioMimeType, fileName, signal, (loaded, total) => {
+        const percent = total > 0 ? Math.round((loaded / total) * 100) : undefined;
+        onProgress?.('uploading', percent);
+      });
+      fileUri = uploadedFile.uri;
+    } else {
+      fileUri = audio.fileUri;
+    }
 
     if (signal?.aborted) {
       throw new DOMException('Transcription was aborted by user.', 'AbortError');
     }
+    if (!fileUri) {
+      throw new Error('Gemini Files API did not return an audio file URI.');
+    }
 
     onProgress?.('transcribing');
-    logService.info(`[VideoSubtitles] Requesting gemini-3.5-transcribe for ${uploadedFile.uri}`);
+    logService.info(`[VideoSubtitles] Requesting ${modelId} for ${fileUri}`);
 
     let transcriptionResult: any = null;
     const promptInstructions: string[] = ['Transcribe voice input exactly. Include word timestamps in the output.'];
@@ -264,7 +274,7 @@ export async function transcribeAudioWithGemini(
           .split(/[,，\n]/)
           .map((word) => word.trim())
           .filter(Boolean)
-          .slice(0, 50)
+          .slice(0, 1000)
       : [];
 
     if (customVocabList.length > 0) {
@@ -276,20 +286,26 @@ export async function transcribeAudioWithGemini(
     }
 
     const promptText = promptInstructions.join(' ');
+    const audioTranscriptionConfig = {
+      wordTimestamp: true,
+      ...(options?.speakerLabels ? { diarization: true } : {}),
+      ...(normalizedLanguage ? { languageCodes: [normalizedLanguage] } : {}),
+      ...(customVocabList.length > 0 ? { customVocabulary: customVocabList } : {}),
+    };
 
     // Try primary path: SDK ai.models.generateContent
     try {
       const ai = await getConfiguredApiClient(apiKey);
       if (ai?.models && typeof ai.models.generateContent === 'function') {
         const response = await ai.models.generateContent({
-          model: 'gemini-3.5-transcribe',
+          model: modelId,
           contents: [
             {
               parts: [
                 { text: promptText },
                 {
                   fileData: {
-                    fileUri: uploadedFile.uri,
+                    fileUri,
                     mimeType: audioMimeType,
                   },
                 },
@@ -297,10 +313,7 @@ export async function transcribeAudioWithGemini(
             },
           ],
           config: {
-            audioTranscriptionConfig: {
-              wordTimestamp: true,
-              ...(normalizedLanguage ? { languageCodes: [normalizedLanguage] } : {}),
-            },
+            audioTranscriptionConfig,
             ...(options?.systemInstruction?.trim() ? { systemInstruction: options.systemInstruction.trim() } : {}),
             ...(signal ? { abortSignal: signal } : {}),
           } as any,
@@ -321,7 +334,7 @@ export async function transcribeAudioWithGemini(
         if (ai?.interactions && typeof (ai as any).interactions.create === 'function') {
           transcriptionResult = await (ai as any).interactions.create(
             {
-              model: 'gemini-3.5-transcribe',
+              model: modelId,
               input: [
                 {
                   type: 'text',
@@ -329,10 +342,21 @@ export async function transcribeAudioWithGemini(
                 },
                 {
                   type: 'audio',
-                  uri: uploadedFile.uri,
+                  uri: fileUri,
                   mime_type: audioMimeType,
                 },
               ],
+              generation_config: {
+                transcription_config: {
+                  mode: {
+                    type: 'verbatim',
+                    timestamp_granularities: ['word'],
+                    ...(options?.speakerLabels ? { diarization_mode: 'speaker' } : {}),
+                  },
+                  ...(normalizedLanguage ? { language_codes: [normalizedLanguage] } : {}),
+                  ...(customVocabList.length > 0 ? { custom_vocabulary: customVocabList } : {}),
+                },
+              },
             },
             { fetchOptions: { signal } },
           );
@@ -354,7 +378,8 @@ export async function transcribeAudioWithGemini(
       const apiBaseUrl = clientContext?.apiBaseUrl;
       const proxyBaseUrl = clientContext?.proxyBaseUrl;
       const baseUrl = (proxyBaseUrl || apiBaseUrl || 'https://generativelanguage.googleapis.com').replace(/\/+$/, '');
-      const url = `${baseUrl}/v1beta/models/gemini-3.5-transcribe:generateContent`;
+      const modelPath = modelId.replace(/^models\//, '');
+      const url = `${baseUrl}/v1beta/models/${encodeURIComponent(modelPath)}:generateContent`;
 
       const response = await fetch(url, {
         method: 'POST',
@@ -371,7 +396,7 @@ export async function transcribeAudioWithGemini(
                 { text: promptText },
                 {
                   file_data: {
-                    file_uri: uploadedFile.uri,
+                    file_uri: fileUri,
                     mime_type: audioMimeType,
                   },
                 },
@@ -379,10 +404,7 @@ export async function transcribeAudioWithGemini(
             },
           ],
           generationConfig: {
-            audioTranscriptionConfig: {
-              wordTimestamp: true,
-              ...(normalizedLanguage ? { languageCodes: [normalizedLanguage] } : {}),
-            },
+            audioTranscriptionConfig,
           },
           ...(options?.systemInstruction?.trim()
             ? {

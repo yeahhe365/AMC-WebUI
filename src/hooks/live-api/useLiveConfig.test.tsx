@@ -329,7 +329,7 @@ describe('useLiveConfig', () => {
       useLiveConfig({
         chatSettings: createChatSettings({
           ...baseChatSettings,
-          modelId: 'gemini-3.5-transcribe-live',
+          modelId: 'gemini-transcribe-live-1',
         }),
         sessionHandle: null,
       }),
