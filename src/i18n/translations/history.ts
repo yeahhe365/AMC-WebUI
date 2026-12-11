@@ -409,6 +409,15 @@ export const historyTranslations = {
     fr: 'Discussion masquée',
     de: 'Ausgeblendeter Chat',
   },
+  historyOpenChatFailed: {
+    en: 'Could not open this chat. Try again.',
+    zh: '无法打开这条对话，请重试。',
+    ja: 'このチャットを開けませんでした。もう一度お試しください。',
+    ko: '이 채팅을 열 수 없습니다. 다시 시도해 주세요.',
+    es: 'No se pudo abrir este chat. Inténtalo de nuevo.',
+    fr: 'Impossible d’ouvrir cette discussion. Réessayez.',
+    de: 'Dieser Chat konnte nicht geöffnet werden. Versuche es erneut.',
+  },
   historyViewSection: {
     en: 'View',
     zh: '视图',

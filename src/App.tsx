@@ -34,7 +34,11 @@ const App: React.FC = () => {
 const AppContent: React.FC = () => {
   const app = useApp();
   const { currentTheme, eventsState, pipState, uiState, chatState } = app;
-  const { handleAppDragEnter, handleAppDragOver, handleAppDragLeave, handleAppDrop } = chatState;
+  const { handleAppDragEnter, handleAppDragOver, handleAppDragLeave, handleAppDrop, loadChatSession } = chatState;
+  const selectSession = React.useCallback(
+    (sessionId: string) => loadChatSession(sessionId, { openChatView: true }),
+    [loadChatSession],
+  );
 
   // 把文件拖放提升到 App 根：侧边栏/侧面板等区域也能接收文件拖入。
   // 仅处理 Files 类型，避免影响侧边栏的会话拖拽排序和文本选区拖拽。
@@ -100,12 +104,13 @@ const AppContent: React.FC = () => {
       <Suspense fallback={null}>
         <LazyGlobalCommandPalette
           onNewChat={chatState.startNewChat}
+          onSelectSession={selectSession}
           onOpenExportModal={() => app.setIsExportModalOpen(true)}
           onClearCurrentChat={chatState.handleClearCurrentChat}
         />
       </Suspense>
       <Suspense fallback={null}>
-        <LazyMultimodalSearchModal />
+        <LazyMultimodalSearchModal onSelectSession={selectSession} />
       </Suspense>
     </div>
   );

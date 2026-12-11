@@ -3,6 +3,16 @@ import { isNanoBanana3Model } from '@/utils/model/modelCapabilities';
 
 export type GeminiClientHttpOptions = Pick<HttpOptions, 'apiVersion' | 'baseUrl' | 'headers' | 'timeout'>;
 
+// SDK 3.x defaults the Gemini Developer API to v1. AMC relies on v1beta-only
+// surfaces such as Live, Files, Lyria and preview Gemini 4 models, so every SDK
+// client keeps the previous API version unless a caller explicitly overrides it.
+const GEMINI_API_VERSION = 'v1beta' as const;
+
+export const withGeminiApiVersion = (httpOptions?: GeminiClientHttpOptions): GeminiClientHttpOptions => ({
+  ...(httpOptions ?? {}),
+  apiVersion: httpOptions?.apiVersion ?? GEMINI_API_VERSION,
+});
+
 // Gemini 4 long-decode / agentic turns can legitimately run far past the SDK's
 // default timeout, so the whole Gemini 4 family gets the extended budget.
 const GEMINI_4_REQUEST_TIMEOUT_MS = 20 * 60 * 1000;
@@ -18,7 +28,7 @@ export const getModelRequestTimeoutMs = (modelId: string): number | undefined =>
 export const getHttpOptionsForContents = (
   _contents: Array<{ parts?: Part[] }>,
 ): GeminiClientHttpOptions | undefined => {
-  return undefined;
+  return withGeminiApiVersion();
 };
 
 // Merge an arbitrary set of extra HTTP headers (e.g. the stream-journal

@@ -6,7 +6,7 @@ import { dbService } from '@/services/db/dbService';
 type MockGoogleGenAIConfig = {
   apiKey: string;
   httpOptions?: {
-    apiVersion?: 'v1alpha';
+    apiVersion?: 'v1alpha' | 'v1beta';
     baseUrl?: string;
   };
 };
@@ -34,19 +34,25 @@ describe('getClient', () => {
 
   it('creates a GoogleGenAI client with API key', async () => {
     await getClient('test-key');
-    expect(GoogleGenAI).toHaveBeenCalledWith({ apiKey: 'test-key' });
+    expect(GoogleGenAI).toHaveBeenCalledWith({
+      apiKey: 'test-key',
+      httpOptions: { apiVersion: 'v1beta' },
+    });
   });
 
   it('sanitizes smart quotes and dashes in API key', async () => {
     await getClient('test\u2019s-key\u2014value');
-    expect(GoogleGenAI).toHaveBeenCalledWith({ apiKey: "test's-key-value" });
+    expect(GoogleGenAI).toHaveBeenCalledWith({
+      apiKey: "test's-key-value",
+      httpOptions: { apiVersion: 'v1beta' },
+    });
   });
 
   it('passes proxy baseUrl via httpOptions when provided', async () => {
     await getClient('key', 'https://proxy.example.com/');
     expect(GoogleGenAI).toHaveBeenCalledWith({
       apiKey: 'key',
-      httpOptions: { baseUrl: 'https://proxy.example.com' },
+      httpOptions: { apiVersion: 'v1beta', baseUrl: 'https://proxy.example.com' },
     });
   });
 
@@ -54,7 +60,7 @@ describe('getClient', () => {
     await getClient('key', 'https://proxy.example.com/');
     expect(GoogleGenAI).toHaveBeenCalledWith(
       expect.objectContaining({
-        httpOptions: { baseUrl: 'https://proxy.example.com' },
+        httpOptions: { apiVersion: 'v1beta', baseUrl: 'https://proxy.example.com' },
       }),
     );
   });
@@ -63,7 +69,7 @@ describe('getClient', () => {
     await getClient('key', 'https://proxy.example.com/gemini/v1beta/');
     expect(GoogleGenAI).toHaveBeenCalledWith(
       expect.objectContaining({
-        httpOptions: { baseUrl: 'https://proxy.example.com/gemini' },
+        httpOptions: { apiVersion: 'v1beta', baseUrl: 'https://proxy.example.com/gemini' },
       }),
     );
   });
@@ -103,7 +109,7 @@ describe('getConfiguredApiClient', () => {
     await getConfiguredApiClient('key');
     expect(GoogleGenAI).toHaveBeenCalledWith(
       expect.objectContaining({
-        httpOptions: { baseUrl: 'https://proxy.example.com' },
+        httpOptions: { apiVersion: 'v1beta', baseUrl: 'https://proxy.example.com' },
       }),
     );
   });
@@ -116,7 +122,7 @@ describe('getConfiguredApiClient', () => {
 
     expect(GoogleGenAI).toHaveBeenCalledWith({
       apiKey: 'key',
-      httpOptions: { baseUrl: 'http://localhost/api/gemini' },
+      httpOptions: { apiVersion: 'v1beta', baseUrl: 'http://localhost/api/gemini' },
     });
   });
 
@@ -136,6 +142,7 @@ describe('getConfiguredApiClient', () => {
     expect(GoogleGenAI).toHaveBeenCalledWith({
       apiKey: 'key',
       httpOptions: {
+        apiVersion: 'v1beta',
         baseUrl: 'http://localhost/api/gemini',
         headers: {
           'x-gemini-upstream-base-url': 'https://upstream.example.com',
@@ -178,7 +185,7 @@ describe('getConfiguredApiClient', () => {
     );
     const callArgs = vi.mocked(GoogleGenAI).mock.calls[0][0] as MockGoogleGenAIConfig;
     expect(callArgs.httpOptions?.baseUrl).toBeUndefined();
-    expect(callArgs.httpOptions).toBeUndefined();
+    expect(callArgs.httpOptions).toEqual({ apiVersion: 'v1beta' });
   });
 });
 
@@ -199,7 +206,7 @@ describe('getConfiguredApiClientContext', () => {
     expect(dbService.getAppSettings).toHaveBeenCalledTimes(1);
     expect(GoogleGenAI).toHaveBeenCalledWith({
       apiKey: 'key',
-      httpOptions: { baseUrl: 'https://proxy.example.com/gemini' },
+      httpOptions: { apiVersion: 'v1beta', baseUrl: 'https://proxy.example.com/gemini' },
     });
     expect(context).toMatchObject({
       apiBaseUrl: 'https://proxy.example.com/gemini',
@@ -219,7 +226,7 @@ describe('getConfiguredApiClientContext', () => {
 
     expect(GoogleGenAI).toHaveBeenCalledWith({
       apiKey: 'key',
-      httpOptions: { baseUrl: 'http://localhost/api/gemini' },
+      httpOptions: { apiVersion: 'v1beta', baseUrl: 'http://localhost/api/gemini' },
     });
     expect(context).toMatchObject({
       apiBaseUrl: 'http://localhost/api/gemini',

@@ -122,12 +122,7 @@ export interface ChatMessage {
 
 export type AttachmentConfiguration = Pick<UploadedFile, 'videoMetadata' | 'mediaResolution' | 'documentSlice'>;
 
-export type ContentPart = Part & {
-  imageMetadata?: { referenceType: 'BASE_IMAGE' | 'MASK' };
-  documentMetadata?: Pick<DocumentSlice, 'startPage' | 'endPage'>;
-  spreadsheetMetadata?: Pick<DocumentSlice, 'sheetIndex' | 'visibleCells'>;
-  audioMetadata?: Pick<VideoMetadata, 'startOffset' | 'endOffset'>;
-};
+export type ContentPart = Part;
 
 export interface ChatGroup {
   id: string;

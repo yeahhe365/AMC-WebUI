@@ -127,21 +127,25 @@ export const useSidebarSearchAndFilter = ({
     return [...groups].sort((leftGroup, rightGroup) => rightGroup.timestamp - leftGroup.timestamp);
   }, [groups]);
 
+  const chronologicalSessions = useMemo(
+    () => (displayMode === 'time' ? [...sessions].sort((first, second) => second.timestamp - first.timestamp) : []),
+    [sessions, displayMode],
+  );
+
   const categorizedUngroupedSessions = useMemo(() => {
-    if (displayMode !== 'time') return { categories: {}, categoryOrder: [] as string[] };
-    const allUnpinned = sessions.filter((session) => !session.isPinned);
+    const allUnpinned = chronologicalSessions.filter((session) => !session.isPinned);
     return categorizeSessionsByDate(allUnpinned, language, t);
-  }, [sessions, displayMode, t, language]);
+  }, [chronologicalSessions, t, language]);
 
   const unpinnedUngroupedSessions = useMemo(() => {
     if (displayMode === 'time') return [];
     return (sessionsByGroupId.get(null) || []).filter((session) => !session.isPinned);
   }, [sessionsByGroupId, displayMode]);
 
-  const categorizedTimeModePinned = useMemo(() => {
-    if (displayMode !== 'time') return [];
-    return sessions.filter((session) => session.isPinned);
-  }, [sessions, displayMode]);
+  const categorizedTimeModePinned = useMemo(
+    () => chronologicalSessions.filter((session) => session.isPinned),
+    [chronologicalSessions],
+  );
 
   return {
     searchQuery,

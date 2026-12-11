@@ -10,7 +10,7 @@ import {
   toAbsoluteHttpUrl,
 } from './geminiApiBaseUrl';
 import { normalizeGeminiApiBaseUrl } from '@/utils/api/apiProxyUrl';
-import { type GeminiClientHttpOptions, withHttpOptionHeaders } from './geminiApiVersion';
+import { type GeminiClientHttpOptions, withGeminiApiVersion, withHttpOptionHeaders } from './geminiApiVersion';
 import type { InternalGeminiApiClient } from './geminiResumableUpload';
 
 type ClientConfig = {
@@ -64,7 +64,7 @@ export const getClient = async (
     }
 
     const config: ClientConfig = { apiKey: sanitizedApiKey };
-    const mergedHttpOptions = httpOptions ? { ...httpOptions } : undefined;
+    const mergedHttpOptions = withGeminiApiVersion(httpOptions);
 
     if (baseUrl && baseUrl.trim().length > 0) {
       const sanitizedBaseUrl = baseUrl.includes('/api/live')
@@ -74,18 +74,12 @@ export const getClient = async (
             useApiProxy: true,
             apiProxyUrl: baseUrl,
           });
-      if (mergedHttpOptions) {
-        if (!mergedHttpOptions.baseUrl) {
-          mergedHttpOptions.baseUrl = sanitizedBaseUrl;
-        }
-      } else {
-        config.httpOptions = { baseUrl: sanitizedBaseUrl };
+      if (!mergedHttpOptions.baseUrl) {
+        mergedHttpOptions.baseUrl = sanitizedBaseUrl;
       }
     }
 
-    if (mergedHttpOptions) {
-      config.httpOptions = mergedHttpOptions;
-    }
+    config.httpOptions = mergedHttpOptions;
 
     const GoogleGenAIConstructor = await loadGoogleGenAI();
     return new GoogleGenAIConstructor(config);

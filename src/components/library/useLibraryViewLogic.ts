@@ -435,8 +435,11 @@ export const useLibraryViewLogic = ({ onNewChat, onSelectSession }: UseLibraryVi
 
   const handleJumpToSession = useCallback(
     (sessionId: string) => {
-      onSelectSession?.(sessionId);
-      setActiveView('chat');
+      if (onSelectSession) {
+        onSelectSession(sessionId);
+      } else {
+        setActiveView('chat');
+      }
     },
     [onSelectSession, setActiveView],
   );

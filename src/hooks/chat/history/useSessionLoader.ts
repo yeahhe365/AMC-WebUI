@@ -13,7 +13,10 @@ import { dbService } from '@/services/db/dbService';
 import { useChatStore, type SetActiveSessionOptions } from '@/stores/chatStore';
 import { useChatDraftStore } from '@/stores/chatDraftStore';
 import { useUIStore } from '@/stores/uiStore';
+import { toastError } from '@/stores/toastStore';
 import { syncActiveSessionRoute } from '@/stores/sync/sessionRouteSync';
+import { getTranslator } from '@/i18n/translations';
+import { resolveAppLanguage } from '@/i18n/languageRegistry';
 import {
   DEFAULT_MAX_RETAINED_RUNTIME_SESSIONS,
   cleanupSessionFilePreviews,
@@ -37,6 +40,10 @@ import { closeMediaNavPanel } from '@/stores/mediaNavStore';
 interface StartNewChatOptions extends SessionLoaderStartOptions {
   /** 新会话要归属的分组 id；不传保持原行为（未分组）。 */
   groupId?: string | null;
+}
+
+interface LoadChatSessionOptions extends SessionLoaderHistoryOptions {
+  openChatView?: boolean;
 }
 
 interface UseSessionLoaderProps {
@@ -143,11 +150,18 @@ export const useSessionLoader = ({
       }
 
       retainOutgoingSessionRuntime();
-      storeSessionDraftFiles(fileDraftsRef.current, activeSessionId, selectedFiles);
-      if (selectedFiles.length === 0) {
-        void dbService.deleteDraftFiles(activeSessionId);
-      } else {
-        void dbService.saveDraftFiles(activeSessionId, selectedFiles);
+      // The composer uses the message's files while editing. Keep the draft
+      // captured before the edit, including its pending persistence.
+      const draftFiles = useChatStore.getState().editingMessageId
+        ? fileDraftsRef.current[activeSessionId]
+        : selectedFiles;
+      if (draftFiles) {
+        storeSessionDraftFiles(fileDraftsRef.current, activeSessionId, draftFiles);
+        if (draftFiles.length === 0) {
+          void dbService.deleteDraftFiles(activeSessionId);
+        } else {
+          void dbService.saveDraftFiles(activeSessionId, draftFiles);
+        }
       }
 
       cleanupSessionFilePreviews(activeChat);
@@ -155,48 +169,32 @@ export const useSessionLoader = ({
     [activeChat, activeSessionId, fileDraftsRef, retainOutgoingSessionRuntime, selectedFiles],
   );
 
+  // A session read can finish after the outgoing composer has changed.
+  const retainOutgoingSessionDraftRef = useRef(retainOutgoingSessionDraft);
+  retainOutgoingSessionDraftRef.current = retainOutgoingSessionDraft;
+
   const restoreDraftFiles = useCallback(
-    async (sessionId: string, initialFiles?: UploadedFile[]) => {
-      if (initialFiles) {
-        storeSessionDraftFiles(fileDraftsRef.current, sessionId, initialFiles);
-        setSelectedFiles(initialFiles);
-        return;
-      }
-
-      const memoryFiles = getSessionDraftFiles(fileDraftsRef.current, sessionId);
-      if (memoryFiles && memoryFiles.length > 0) {
-        setSelectedFiles(memoryFiles);
-        return;
-      }
-
-      try {
-        const persistedFiles = await dbService.getDraftFiles(sessionId);
-        if (persistedFiles.length > 0) {
-          storeSessionDraftFiles(fileDraftsRef.current, sessionId, persistedFiles);
-          if (useChatStore.getState().activeSessionId === sessionId) {
-            setSelectedFiles(persistedFiles);
-          }
-        } else {
-          setSelectedFiles([]);
-        }
-      } catch (draftLoadError) {
-        logService.warn(`Failed to restore draft files for session ${sessionId}:`, draftLoadError);
-        setSelectedFiles([]);
-      }
+    (sessionId: string, draftFiles: UploadedFile[]) => {
+      storeSessionDraftFiles(fileDraftsRef.current, sessionId, draftFiles);
+      setSelectedFiles(draftFiles);
     },
     [fileDraftsRef, setSelectedFiles],
   );
 
   const applyLoadedSession = useCallback(
-    (session: SavedChatSession, history: SetActiveSessionOptions['history']) => {
+    (session: SavedChatSession, draftFiles: UploadedFile[], options: LoadChatSessionOptions) => {
       const rehydrated = rehydrateSessionFiles(normalizeSessionModel(session));
 
       recentSessionIdsRef.current = touchRecentSessionId(recentSessionIdsRef.current, rehydrated.id);
-      setActiveMessages(rehydrated.messages);
-      setActiveSessionId(rehydrated.id, { history });
-      mergeSessionMetadata(rehydrated);
-      restoreDraftFiles(rehydrated.id);
+      setCommandedInput(null);
       setEditingMessageId(null);
+      setActiveMessages(rehydrated.messages);
+      if (options.openChatView) {
+        useUIStore.getState().setActiveView('chat', { history: 'none' });
+      }
+      setActiveSessionId(rehydrated.id, { history: options.history });
+      mergeSessionMetadata(rehydrated);
+      restoreDraftFiles(rehydrated.id, draftFiles);
       focusChatInput(0);
 
       // 用户打开该会话 = 已查看,清除侧边栏完成标记(并广播让其他标签页同步清除)。
@@ -210,6 +208,7 @@ export const useSessionLoader = ({
       normalizeSessionModel,
       setActiveMessages,
       setActiveSessionId,
+      setCommandedInput,
       setEditingMessageId,
     ],
   );
@@ -314,47 +313,55 @@ export const useSessionLoader = ({
   );
 
   const loadChatSession = useCallback(
-    async (sessionId: string, options?: SessionLoaderHistoryOptions) => {
-      const requestId = sessionViewRequestIdRef.current + 1;
-      sessionViewRequestIdRef.current = requestId;
-      const history = options?.history ?? 'push';
+    async (sessionId: string, { history = 'push', openChatView = false }: LoadChatSessionOptions = {}) => {
+      const requestId = ++sessionViewRequestIdRef.current;
+      const startingView = useUIStore.getState().activeView;
+      const isCurrentRequest = () =>
+        requestId === sessionViewRequestIdRef.current &&
+        (!openChatView || useUIStore.getState().activeView === startingView);
+
+      if (openChatView && useChatStore.getState().activeSessionId === sessionId) {
+        if (startingView !== 'chat') {
+          useUIStore.getState().setActiveView('chat', { history: 'none' });
+          syncActiveSessionRoute(sessionId, history);
+        }
+        focusChatInput(0);
+        return;
+      }
 
       logService.info(`Loading chat session: ${sessionId}`);
-      userScrolledUpRef.current = false;
-
-      retainOutgoingSessionDraft({ skipSessionId: sessionId });
-
       try {
+        const memoryFiles = getSessionDraftFiles(fileDraftsRef.current, sessionId);
         const [sessionToLoad, draftFiles] = await Promise.all([
           dbService.getSession(sessionId),
-          !fileDraftsRef.current[sessionId]?.length
-            ? dbService.getDraftFiles(sessionId).catch(() => [])
-            : Promise.resolve(fileDraftsRef.current[sessionId]),
+          memoryFiles.length > 0 ? memoryFiles : dbService.getDraftFiles(sessionId).catch(() => []),
         ]);
 
-        if (requestId !== sessionViewRequestIdRef.current) {
+        if (!isCurrentRequest()) {
           return;
-        }
-
-        if (draftFiles && draftFiles.length > 0) {
-          storeSessionDraftFiles(fileDraftsRef.current, sessionId, draftFiles);
         }
 
         if (sessionToLoad) {
-          applyLoadedSession(sessionToLoad, history);
-        } else {
-          logService.warn(`Session ${sessionId} not found. Starting new chat.`);
-          startNewChat(undefined, { history });
+          retainOutgoingSessionDraftRef.current({ skipSessionId: sessionId });
+          userScrolledUpRef.current = false;
+          applyLoadedSession(sessionToLoad, draftFiles, { history, openChatView });
+          return;
         }
+        logService.warn(`Session ${sessionId} not found.`);
       } catch (loadSessionError) {
-        if (requestId !== sessionViewRequestIdRef.current) {
+        if (!isCurrentRequest()) {
           return;
         }
         logService.error('Error loading chat session:', loadSessionError);
-        startNewChat(undefined, { history });
       }
+
+      if (openChatView) {
+        toastError(getTranslator(resolveAppLanguage(appSettings.language))('historyOpenChatFailed'));
+        return;
+      }
+      startNewChat(undefined, { history });
     },
-    [startNewChat, userScrolledUpRef, fileDraftsRef, applyLoadedSession, retainOutgoingSessionDraft],
+    [appSettings.language, startNewChat, userScrolledUpRef, fileDraftsRef, applyLoadedSession],
   );
 
   const loadInitialData = useCallback(async () => {
@@ -386,6 +393,7 @@ export const useSessionLoader = ({
   useEffect(() => {
     const handlePopState = () => {
       if (window.location.pathname === '/library') {
+        sessionViewRequestIdRef.current += 1;
         useUIStore.getState().setActiveView('library', { history: 'none' });
         return;
       }

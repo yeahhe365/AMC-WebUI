@@ -169,6 +169,22 @@ test('sidebar session link still activates after a slight pointer move', async (
   await expect(page).toHaveURL(new RegExp(`/chat/${targetSession.id}$`));
 });
 
+test('switching history rows removes the previous transcript', async ({ page }) => {
+  const { activeSession, targetSession, extraSession } = await seedSidebarFixture(page);
+  await page.goto(`/chat/${activeSession.id}`);
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  const messages = page.locator('[data-chat-pane] [data-message-id]');
+  await expect(messages).toHaveText([new RegExp(activeSession.messages[0].content)]);
+
+  for (const session of [targetSession, extraSession, activeSession]) {
+    const row = history.getByRole('link', { name: session.title, exact: true });
+    await row.click();
+    await expect(page).toHaveURL(`/chat/${session.id}`);
+    await expect(row).toHaveAttribute('aria-current', 'page');
+    await expect(messages).toHaveText([new RegExp(session.messages[0].content)]);
+  }
+});
+
 test('sidebar session menu still opens after a slight pointer move', async ({ page }) => {
   const { activeSession, targetSession } = await seedSidebarFixture(page);
 
@@ -542,12 +558,22 @@ test('privacy mode applies to other open tabs without changing their selected ch
   const otherActive = history.locator(`a[href="/chat/${targetSession.id}"]`);
   const otherInactive = history.locator(`a[href="/chat/${activeSession.id}"]`);
   await expect(otherInactive).toHaveAccessibleName(activeSession.title);
+  await expect(otherActive).toHaveAttribute('aria-current', 'page');
 
-  await page.getByRole('button', { name: 'History options' }).click();
-  await page.getByRole('menuitemcheckbox', { name: 'Privacy mode' }).click();
+  const options = page.getByRole('button', { name: 'History options' });
+  const privacy = page.getByRole('menuitemcheckbox', { name: 'Privacy mode' });
+  await options.click();
+  await privacy.click();
 
   await expect(otherInactive).toHaveAccessibleName('Hidden chat');
   await expect(otherActive).toHaveAccessibleName(targetSession.title);
+  await expect(otherActive).toHaveAttribute('aria-current', 'page');
+
+  await expect(options).toHaveAttribute('aria-expanded', 'false');
+  await options.press('Enter');
+  await expect(privacy).toHaveAttribute('aria-checked', 'true');
+  await privacy.click();
+  await expect(otherInactive).toHaveAccessibleName(activeSession.title);
   await expect(otherActive).toHaveAttribute('aria-current', 'page');
 });
 
@@ -653,6 +679,74 @@ test('only the library is marked current while it is open', async ({ page }) => 
   await expect(currentLink).toHaveText('Library');
   await page.goBack();
   await expect(currentLink).toHaveText(activeSession.title);
+});
+
+test('one Back returns to the library after selecting a different chat from the sidebar', async ({ page }) => {
+  const { activeSession, targetSession } = await seedSidebarFixture(page);
+  await page.goto(`/chat/${activeSession.id}`);
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  await history.getByRole('link', { name: 'Library' }).click();
+  await expect(page).toHaveURL('/library');
+
+  const target = history.getByRole('link', { name: targetSession.title, exact: true });
+  await target.click();
+  await expect(page).toHaveURL(`/chat/${targetSession.id}`);
+  await expect(target).toHaveAttribute('aria-current', 'page');
+  const targetMessage = page.locator(`[data-message-id="${targetSession.messages[0].id}"]`);
+  await expect(targetMessage).toContainText(targetSession.messages[0].content);
+
+  await page.goBack();
+  await expect(page).toHaveURL('/library');
+  await expect(history.getByRole('link', { name: 'Library' })).toHaveAttribute('aria-current', 'page');
+  await page.goForward();
+  await expect(page).toHaveURL(`/chat/${targetSession.id}`);
+  await expect(target).toHaveAttribute('aria-current', 'page');
+  await expect(targetMessage).toContainText(targetSession.messages[0].content);
+});
+
+test('selecting a recent chat from the command palette loads its messages', async ({ page }) => {
+  const { activeSession, targetSession } = await seedSidebarFixture(page);
+  await page.goto(`/chat/${activeSession.id}`);
+  const activeMessage = page.locator(`[data-message-id="${activeSession.messages[0].id}"]`);
+  await expect(activeMessage).toBeVisible();
+
+  await page.keyboard.press('ControlOrMeta+Shift+p');
+  await page.getByPlaceholder(/Search sessions/i).fill(targetSession.title);
+  await page.getByRole('option').filter({ hasText: targetSession.title }).click();
+
+  await expect(page).toHaveURL(`/chat/${targetSession.id}`);
+  await expect(page.locator(`[data-message-id="${targetSession.messages[0].id}"]`)).toBeVisible();
+  await expect(activeMessage).toHaveCount(0);
+});
+
+test('switching chats during a message edit keeps the outgoing draft', async ({ page }) => {
+  const { activeSession, targetSession } = await seedSidebarFixture(page);
+  await page.goto(`/chat/${activeSession.id}`);
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  const composer = page.locator('[data-chat-input-textarea]');
+  const message = page.locator(`[data-message-id="${activeSession.messages[0].id}"]`);
+  await expect(message).toBeVisible();
+  await composer.fill('Unsent draft');
+  await page
+    .locator('input[type=file][accept*="text/plain"]')
+    .first()
+    .setInputFiles({ name: 'draft-note.txt', mimeType: 'text/plain', buffer: Buffer.from('Unsent attachment') });
+  const removeFile = page.getByRole('button', { name: 'Remove File', exact: true });
+  await expect(removeFile).toBeVisible();
+
+  await message.getByRole('button', { name: 'Edit (save only)', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Cancel editing', exact: true })).toBeVisible();
+  await expect(composer).toHaveValue(activeSession.messages[0].content);
+  await expect(removeFile).toHaveCount(0);
+
+  await history.getByRole('link', { name: targetSession.title, exact: true }).click();
+  await expect(page).toHaveURL(`/chat/${targetSession.id}`);
+  await expect(composer).toHaveValue('');
+  await expect(removeFile).toHaveCount(0);
+  await history.getByRole('link', { name: activeSession.title, exact: true }).click();
+  await expect(page).toHaveURL(`/chat/${activeSession.id}`);
+  await expect(composer).toHaveValue('Unsent draft');
+  await expect(removeFile).toBeVisible();
 });
 
 test.describe('mobile sidebar tap targets', () => {

@@ -7,7 +7,11 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 
 describe('GlobalCommandPalette', () => {
+  const onSelectSession = vi.fn();
+  const renderPalette = () => render(<GlobalCommandPalette onSelectSession={onSelectSession} />);
+
   beforeEach(() => {
+    onSelectSession.mockClear();
     useSettingsStore.setState({ language: 'en' });
     useModelPreferencesStore.setState({ customModels: null });
     useUIStore.setState({
@@ -49,7 +53,7 @@ describe('GlobalCommandPalette', () => {
   });
 
   it('renders command palette with search input and groups in English when language is en', () => {
-    render(<GlobalCommandPalette />);
+    renderPalette();
 
     expect(screen.getByPlaceholderText(/Search sessions/i)).toBeInTheDocument();
     expect(screen.getByText('Common Actions')).toBeInTheDocument();
@@ -63,7 +67,7 @@ describe('GlobalCommandPalette', () => {
 
   it('renders command palette in Chinese when language is zh', () => {
     useSettingsStore.setState({ language: 'zh' });
-    render(<GlobalCommandPalette />);
+    renderPalette();
 
     expect(screen.getByPlaceholderText(/搜索会话/)).toBeInTheDocument();
     expect(screen.getByText('常用操作')).toBeInTheDocument();
@@ -85,24 +89,24 @@ describe('GlobalCommandPalette', () => {
       ] as any,
     });
 
-    render(<GlobalCommandPalette />);
+    renderPalette();
 
     expect(screen.getByText('Custom Gemma 27B')).toBeInTheDocument();
     expect(screen.getByText('(Self-Hosted)')).toBeInTheDocument();
   });
 
   it('allows clicking a session item to switch session and close palette', () => {
-    render(<GlobalCommandPalette />);
+    renderPalette();
 
     const sessionItem = screen.getByText('React 19 Hooks');
     fireEvent.click(sessionItem);
 
-    expect(useChatStore.getState().activeSessionId).toBe('session-2');
+    expect(onSelectSession).toHaveBeenCalledExactlyOnceWith('session-2');
     expect(useUIStore.getState().isCommandPaletteOpen).toBe(false);
   });
 
   it('allows switching model by selecting a model item', () => {
-    render(<GlobalCommandPalette />);
+    renderPalette();
 
     const gptItem = screen.getByText('GPT-6 Sol');
     fireEvent.click(gptItem);
@@ -113,7 +117,7 @@ describe('GlobalCommandPalette', () => {
   });
 
   it('opens settings when clicking open settings command', () => {
-    render(<GlobalCommandPalette />);
+    renderPalette();
 
     const settingsItem = screen.getByText('Open Settings Panel');
     fireEvent.click(settingsItem);

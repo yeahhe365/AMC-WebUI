@@ -3,7 +3,7 @@ import { PartMediaResolutionLevel } from '@google/genai';
 import { getHttpOptionsForContents } from './geminiApiVersion';
 
 describe('geminiApiVersion', () => {
-  it('leaves default SDK API version unchanged even when content carries per-part media resolution', () => {
+  it('keeps SDK 3.x requests on the v1beta endpoint with per-part media resolution', () => {
     expect(
       getHttpOptionsForContents([
         { parts: [{ text: 'hello' }] },
@@ -16,10 +16,10 @@ describe('geminiApiVersion', () => {
           ],
         },
       ]),
-    ).toBeUndefined();
+    ).toEqual({ apiVersion: 'v1beta' });
   });
 
-  it('leaves default SDK API version unchanged when no per-part media resolution is present', () => {
-    expect(getHttpOptionsForContents([{ parts: [{ text: 'hello' }] }])).toBeUndefined();
+  it('keeps SDK 3.x requests on the v1beta endpoint for text-only contents', () => {
+    expect(getHttpOptionsForContents([{ parts: [{ text: 'hello' }] }])).toEqual({ apiVersion: 'v1beta' });
   });
 });

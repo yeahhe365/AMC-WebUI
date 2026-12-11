@@ -267,7 +267,7 @@ const MessageListComponent: React.FC = () => {
       {visibleMessages.length > 0 && (
         <div ref={transcriptRef} className={`relative flex-1 min-h-0 bg-[var(--theme-bg-primary)] ${css.transcript}`}>
           <Virtuoso
-            key={activeSessionId}
+            key={`transcript:${activeSessionId}`}
             ref={virtuosoRef}
             data={visibleMessages}
             defaultItemHeight={160}
@@ -286,7 +286,11 @@ const MessageListComponent: React.FC = () => {
             components={virtuosoComponents}
             itemContent={renderMessageItem}
           />
-          <MessageSelectionActions key={activeSessionId} onTTS={onQuickTTS} containerRef={transcriptRef} />
+          <MessageSelectionActions
+            key={`selection:${activeSessionId}`}
+            onTTS={onQuickTTS}
+            containerRef={transcriptRef}
+          />
           {isScrollRestored && !atBottom && (
             <button
               type="button"

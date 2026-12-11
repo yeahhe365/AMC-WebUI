@@ -214,16 +214,16 @@ describe('useSessionLoader', () => {
       void result.current.loadChatSession('session-next');
     });
 
+    await act(async () => {
+      nextRequest.resolve(createSession('session-next', 'Next Session'));
+      await flushPromises();
+    });
+
     const retainUpdater = setSavedSessions.mock.calls[0]?.[0];
     expect(typeof retainUpdater).toBe('function');
 
     const retainedSessions = retainUpdater([{ ...activeChat, messages: [] }]);
     expect(retainedSessions[0].messages).toEqual(activeChat.messages);
-
-    await act(async () => {
-      nextRequest.resolve(createSession('session-next', 'Next Session'));
-      await flushPromises();
-    });
 
     unmount();
   });
@@ -249,6 +249,11 @@ describe('useSessionLoader', () => {
       void result.current.loadChatSession('session-next');
     });
 
+    await act(async () => {
+      nextRequest.resolve(createSession('session-next', 'Next Session'));
+      await flushPromises();
+    });
+
     const retainUpdater = setSavedSessions.mock.calls[0]?.[0];
     expect(typeof retainUpdater).toBe('function');
 
@@ -260,11 +265,6 @@ describe('useSessionLoader', () => {
 
     const sessionsWithMessages = retainedSessions.filter((s: SavedChatSession) => s.messages && s.messages.length > 0);
     expect(sessionsWithMessages.length).toBeLessThanOrEqual(3);
-
-    await act(async () => {
-      nextRequest.resolve(createSession('session-next', 'Next Session'));
-      await flushPromises();
-    });
 
     unmount();
   });
@@ -672,6 +672,38 @@ describe('useSessionLoader', () => {
       if (storedId === null) sessionStorage.removeItem(ACTIVE_CHAT_SESSION_ID_KEY);
       else sessionStorage.setItem(ACTIVE_CHAT_SESSION_ID_KEY, storedId);
     }
+  });
+
+  it('clears attachments at the switch when the destination has no draft', async () => {
+    const sessionToLoad = createSession('session-without-draft', 'Chat without a draft');
+    mockGetSession.mockResolvedValueOnce(sessionToLoad);
+    mockGetDraftFiles.mockResolvedValueOnce([]);
+    const setSelectedFiles = vi.fn();
+    const { result, unmount } = renderSessionLoader({ setSelectedFiles });
+
+    await act(async () => {
+      await result.current.loadChatSession(sessionToLoad.id);
+    });
+
+    expect(mockGetDraftFiles).toHaveBeenCalledExactlyOnceWith(sessionToLoad.id);
+    expect(setSelectedFiles).toHaveBeenCalledExactlyOnceWith([]);
+    unmount();
+  });
+
+  it('keeps the current conversation if an explicitly selected chat cannot be opened', async () => {
+    mockGetSession.mockRejectedValueOnce(new Error('Database read failed'));
+    const setActiveSessionId = vi.fn();
+    const setActiveMessages = vi.fn();
+    const { result, unmount } = renderSessionLoader({ setActiveSessionId, setActiveMessages });
+
+    await act(async () => {
+      await result.current.loadChatSession('unreadable-session', { openChatView: true });
+    });
+
+    expect(setActiveSessionId).not.toHaveBeenCalled();
+    expect(setActiveMessages).not.toHaveBeenCalled();
+    expect(mockCreateNewSession).not.toHaveBeenCalled();
+    unmount();
   });
 
   it('restores draft files from IndexedDB when loading a session without memory draft', async () => {

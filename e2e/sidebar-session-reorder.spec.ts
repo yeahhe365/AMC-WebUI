@@ -285,16 +285,26 @@ test('group view drops the date subheaders in the ungrouped area', async ({ page
   await expect(sidebar).not.toContainText('Yesterday');
 });
 
-test('time view disables session dragging', async ({ page }) => {
+test('time view ignores manual order and disables session dragging', async ({ page }) => {
   await seedReorderFixture(page);
   await page.goto('/');
   await expect(sessionLinks(page)).toHaveText(['Pinned chat', 'Newest chat', 'Middle chat', 'Oldest chat']);
 
-  await page.getByRole('button', { name: 'History options' }).click();
+  await dragSessionOnto(page, 'Oldest chat', 'Newest chat', 'above');
+  await expect(sessionLinks(page)).toHaveText(['Pinned chat', 'Oldest chat', 'Newest chat', 'Middle chat']);
+
+  const options = page.getByRole('button', { name: 'History options' });
+  await options.click();
   await page.getByRole('menuitemradio', { name: 'By time' }).click();
 
+  await expect(options).toHaveAttribute('aria-expanded', 'false');
+  await expect(sessionLinks(page)).toHaveText(['Pinned chat', 'Newest chat', 'Middle chat', 'Oldest chat']);
   await expect(sessionLinks(page).first()).toHaveAttribute('draggable', 'false');
   await expect(page.locator('[data-history-sidebar-root]')).toContainText('Today');
+
+  await options.click();
+  await page.getByRole('menuitemradio', { name: 'By group' }).click();
+  await expect(sessionLinks(page)).toHaveText(['Pinned chat', 'Oldest chat', 'Newest chat', 'Middle chat']);
 });
 
 /**

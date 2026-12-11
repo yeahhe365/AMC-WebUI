@@ -7,9 +7,11 @@ import { MultimodalSearchInputBar } from './MultimodalSearchInputBar';
 import { MultimodalSearchResultsView } from './MultimodalSearchResultsView';
 import { MultimodalSearchActionBar } from './MultimodalSearchActionBar';
 
-export const MultimodalSearchModal: React.FC = () => {
+export const MultimodalSearchModal: React.FC<{ onSelectSession: (sessionId: string) => void }> = ({
+  onSelectSession,
+}) => {
   const { t } = useI18n();
-  const logic = useMultimodalSearchLogic();
+  const logic = useMultimodalSearchLogic(onSelectSession);
 
   if (!logic.isOpen) return null;
 
