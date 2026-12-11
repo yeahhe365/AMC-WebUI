@@ -142,38 +142,38 @@ describe('GenerationSection', () => {
     expect(renderer.container.querySelector('#top-k-slider')).not.toBeNull();
   });
 
-  it('renders dedicated speech-to-text info banner for gemini-3.5-transcribe without regular sliders', async () => {
+  it('renders dedicated speech-to-text info banner for gemini-transcribe-1 without regular sliders', async () => {
     const onUpdateSetting = vi.fn();
 
     await act(async () => {
       renderer.root.render(
         <GenerationSection
-          modelId="gemini-3.5-transcribe"
+          modelId="gemini-transcribe-1"
           currentSettings={baseSettings}
           onUpdateSetting={onUpdateSetting}
         />,
       );
     });
 
-    expect(renderer.container.textContent).toContain('Gemini 3.5 Transcribe');
+    expect(renderer.container.textContent).toContain('Gemini Transcribe is a dedicated speech-to-text model');
     expect(renderer.container.querySelector('#temperature-slider')).toBeNull();
     expect(renderer.container.querySelector('#system-prompt-input')).toBeNull();
   });
 
-  it('renders dedicated speech-to-text info banner for gemini-3.5-transcribe-live without regular sliders', async () => {
+  it('renders dedicated speech-to-text info banner for gemini-transcribe-live-1 without regular sliders', async () => {
     const onUpdateSetting = vi.fn();
 
     await act(async () => {
       renderer.root.render(
         <GenerationSection
-          modelId="gemini-3.5-transcribe-live"
+          modelId="gemini-transcribe-live-1"
           currentSettings={baseSettings}
           onUpdateSetting={onUpdateSetting}
         />,
       );
     });
 
-    expect(renderer.container.textContent).toContain('Gemini 3.5 Transcribe');
+    expect(renderer.container.textContent).toContain('Gemini Live transcription turns microphone audio into text');
     expect(renderer.container.querySelector('#temperature-slider')).toBeNull();
     expect(renderer.container.querySelector('#system-prompt-input')).toBeNull();
   });

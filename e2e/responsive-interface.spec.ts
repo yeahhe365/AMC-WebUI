@@ -744,7 +744,7 @@ test.describe('phone layout', () => {
     await page.setViewportSize({ width: 667, height: 320 });
     await seedAppState(page, { appSettings: { language: 'zh' } });
     await page.goto('/');
-    await selectChatModel(page, 'gemini-3.5-transcribe', /3\.5 Transcribe$/i);
+    await selectChatModel(page, 'gemini-transcribe-1', /Transcribe 1$/i);
     const settingsButton = page.getByTestId('transcribe-settings-button');
     await settingsButton.tap();
 

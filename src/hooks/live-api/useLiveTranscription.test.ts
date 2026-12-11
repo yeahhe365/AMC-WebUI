@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act } from 'react';
+import type { LiveConnectParameters } from '@google/genai';
 import { renderHook } from '@/test/render/renderer';
 import { useLiveTranscription } from './useLiveTranscription';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
+import { createLiveServerMessage } from '@/test/live-api/fixtures';
 
 const mockLiveConnect = vi.fn();
 vi.mock('@/services/api/liveApiAuth', () => ({
@@ -36,20 +38,17 @@ describe('useLiveTranscription', () => {
     unmount();
   });
 
-  it('connects to Live Transcription with SMART mode and custom vocabulary', async () => {
-    let capturedCallbacks: {
-      onopen?: () => void;
-      onmessage?: (msg: {
-        serverContent?: { interimInputTranscription?: { text: string }; inputTranscription?: { text: string } };
-      }) => void;
-    } = {};
-
-    mockLiveConnect.mockImplementation(({ callbacks }: { callbacks: typeof capturedCallbacks }) => {
-      capturedCallbacks = callbacks;
-      return Promise.resolve({
-        sendRealtimeInput: vi.fn(),
-        close: vi.fn(),
-      });
+  it.each([
+    { mode: 'SMART', modelId: undefined, expected: 'Hello again.' },
+    { mode: 'VERBATIM', modelId: undefined, expected: 'Hello world. Hello again.' },
+    { mode: 'SMART', modelId: 'gemini-3.5-transcribe-live', expected: 'Hello world. Hello again.' },
+  ] as const)('finalizes $mode transcription using $modelId', async ({ mode, modelId, expected }) => {
+    let callbacks!: LiveConnectParameters['callbacks'];
+    const sendRealtimeInput = vi.fn();
+    const close = vi.fn();
+    mockLiveConnect.mockImplementation((params: LiveConnectParameters) => {
+      callbacks = params.callbacks;
+      return Promise.resolve({ sendRealtimeInput, close });
     });
 
     const mockGetUserMedia = vi.fn().mockResolvedValue({
@@ -86,7 +85,8 @@ describe('useLiveTranscription', () => {
         appSettings: DEFAULT_APP_SETTINGS,
         apiKey: 'test-api-key',
         options: {
-          mode: 'SMART',
+          mode,
+          modelId,
           customVocabulary: ['AMC', 'Gemini'],
           onInterimTranscript: onInterim,
           onFinalTranscript: onFinal,
@@ -100,11 +100,11 @@ describe('useLiveTranscription', () => {
 
     expect(mockLiveConnect).toHaveBeenCalledWith(
       expect.objectContaining({
-        model: 'gemini-3.5-transcribe-live',
+        model: modelId ?? 'gemini-transcribe-live-1',
         config: expect.objectContaining({
           responseModalities: ['TEXT'],
           inputAudioTranscription: {
-            mode: 'SMART',
+            mode,
             languageCodes: [],
             customVocabulary: ['AMC', 'Gemini'],
           },
@@ -112,34 +112,48 @@ describe('useLiveTranscription', () => {
       }),
     );
 
-    // Simulate onopen
-    act(() => {
-      capturedCallbacks.onopen?.();
-    });
     expect(result.current.isListening).toBe(true);
 
     // Simulate interim text
     act(() => {
-      capturedCallbacks.onmessage?.({
-        serverContent: {
-          interimInputTranscription: { text: 'Hello wor' },
-        },
-      });
+      callbacks.onmessage(
+        createLiveServerMessage({
+          serverContent: {
+            interimInputTranscription: { text: 'Hello wor' },
+          },
+        }),
+      );
     });
     expect(result.current.interimText).toBe('Hello wor');
     expect(onInterim).toHaveBeenCalledWith('Hello wor');
 
     // Simulate final committed text
     act(() => {
-      capturedCallbacks.onmessage?.({
-        serverContent: {
-          inputTranscription: { text: 'Hello world.' },
-        },
-      });
+      callbacks.onmessage(
+        createLiveServerMessage({
+          serverContent: {
+            inputTranscription: { text: 'Hello world.' },
+          },
+        }),
+      );
     });
     expect(result.current.interimText).toBe('');
     expect(result.current.finalText).toBe('Hello world.');
     expect(onFinal).toHaveBeenCalledWith('Hello world.');
+
+    sendRealtimeInput.mockImplementation(({ audioStreamEnd }) => {
+      if (audioStreamEnd) {
+        expect(close).not.toHaveBeenCalled();
+        callbacks.onmessage(
+          createLiveServerMessage({ serverContent: { inputTranscription: { text: 'Hello again.' } } }),
+        );
+      }
+    });
+    await act(async () => {
+      expect(await result.current.stopListening()).toBe(expected);
+    });
+    expect(sendRealtimeInput).toHaveBeenCalledWith({ audioStreamEnd: true });
+    expect(close).toHaveBeenCalledOnce();
 
     unmount();
     vi.unstubAllGlobals();

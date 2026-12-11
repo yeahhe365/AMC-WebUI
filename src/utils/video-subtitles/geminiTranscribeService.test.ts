@@ -177,7 +177,7 @@ describe('geminiTranscribeService', () => {
       expect(uploadFileApi).not.toHaveBeenCalled();
     });
 
-    it('should successfully upload audio, invoke gemini-3.5-transcribe, and clean up temporary file', async () => {
+    it('should successfully upload audio, invoke gemini-transcribe-1, and clean up temporary file', async () => {
       const controller = new AbortController();
       const progressPhases: string[] = [];
 
@@ -243,7 +243,7 @@ describe('geminiTranscribeService', () => {
       // Verify generateContent payload
       expect(mockGenerateContent).toHaveBeenCalledWith(
         expect.objectContaining({
-          model: 'gemini-3.5-transcribe',
+          model: 'gemini-transcribe-1',
           contents: [
             {
               parts: [
@@ -366,7 +366,7 @@ describe('geminiTranscribeService', () => {
         expect(result).toHaveLength(1);
         expect(result[0].text).toBe('Fallback transcript');
         expect(global.fetch).toHaveBeenCalledWith(
-          expect.stringContaining('/v1beta/models/gemini-3.5-transcribe:generateContent'),
+          expect.stringContaining('/v1beta/models/gemini-transcribe-1:generateContent'),
           expect.objectContaining({
             method: 'POST',
           }),

@@ -15,8 +15,8 @@ description: TTS 模型与音色、普通语音输入，以及录音面板中的
 
 ## 语音输入
 
-输入框麦克风按钮用于开始录音，再次点击停止。普通录音使用设置中的 `gemini-3.5-transcribe` 转写，并把文字填入输入框。
+输入框麦克风按钮用于开始录音，再次点击停止。录音默认使用 `gemini-transcribe-1` 转写，并把文字填入输入框。上传音频或提取字幕时，模型支持最长 8 小时的音频和逐词时间戳。启用说话人分离时上限为 15 分钟。[Gemini Transcribe 1 规格](https://aistudio.google.com/docs/models/gemini-transcribe-1)
 
-录音面板另有实时转写页，使用 `gemini-3.5-transcribe-live`，支持 SMART / VERBATIM 模式、语言和自定义词表。识别内容可在面板中确认后保存。
+录音面板中的实时转写使用 `gemini-transcribe-live-1`，提供智能整理和逐字听写。单次实时会话最长 10 分钟，可确认识别内容后将其插入为文本附件。[Gemini Transcribe Live 1 规格](https://aistudio.google.com/docs/models/gemini-transcribe-live-1)
 
 麦克风需要浏览器授权，并要求 HTTPS 或 localhost 安全上下文。

@@ -209,16 +209,28 @@ describe('settingsStore', () => {
       expect(useSettingsStore.getState().appSettings.translationTargetLanguage).toBe('English');
     });
 
-    it('migrates the previous speech-to-text default to the current default', async () => {
+    it.each(['gemini-3-flash-preview', 'gemini-3.5-transcribe', 'models/gemini-3.5-transcribe'])(
+      'migrates the previous speech-to-text default %s',
+      async (transcriptionModelId) => {
+        vi.mocked(dbService.getAppSettings).mockResolvedValue(createStoredSettingsSnapshot({ transcriptionModelId }));
+
+        await useSettingsStore.getState().loadSettings();
+
+        expect(useSettingsStore.getState().appSettings.transcriptionModelId).toBe('gemini-transcribe-1');
+      },
+    );
+
+    it('keeps an explicit speech-to-text choice made before loading older defaults', async () => {
       vi.mocked(dbService.getAppSettings).mockResolvedValue(
         createStoredSettingsSnapshot({
-          transcriptionModelId: 'gemini-3-flash-preview',
+          transcriptionModelId: 'gemini-3.5-transcribe',
         }),
       );
+      useSettingsStore.getState().setAppSettings((prev) => ({ ...prev, transcriptionModelId: 'custom-model' }));
 
       await useSettingsStore.getState().loadSettings();
 
-      expect(useSettingsStore.getState().appSettings.transcriptionModelId).toBe('gemini-3.5-transcribe');
+      expect(useSettingsStore.getState().appSettings.transcriptionModelId).toBe('custom-model');
     });
 
     it('preserves user edits made before settings finish loading', async () => {

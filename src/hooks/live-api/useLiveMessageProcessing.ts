@@ -1,6 +1,6 @@
 import { useCallback, useRef, type MutableRefObject } from 'react';
 import type { LiveServerMessage, Session as LiveSession } from '@google/genai';
-import { isGemini4LiveModel } from '@/utils/model/modelCapabilities';
+import { isGemini4LiveModel, isLiveTranscribeModel } from '@/utils/model/modelCapabilities';
 import { useLiveTools } from './useLiveTools';
 import type { LiveClientFunctions, LiveTranscriptHandler, ThoughtSupportingPart, UploadedFile } from '@/types';
 import { createWavBlobFromPCMChunks } from '@/features/audio/audioProcessing';
@@ -110,11 +110,10 @@ export const useLiveMessageProcessing = ({
         }
       }
 
-      if (message.serverContent?.inputTranscription && onTranscript) {
-        const text = message.serverContent.inputTranscription.text;
-        if (text) {
-          onTranscript(text, 'user', false, 'content');
-        }
+      const inputTranscription = message.serverContent?.inputTranscription;
+      const isLiveTranscription = modelId !== undefined && isLiveTranscribeModel(modelId);
+      if (inputTranscription?.text && (!isLiveTranscription || inputTranscription.finished !== false)) {
+        onTranscript?.(inputTranscription.text, 'user', isLiveTranscription, 'content');
       }
       if (message.serverContent?.outputTranscription && onTranscript) {
         const text = message.serverContent.outputTranscription.text;

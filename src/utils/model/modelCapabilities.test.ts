@@ -22,7 +22,7 @@ describe('raw mode support', () => {
   it('includes Gemini Robotics-ER 2 and both Gemini 4 flagships', () => {
     expect(MODELS_SUPPORTING_RAW_MODE).toContain('gemini-robotics-er-2-preview');
     expect(MODELS_SUPPORTING_RAW_MODE).toContain('gemini-4-carbon');
-    expect(MODELS_SUPPORTING_RAW_MODE).toContain('gemini-4-argon');
+    expect(MODELS_SUPPORTING_RAW_MODE).not.toContain('gemini-4-argon');
   });
 });
 
@@ -146,6 +146,8 @@ describe('getModelCapabilities', () => {
 
   it('marks third-party reasoning models as supporting thinking levels', () => {
     expect(getModelCapabilities('gpt-5.6-sol').supportsThinkingLevel).toBe(true);
+    expect(getModelCapabilities('gpt-6.2-sol').supportsThinkingLevel).toBe(true);
+    expect(getModelCapabilities('gpt-6.2-astra').supportsThinkingLevel).toBe(true);
     expect(getModelCapabilities('o4').supportsThinkingLevel).toBe(true);
     expect(getModelCapabilities('o4-mini').supportsThinkingLevel).toBe(true);
     expect(getModelCapabilities('o1').supportsThinkingLevel).toBe(false);
@@ -200,6 +202,8 @@ describe('getModelCapabilities', () => {
       expect(isReasoningModel('o1')).toBe(false);
       expect(isReasoningModel('o3-mini')).toBe(false);
       expect(isReasoningModel('gpt-5.6-sol')).toBe(true);
+      expect(isReasoningModel('gpt-6.2-sol')).toBe(true);
+      expect(isReasoningModel('openai/gpt-6.2-astra')).toBe(true);
       expect(isReasoningModel('deepseek-reasoner')).toBe(true);
       expect(isReasoningModel('qwq-32b')).toBe(true);
       expect(isReasoningModel('glm-5.2')).toBe(true);
@@ -315,7 +319,7 @@ describe('getDefaultThinkingLevelForModel', () => {
     expect(getDefaultThinkingLevelForModel('gemini-robotics-er-2-preview')).toBe('MEDIUM');
   });
 
-  it('defaults both Gemini 4 flagships to MEDIUM and rejects minimal thinking level', () => {
+  it('keeps Gemini 4 compatibility ids at MEDIUM and rejects minimal thinking level', () => {
     for (const modelId of ['gemini-4-carbon', 'gemini-4-argon']) {
       expect(getDefaultThinkingLevelForModel(modelId)).toBe('MEDIUM');
       expect(getModelCapabilities(modelId).supportsMinimalThinkingLevel).toBe(false);

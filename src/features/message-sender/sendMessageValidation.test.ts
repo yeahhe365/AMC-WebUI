@@ -51,7 +51,7 @@ describe('validateMessageBeforeSend', () => {
       isServerCodeExecutionEnabled: false,
       isGemini3Image: false,
       isTranscribeModel: true,
-      activeModelId: 'gemini-3.5-transcribe',
+      activeModelId: 'gemini-transcribe-1',
       t,
     });
 

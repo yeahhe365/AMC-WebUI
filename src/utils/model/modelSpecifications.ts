@@ -103,7 +103,7 @@ const isAudioSupportedModel = (modelId: string): boolean => {
   ) {
     return true;
   }
-  if (lower.includes('native-audio') || lower.includes('live-translate') || lower.includes('transcribe-live')) {
+  if (lower.includes('native-audio') || lower.includes('live-translate') || lower.includes('transcribe')) {
     return true;
   }
   if (lower.includes('gpt-4o-audio') || lower.includes('gpt-4o-mini-audio')) {
@@ -252,23 +252,34 @@ const resolveContextWindow = (modelId: string): { contextWindow: string; maxOutp
   if (lower.includes('tts')) {
     return { contextWindow: '8,192 (8K)', maxOutput: '16,384 (16K)' };
   }
-  if (lower.includes('live-translate') || lower.includes('-live') || lower.includes('native-audio')) {
+  if (lower.includes('gemini-3.5-transcribe') && lower.includes('transcribe-live')) {
+    return { contextWindow: '131,072 (128K)', maxOutput: '65,536 (64K)' };
+  }
+  if (lower.includes('gemini-3.5-transcribe')) {
+    return { contextWindow: '98,304 (96K)', maxOutput: '32,768 (32K)' };
+  }
+  if (
+    !lower.includes('transcribe') &&
+    (lower.includes('live-translate') || lower.includes('-live') || lower.includes('native-audio'))
+  ) {
+    if (lower.includes('gemini-3.5-live-translate-preview')) {
+      return { contextWindow: '16,384 (16K)', maxOutput: '32,768 (32K)' };
+    }
     return { contextWindow: '131,072 (128K)', maxOutput: '65,536 (64K)' };
   }
 
   // Gemini image generation models
   if (lower.includes('nano-banana') && !isNanoBanana3Model(modelId)) {
-    // gemini-nano-banana-2.1: 131,072 in / 32,768 out at 1K, 2K and 4K.
-    return { contextWindow: '131,072 (128K)', maxOutput: '32,768 (32K)' };
+    return { contextWindow: '65,536 (64K)', maxOutput: '65,536 (64K)' };
   }
   if (lower.includes('flash-lite-image')) {
-    return { contextWindow: '65,536 (64K)', maxOutput: '4,096 (4K)' };
+    return { contextWindow: '65,536 (64K)', maxOutput: '65,536 (64K)' };
   }
   if (lower.includes('flash-image')) {
-    return { contextWindow: '131,072 (128K)', maxOutput: '32,768 (32K)' };
+    return { contextWindow: '65,536 (64K)', maxOutput: '65,536 (64K)' };
   }
   if (lower.includes('pro-image')) {
-    return { contextWindow: '65,536 (64K)', maxOutput: '32,768 (32K)' };
+    return { contextWindow: '131,072 (128K)', maxOutput: '32,768 (32K)' };
   }
 
   // Gemini Robotics models
@@ -285,7 +296,10 @@ const resolveContextWindow = (modelId: string): { contextWindow: string; maxOutp
   if (lower.includes('gemini-1.5-pro')) {
     return { contextWindow: '2,000,000 (2M)', maxOutput: '65,536 (64K)' };
   }
-  if (lower.includes('gemini-3') || lower.includes('gemini-2.5') || lower.includes('gemini-1.5-flash')) {
+  if (
+    !lower.includes('transcribe') &&
+    (lower.includes('gemini-3') || lower.includes('gemini-2.5') || lower.includes('gemini-1.5-flash'))
+  ) {
     return { contextWindow: '1,000,000 (1M)', maxOutput: '65,536 (64K)' };
   }
 
@@ -312,8 +326,8 @@ const resolveContextWindow = (modelId: string): { contextWindow: string; maxOutp
   if (lower.includes('grok-4.7') || lower.includes('grok-4.6') || lower.includes('grok-4.5')) {
     return { contextWindow: '500,000 (500K)' };
   }
-  if (lower.includes('grok-build-0.1')) {
-    return { contextWindow: '256,000 (256K)' };
+  if (lower.includes('grok-build')) {
+    return { contextWindow: '500,000 (500K)' };
   }
   if (lower.includes('grok-4')) {
     return { contextWindow: '1,000,000 (1M)' };
@@ -439,7 +453,7 @@ const resolveThinkingLevelSpec = (modelId: string): ThinkingLevelSpec | undefine
     return { type: 'range', min: 'MINIMAL', max: 'HIGH', defaultLevel: 'MINIMAL' };
   }
 
-  // Gemini 4 Argon defaults to MEDIUM; Gemini 3.1 Pro defaults to HIGH.
+  // Gemini 4 defaults to MEDIUM; Gemini 3.1 Pro defaults to HIGH.
   if (lower.includes('gemini-4')) {
     return { type: 'range', min: 'LOW', max: 'HIGH', defaultLevel: 'MEDIUM' };
   }

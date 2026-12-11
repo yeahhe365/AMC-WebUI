@@ -60,7 +60,7 @@ const TERMINAL_PUNCTUATION_REGEX = /[.?!。？！]$/;
 const CJK_REGEX = /[\u4e00-\u9fa5\u3040-\u30ff]/;
 
 /**
- * Groups fine-grained word annotations from Gemini 3.5 Transcribe into natural subtitle lines.
+ * Groups Gemini Transcribe word annotations into natural subtitle lines.
  */
 export function groupWordsIntoCues(words: WordAnnotation[]): SubtitleCue[] {
   if (!words || words.length === 0) return [];

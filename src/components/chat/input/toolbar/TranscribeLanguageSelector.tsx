@@ -9,7 +9,7 @@ interface TranscribeLanguageSelectorProps {
 }
 
 /**
- * Values are the BCP-47 codes documented for Gemini 3.5 Transcribe; bare legacy
+ * Values are the BCP-47 codes documented for Gemini Transcribe; bare legacy
  * codes persisted from older versions are normalized at the API and UI layer.
  */
 export const TranscribeLanguageSelector: React.FC<TranscribeLanguageSelectorProps> = ({ language, setLanguage }) => {

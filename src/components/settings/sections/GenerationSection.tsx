@@ -8,6 +8,7 @@ import { useSettingsUiStore } from '@/stores/settingsUiStore';
 import { getGenerationSettingsVisibility } from '@/utils/model/generationSettingsVisibility';
 import { useGenerationSectionLogic } from './generation/useGenerationSectionLogic';
 import { TranscribeInfoCard } from './generation/TranscribeInfoCard';
+import { isLiveTranscribeModel } from '@/utils/model/modelCapabilities';
 import { SystemPromptCard } from './generation/SystemPromptCard';
 import { BasicGenerationParamsCard } from './generation/BasicGenerationParamsCard';
 import { AdvancedGenerationParamsCard } from './generation/AdvancedGenerationParamsCard';
@@ -68,7 +69,7 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
   });
 
   if (!visibility.showGeneration) {
-    return <TranscribeInfoCard />;
+    return <TranscribeInfoCard isLive={isLiveTranscribeModel(modelId)} />;
   }
 
   return (

@@ -148,6 +148,31 @@ describe('createConnectionFromTemplate', () => {
       expect(THIRD_PARTY_TEMPLATE_LABELS[templateId]).toBeTruthy();
     });
   });
+
+  it('uses the current OpenAI, Grok, and Mistral primary entries', () => {
+    const openai = createConnectionFromTemplate('openai', [], 'test-openai');
+    expect(openai.modelId).toBe('gpt-6.2-sol');
+    expect(openai.models.map((model) => model.id)).toEqual(
+      expect.arrayContaining(['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna']),
+    );
+
+    const grok = createConnectionFromTemplate('grok', [], 'test-grok');
+    expect(grok.models.map((model) => model.id)).toEqual(
+      expect.arrayContaining([
+        'grok-4.7',
+        'grok-4.6',
+        'grok-4.5',
+        'grok-4.20-0309-reasoning',
+        'grok-4.20-0309-non-reasoning',
+        'grok-4.20-multi-agent-0309',
+      ]),
+    );
+    expect(grok.models.map((model) => model.id)).not.toContain('grok-build-0.1');
+
+    const mistral = createConnectionFromTemplate('mistral', [], 'test-mistral');
+    expect(mistral.modelId).toBe('mistral-large-4');
+    expect(mistral.models.map((model) => model.id)).not.toContain('codestral-latest');
+  });
 });
 
 describe('getProxyProviderHeader', () => {

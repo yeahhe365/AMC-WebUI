@@ -53,6 +53,11 @@ describe('knownModelsCatalog', () => {
 
   describe('KNOWN_MODELS_CATALOG', () => {
     it('has valid entries for mainstream models', () => {
+      expect(KNOWN_MODELS_CATALOG['gpt-6.2-astra']).toBeDefined();
+      expect(KNOWN_MODELS_CATALOG['gpt-6.2-astra'].contextWindow).toBe(1_050_000);
+      expect(KNOWN_MODELS_CATALOG['gpt-6.2-astra'].maxOutputTokens).toBe(128_000);
+      expect(KNOWN_MODELS_CATALOG['gpt-6.2-sol'].capabilities.thinking).toBe(true);
+
       expect(KNOWN_MODELS_CATALOG['gpt-6-astra']).toBeDefined();
       expect(KNOWN_MODELS_CATALOG['gpt-6-astra'].contextWindow).toBe(1_050_000);
       expect(KNOWN_MODELS_CATALOG['gpt-6-astra'].maxOutputTokens).toBe(128_000);
@@ -90,9 +95,11 @@ describe('knownModelsCatalog', () => {
       expect(KNOWN_MODELS_CATALOG['grok-4.7'].capabilities.thinking).toBe(true);
       expect(KNOWN_MODELS_CATALOG['grok-4.7'].capabilities.vision).toBe(true);
 
-      expect(KNOWN_MODELS_CATALOG['grok-build-0.1']).toBeDefined();
-      expect(KNOWN_MODELS_CATALOG['grok-build-0.1'].contextWindow).toBe(256_000);
-      expect(KNOWN_MODELS_CATALOG['grok-build-0.1'].capabilities.vision).toBe(true);
+      expect(KNOWN_MODELS_CATALOG['grok-build-latest']).toBeDefined();
+      expect(KNOWN_MODELS_CATALOG['grok-build-latest'].contextWindow).toBe(500_000);
+      expect(KNOWN_MODELS_CATALOG['grok-build-latest'].capabilities.vision).toBe(true);
+      expect(KNOWN_MODELS_CATALOG['grok-4.20-0309-reasoning'].capabilities.thinking).toBe(true);
+      expect(KNOWN_MODELS_CATALOG['grok-4.20-0309-non-reasoning'].capabilities.thinking).toBe(false);
 
       expect(KNOWN_MODELS_CATALOG['grok-4.3']).toBeDefined();
       expect(KNOWN_MODELS_CATALOG['grok-4.3'].contextWindow).toBe(1_000_000);
@@ -180,6 +187,27 @@ describe('knownModelsCatalog', () => {
       expect(KNOWN_MODELS_CATALOG['gemini-2.5-flash-lite']?.maxOutputTokens).toBe(65_536);
     });
 
+    it('matches the current Google synchronous limits and tolerates retired Argon ids', () => {
+      expect(KNOWN_MODELS_CATALOG['gemini-4-carbon'].maxOutputTokens).toBe(32_768);
+      expect(KNOWN_MODELS_CATALOG['gemini-4-argon'].maxOutputTokens).toBe(32_768);
+      expect(KNOWN_MODELS_CATALOG['gemini-3-pro-image']).toMatchObject({
+        contextWindow: 131_072,
+        maxOutputTokens: 32_768,
+      });
+      expect(KNOWN_MODELS_CATALOG['gemini-nano-banana-2.1']).toMatchObject({
+        contextWindow: 65_536,
+        maxOutputTokens: 65_536,
+      });
+      expect(KNOWN_MODELS_CATALOG['gemini-3.5-transcribe']).toMatchObject({
+        contextWindow: 98_304,
+        maxOutputTokens: 32_768,
+      });
+      expect(KNOWN_MODELS_CATALOG['gemini-3.5-transcribe-live']).toMatchObject({
+        contextWindow: 131_072,
+        maxOutputTokens: 65_536,
+      });
+    });
+
     it('drops the preview TTS model that Google retires on 2026-11-17', () => {
       // Never selectable in this app: the registry only ever offered the 3.8 TTS
       // models, which Google names as the replacement.
@@ -235,12 +263,12 @@ describe('knownModelsCatalog', () => {
 
   describe('Gemini 3 and Gemma model capabilities', () => {
     it('accurately identifies pure audio models (Transcribe, TTS, Live Translate) without vision tags', () => {
-      const transcribeCaps = getOrInferModelCapabilities({ id: 'gemini-3.5-transcribe' });
+      const transcribeCaps = getOrInferModelCapabilities({ id: 'gemini-transcribe-1' });
       expect(transcribeCaps.vision).toBe(false);
       expect(transcribeCaps.audio).toBe(true);
       expect(transcribeCaps.tools).toBe(false);
 
-      const transcribeLiveCaps = getOrInferModelCapabilities({ id: 'gemini-3.5-transcribe-live' });
+      const transcribeLiveCaps = getOrInferModelCapabilities({ id: 'gemini-transcribe-live-1' });
       expect(transcribeLiveCaps.vision).toBe(false);
       expect(transcribeLiveCaps.audio).toBe(true);
 

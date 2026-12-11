@@ -14,6 +14,7 @@ describe('getDefaultModelOptions', () => {
       'gemini-3.8-live',
       'gemini-3.8-live-extended-thinking',
       'gemini-3-pro-image',
+      'gemini-4-argon',
     ]) {
       expect(ids).not.toContain(id);
     }

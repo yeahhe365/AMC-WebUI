@@ -28,6 +28,32 @@ describe('useLiveMessageProcessing', () => {
     vi.clearAllMocks();
   });
 
+  it('finalizes Live Transcribe 1 messages as utterances arrive', async () => {
+    const onTranscript = vi.fn();
+    const { result, unmount } = renderHook(() =>
+      useLiveMessageProcessing({
+        modelId: 'gemini-transcribe-live-1',
+        playAudioChunk: vi.fn(),
+        stopAudioPlayback: vi.fn(),
+        onTranscript,
+        sessionRef: { current: null },
+        setSessionHandle: vi.fn(),
+        sessionHandleRef: { current: null },
+      }),
+    );
+
+    await result.current.handleMessage(
+      createLiveServerMessage({ serverContent: { inputTranscription: { text: 'Hel', finished: false } } }),
+    );
+    expect(onTranscript).not.toHaveBeenCalled();
+
+    await result.current.handleMessage(
+      createLiveServerMessage({ serverContent: { inputTranscription: { text: 'Hello' } } }),
+    );
+    expect(onTranscript).toHaveBeenCalledExactlyOnceWith('Hello', 'user', true, 'content');
+    unmount();
+  });
+
   it('plays every audio part in a Gemini 3.1 live model turn', async () => {
     const playAudioChunk = vi.fn();
     const onTranscript = vi.fn();

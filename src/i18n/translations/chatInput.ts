@@ -1478,13 +1478,13 @@ export const chatInputTranslations = {
     ko: '텍스트 변환 중...',
   },
   voiceInputStartAria: {
-    en: 'Start voice input (Gemini 3.5 Transcribe)',
-    zh: '开始语音输入（Gemini 3.5 Transcribe）',
-    ja: '音声入力を開始（Gemini 3.5 Transcribe）',
-    de: 'Spracheingabe starten (Gemini 3.5 Transcribe)',
-    fr: 'Démarrer la saisie vocale (Gemini 3.5 Transcribe)',
-    es: 'Iniciar entrada de voz (Gemini 3.5 Transcribe)',
-    ko: '음성 입력 시작 (Gemini 3.5 Transcribe)',
+    en: 'Start voice input (Gemini Transcribe 1)',
+    zh: '开始语音输入（Gemini Transcribe 1）',
+    ja: '音声入力を開始（Gemini Transcribe 1）',
+    de: 'Spracheingabe starten (Gemini Transcribe 1)',
+    fr: 'Démarrer la saisie vocale (Gemini Transcribe 1)',
+    es: 'Iniciar entrada de voz (Gemini Transcribe 1)',
+    ko: '음성 입력 시작 (Gemini Transcribe 1)',
   },
   micInitializing: {
     en: 'Initializing microphone...',
@@ -4459,7 +4459,7 @@ export const chatInputTranslations = {
     es: 'Reproducir el audio original cuando la entrada ya está en el idioma de destino',
     ko: '입력이 이미 대상 언어인 경우 원본 오디오를 그대로 재생',
   },
-  // Gemini 3.5 Transcribe toolbar & modals
+  // Gemini Transcribe 1 toolbar & modals
   transcribePrimaryLanguage: {
     en: 'Primary Language',
     zh: '主语言',

@@ -12,6 +12,8 @@ import { createSyncedPersist, type PersistedStoreApi } from './syncedPersist';
 import { safeJsonParse } from '@/utils/safeJsonParse';
 import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
 import { sortModels } from '@/utils/model/modelSorting';
+import { normalizeModelId } from '@/utils/model/modelId';
+import { DEFAULT_LIVE_TRANSCRIPTION_MODEL_ID, DEFAULT_TRANSCRIPTION_MODEL_ID } from '@/constants/modelConfiguration';
 
 const MODEL_PREFERENCES_STORE_STORAGE_KEY = 'all_model_chat_model_preferences_v1';
 const { storage: modelPreferencesSyncedStorage, sync: syncModelPreferences } = createSyncedPersist(
@@ -20,6 +22,10 @@ const { storage: modelPreferencesSyncedStorage, sync: syncModelPreferences } = c
 
 const LEGACY_CUSTOM_MODELS_KEY = 'custom_model_list_v1';
 const LEGACY_MODEL_SETTINGS_CACHE_KEY = 'model_settings_cache';
+const TRANSCRIPTION_DEFAULT_REPLACEMENTS = {
+  'gemini-3.5-transcribe': DEFAULT_TRANSCRIPTION_MODEL_ID,
+  'gemini-3.5-transcribe-live': DEFAULT_LIVE_TRANSCRIPTION_MODEL_ID,
+};
 
 export interface CachedModelSettings {
   mediaResolution?: MediaResolution;
@@ -132,15 +138,24 @@ const reconcileModelDefaults = (preferences: ModelPreferencesBackup): ModelPrefe
     return { ...preferences, customModels: null, knownDefaultModelIds: nextKnownIds };
   }
 
-  const existingIds = new Set(customModels.map((model) => modelIdKey(model.id)));
+  // Remove the previous defaults only when their replacements first enter the catalog.
+  const replacedIds = new Set(
+    Object.entries(TRANSCRIPTION_DEFAULT_REPLACEMENTS)
+      .filter(([oldId, newId]) => !knownIds.has(newId) && (knownDefaultModelIds === null || knownIds.has(oldId)))
+      .map(([oldId]) => oldId),
+  );
+  const retainedModels = customModels.filter(
+    (model) => model.apiMode === 'third-party' || !replacedIds.has(normalizeModelId(model.id.trim())),
+  );
+  const existingIds = new Set(retainedModels.map((model) => modelIdKey(model.id)));
   const additions = newDefaults.filter((model) => !existingIds.has(modelIdKey(model.id)));
   const legacyPinnedIds = new Set(defaults.filter((model) => model.isPinned).map((model) => modelIdKey(model.id)));
   const models =
     knownDefaultModelIds === null
-      ? customModels.map((model) =>
+      ? retainedModels.map((model) =>
           legacyPinnedIds.has(modelIdKey(model.id)) && !model.isPinned ? { ...model, isPinned: true } : model,
         )
-      : customModels;
+      : retainedModels;
 
   return {
     ...preferences,

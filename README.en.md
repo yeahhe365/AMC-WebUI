@@ -119,7 +119,7 @@ Third-party connections also support OpenAI Responses and Anthropic protocols. S
   - File mounting and generated file download support.
   - Matplotlib figures are captured as images using the Agg backend.
 - TTS with 30 voices.
-- Speech transcription through the Gemini 3.5 Transcribe model.
+- File transcription with Gemini Transcribe 1 and live dictation with Gemini Transcribe Live 1.
 - Gemini native image generation (Nano Banana) with aspect ratio, size, and quad-image options.
 
 ### Model Context Protocol (MCP)
@@ -523,7 +523,7 @@ The lists below distinguish models included for new installations, connection-te
 | Type                               | Model IDs                                                                                                                                                           |
 | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | General and multimodal             | `gemini-omni-1.2-flash`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                    |
-| Live and transcription             | `gemini-4-live`, `gemini-4-live-translate`, `gemini-3.5-transcribe`, `gemini-3.5-transcribe-live`                                                                   |
+| Live and transcription             | `gemini-4-live`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                       |
 | Robotics and specialized workflows | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
 | Gemma 4                            | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                              |
 | TTS                                | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                 |
@@ -534,9 +534,9 @@ The lists below distinguish models included for new installations, connection-te
 
 `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
 
-### Other registry entries to add manually (6 models)
+### Other registry entries to add manually (5 models)
 
-`gemini-4-argon`, `gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`
+`gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`
 
 Connection-test models omitted from the default chat picker also need to be added manually to the chat-model list. Lyria, Decision, Deep Research, Live Translate, and Robotics Streaming have dedicated request flows that require corresponding upstream endpoints. Nano Banana size and aspect-ratio options depend on the AMC controls and parameters accepted upstream.
 

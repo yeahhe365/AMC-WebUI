@@ -101,7 +101,7 @@ const ChatInputToolbarComponent: React.FC = () => {
     !capabilities.isLiveTranscribe &&
     Boolean(mediaResolution);
 
-  // Show Transcribe cluster for Gemini 3.5 Transcribe (batch file transcription)
+  // Show transcription settings for the file transcription models.
   const canShowTranscribeCluster = isGeminiNative && capabilities.isTranscribeModel && !capabilities.isLiveTranscribe;
   const canShowTtsDirectorNotes = isGeminiNative && isTtsModel;
   const canShowAddByIdInput = isGeminiNative && showAddByIdInput;

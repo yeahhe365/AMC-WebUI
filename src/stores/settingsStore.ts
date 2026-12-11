@@ -7,6 +7,7 @@ import { AVAILABLE_THEMES, DEFAULT_THEME_ID } from '@/constants/themeRegistry';
 import { logService } from '@/services/logService';
 import { resolveAppLanguage, type SupportedLanguage } from '@/i18n/languageRegistry';
 import { resolveSupportedModelId } from '@/utils/model/modelSorting';
+import { normalizeModelId } from '@/utils/model/modelId';
 import { dbService } from '@/services/db/dbService';
 import { normalizeLiveArtifactsSystemPrompts } from '@/utils/live-ui/liveUiPromptSettings';
 import { sanitizeThirdPartyApiSettings } from '@/utils/third-party/thirdPartyApiProviders';
@@ -16,7 +17,7 @@ import { resolveUpdaterOrValue, type UpdaterOrValue } from './stateUpdaters';
 import { getChatSyncChannel } from '@/stores/sync/chatSyncChannel';
 import { GEMINI_PROVIDER_UI_ID, useProviderUiStore } from './providerUiStore';
 
-const LEGACY_DEFAULT_TRANSCRIPTION_MODEL_ID = 'gemini-3-flash-preview';
+const LEGACY_DEFAULT_TRANSCRIPTION_MODEL_IDS = new Set(['gemini-3-flash-preview', 'gemini-3.5-transcribe']);
 
 interface SettingsState {
   appSettings: AppSettings;
@@ -135,7 +136,7 @@ function buildLoadedAppSettings(
 ) {
   const defaultSettings = getDefaultAppSettings();
   const shouldMigrateLegacyTranscriptionDefault =
-    storedSettings?.transcriptionModelId === LEGACY_DEFAULT_TRANSCRIPTION_MODEL_ID &&
+    LEGACY_DEFAULT_TRANSCRIPTION_MODEL_IDS.has(normalizeModelId(storedSettings?.transcriptionModelId ?? '')) &&
     preloadOverrides?.transcriptionModelId === undefined;
   // Fold legacy stored keys: autoFullscreenHtml → autoOpenHtmlPreview, then
   // legacy top-level openaiCompatible* fields into thirdPartyApi.providers.openai.

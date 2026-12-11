@@ -139,6 +139,14 @@ const MODALITY_TEXT_PRICING: Record<string, ModalityPricing | null> = {
     response: { TEXT: 2.5 },
     tool: { TEXT: 0.3, IMAGE: 0.3, AUDIO: 0.3 },
   },
+  'gemini-transcribe-1': {
+    prompt: { AUDIO: 1.25 },
+    response: { TEXT: 7.5 },
+  },
+  'gemini-transcribe-live-1': {
+    prompt: { AUDIO: 2.5 },
+    response: { TEXT: 15 },
+  },
   // Gemini 3.5 Transcribe: $2.00 input (audio) / $12.00 output (text), or
   // $0.003 and $0.002 per minute. The previous numbers here ($0.30 / $2.50 /
   // $0.03) were Gemini 3.5 Flash-Lite's card, copied across by mistake, which
@@ -375,11 +383,10 @@ export const estimateMessageCostUsd = (modelId: string, tokens: TokenCostStats):
   );
   const scheduledRates = getScheduledRates(modalityPricing, Date.now());
 
+  const promptRates =
+    scheduledRates?.prompt ?? (useAboveThreshold ? modalityPricing.promptAboveThreshold : modalityPricing.prompt);
   const promptRate =
-    (scheduledRates?.prompt ?? (useAboveThreshold ? modalityPricing.promptAboveThreshold : modalityPricing.prompt))
-      ?.TEXT ??
-    modalityPricing.prompt?.TEXT ??
-    1.5;
+    promptRates?.TEXT ?? modalityPricing.prompt.TEXT ?? promptRates?.AUDIO ?? modalityPricing.prompt.AUDIO ?? 1.5;
   const cacheRate =
     (scheduledRates?.cache ?? (useAboveThreshold ? modalityPricing.cacheAboveThreshold : modalityPricing.cache))
       ?.TEXT ??

@@ -15,8 +15,8 @@ Click a message's readout action to generate speech. Once returned, use the audi
 
 ## Voice input
 
-Click the composer microphone to start recording and click again to stop. Standard voice input uses the configured `gemini-3.5-transcribe` model and inserts the transcript into the composer.
+Click the composer microphone to start recording and click again to stop. Voice input defaults to `gemini-transcribe-1` and inserts the transcript into the composer. The model supports up to 8 hours of audio with word-level timestamps, and up to 15 minutes with speaker diarization. [Gemini Transcribe 1 specifications](https://aistudio.google.com/docs/models/gemini-transcribe-1)
 
-The recorder panel has a separate live-transcription tab using `gemini-3.5-transcribe-live`, with SMART / VERBATIM modes, language settings, and custom vocabulary. Review the transcript in the panel before saving.
+The recorder panel uses `gemini-transcribe-live-1` for smart formatting and verbatim dictation. Each live session lasts up to 10 minutes. Review the transcript before inserting it as a text attachment. [Gemini Transcribe Live 1 specifications](https://aistudio.google.com/docs/models/gemini-transcribe-live-1)
 
 Microphone access requires browser permission and an HTTPS or localhost secure context.

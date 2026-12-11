@@ -28,8 +28,8 @@ describe('DEFAULT_APP_SETTINGS', () => {
     expect(DEFAULT_APP_SETTINGS.thoughtTranslationTargetLanguage).toBe(DEFAULT_THOUGHT_TRANSLATION_TARGET_LANGUAGE);
   });
 
-  it('defaults speech-to-text to Gemini 3.5 Transcribe', () => {
-    expect(DEFAULT_APP_SETTINGS.transcriptionModelId).toBe('gemini-3.5-transcribe');
+  it('defaults speech-to-text to Gemini Transcribe 1', () => {
+    expect(DEFAULT_APP_SETTINGS.transcriptionModelId).toBe('gemini-transcribe-1');
     expect(AVAILABLE_TRANSCRIPTION_MODELS.some((model) => model.id === DEFAULT_APP_SETTINGS.transcriptionModelId)).toBe(
       true,
     );

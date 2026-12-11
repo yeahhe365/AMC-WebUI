@@ -39,7 +39,7 @@ describe('settingsModelOptions', () => {
   });
 
   it('keeps transcription models aligned with the supported list', () => {
-    expect(AVAILABLE_TRANSCRIPTION_MODELS.map((model) => model.id)).toEqual(['gemini-3.5-transcribe']);
+    expect(AVAILABLE_TRANSCRIPTION_MODELS.map((model) => model.id)).toEqual(['gemini-transcribe-1']);
   });
 
   it('does not expose Gemini 3 Flash for transcription', () => {
@@ -63,10 +63,10 @@ describe('settingsModelOptions', () => {
     expect(AVAILABLE_TRANSCRIPTION_MODELS.some((model) => model.id === 'gemini-3.7-flash')).toBe(false);
   });
 
-  it('shows Gemini 3.8 Flash in connection test models and Gemini 3.5 Transcribe for transcription', () => {
+  it('shows Gemini 3.8 Flash in connection test models and Gemini Transcribe 1 for transcription', () => {
     expect(CONNECTION_TEST_MODELS.find((model) => model.id === 'gemini-3.8-flash')?.name).toBe('Gemini 3.8 Flash');
-    expect(AVAILABLE_TRANSCRIPTION_MODELS.find((model) => model.id === 'gemini-3.5-transcribe')?.name).toBe(
-      'Gemini 3.5 Transcribe',
+    expect(AVAILABLE_TRANSCRIPTION_MODELS.find((model) => model.id === 'gemini-transcribe-1')?.name).toBe(
+      'Gemini Transcribe 1',
     );
     expect(AVAILABLE_TRANSCRIPTION_MODELS.some((model) => model.id === 'gemini-3.8-flash')).toBe(false);
     expect(AVAILABLE_TRANSCRIPTION_MODELS.some((model) => model.id === 'gemini-3.7-flash')).toBe(false);

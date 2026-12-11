@@ -1,5 +1,9 @@
 import type { ModelOption } from '@/types';
-import { ROBOTICS_MODEL } from './modelConfiguration';
+import {
+  DEFAULT_LIVE_TRANSCRIPTION_MODEL_ID,
+  DEFAULT_TRANSCRIPTION_MODEL_ID,
+  ROBOTICS_MODEL,
+} from './modelConfiguration';
 import { KNOWN_MODELS_CATALOG } from '@/utils/model/knownModelsCatalog';
 
 type ModelRegistryGroup =
@@ -19,16 +23,13 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['defaultPinned'],
   },
   {
-    id: 'gemini-3.5-transcribe',
-    name: 'Gemini 3.5 Transcribe',
+    id: DEFAULT_TRANSCRIPTION_MODEL_ID,
+    name: 'Gemini Transcribe 1',
     groups: ['defaultPinned', 'transcription'],
-    groupLabels: {
-      transcription: 'Gemini 3.5 Transcribe',
-    },
   },
   {
-    id: 'gemini-3.5-transcribe-live',
-    name: 'Gemini 3.5 Transcribe Live',
+    id: DEFAULT_LIVE_TRANSCRIPTION_MODEL_ID,
+    name: 'Gemini Transcribe Live 1',
     groups: ['defaultPinned'],
   },
   {
@@ -49,11 +50,6 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     id: 'gemini-4-neon',
     name: 'Gemini 4 Neon',
     groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
-  },
-  {
-    id: 'gemini-4-argon',
-    name: 'Gemini 4 Argon',
-    groups: [],
   },
   {
     id: 'gemini-3.8-flash',

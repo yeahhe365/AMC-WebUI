@@ -131,13 +131,10 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
   };
 
   const handleSaveLiveTranscript = async () => {
-    const textToSave = (
-      liveTranscribe.finalText + (liveTranscribe.interimText ? ` ${liveTranscribe.interimText}` : '')
-    ).trim();
-    if (!textToSave) return;
     setIsSaving(true);
     try {
-      await liveTranscribe.stopListening();
+      const textToSave = (await liveTranscribe.stopListening()).trim();
+      if (!textToSave) return;
       const file = new File([textToSave], `live-transcribe-${Date.now()}.txt`, {
         type: 'text/plain;charset=utf-8',
       });
@@ -148,6 +145,12 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
     } finally {
       setIsSaving(false);
     }
+  };
+
+  const handleTranscribeModeChange = (mode: 'SMART' | 'VERBATIM') => {
+    if (mode === transcribeMode) return;
+    setTranscribeMode(mode);
+    void liveTranscribe.startListening(mode);
   };
 
   const handleRerecord = useCallback(() => {
@@ -236,8 +239,10 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
             <div className="flex items-center gap-1.5 bg-[var(--theme-bg-tertiary)]/40 p-0.5 rounded-md text-xs">
               <button
                 type="button"
-                onClick={() => setTranscribeMode('SMART')}
-                className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors ${
+                aria-pressed={transcribeMode === 'SMART'}
+                disabled={isSaving || Boolean(liveTranscribe.finalText || liveTranscribe.interimText)}
+                onClick={() => handleTranscribeModeChange('SMART')}
+                className={`px-2 py-0.5 rounded flex items-center gap-1 transition-colors disabled:opacity-60 ${
                   transcribeMode === 'SMART'
                     ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] font-medium shadow-sm'
                     : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)]'
@@ -248,8 +253,10 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
               </button>
               <button
                 type="button"
-                onClick={() => setTranscribeMode('VERBATIM')}
-                className={`px-2 py-0.5 rounded transition-colors ${
+                aria-pressed={transcribeMode === 'VERBATIM'}
+                disabled={isSaving || Boolean(liveTranscribe.finalText || liveTranscribe.interimText)}
+                onClick={() => handleTranscribeModeChange('VERBATIM')}
+                className={`px-2 py-0.5 rounded transition-colors disabled:opacity-60 ${
                   transcribeMode === 'VERBATIM'
                     ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] font-medium shadow-sm'
                     : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)]'
@@ -262,7 +269,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
 
           <div className="min-h-36 max-h-56 overflow-y-auto rounded-lg border border-[var(--theme-border-subtle)] bg-[var(--theme-bg-tertiary)]/20 p-3.5 text-sm text-[var(--theme-text-primary)]">
             {liveTranscribe.finalText || liveTranscribe.interimText ? (
-              <p className="leading-relaxed">
+              <p className="leading-relaxed whitespace-pre-wrap">
                 <span>{liveTranscribe.finalText}</span>
                 {liveTranscribe.interimText && (
                   <span className="text-[var(--theme-text-accent)] font-medium opacity-90 ml-1 bg-[var(--theme-bg-accent)]/10 px-1 rounded">
@@ -287,10 +294,8 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
           <div className="flex items-center justify-between pt-2 border-t border-[var(--theme-border-subtle)]/40">
             <button
               type="button"
-              onClick={() => {
-                liveTranscribe.cancelListening();
-                void liveTranscribe.startListening();
-              }}
+              disabled={isSaving}
+              onClick={() => void liveTranscribe.startListening()}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] rounded-md hover:bg-[var(--theme-bg-tertiary)]/50 transition-colors"
             >
               <RefreshCw size={13} />

@@ -22,13 +22,13 @@ const MARKDOWN_HEADER_REGEX = /^#{1,6}\s+\S/;
 /** Matches a speaker mapping line, e.g. `- Speaker 1: Kore` or `Alice: Aoede`. */
 const SPEAKER_VOICE_LINE_REGEX = /^(?:[-*]\s*)?([^:]+?)\s*:\s*([A-Za-z][\w-]*)\s*$/;
 
-const getSupportedTranscriptionMimeType = (audioFile: File): string => {
-  const mimeType = normalizeMimeType(audioFile.type);
+const getSupportedTranscriptionMimeType = (inputMimeType: string): string => {
+  const mimeType = normalizeMimeType(inputMimeType);
   if (SUPPORTED_AUDIO_MIME_TYPES.includes(mimeType)) {
     return mimeType;
   }
 
-  throw new Error(`Unsupported audio MIME type for Gemini transcription: ${audioFile.type || 'unknown'}.`);
+  throw new Error(`Unsupported audio MIME type for Gemini transcription: ${inputMimeType || 'unknown'}.`);
 };
 
 const buildSingleSpeakerSpeechConfig = (voice: string) => ({
@@ -344,9 +344,14 @@ export const normalizeTranscriptionLanguage = (language?: string): string | unde
   return LEGACY_LANGUAGE_CODE_MAP[trimmed.toLowerCase()] ?? trimmed;
 };
 
+export interface TranscriptionFileReference {
+  fileUri: string;
+  mimeType: string;
+}
+
 export const transcribeAudioApi = async (
   apiKey: string,
-  audioFile: File,
+  audio: File | TranscriptionFileReference,
   modelId: string,
   options?: AudioTranscriptionOptions,
 ): Promise<string> => {
@@ -356,16 +361,12 @@ export const transcribeAudioApi = async (
     errorLabel: 'Error during audio transcription:',
     abortSignal: options?.abortSignal,
     run: async ({ client: ai }) => {
-      logService.debug('Audio transcription request file details', { fileName: audioFile.name, size: audioFile.size });
-      const mimeType = getSupportedTranscriptionMimeType(audioFile);
-      const audioBase64 = await blobToBase64(audioFile);
-
-      const audioPart: Part = {
-        inlineData: {
-          mimeType,
-          data: audioBase64,
-        },
-      };
+      const audioPart: Part =
+        'fileUri' in audio
+          ? { fileData: { fileUri: audio.fileUri, mimeType: getSupportedTranscriptionMimeType(audio.mimeType) } }
+          : {
+              inlineData: { mimeType: getSupportedTranscriptionMimeType(audio.type), data: await blobToBase64(audio) },
+            };
 
       // Enforce mutual exclusion per Gemini specification:
       // Smart mode is mutually exclusive with word timestamps and speaker diarization.
