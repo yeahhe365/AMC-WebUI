@@ -1,4 +1,5 @@
 import { updateSessionById } from '@/utils/chat/sessionMutations';
+import { ImageReferenceType } from '@google/genai';
 import { clearPendingStreamJob } from '@/features/stream-jobs/amcStreamJobs';
 import { resolveChatApiRoute, isUnavailableThirdPartyRoute } from '@/utils/chat/chatApiRoute';
 import { isNanoBanana3Model } from '@/utils/model/modelCapabilities';
@@ -120,9 +121,13 @@ export const performStandardChatApiCall = async ({
     return {
       ...turn,
       baseMessagesForApi: [],
-      finalParts: turn.finalParts.map((part) => {
-        if (part === base) return { ...part, imageMetadata: { referenceType: 'BASE_IMAGE' } };
-        if (part === mask) return { ...part, imageMetadata: { referenceType: 'MASK' } };
+      finalParts: turn.finalParts.map((part): ContentPart => {
+        if (part === base) {
+          return { ...part, imageMetadata: { referenceType: ImageReferenceType.BASE_IMAGE } };
+        }
+        if (part === mask) {
+          return { ...part, imageMetadata: { referenceType: ImageReferenceType.MASK } };
+        }
         return part;
       }),
     };

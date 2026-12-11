@@ -32,7 +32,7 @@ export interface LoadInitialSessionDataOptions {
   setSavedGroups: Dispatch<SetStateAction<ChatGroup[]>>;
   setActiveSessionId: (value: SetStateAction<string | null>, options?: SetActiveSessionOptions) => void;
   setActiveMessages: Dispatch<SetStateAction<ChatMessage[]>>;
-  restoreDraftFiles: (sessionId: string, initialFiles?: UploadedFile[]) => Promise<void> | void;
+  restoreDraftFiles: (sessionId: string, draftFiles: UploadedFile[]) => void;
   updateAndPersistSessions: SessionsUpdater;
   startNewChat: (explicitTemplateSession?: SavedChatSession, options?: SessionLoaderStartOptions) => void;
 }
@@ -162,7 +162,7 @@ export const loadInitialSessionData = async ({
         const rehydrated = rehydrateSessionFiles(sanitizeSessionModel(fullActiveSession));
         setActiveMessages(rehydrated.messages);
         setActiveSessionId(initialActiveId, { history: initialHistoryMode });
-        await restoreDraftFiles(initialActiveId, draftFiles);
+        restoreDraftFiles(initialActiveId, draftFiles);
       } else {
         initialActiveId = null;
       }
@@ -218,7 +218,7 @@ export const loadInitialSessionData = async ({
           );
           setActiveMessages(rehydrated.messages);
           setActiveSessionId(rehydrated.id, { history: initialHistoryMode });
-          await restoreDraftFiles(rehydrated.id, draftFiles);
+          restoreDraftFiles(rehydrated.id, draftFiles);
           if (settingsChanged) {
             void updateAndPersistSessions((prev) =>
               prev.map((session) =>

@@ -40,6 +40,7 @@ import { isMacPlatform } from '@/utils/platform/platform';
 
 export interface GlobalCommandPaletteProps {
   onNewChat?: () => void;
+  onSelectSession: (sessionId: string) => void;
   onOpenExportModal?: () => void;
   onClearCurrentChat?: () => void;
 }
@@ -57,6 +58,7 @@ const COMMON_MODELS = [
 
 export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   onNewChat,
+  onSelectSession,
   onOpenExportModal,
   onClearCurrentChat,
 }) => {
@@ -124,14 +126,6 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   const runCommand = (action: () => void) => {
     setIsOpen(false);
     action();
-  };
-
-  const handleSelectSession = (sessionId: string) => {
-    runCommand(() => {
-      setActiveSessionId(sessionId);
-      const session = savedSessions.find((sessionItem) => sessionItem.id === sessionId);
-      toast.success(session?.title || t('commandSwitchedSession'));
-    });
   };
 
   const handleSelectModel = (modelId: string, modelName: string) => {
@@ -207,7 +201,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
                 <CommandItem
                   key={session.id}
                   value={`session ${session.title} ${session.id}`}
-                  onSelect={() => handleSelectSession(session.id)}
+                  onSelect={() => runCommand(() => onSelectSession(session.id))}
                 >
                   <MessageSquare className="text-[var(--theme-text-secondary)] shrink-0" />
                   <span className="truncate flex-1">{session.title || t('newChat')}</span>

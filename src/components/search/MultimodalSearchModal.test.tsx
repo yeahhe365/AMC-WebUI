@@ -16,9 +16,9 @@ describe('MultimodalSearchModal', () => {
     useChatStore.setState({ selectedFiles: [] });
   });
 
-  const renderModal = async () => {
+  const renderModal = async (onSelectSession = vi.fn()) => {
     await act(async () => {
-      renderer.root.render(<MultimodalSearchModal />);
+      renderer.root.render(<MultimodalSearchModal onSelectSession={onSelectSession} />);
     });
   };
 
@@ -65,6 +65,37 @@ describe('MultimodalSearchModal', () => {
 
     expect(document.querySelector('[role="alert"]')?.textContent).toContain('Check the Gemini API key');
     expect(document.body.textContent).not.toContain('No matching media found');
+  });
+
+  it('opens the source chat through the app session loader', async () => {
+    useMultimodalSearchStore.setState({
+      isOpen: true,
+      results: [
+        {
+          item: {
+            id: 'item-source',
+            name: 'diagram.png',
+            type: 'image/png',
+            size: 1024,
+            category: 'image',
+            embedding: [0.1],
+            updatedAt: 1000,
+            sessionId: 'source-session',
+            sessionTitle: 'Source conversation',
+          },
+          similarity: 0.95,
+        },
+      ],
+    });
+    const onSelectSession = vi.fn();
+    await renderModal(onSelectSession);
+
+    const source = document.querySelector<HTMLElement>('[role="button"][title="Source conversation"]');
+    expect(source).not.toBeNull();
+    await act(async () => source?.click());
+
+    expect(onSelectSession).toHaveBeenCalledExactlyOnceWith('source-session');
+    expect(useMultimodalSearchStore.getState().isOpen).toBe(false);
   });
 
   it('renders auto-index toggle and toggles isAutoIndexEnabled when clicked', async () => {

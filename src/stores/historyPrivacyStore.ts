@@ -3,7 +3,7 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { createSyncedPersist } from './syncedPersist';
 
 const HISTORY_PRIVACY_STORAGE_KEY = 'all_model_chat_history_privacy_v1';
-const { storage, sync } = createSyncedPersist(HISTORY_PRIVACY_STORAGE_KEY);
+const { storage } = createSyncedPersist(HISTORY_PRIVACY_STORAGE_KEY, { enableCrossTabSync: false });
 
 interface HistoryPrivacyState {
   isEnabled: boolean;
@@ -28,4 +28,13 @@ export const useHistoryPrivacyStore = create<HistoryPrivacyState>()(
   ),
 );
 
-sync(useHistoryPrivacyStore);
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (event) => {
+    if (
+      event.storageArea === window.localStorage &&
+      (event.key === HISTORY_PRIVACY_STORAGE_KEY || event.key === null)
+    ) {
+      void useHistoryPrivacyStore.persist.rehydrate();
+    }
+  });
+}

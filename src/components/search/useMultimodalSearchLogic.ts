@@ -30,7 +30,7 @@ export const toLibraryItemFromSearchResult = (item: MultimodalSearchResult['item
   dataUrl: item.thumbnailUrl,
 });
 
-export function useMultimodalSearchLogic() {
+export function useMultimodalSearchLogic(onSelectSession: (sessionId: string) => void) {
   const isOpen = useMultimodalSearchStore((state) => state.isOpen);
   const closeModal = useMultimodalSearchStore((state) => state.closeModal);
   const searchQuery = useMultimodalSearchStore((state) => state.searchQuery);
@@ -54,7 +54,6 @@ export function useMultimodalSearchLogic() {
   const triggerIndexing = useMultimodalSearchStore((state) => state.triggerIndexing);
 
   const setActiveView = useUIStore((state) => state.setActiveView);
-  const setActiveSessionId = useChatStore((state) => state.setActiveSessionId);
   const setSelectedFiles = useChatStore((state) => state.setSelectedFiles);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -117,8 +116,7 @@ export function useMultimodalSearchLogic() {
 
   const handleJumpToSession = (sessionId?: string) => {
     if (!sessionId) return;
-    setActiveSessionId(sessionId);
-    setActiveView('chat');
+    onSelectSession(sessionId);
     closeModal();
   };
 

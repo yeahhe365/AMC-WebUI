@@ -61,7 +61,7 @@ describe('chatApi media resolution routing', () => {
       vi.fn(),
     );
 
-    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', undefined);
+    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', { apiVersion: 'v1beta' });
   });
 
   it('does not force v1alpha for non-stream requests when history carries per-part media resolution', async () => {
@@ -99,7 +99,7 @@ describe('chatApi media resolution routing', () => {
       vi.fn(),
     );
 
-    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', undefined);
+    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', { apiVersion: 'v1beta' });
   });
 
   it('uses the provided role for non-stream prefilled model turns', async () => {

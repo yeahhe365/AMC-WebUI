@@ -55,13 +55,7 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
 
-  const selectSession = useCallback(
-    (id: string) => {
-      useUIStore.getState().setActiveView('chat');
-      return loadChatSession(id);
-    },
-    [loadChatSession],
-  );
+  const selectSession = useCallback((id: string) => loadChatSession(id, { openChatView: true }), [loadChatSession]);
 
   const openExportModal = useCallback(
     async (sessionId?: string) => {

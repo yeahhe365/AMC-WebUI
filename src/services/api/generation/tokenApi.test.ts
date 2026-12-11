@@ -40,7 +40,7 @@ describe('countTokensApi', () => {
       } as unknown as Part,
     ]);
 
-    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', undefined);
+    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', { apiVersion: 'v1beta' });
 
     expect(mockCountTokens).toHaveBeenCalledWith({
       model: 'gemini-3.1-pro-preview',
@@ -116,7 +116,10 @@ describe('countTokensApi', () => {
       expect(body.contents[0].parts[0]).not.toHaveProperty('thoughtSignature');
       return Response.json({ totalTokens: 42 });
     });
-    const client = new GoogleGenAI({ apiKey: 'local-test', httpOptions: { fetch: capture } });
+    const client = new GoogleGenAI({
+      apiKey: 'local-test',
+      httpOptions: { apiVersion: 'v1beta', fetch: capture },
+    });
     mockGetConfiguredApiClient.mockResolvedValue(client);
 
     // The first SDK call rejects config unsupported by the Developer API.
@@ -187,8 +190,12 @@ describe('countTokensApi', () => {
       directGoogleApi: true,
     });
 
-    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith('key', undefined, {
-      directGoogleApi: true,
-    });
+    expect(mockGetConfiguredApiClient).toHaveBeenCalledWith(
+      'key',
+      { apiVersion: 'v1beta' },
+      {
+        directGoogleApi: true,
+      },
+    );
   });
 });
