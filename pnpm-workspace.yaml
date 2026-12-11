@@ -33,8 +33,9 @@ overrides:
   dompurify: 3.5.1
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
   brace-expansion@>=4.0.0 <5.0.12: ^5.0.12
+  css-what: ^8.1.0
   devalue: ^5.9.3
-  protobufjs: ^7.6.5
+  protobufjs: ^7.6.6
   ws: ^8.23.0
   cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
   uuid: ^14.0.0
@@ -60,6 +61,8 @@ overrides:
   pdfjs-dist: 4.8.69
   qs: ^6.16.1
   '@xmldom/xmldom': ^0.8.15
+  # @ag-ui/core 允许 zod 3 或 4；OpenUI 调用方按 4.x 语义运行，必须避开 3.25.76 的告警版本。
+  'zod@>=3.0.0 <4.0.0': ^4.6.6
   # 2026-11-14：<=4.13.15 有 GHSA 告警（validator/form 绕过、multipart 校验跳过），抬到 4.13.16。
   hono: ^4.13.16
   '@hono/node-server': ^2.1.3
