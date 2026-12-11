@@ -51,6 +51,7 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
   }, [scrollParent]);
 
   const activeSessionId = sessionItemProps?.activeSessionId ?? context?.activeSessionId ?? null;
+  const privacyEnabled = sessionItemProps?.privacyEnabled ?? context?.privacyEnabled;
   const isSearchResult = Boolean(context?.searchQuery?.trim());
   const activeIndex =
     isLargeList && !isSearchResult ? sessions.findIndex((session) => session.id === activeSessionId) : -1;
@@ -86,7 +87,7 @@ export const LimitedSessionList: React.FC<LimitedSessionListProps> = ({
         rowKeys={sessions.map((session) => `session:${session.id}`)}
         ready={!isDragging}
         label={label}
-        animateExits={animateExits}
+        animateExits={animateExits && !privacyEnabled}
       >
         {sessions.map((session) => (
           <SessionItem key={session.id} session={session} {...sessionItemProps} />

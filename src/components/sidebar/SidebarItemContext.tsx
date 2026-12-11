@@ -4,6 +4,7 @@ import type { ChatGroup, SavedChatSession } from '@/types';
 export interface SidebarItemContextValue {
   activeSessionId: string | null;
   showCurrentSession?: boolean;
+  privacyEnabled?: boolean;
   editingItem: { type: 'session' | 'group'; id: string; title: string } | null;
   activeMenu: string | null;
   loadingSessionIds: Set<string>;

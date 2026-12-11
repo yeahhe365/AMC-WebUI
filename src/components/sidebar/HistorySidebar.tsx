@@ -5,6 +5,7 @@ import { SidebarHeader } from './SidebarHeader';
 import { SidebarActions } from './SidebarActions';
 import { Inbox, Loader2, RotateCcw, SearchX, Settings } from 'lucide-react';
 import { useHistorySidebarLogic, type HistoryDisplayMode } from './useHistorySidebarLogic';
+import { useHistoryPrivacyStore } from '@/stores/historyPrivacyStore';
 import { useUIStore } from '@/stores/uiStore';
 import { isSessionDrag } from './sidebarDragTypes';
 import { useSidebarResize } from './useSidebarResize';
@@ -62,6 +63,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const { document: targetDocument } = useWindowContext();
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
+  const privacyEnabled = useHistoryPrivacyStore((state) => state.isEnabled);
   const {
     isOpen,
     isDrawer = false,
@@ -212,9 +214,20 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     }
   }, [scrollContainerRef, trimmedSearchQuery]);
 
+  React.useEffect(() => {
+    if (
+      privacyEnabled &&
+      editingItem?.type === 'session' &&
+      (activeView !== 'chat' || editingItem.id !== activeSessionId)
+    ) {
+      setEditingItem(null);
+    }
+  }, [activeSessionId, activeView, editingItem, privacyEnabled, setEditingItem]);
+
   const sessionItemSharedProps: SidebarItemContextValue = {
     activeSessionId,
     showCurrentSession: activeView === 'chat',
+    privacyEnabled,
     editingItem,
     activeMenu,
     loadingSessionIds,

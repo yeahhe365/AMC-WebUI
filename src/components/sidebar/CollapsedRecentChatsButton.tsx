@@ -14,12 +14,14 @@ import { useI18n } from '@/contexts/I18nContext';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { IconHistory } from '@/components/icons';
 import { useChatStore } from '@/stores/chatStore';
+import { useHistoryPrivacyStore } from '@/stores/historyPrivacyStore';
 import type { SavedChatSession } from '@/types';
 import { SIDEBAR_DRAFT_LABEL_CLASS, SIDEBAR_ICON_BUTTON_CLASS } from './sidebarStyles';
 import { useSidebarDraftPreview } from './useSidebarDraftPreview';
 import { interpolate } from '@/i18n/interpolate';
 import { formatRelativeTime } from '@/utils/relativeTime';
 import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
+import { HiddenSessionTitle } from './HiddenSessionTitle';
 
 interface CollapsedRecentChatsButtonProps {
   enabled?: boolean;
@@ -36,10 +38,10 @@ const CLOSE_DELAY_MS = 120;
 
 type PopoverOpenMode = 'hover' | 'click';
 
-const RecentChatItem = ({ session }: { session: SavedChatSession }) => {
+const RecentChatItem = ({ session, isTitleHidden }: { session: SavedChatSession; isTitleHidden: boolean }) => {
   const { t } = useI18n();
   const isBlank = session.blank ?? (session.title === 'New Chat' && !session.messages.length);
-  const draftPreview = useSidebarDraftPreview(isBlank ? session.id : null);
+  const draftPreview = useSidebarDraftPreview(isBlank && !isTitleHidden ? session.id : null);
   const title =
     session.title === 'New Chat' ? (draftPreview ?? t(isBlank ? 'historyBlankChatTitle' : 'newChat')) : session.title;
   const relativeTime = formatRelativeTime(session.timestamp, t);
@@ -50,9 +52,13 @@ const RecentChatItem = ({ session }: { session: SavedChatSession }) => {
       <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-[var(--theme-border-secondary)]" aria-hidden="true" />
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="flex min-w-0 items-center gap-1.5">
-          <span className="truncate font-medium" title={title}>
-            {title}
-          </span>
+          {isTitleHidden ? (
+            <HiddenSessionTitle />
+          ) : (
+            <span className="truncate font-medium" title={title}>
+              {title}
+            </span>
+          )}
           {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
         </span>
         <span className="flex items-center gap-1.5 text-[11px] text-[var(--theme-text-tertiary)]">
@@ -83,6 +89,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
 }) => {
   const { t } = useI18n();
   const { window: targetWindow, document: targetDocument } = useWindowContext();
+  const privacyEnabled = useHistoryPrivacyStore((state) => state.isEnabled);
   const completedCount = useChatStore((state) => Object.keys(state.completedSessions).length);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -336,7 +343,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
                     }}
                     className={`block min-h-11 rounded-lg px-3 py-2.5 text-sm text-[var(--theme-text-primary)] no-underline transition-colors hover:bg-[var(--theme-bg-tertiary)] focus:bg-[var(--theme-bg-tertiary)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
                   >
-                    <RecentChatItem session={session} />
+                    <RecentChatItem session={session} isTitleHidden={privacyEnabled} />
                   </a>
                 ))
               ) : (

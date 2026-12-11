@@ -38,7 +38,7 @@ export interface SessionMenuItemsProps {
   session: SavedChatSession;
   groups: ChatGroup[];
   onMoveSessionToGroup: (sessionId: string, groupId: string | null) => void;
-  onStartEdit: () => void;
+  onStartEdit?: () => void;
   onTogglePin: () => void;
   onDuplicate: () => void;
   onExport: () => void;
@@ -81,7 +81,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
 
   return (
     <>
-      <Item onSelect={onStartEdit}>
+      <Item onSelect={onStartEdit} disabled={!onStartEdit}>
         <SquarePen size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         <span>{t('edit')}</span>
         <Shortcut>Enter</Shortcut>

@@ -1,5 +1,5 @@
 import { devices, expect, test, type Page } from '@playwright/test';
-import type { ChatGroup } from '@/types';
+import type { ChatGroup, SavedChatSession } from '@/types';
 
 import { seedAppState } from './helpers/appHarness';
 
@@ -45,7 +45,7 @@ const createSession = (id: string, title: string, timestamp: number) => ({
 
 async function addSessions(
   page: Page,
-  sessions: Array<ReturnType<typeof createSession> & { groupId?: string }>,
+  sessions: Array<ReturnType<typeof createSession> & Pick<SavedChatSession, 'groupId' | 'isPinned'>>,
   groups: ChatGroup[] = [],
 ) {
   await page.evaluate(
@@ -471,6 +471,86 @@ test('starts long search results at the first match when the selected conversati
   await expect.poll(() => scroller.evaluate((element) => element.scrollTop)).toBe(0);
 });
 
+test('privacy mode masks unselected chats and search excerpts across history views', async ({ page }) => {
+  const { activeSession, targetSession, groupedSession } = await seedGroupedSidebar(page);
+  await addSessions(page, [{ ...targetSession, isPinned: true }]);
+  await page.goto(`/chat/${activeSession.id}`);
+
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  const options = history.getByRole('button', { name: 'History options' });
+  const privacyMode = history.getByRole('menuitemcheckbox', { name: 'Privacy mode' });
+  const active = history.locator(`a[href="/chat/${activeSession.id}"]`);
+  const targetRow = history.locator(`[data-row-key="session:${targetSession.id}"]`);
+  const target = targetRow.getByRole('link');
+
+  await expect(target).toHaveAccessibleName(targetSession.title);
+  await options.click();
+  await expect(privacyMode).toHaveAttribute('aria-checked', 'false');
+  await privacyMode.click();
+  await expect(active).toHaveAccessibleName(activeSession.title);
+  await expect(target).toHaveAccessibleName('Hidden chat');
+  await expect(target.locator('span[aria-hidden="true"]')).toHaveCSS('filter', 'blur(3px)');
+  await expect(targetRow).not.toContainText(targetSession.title);
+  await target.focus();
+  await expect(target).toHaveAccessibleName('Hidden chat');
+
+  await targetRow.hover();
+  await targetRow.getByRole('button', { name: 'Session options' }).click();
+  await expect(page.getByRole('menuitem', { name: /^Edit/ })).toBeDisabled();
+  await page.keyboard.press('Escape');
+
+  await history.getByRole('button', { name: 'Search chat history' }).click();
+  await history.getByRole('textbox', { name: 'Search chat history' }).fill('routing reference');
+  const searchResult = history.locator(`a[href="/chat/${groupedSession.id}"]`);
+  await expect(searchResult).toHaveAccessibleName('Hidden chat');
+  await expect(searchResult).not.toContainText('Contract routing reference');
+  await expect(searchResult.locator('mark')).toHaveCount(0);
+  await searchResult.click();
+  await expect(searchResult).toHaveAttribute('aria-current', 'page');
+  await expect(searchResult).toHaveAccessibleName(groupedSession.title);
+  await expect(active).toHaveAccessibleName('Hidden chat');
+
+  await options.click();
+  await history.getByRole('menuitemradio', { name: 'By time' }).click();
+  await page.reload();
+  await expect(target).toHaveAccessibleName('Hidden chat');
+  await expect(searchResult).toHaveAccessibleName(groupedSession.title);
+  await history.getByRole('button', { name: 'Close history sidebar' }).click();
+  await history.getByRole('button', { name: 'Recent Chats', exact: true }).click();
+  const recent = page.getByRole('dialog', { name: 'Recent Chats' });
+  const recentTarget = recent.locator(`a[href="/chat/${targetSession.id}"]`);
+  await expect(recentTarget).toHaveAccessibleName(/^Hidden chat/);
+  await expect(recentTarget).not.toContainText(targetSession.title);
+  await recentTarget.click();
+  await expect(page).toHaveURL(`/chat/${targetSession.id}`);
+
+  await history.getByRole('button', { name: 'Open history sidebar' }).click();
+  await expect(target).toHaveAccessibleName(targetSession.title);
+  await expect(searchResult).toHaveAccessibleName('Hidden chat');
+  await options.click();
+  await expect(privacyMode).toHaveAttribute('aria-checked', 'true');
+  await privacyMode.click();
+  await expect(searchResult).toHaveAccessibleName(groupedSession.title);
+});
+
+test('privacy mode applies to other open tabs without changing their selected chat', async ({ page, context }) => {
+  const { activeSession, targetSession } = await seedSidebarFixture(page);
+  await page.goto(`/chat/${activeSession.id}`);
+  const otherTab = await context.newPage();
+  await otherTab.goto(`/chat/${targetSession.id}`);
+  const history = otherTab.getByRole('complementary', { name: 'History', exact: true });
+  const otherActive = history.locator(`a[href="/chat/${targetSession.id}"]`);
+  const otherInactive = history.locator(`a[href="/chat/${activeSession.id}"]`);
+  await expect(otherInactive).toHaveAccessibleName(activeSession.title);
+
+  await page.getByRole('button', { name: 'History options' }).click();
+  await page.getByRole('menuitemcheckbox', { name: 'Privacy mode' }).click();
+
+  await expect(otherInactive).toHaveAccessibleName('Hidden chat');
+  await expect(otherActive).toHaveAccessibleName(targetSession.title);
+  await expect(otherActive).toHaveAttribute('aria-current', 'page');
+});
+
 test('labels and restores text and attachment drafts separately from empty chats', async ({ page }) => {
   const { activeSession } = await seedSidebarFixture(page);
   await page.goto(`/chat/${activeSession.id}`);
@@ -580,6 +660,33 @@ test.describe('mobile sidebar tap targets', () => {
   delete (mobileDevice as { defaultBrowserType?: string }).defaultBrowserType;
 
   test.use(mobileDevice);
+
+  test('privacy mode masks an inactive draft title in the mobile drawer', async ({ page }) => {
+    const { activeSession, targetSession } = await seedSidebarFixture(page, { mobileOpen: true });
+    await page.goto(`/chat/${activeSession.id}`);
+    const history = page.getByRole('dialog', { name: 'History', exact: true });
+    await history.getByRole('button', { name: 'History options' }).tap();
+    await history.getByRole('menuitemcheckbox', { name: 'Privacy mode' }).tap();
+    await history.getByRole('link', { name: 'Start a new chat session' }).tap();
+    await expect(page).not.toHaveURL(`/chat/${activeSession.id}`);
+    const draftPath = new URL(page.url()).pathname;
+    const secretDraft = 'Unsent private notes';
+    const composer = page.locator('[data-chat-input-textarea]');
+    await composer.fill(secretDraft);
+
+    const openHistory = page.getByRole('button', { name: 'Open history sidebar', exact: true });
+    const draft = history.locator(`a[href="${draftPath}"]`);
+    await openHistory.tap();
+    await expect(draft).toContainText(secretDraft);
+    await history.locator(`a[href="/chat/${targetSession.id}"]`).tap();
+    await expect(page).toHaveURL(`/chat/${targetSession.id}`);
+    await openHistory.tap();
+    await expect(draft).toHaveAccessibleName('Hidden chat');
+    await expect(draft).not.toContainText(secretDraft);
+    await expect(draft.locator('[title]')).toHaveCount(0);
+    await draft.tap();
+    await expect(composer).toHaveValue(secretDraft);
+  });
 
   test('dismisses recent chats when the collapsed rail disappears on a narrow tablet', async ({ page }) => {
     await page.setViewportSize({ width: 1_194, height: 834 });

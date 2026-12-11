@@ -20,6 +20,7 @@ import { SearchHighlight } from '@/utils/searchHighlight';
 import { extractSearchSnippet } from '@/utils/chat/searchSnippet';
 import { SIDEBAR_DRAFT_LABEL_CLASS } from './sidebarStyles';
 import { useSidebarDraftPreview } from './useSidebarDraftPreview';
+import { HiddenSessionTitle } from './HiddenSessionTitle';
 
 export interface SessionItemProps extends Partial<SidebarItemContextValue> {
   session: SavedChatSession;
@@ -73,13 +74,17 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
   const onReorderSession = props.onReorderSession ?? context?.onReorderSession;
   const disableNativeDrag =
     props.disableNativeDrag !== undefined ? props.disableNativeDrag : (context?.disableNativeDrag ?? false);
+  const isActiveSession = session.id === activeSessionId;
+  const isSelected = isActiveSession && (props.showCurrentSession ?? context?.showCurrentSession ?? true);
+  const isTitleHidden = !isSelected && (props.privacyEnabled ?? context?.privacyEnabled ?? false);
   const searchQuery = props.searchQuery !== undefined ? props.searchQuery : (context?.searchQuery ?? '');
   const isSearchActive = Boolean(searchQuery && searchQuery.trim().length > 0);
   const searchDetailsId = useId();
   const searchMatches = props.searchMatches ?? context?.searchMatches;
-  const searchSnippet = isSearchActive
-    ? (searchMatches?.get(session.id) ?? extractSearchSnippet(session.messages, searchQuery))
-    : null;
+  const searchSnippet =
+    isSearchActive && !isTitleHidden
+      ? (searchMatches?.get(session.id) ?? extractSearchSnippet(session.messages, searchQuery))
+      : null;
   const searchDescription = isSearchActive
     ? [`${searchDetailsId}-group`, `${searchDetailsId}-time`, searchSnippet && `${searchDetailsId}-excerpt`]
         .filter(Boolean)
@@ -89,8 +94,6 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
   const [isRightClickAnimating, setIsRightClickAnimating] = useState(false);
   const [isContextMenuOpen, setIsContextMenuOpen] = useState(false);
   const dragStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
-  const isActiveSession = session.id === activeSessionId;
-  const isSelected = isActiveSession && (props.showCurrentSession ?? context?.showCurrentSession ?? true);
   const isActive = activeMenu === session.id;
   const isBeingDragged = draggingSessionId === session.id;
   const completedOutcome = useChatStore((state) => state.completedSessions[session.id]);
@@ -126,10 +129,15 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
     activeMessages,
     session.messages,
   ]);
-  const draftPreview = useSidebarDraftPreview(isBlank ? session.id : null);
+  const draftPreview = useSidebarDraftPreview(isBlank && !isTitleHidden ? session.id : null);
   const sessionTitle = session.title === 'New Chat' ? t(isBlank ? 'historyBlankChatTitle' : 'newChat') : session.title;
   const displayTitle = draftPreview && session.title === 'New Chat' ? draftPreview : sessionTitle;
   const hasSessionActions = !isBlank && !isGeneratingTitle;
+
+  const startRenameFromMenu = () => {
+    handleStartEdit(session);
+    setActiveMenu(null);
+  };
 
   const dragLifecycleRef = useRef({ isBeingDragged, onSessionDragEnd });
 
@@ -192,7 +200,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
       ghost.appendChild(pinIcon);
     }
     const label = document.createElement('span');
-    label.textContent = displayTitle;
+    label.textContent = isTitleHidden ? t('historyHiddenChatTitle') : displayTitle;
     ghost.appendChild(label);
     document.body.appendChild(ghost);
 
@@ -233,13 +241,13 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
   const showAfter = dropIndicator?.id === session.id && dropIndicator.position === 'after';
   const showPinHint = !!dropIndicator?.willPin && dropIndicator.id === session.id;
   const isBlockedByGroupDrag = !!draggingGroupId;
-  const isEditing = editingItem?.type === 'session' && editingItem.id === session.id;
+  const isEditing = !isTitleHidden && editingItem?.type === 'session' && editingItem.id === session.id;
   const groupName = groups.find((group) => group.id === session.groupId)?.title || t('historyMoveToUngrouped');
   const relativeTime =
     isSearchActive || (hasSessionActions && !isLoading) ? formatRelativeTime(session.timestamp, t) : '';
   const dateTime = formatDateTime(session.timestamp);
 
-  const hoverCardContent = (
+  const hoverCardContent = !isTitleHidden && (
     <div className="flex flex-col gap-2 min-w-[220px] max-w-[290px]">
       <div className="font-semibold text-sm leading-snug break-words text-[var(--theme-text-primary)]">
         {displayTitle}
@@ -331,7 +339,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                     draggable={!disableNativeDrag}
                     onDragStart={disableNativeDrag ? undefined : handleDragStart}
                     onDragEnd={disableNativeDrag ? undefined : handleDragEnd}
-                    onPointerEnter={isSearchActive ? undefined : marquee.onPointerEnter}
+                    onPointerEnter={isSearchActive || isTitleHidden ? undefined : marquee.onPointerEnter}
                     onPointerLeave={isSearchActive ? undefined : marquee.onPointerLeave}
                     onClick={(event) => {
                       if (event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey) {
@@ -351,7 +359,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                       }
                     }}
                     onDoubleClick={(event) => {
-                      if (isBlank) return;
+                      if (isBlank || isTitleHidden) return;
                       event.preventDefault();
                       event.stopPropagation();
                       handleStartEdit(session);
@@ -367,27 +375,33 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                         id={isSearchActive ? `${searchDetailsId}-title` : undefined}
                         className="flex items-center min-w-0"
                       >
-                        <span
-                          ref={titleRef}
-                          title={draftPreview ? displayTitle : undefined}
-                          className={`${isBlank && !isSelected ? 'text-[var(--theme-text-secondary)]' : 'text-[var(--theme-text-primary)]'} ${isSelected || isSearchActive ? 'font-medium' : ''} ${isSearchActive ? 'line-clamp-2 wrap-anywhere' : 'truncate marquee-title [@media(hover:none)]:line-clamp-2 [@media(hover:none)]:whitespace-normal [@media(hover:none)]:wrap-anywhere'}`}
-                        >
-                          {isGeneratingTitle ? (
-                            <div className="flex items-center gap-2 text-xs text-[var(--theme-text-secondary)]">
-                              <LoadingDots />
-                              <span>{t('generatingTitle')}</span>
-                            </div>
-                          ) : isSearchActive ? (
-                            <SearchHighlight
-                              text={displayTitle}
-                              query={searchQuery}
-                              highlightClassName={SEARCH_MATCH_CLASS}
-                            />
-                          ) : (
-                            displayTitle
-                          )}
-                        </span>
-                        {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
+                        {isTitleHidden ? (
+                          <HiddenSessionTitle />
+                        ) : (
+                          <>
+                            <span
+                              ref={titleRef}
+                              title={draftPreview ? displayTitle : undefined}
+                              className={`${isBlank && !isSelected ? 'text-[var(--theme-text-secondary)]' : 'text-[var(--theme-text-primary)]'} ${isSelected || isSearchActive ? 'font-medium' : ''} ${isSearchActive ? 'line-clamp-2 wrap-anywhere' : 'truncate marquee-title [@media(hover:none)]:line-clamp-2 [@media(hover:none)]:whitespace-normal [@media(hover:none)]:wrap-anywhere'}`}
+                            >
+                              {isGeneratingTitle ? (
+                                <div className="flex items-center gap-2 text-xs text-[var(--theme-text-secondary)]">
+                                  <LoadingDots />
+                                  <span>{t('generatingTitle')}</span>
+                                </div>
+                              ) : isSearchActive ? (
+                                <SearchHighlight
+                                  text={displayTitle}
+                                  query={searchQuery}
+                                  highlightClassName={SEARCH_MATCH_CLASS}
+                                />
+                              ) : (
+                                displayTitle
+                              )}
+                            </span>
+                            {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
+                          </>
+                        )}
                       </div>
                       {isSearchActive && (
                         <div className="mt-1 grid gap-1.5 text-[var(--theme-text-secondary)]">
@@ -424,9 +438,15 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                 content={hoverCardContent}
                 openDelayMs={800}
                 disabled={
-                  isBlank || isActive || isContextMenuOpen || isBeingDragged || isEditing || isBlockedByGroupDrag
+                  isTitleHidden ||
+                  isBlank ||
+                  isActive ||
+                  isContextMenuOpen ||
+                  isBeingDragged ||
+                  isEditing ||
+                  isBlockedByGroupDrag
                 }
-                copyText={displayTitle}
+                copyText={isTitleHidden ? undefined : displayTitle}
                 copyLabel={t('historyCopyTitleAction')}
                 copiedLabel={t('historyTitleCopied')}
               />
@@ -530,10 +550,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                           menuRef={menuRef}
                           groups={groups}
                           onMoveSessionToGroup={onMoveSessionToGroup}
-                          onStartEdit={() => {
-                            handleStartEdit(session);
-                            setActiveMenu(null);
-                          }}
+                          onStartEdit={isTitleHidden ? undefined : startRenameFromMenu}
                           onTogglePin={() => {
                             onTogglePinSession(session.id);
                             setActiveMenu(null);
@@ -576,10 +593,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
         session={session}
         groups={groups}
         onMoveSessionToGroup={onMoveSessionToGroup}
-        onStartEdit={() => {
-          handleStartEdit(session);
-          setActiveMenu(null);
-        }}
+        onStartEdit={isTitleHidden ? undefined : startRenameFromMenu}
         onTogglePin={() => {
           onTogglePinSession(session.id);
           setActiveMenu(null);

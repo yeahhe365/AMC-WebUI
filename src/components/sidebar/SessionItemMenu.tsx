@@ -8,7 +8,7 @@ export interface SessionItemMenuProps {
   menuRef?: RefObject<HTMLDivElement | null>;
   groups: ChatGroup[];
   onMoveSessionToGroup: (sessionId: string, groupId: string | null) => void;
-  onStartEdit: () => void;
+  onStartEdit?: () => void;
   onTogglePin: () => void;
   onDuplicate: () => void;
   onExport: () => void;
@@ -32,10 +32,12 @@ export const SessionItemMenu: React.FC<SessionItemMenuProps> = ({
 }) => {
   const isStartingEditRef = React.useRef(false);
 
-  const handleStartEdit = () => {
-    isStartingEditRef.current = true;
-    onStartEdit();
-  };
+  const handleStartEdit =
+    onStartEdit &&
+    (() => {
+      isStartingEditRef.current = true;
+      onStartEdit();
+    });
 
   return (
     <DropdownMenuContent
