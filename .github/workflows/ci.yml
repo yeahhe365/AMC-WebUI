@@ -26,7 +26,22 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run knip
       - run: pnpm run i18n:check
-      - run: pnpm audit --prod --audit-level=moderate
+
+  dependency-security:
+    name: Dependency security
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Verify lockfile is current
+        run: pnpm install --lockfile-only --frozen-lockfile
+      - name: Audit production dependencies
+        run: pnpm audit --prod --audit-level=moderate
 
   test:
     runs-on: ubuntu-latest
