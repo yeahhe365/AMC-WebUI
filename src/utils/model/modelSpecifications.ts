@@ -300,7 +300,7 @@ const resolveContextWindow = (modelId: string): { contextWindow: string; maxOutp
     !lower.includes('transcribe') &&
     (lower.includes('gemini-3') || lower.includes('gemini-2.5') || lower.includes('gemini-1.5-flash'))
   ) {
-    return { contextWindow: '1,000,000 (1M)', maxOutput: '65,536 (64K)' };
+    return { contextWindow: '1,048,576 (1M)', maxOutput: '65,536 (64K)' };
   }
 
   // Claude family — 5.x is 1M / 128K, the retired 3.x and 4.x lines were 200K

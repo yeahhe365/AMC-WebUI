@@ -24,6 +24,7 @@ export const EnvConfigGenerator: React.FC<EnvConfigGeneratorProps> = ({ locale =
       return `// AMC-WebUI runtime configuration for static hosting.
 // Save as dist/runtime-config.js after building, before publishing dist/.
 // Only public configuration belongs here.
+// Browser-direct only: this mode configures no API proxy (useApiProxy=false); the browser connects directly to the APIs.
 window.__AMC_RUNTIME_CONFIG__ = {
   serverManagedApi: false,
   serverAccessPasswordRequired: false,
@@ -123,6 +124,15 @@ window.__AMC_RUNTIME_CONFIG__ = {
         `ACCESS_PASSWORD=${accessPassword}`,
         `RUNTIME_SERVER_ACCESS_PASSWORD=${accessPassword}`,
       );
+    } else if (enableAccessPassword) {
+      lines.push(
+        '',
+        isEn
+          ? '# Deployment access password — NOT SET: no password has been entered, so this provides NO access protection. You must fill in a password below before deploying (both values empty = protection disabled).'
+          : '# 部署访问口令 — 未设置：尚未输入口令，当前不提供任何访问保护。部署前必须在上方填入口令（两个值留空即未启用保护）。',
+        'ACCESS_PASSWORD=',
+        'RUNTIME_SERVER_ACCESS_PASSWORD=',
+      );
     }
 
     return `${lines.join('\n')}\n`;
@@ -207,7 +217,7 @@ window.__AMC_RUNTIME_CONFIG__ = {
                 fontSize: '0.85rem',
               }}
             >
-              {isEn ? 'Static hosting' : '静态托管'}
+              {isEn ? 'Static hosting (direct)' : '纯静态托管'}
             </button>
           </div>
         </div>
@@ -345,9 +355,13 @@ window.__AMC_RUNTIME_CONFIG__ = {
             }}
           />
           <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: '#f59e0b' }}>
-            {isEn
-              ? 'Warning: the password stays server-side only and is never published to the browser or runtime-config.js. Both ACCESS_PASSWORD and RUNTIME_SERVER_ACCESS_PASSWORD are set to the same value.'
-              : '警告：口令仅保存在服务端，绝不会发布到浏览器或 runtime-config.js。ACCESS_PASSWORD 与 RUNTIME_SERVER_ACCESS_PASSWORD 将设置为相同的值。'}
+            {accessPassword
+              ? isEn
+                ? 'Warning: the password stays server-side only and is never published to the browser or runtime-config.js. Both ACCESS_PASSWORD and RUNTIME_SERVER_ACCESS_PASSWORD are set to the same value.'
+                : '警告：口令仅保存在服务端，绝不会发布到浏览器或 runtime-config.js。ACCESS_PASSWORD 与 RUNTIME_SERVER_ACCESS_PASSWORD 将设置为相同的值。'
+              : isEn
+                ? 'Warning: no password is set yet, so there is no access protection. Enter a password first, then copy/download again before deploying. The password stays server-side only and is never published to the browser or runtime-config.js. Both ACCESS_PASSWORD and RUNTIME_SERVER_ACCESS_PASSWORD must be set to the same value.'
+                : '警告：尚未设置口令，当前没有访问保护。请先输入口令，再重新复制/下载后部署。口令仅保存在服务端，绝不会发布到浏览器或 runtime-config.js。ACCESS_PASSWORD 与 RUNTIME_SERVER_ACCESS_PASSWORD 必须设置为相同的值。'}
           </p>
         </div>
       )}

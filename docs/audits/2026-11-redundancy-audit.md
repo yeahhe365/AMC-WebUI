@@ -2,6 +2,8 @@
 
 本文记录 2026 年 11 月审计及当时修复结果。测试数量、路径、实现状态与体积数据对应文中基线，当前使用指南见 [文档站](https://all-model-chat-docs.pages.dev/)。
 
+> **后续状态补充（截至 main `13b446f6`，2026-12-12）**：正文数字与结论为 v1.23.0 基线历史记录，以下仅刷新已变更条目的现状，原文历史数字不变。第七节第 9 项（dev 插件委托服务端 handler）、第 11 项（`deploy-docs.yml` 改用 `node-version-file: .nvmrc`）、第 12 项（CI 执行 `i18n:check`）均已实施（第 11、12 项在第〇节表中亦有记录）。P1-2 已解决：`vite/localApiPlugin.ts:5-11` 直接导入服务端 `proxyExternalImage` / `handleLocalClipboardImageRequest` / `handleEphemeralTokenRequest` 并在 `:133/:143/:164` 委托调用，`MAX_IMAGE_PROXY_BYTES` 仅在 `server/src/proxy/imageProxy.ts:8` 定义一处。P2-1 已统一：`src/utils/file/mediaDuration.ts` 已不存在，调用方均改用 `src/utils/media/mediaDuration.ts:17` 的 `probeMediaDuration(type, file, timeoutMs = 3000)`。P2-2 已统一：实现仅剩 `src/hooks/text-selection/selectionDomUtils.ts:17`（含 `SELECT` 与 `contentEditable` 校验），`src/utils/chat-input/focus.ts:2-4` 仅再导出。P2-6 现状：`/health` 与 `/api/health` 同 handler（`server/src/createServer.ts:197`），`McpCreateServerDialog.tsx:30` 实际调用 `/api/health`，Compose 健康检查仍用 `/health`（保留）；统一中止 `/api/stream-abort`（`UNIFIED_STREAM_ABORT_PREFIX`，`streamJobsRoutes.ts:10`）已由 `src/features/stream-jobs/streamAbort.ts:22` 经 `STREAM_ABORT_URL_PREFIX`（`streamAbortUrl.ts:3`）调用，legacy `/api/gemini/stream-abort` 仍保留兼容（`createServer.ts:342`）；`/api/v1/auth/verify` 与 `/api/auth_tokens` 客户端路径在 `src/`、`server/src/`、`vite/` 中已无命中（仅剩上游 `v1beta/auth_tokens`）。P2-12/P2-14 现状：`thirdPartyWizardTitle` 全仓（含定义文件）0 引用已删除；`settingsMcpVirtualBadge` 仅剩 `src/i18n/translations/settings/mcp.ts:815` 一处，`coreTranslations.ts` 壳层副本已无（该键当前仅测试断言其不存在，`VirtualMcpServerCard.test.tsx:47`）；`settingsScopeDefaults` 已在 `ModelsSection.tsx:55` 渲染，`settingsScopeCurrentChat*` 仍仅定义于 `general.ts:94,103` 无其他引用（部分解决）。5-4 已补齐核心键：中英环境变量页各含 30 行表格键（含 `ACCESS_PASSWORD`、`SERVER_ACCESS_TOKEN`、`ENABLE_MCP_PRIVATE_HTTP`、`ENABLE_THIRD_PARTY_PRIVATE_HTTP` 及 8 个 `RUNTIME_*`，中文页 `:36-55`），`.env.example` 现为 42 个赋值键（含 16 个 `AMC_STREAM_JOB_*`，文档正文 `:63` 以合并句列出该组后缀而非逐行成表）。第六节 knip 清理已提交（见 `62b324fe`），当前 `knip.json` 无 `ignoreIssues` 压制（`ignoreIssues: {}`）。第八节基线数字现状：`public/fonts/` 现仅 `NotoSansCJKsc-Regular.ttf`（21,659,516 B ≈ 21 MB）与 `NotoSansCJK-LICENSE.txt`（4,377 B），单文件整包按需 fetch（`markdownPdfFonts.ts:10`），`vite.config.ts:81` 已将该 TTF 排除出预缓存，原“34 MB / 分片 / `.part-*`”描述为基线旧态；`node scripts/check-i18n-coverage.mjs` 实测 2285/2285 键 × 7 语言齐全；`public/assets/.DS_Store` 已不存在且未被跟踪；`git ls-files docs/` 现为 18 个文件（`docs/audits/` 与 `docs/ui-improvements-2026-10-24.md`、`docs/optimization-2026-10-23.md`、截图及 `model-logos/` 参考资产），不再是“仅参考资产与一张截图”。
+
 - **审计对象**: `/Volumes/WD_BLACK/Code/AMC-WebUI` (v1.23.0, HEAD `72a8740e` + 工作区未提交改动)
 - **代码规模**: `src` 1736 文件 / 295,759 行，`server` 82 / 14,313，`shared` 16 / 1,151，`docs-site` 47 / 23,483 — TS/TSX 合计约 **31 万行**
 - **审计方式**: 只读静态分析（本报告为新增文件）。**后续已按本报告第七节实施一批修复，见下一节。**
@@ -45,7 +47,7 @@
 - `src/components/shared/modelIconRegistry.test.ts`：原断言 `CHERRY_MODEL_LOGOS > 150` 个键——等于把冗余本身写成不变式。改为"图标集非空 + 所有 URL 有效 + 不可达副本确实不存在（`zai` 无、`glm` 有；模型目录无 `openai`、服务商目录有）"。
 - 原 `chartRendererSync.test.ts` → 重命名为 `chartRendererHydration.test.ts` 并全部 `await`（同步契约已不存在），新增"无图表时不得加载 echarts"守卫。
 
-**尚未实施（剩余项，按第七节顺序）**：4（4 个无客户端路由别名）、6（统一 `probeMediaDuration` / `isEditableElement` / `parseOffsetSeconds`）、7–8、9（dev 插件委托服务端 handler）、10、15–16、18、19（Modal 外壳统一）、20、21。其中第 6 项与第 9 项涉及**行为契约选择**（例如两份 `parseOffsetSeconds` 对"是否强制 `s` 后缀""失败返回 `null` 还是 `0`"的判断相反），建议先确认期望语义再动。
+**尚未实施（剩余项，按第七节顺序）**：4（4 个无客户端路由别名）、6（统一 `probeMediaDuration` / `isEditableElement` / `parseOffsetSeconds`）、7–8、9（dev 插件委托服务端 handler）、10、15–16、18、19（Modal 外壳统一）、20、21。其中第 6 项与第 9 项涉及**行为契约选择**（例如两份 `parseOffsetSeconds` 对"是否强制 `s` 后缀""失败返回 `null` 还是 `0`"的判断相反），建议先确认期望语义再动。【2026-12-12 补充】其中第 6 项三件已统一（`probeMediaDuration` / `isEditableElement` / `parseOffsetSeconds`，后者两处均委托 `src/utils/media/timeOffset.ts`）、第 9 项已实施（dev 插件委托服务端 handler）、第 11、12 项已实施，见顶部补充；其余条目状态以正文基线为准。
 
 ---
 
@@ -112,7 +114,7 @@
 
 ---
 
-### P1-2 服务端与 Vite 开发插件重复实现同一组端点，且已经漂移
+### P1-2 服务端与 Vite 开发插件重复实现同一组端点，且已经漂移【已解决，见顶部补充】
 
 | 端点       | 生产实现                                       | dev 插件实现                     |
 | ---------- | ---------------------------------------------- | -------------------------------- |
@@ -194,7 +196,7 @@
 
 ## 三、P2 — 中优先级（同名同义的两份实现 / 死副本）
 
-### P2-1 `probeMediaDuration` 存在两份活的实现
+### P2-1 `probeMediaDuration` 存在两份活的实现【已解决，见顶部补充】
 
 - `src/utils/file/mediaDuration.ts`（49 行，签名 `(blob, mimeType)`，**硬编码 1500 ms** 超时）
 - `src/utils/media/mediaDuration.ts`（67 行，签名 `(type, file, timeoutMs = 3000)`，有 `settled` 守卫与 `URL.createObjectURL`/`Audio` 能力检测）
@@ -204,7 +206,7 @@
 **风险**: 同一段媒体在两条路径上可能得到不同结果（1.5 s vs 3 s 超时）。
 **置信度**: 确定。**建议**: 保留更健壮的 `utils/media` 版本，把超时参数化后统一。
 
-### P2-2 `isEditableElement` 存在两份活的实现（行为不同）
+### P2-2 `isEditableElement` 存在两份活的实现（行为不同）【已解决，见顶部补充】
 
 - `src/hooks/text-selection/selectionDomUtils.ts:12-26`：跨文档构造器安全、额外校验 `contentEditable === 'true'` 与 `getAttribute('contenteditable')`、接受 `null`
 - `src/utils/chat-input/focus.ts:22-26`：额外把 **`SELECT`** 视为可编辑
@@ -233,7 +235,7 @@
 已核实调用面：`mcpRoutes.ts:517-521` 只调用 `listResourcesAndTemplates`；`mcpRoutes.ts:507-508` 仅把它们当**类型**引用；测试文件只是 mock。二者是接口可选成员（`mcpTypes.ts:61-66`），故 knip 无法上报。
 **置信度**: 确定。**建议**: 删除两个实现，保留 `listResourcesAndTemplates`。
 
-### P2-6 四个没有任何客户端调用的路由别名
+### P2-6 四个没有任何客户端调用的路由别名【现状见顶部补充】
 
 | 别名                            | 位置                                 | 实际调用者                                                                                                                     |
 | ------------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
@@ -243,7 +245,7 @@
 | `/api/health`                   | `createServer.ts:147`                | 仅 `createServer.test.ts`；docker-compose 健康检查用的是 `/health`（保留）                                                     |
 
 `createServer.ts:254/262` 是把同一个 handler 注册了两次。
-**置信度**: 确定"仓内无客户端"；"线上不可达"为高可能。**建议**: 每个端点保留一条规范路径；若需兼容旧版，改为带日期的显式弃用而非长期未测分支。
+**置信度**: 确定"仓内无客户端"；"线上不可达"为高可能。**建议**: 每个端点保留一条规范路径；若需兼容旧版，改为带日期的显式弃用而非长期未测分支。【2026-12-12 补充】`/api/health` 已有客户端调用方、统一 `/api/stream-abort` 已被浏览器经 `STREAM_ABORT_URL_PREFIX` 调用，详见顶部补充；下表为基线断言。
 
 ### P2-7 服务端三份"API key 优先级"规则
 
@@ -275,7 +277,7 @@
 `src/features/local-js/executionFiles.ts:7-31` 与 `src/features/local-python/executionFiles.ts:4-26` 共享同一套遍历（targetIndex → 截断 → 仅 user → 跳过 `generated-`/`edited-` → 校验 `uploadState`/`error`），仅产出类型不同（文本 map vs `UploadedFile` 列表），且 `targetMessageId` 一处可选、一处必填。
 **置信度**: 确定。**建议**: 抽出 `collectActiveContextFiles(messages, targetMessageId, predicate)`。
 
-### P2-12 93 个 i18n 键是死键或仅测试在用（≈30.6 KiB 源码 / ~651 条译文）
+### P2-12 93 个 i18n 键是死键或仅测试在用（≈30.6 KiB 源码 / ~651 条译文）【基线数字，现状见顶部补充】
 
 **方法**：解析全部 2122 个键（与 `scripts/check-i18n-coverage.mjs` 的 2122/2122 完全吻合），"被引用" = 在 `src/ e2e/ scripts/ shared/ server/` 中除定义文件外出现该键字面量；已排除仅有的几处动态拼接前缀（`virtualMcpLocalization.ts:10,27`、`ConsoleTab.tsx:41,42`、`ToolResultBlock.tsx:132`）。
 
@@ -298,7 +300,7 @@
 （P2-12 与 P2-13 并集 = 220 个键/条目、54.5 KiB。）
 **建议**: 合并到 `common.*` 通用键；属翻译维护成本与体积问题，非功能缺陷。
 
-### P2-14 跨文件重复键造成静默遮蔽 + 陈旧守卫
+### P2-14 跨文件重复键造成静默遮蔽 + 陈旧守卫【现状见顶部补充】
 
 - `settingsMcpVirtualBadge` 在两处**值完全相同**：`src/i18n/coreTranslations.ts:128-136`（eager 壳层）与 `src/i18n/translations/settings/mcp.ts:806-814`（懒加载包）。合并顺序为 eager 先、`registerTranslations` → `Object.assign` 后（`coreTranslations.ts:152-154`、`featureTranslations.ts:61`），即**包总是覆盖壳层**；唯一消费者 `VirtualMcpServerCard.tsx:118` 位于设置弹窗内，而该弹窗会 `await ensureFeatureTranslations('settings')`（`AppModals.tsx:105`）—— 因此**壳层那份是冗余的**。
 - 全库扫描确认：**跨文件重复键仅此 1 处**，不存在其他遮蔽。
@@ -388,12 +390,12 @@
 - 已移除的 barrel：`codebaseMaintainability.test.ts:99` ↔ `namingStructureOptimizations.test.ts:203`；`codeStyleBoundaries.test.ts:110` ↔ `projectStructureBoundaries.test.ts:107`
   **置信度**: 文本重复确定；判定为冗余覆盖为高可能。**建议**: 每个不变式保留唯一归属文件。
 
-### 5-4 【中】env 变量清单三处手工维护，已漂移（11 个键未文档化）
+### 5-4 【中】env 变量清单三处手工维护，已漂移（11 个键未文档化）【已补齐核心键，数字已更新见顶部补充】
 
 - `.env.example` 24 键（超集）；`docker-compose.yml:8-30` 22 键（严格子集）；`docs-site/.../environment-variables.mdx` 仅 **12** 键（中英各一份）
 - 实测：compose 的 22 个键全部出现在 `.env.example`；文档只覆盖 12 个
 - 未文档化的 11 个包含安全相关项：`ACCESS_PASSWORD`、`SERVER_ACCESS_TOKEN`、`ENABLE_MCP_PRIVATE_HTTP`、`ENABLE_THIRD_PARTY_PRIVATE_HTTP`、`RUNTIME_*` 等
-  **置信度**: 计数确定。**建议**: 以 `.env.example` 为唯一事实来源，文档表由它生成。
+  **置信度**: 计数确定。**建议**: 以 `.env.example` 为唯一事实来源，文档表由它生成。【2026-12-12 补充】上文 24/22/12 为基线数字；现 `.env.example` 42 键，中英文档页各 30 行表格键并在正文合并列出 `AMC_STREAM_JOB_*` 后缀，详见顶部补充。
 
 ### 5-5 【中】测试工厂重复：6 个本地 `makeSession` + 一份 26 行 `baseProps` 字面量
 
@@ -448,7 +450,7 @@
 - 同步删除对应的未使用导出（`chatWidthState.ts` −100 行、`ContextMenu.tsx`/`DropdownMenu.tsx` 各 −66 行、live-ui / message-sender / prompts / i18n 等）
 - 移除未使用依赖 `cookie`（已核实全库 0 处 import），保留 `sharp`
 
-该改动经本次实测**健康**：typecheck 0、lint 0、**5423 用例全绿**、build 成功。
+该改动经本次实测**健康**：typecheck 0、lint 0、**5423 用例全绿**、build 成功。【2026-12-12 补充】该清理已提交并进入主线（`62b324fe`），本节“正在进行 / 未提交”仅为基线时态；当前 `knip.json` 仍无 `ignoreIssues` 压制。
 
 > 注意：`knip.json` 中 `rules.duplicates: "off"` 关闭了重复导出检测；本报告的 P2/P3 多数项正属于该规则本可覆盖的范围。
 
@@ -456,48 +458,48 @@
 
 ## 七、建议的修复顺序（按"收益/风险"排序）
 
-| 顺序 | 动作                                                                                                                         | 类型                               | 风险                                   |
-| ---- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | -------------------------------------- |
-| 1    | `HEAVY_PRELOAD_PATTERNS` 增加 `model-icons` 规则                                                                             | 1 行配置，移出 486 KB 关键路径     | 极低                                   |
-| 1b   | `hydrateChartsIntoDocument` 改为动态 `import('echarts')`（两处调用点本就是 async），并排除 `echarts-vendor`                  | 移出 **1.1 MB** 关键路径           | 低                                     |
-| 1c   | `HEAVY_PRELOAD_PATTERNS` 与 `manualChunks` 对齐检查（防止再次漏项）                                                          | 配置                               | 极低                                   |
-| 2    | 删除 `shared/mcpServerConfig.ts` 的 `sanitizeMcpServers` 死副本（连同其测试）                                                | 纯删除                             | 低                                     |
-| 3    | 删除 `mcpClient` 两个不可达方法；删除 `void options.enablePrivateHttp`；清理冗余 re-export                                   | 纯删除                             | 低                                     |
-| 4    | 删除 4 个无客户端路由别名                                                                                                    | 纯删除                             | 低-中（需确认无外部调用方）            |
-| 5    | 剔除 157 个不可达 SVG（**优先删 49 个 ≥4 KiB 的，立刻止住 1.94 MiB 死预缓存**）                                              | 资源删除                           | 低（建议先留档到 `docs/model-logos/`） |
-| 6    | 统一 `probeMediaDuration` / `isEditableElement` / `parseOffsetSeconds`                                                       | 小重构                             | 中（需覆盖测试）                       |
-| 7    | 抽取 `resolveApiKeyPrecedence`、`assertHostResolvesPublic`、`readBoundedJsonBody`                                            | 小重构                             | 中                                     |
-| 8    | 抽出 `<LibraryFilterMenu>` 与共享上下文文件收集函数                                                                          | 重构                               | 中                                     |
-| 9    | dev 插件委托服务端 handler（P1-2）                                                                                           | 设计改动                           | 中-高，但**唯一已产生可见漂移**的一项  |
-| 10   | DTO/路径/常量下沉到 `shared/`；统一 className 常量                                                                           | 收敛                               | 低-中                                  |
-| 11   | 修 `deploy-docs.yml:32` 的 Node 版本（改为 `node-version-file: .nvmrc`）                                                     | 1 行，修复应当失败的 CI            | 极低                                   |
-| 12   | `verify` 与 CI 对齐：把 `i18n:check` 加入 CI                                                                                 | 补上无人执行的校验                 | 极低                                   |
-| 13   | 删除 `eslint.config.js:59-67`、`:74-81` 两个空操作块                                                                         | 纯删除（已实测证明无效果）         | 极低                                   |
-| 14   | `e2e-seed.html` 移出 `public/` 或加入 `globIgnores`                                                                          | 避免测试 fixture 进生产与 PWA 缓存 | 低                                     |
-| 15   | 删除 `docs:deploy` 或让 CI 调用它；统一 env 文档与 6 个测试工厂                                                              | 收敛                               | 低                                     |
-| 16   | 删除 93 个 i18n 死键/仅测试键，并把"未使用键"检查加入 `i18n:check`                                                           | 纯删除 + 加一道门禁                | 低                                     |
-| 17   | 删除 `THIRD_PARTY_PROVIDER_LOGO`、16 个被遮蔽的模型图标、`public/assets/.DS_Store`、过时的 `settingsTitle` 守卫              | 纯删除                             | 极低                                   |
-| 18   | 合并 94 组相同译文到 `common.*`                                                                                              | 收敛                               | 低                                     |
-| 19   | 统一 Modal 外壳为 Radix 薄包装并复用 `useFocusTrap`（P1-5 / F1）                                                             | 结构性收敛，**波及面最广**         | 中-高                                  |
-| 20   | picker 复用 `LibraryGridCard`/`LibraryListView`，并改用主题 token + 补键盘可选（F3）                                         | 修 a11y 与主题缺陷                 | 中                                     |
-| 21   | 让两处面板改用共享 `VideoSegmentBar`（F4）；统一 `extractSnippet`（F6）；抽 `usePanelResize`（F5）；抽 `toLibraryItem`（F8） | 收敛                               | 中                                     |
+| 顺序 | 动作                                                                                                                         | 类型                               | 风险                                            |
+| ---- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------- | ----------------------------------------------- |
+| 1    | `HEAVY_PRELOAD_PATTERNS` 增加 `model-icons` 规则                                                                             | 1 行配置，移出 486 KB 关键路径     | 极低                                            |
+| 1b   | `hydrateChartsIntoDocument` 改为动态 `import('echarts')`（两处调用点本就是 async），并排除 `echarts-vendor`                  | 移出 **1.1 MB** 关键路径           | 低                                              |
+| 1c   | `HEAVY_PRELOAD_PATTERNS` 与 `manualChunks` 对齐检查（防止再次漏项）                                                          | 配置                               | 极低                                            |
+| 2    | 删除 `shared/mcpServerConfig.ts` 的 `sanitizeMcpServers` 死副本（连同其测试）                                                | 纯删除                             | 低                                              |
+| 3    | 删除 `mcpClient` 两个不可达方法；删除 `void options.enablePrivateHttp`；清理冗余 re-export                                   | 纯删除                             | 低                                              |
+| 4    | 删除 4 个无客户端路由别名                                                                                                    | 纯删除                             | 低-中（需确认无外部调用方）                     |
+| 5    | 剔除 157 个不可达 SVG（**优先删 49 个 ≥4 KiB 的，立刻止住 1.94 MiB 死预缓存**）                                              | 资源删除                           | 低（建议先留档到 `docs/model-logos/`）          |
+| 6    | 统一 `probeMediaDuration` / `isEditableElement` / `parseOffsetSeconds`                                                       | 小重构                             | 中（需覆盖测试）                                |
+| 7    | 抽取 `resolveApiKeyPrecedence`、`assertHostResolvesPublic`、`readBoundedJsonBody`                                            | 小重构                             | 中                                              |
+| 8    | 抽出 `<LibraryFilterMenu>` 与共享上下文文件收集函数                                                                          | 重构                               | 中                                              |
+| 9    | dev 插件委托服务端 handler（P1-2）                                                                                           | 设计改动                           | 中-高，但**唯一已产生可见漂移**的一项【已实施】 |
+| 10   | DTO/路径/常量下沉到 `shared/`；统一 className 常量                                                                           | 收敛                               | 低-中                                           |
+| 11   | 修 `deploy-docs.yml:32` 的 Node 版本（改为 `node-version-file: .nvmrc`）                                                     | 1 行，修复应当失败的 CI【已实施】  | 极低                                            |
+| 12   | `verify` 与 CI 对齐：把 `i18n:check` 加入 CI                                                                                 | 补上无人执行的校验【已实施】       | 极低                                            |
+| 13   | 删除 `eslint.config.js:59-67`、`:74-81` 两个空操作块                                                                         | 纯删除（已实测证明无效果）         | 极低                                            |
+| 14   | `e2e-seed.html` 移出 `public/` 或加入 `globIgnores`                                                                          | 避免测试 fixture 进生产与 PWA 缓存 | 低                                              |
+| 15   | 删除 `docs:deploy` 或让 CI 调用它；统一 env 文档与 6 个测试工厂                                                              | 收敛                               | 低                                              |
+| 16   | 删除 93 个 i18n 死键/仅测试键，并把"未使用键"检查加入 `i18n:check`                                                           | 纯删除 + 加一道门禁                | 低                                              |
+| 17   | 删除 `THIRD_PARTY_PROVIDER_LOGO`、16 个被遮蔽的模型图标、`public/assets/.DS_Store`、过时的 `settingsTitle` 守卫              | 纯删除                             | 极低                                            |
+| 18   | 合并 94 组相同译文到 `common.*`                                                                                              | 收敛                               | 低                                              |
+| 19   | 统一 Modal 外壳为 Radix 薄包装并复用 `useFocusTrap`（P1-5 / F1）                                                             | 结构性收敛，**波及面最广**         | 中-高                                           |
+| 20   | picker 复用 `LibraryGridCard`/`LibraryListView`，并改用主题 token + 补键盘可选（F3）                                         | 修 a11y 与主题缺陷                 | 中                                              |
+| 21   | 让两处面板改用共享 `VideoSegmentBar`（F4）；统一 `extractSnippet`（F6）；抽 `usePanelResize`（F5）；抽 `toLibraryItem`（F8） | 收敛                               | 中                                              |
 
 ---
 
 ## 八、检查过且确认干净的方面
 
 - **依赖重叠**：一度怀疑 `react-virtuoso` 与 `@tanstack/react-virtual` 双虚拟化、`docx-preview` 与 `mammoth` 双 DOCX、`echarts`/`mermaid`/`@viz-js/viz` 三图形库重叠——经核实均为**动态导入且用途不同**（`@viz-js/viz`、`katex`、`html2canvas` 走 `import()`，静态 grep 会误报为 0 引用）。
-- **`public/fonts` 34 MB CJK 字体**：**不是冗余**。`src/utils/export/markdownPdfFonts.ts` 定义分片 URL，`markdownPdfRenderer.ts:118-120` 经 jsPDF `addFileToVFS`/`addFont` 嵌入，`markdownPdf.test.ts:126-127` 断言按需 fetch 两个分片；且 `vite.config.ts:62` 已将 `**/fonts/NotoSansCJKsc-VF.ttf.part-*` 排除出 Service Worker 预缓存 —— 设计与实现均正确。
+- **`public/fonts` 34 MB CJK 字体**：**不是冗余**。`src/utils/export/markdownPdfFonts.ts` 定义分片 URL，`markdownPdfRenderer.ts:118-120` 经 jsPDF `addFileToVFS`/`addFont` 嵌入，`markdownPdf.test.ts:126-127` 断言按需 fetch 两个分片；且 `vite.config.ts:62` 已将 `**/fonts/NotoSansCJKsc-VF.ttf.part-*` 排除出 Service Worker 预缓存 —— 设计与实现均正确。【基线数字，现状见顶部补充】
 - **`src/utils/import-context/loaders.ts`（14 行）** 与 **`src/utils/export/loaders.ts`**：**不是冗余**，是有意的懒加载/代码分割边界，且被 `src/test/architecture/*` 架构测试强制约束。
 - **`src/components/message/blocks`、`utils/live-ui`、`utils/markdown` 等**：`knip` 的 `ignoreIssues` 已清空，说明此前记在压制清单里的未使用导出**已被真实删除**。
 - **服务端**：provider 转发/SSE 管线已单一化（`proxyForward.ts`、`proxyHeaders.ts`、`streamJobStore.ts` 的 `maybeStreamWithSharedJob` 等）；MCP 六条路由已由 `runPerServerConcurrently`/`respondToSingleServerRequest` 统一；无重复路由注册；无恒值特性开关；无平行 `v2` 实现；测试脚手架复用 `server/test/httpServer.ts`。
-- **i18n**：2122/2122 键 × 7 语言完整；**无缺失**。i18n 模块与导出**无孤儿**：barrel `src/i18n/translations.ts` 被 `AppModals.tsx:6` 等使用；9 个 `settings/*` 包均在 `featureTranslations.ts:9-19` 引入；`voiceStyleTranslations.ts` 的 `tts_style_*` 经 `src/constants/voiceOptions.ts:14-28` 存活；`ensureFeatureTranslations`/`ensureAllFeatureTranslations` 均在用；仅被 `settingsSearchCatalog.ts` 引用的 7 个键属合法（`settingsSearch.ts:50,88` 泛化解析 `labelKey`，且 `tab:` id 都在 `settingsTabs.ts:1-15` 内）。
+- **i18n**：2122/2122 键 × 7 语言完整；**无缺失**。i18n 模块与导出**无孤儿**：barrel `src/i18n/translations.ts` 被 `AppModals.tsx:6` 等使用；9 个 `settings/*` 包均在 `featureTranslations.ts:9-19` 引入；`voiceStyleTranslations.ts` 的 `tts_style_*` 经 `src/constants/voiceOptions.ts:14-28` 存活；`ensureFeatureTranslations`/`ensureAllFeatureTranslations` 均在用；仅被 `settingsSearchCatalog.ts` 引用的 7 个键属合法（`settingsSearch.ts:50,88` 泛化解析 `labelKey`，且 `tab:` id 都在 `settingsTabs.ts:1-15` 内）。【基线数字 2122/2122，现状 2285/2285 见顶部补充】
 - **`public/fonts` 与 public 图片**：7 个 public 图片 md5 互不相同且全部被引用（`SidebarHeader.tsx:39`、`AboutSection.tsx:118`、`index.html:7-9`、`manifest.json:12,17,23`、`MessageActions.tsx:46`、`sw.ts:23,39`）；`docs-site` 的 logo 是不同文件。
 - **CSS**：1866 行样式，无重复 `@keyframes`，仅 1 处同选择器拆成两块。
-- **仓库卫生**：`git` 层面干净 —— 无被跟踪的构建产物（`dist/`、`playwright-report/`、`test-results/`、`coverage/`、`server/dist/` 均未入库）；无"被跟踪但同时被 gitignore"的文件（`git ls-files | git check-ignore --stdin` 无输出）。**唯一例外**是未被跟踪但仍留在 `public/` 并被拷进产物的 `public/assets/.DS_Store`（见 P3-12）。
+- **仓库卫生**：`git` 层面干净 —— 无被跟踪的构建产物（`dist/`、`playwright-report/`、`test-results/`、`coverage/`、`server/dist/` 均未入库）；无"被跟踪但同时被 gitignore"的文件（`git ls-files | git check-ignore --stdin` 无输出）。**唯一例外**是未被跟踪但仍留在 `public/` 并被拷进产物的 `public/assets/.DS_Store`（见 P3-12）。【2026-12-12 补充】`public/assets/.DS_Store` 已不存在，现状见顶部补充。
 - **测试基建**：全库**无 snapshot 文件**、无 `__mocks__` 目录；672 个测试文件**全部能解析到存活的被测模块**（3 个初看像孤儿的文件实为源码文本守卫测试，目标存在）；`src/test/render/providerRenderer.tsx` 正确复用 `renderer.tsx`、`moduleMocks.ts` 正确复用 `services.ts`，未重复实现；除已列出的 H2 外，其余"同模块多测试文件"经逐一比对均为**不同行为**的覆盖。
 - **构建脚本与配置**：`scripts/lib/i18nFiles.mjs` 已是 i18n 脚本共享的单一文件清单来源；`knip.json` 的 3 个 ignore 路径与 3 个 ignoreDependencies 均真实存在/仍需忽略；`eslint.config.js` 中 25 个例外路径**全部存在**；`Dockerfile.api` 与 `Dockerfile.web` 无重复构建步骤。
-- **文档**：`README.md` 与 `docs-site` 的 59 个 mdx **无共享长行**（README.md / README.en.md 是翻译而非副本）；`docs/` 仅含 `model-logos/` 参考资产与一张截图，不存在根 docs 与 docs-site 的镜像重复。
+- **文档**：`README.md` 与 `docs-site` 的 59 个 mdx **无共享长行**（README.md / README.en.md 是翻译而非副本）；`docs/` 仅含 `model-logos/` 参考资产与一张截图，不存在根 docs 与 docs-site 的镜像重复。【基线数字，现状见顶部补充】
 - **已提交的生成物**：仅 `src/components/message/code/materialIcons.generated.ts` 一个，带 `AUTO-GENERATED ... do not edit` 头，且正常构建不产出它——属有意提交，非冗余。
 - **组件/feature 层经核实为"非重复"的重要项**：`LiveUiFrame` 与 `LiveUiInteractionFrame` **不是**重复（前者是 iframe/HTML+流式桥，后者是字段规格的原生 React 表单渲染器，props 与用途都不同）；`MarkdownTocSidebar` 是组合 `MarkdownTocPanel` 而非重写；整个模型选择家族已收敛到带 `variant` 的单一 `ModelCatalogList`（`ModelCatalogList.tsx:17,52`），`ModelPicker.tsx`、`HeaderModelSelector.tsx`、`settings/controls/ModelSelector.tsx` 均为其分层使用而非第二套实现；日志查看器三个用量标签页数据源不同；MCP 审批/信任/分享三个对话框用途不同，只是共用 `AlertDialog` 原语；虚拟 MCP 服务器是干净的注册表插件模式（`virtualMcpRegistry.ts:17-38`，各 server 自行注册，共享谓词从 `shared/predicates.ts` 引入而非重写）；`AudioRecorder` 组件消费 `useAudioRecorder` hook 而非复制状态机；PDF 缩略图缓存为单例（`LibraryItemThumbnail.tsx:7`）。
 - **`ContextMenu.tsx` 与 `DropdownMenu.tsx`**：确实存在类名字符串重复（SubTrigger/SubContent/Content/Item/Separator/Shortcut 六处），但二者包裹的是 Radix 两个不同原语，且差异是有意的（`DropdownMenuContent` 增加了 `portalled`、`sideOffset` 与 pointerdown 兼容层，`DropdownMenu.tsx:10-37`）—— 属"可抽出共享类名常量"的低价值优化，不算缺陷。
