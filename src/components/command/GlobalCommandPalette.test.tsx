@@ -61,7 +61,7 @@ describe('GlobalCommandPalette', () => {
     expect(screen.getByText('Vue Migration Plan')).toBeInTheDocument();
     expect(screen.getByText('React 19 Hooks')).toBeInTheDocument();
     expect(screen.getByText('Switch AI Model')).toBeInTheDocument();
-    expect(screen.getByText('Claude Sonnet 5')).toBeInTheDocument();
+    expect(screen.getByText('Claude Sonnet 5.5')).toBeInTheDocument();
     expect(screen.getByText('GPT-6.2 Sol')).toBeInTheDocument();
   });
 

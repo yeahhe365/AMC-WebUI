@@ -262,7 +262,7 @@ const resolveContextWindow = (modelId: string): { contextWindow: string; maxOutp
     !lower.includes('transcribe') &&
     (lower.includes('live-translate') || lower.includes('-live') || lower.includes('native-audio'))
   ) {
-    if (lower.includes('gemini-3.5-live-translate-preview')) {
+    if (lower.includes('live-translate')) {
       return { contextWindow: '16,384 (16K)', maxOutput: '32,768 (32K)' };
     }
     return { contextWindow: '131,072 (128K)', maxOutput: '65,536 (64K)' };
@@ -463,7 +463,7 @@ const resolveThinkingLevelSpec = (modelId: string): ThinkingLevelSpec | undefine
 
   // Gemini Robotics ER 2
   if (lower.includes('gemini-robotics-er')) {
-    return { type: 'range', min: 'LOW', max: 'HIGH', defaultLevel: 'MEDIUM', isRecommended: true };
+    return { type: 'range', min: 'MINIMAL', max: 'HIGH', defaultLevel: 'MEDIUM', isRecommended: true };
   }
 
   // Gemini 3.8 Live Extended Thinking (minimal not supported)

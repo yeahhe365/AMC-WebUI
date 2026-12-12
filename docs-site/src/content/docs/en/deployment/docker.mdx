@@ -40,7 +40,7 @@ Access the UI at: **`http://localhost:8080`**.
 
 ### LoongArch64
 
-Run the commands below on a LoongArch64 host with Docker Compose v2. Use a local `linux/loong64` Node.js 24 image that includes `npm` and a `node` user. The script defaults to `amc-node:24-loong64`. Set `AMC_LOONG_NODE_IMAGE` to use a different local image. You can run `pnpm install --frozen-lockfile` and `pnpm run build:docker` on a separate Node.js 24 or 26 build machine, then transfer the source, `dist/`, and `server/dist/` to the Docker host.
+Run the commands below on a LoongArch64 host with Docker Compose v2. Use a local `linux/loong64` Node.js 24 image that includes `npm` and a `node` user. The script defaults to `amc-node:24-loong64`. Set `AMC_LOONG_NODE_IMAGE` to use a different local image. You can run `pnpm install --frozen-lockfile` and `pnpm run build:docker` on a separate Node.js 24 or 26 build machine, then transfer the source, `dist/`, and `server/dist/` to the Docker host. The script uses `flock` (util-linux) for release locking; confirm it is installed first (`command -v flock`) and install util-linux with your system package manager if it is missing.
 
 ```bash
 bash scripts/loongson-release.sh build v1.25.0

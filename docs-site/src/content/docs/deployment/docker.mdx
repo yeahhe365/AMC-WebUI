@@ -40,7 +40,7 @@ docker compose up -d --build
 
 ### 龙芯 LoongArch64
 
-在装有 Docker Compose v2 的龙芯主机上运行下列命令。先准备本机可用的 `linux/loong64` Node.js 24 镜像，包含 `npm` 和 `node` 用户。脚本默认使用 `amc-node:24-loong64`，也可通过 `AMC_LOONG_NODE_IMAGE` 指定。可在单独的 Node.js 24 或 26 构建机上运行 `pnpm install --frozen-lockfile` 和 `pnpm run build:docker`，再将源码、`dist/` 和 `server/dist/` 传到龙芯主机。
+在装有 Docker Compose v2 的龙芯主机上运行下列命令。先准备本机可用的 `linux/loong64` Node.js 24 镜像，包含 `npm` 和 `node` 用户。脚本默认使用 `amc-node:24-loong64`，也可通过 `AMC_LOONG_NODE_IMAGE` 指定。可在单独的 Node.js 24 或 26 构建机上运行 `pnpm install --frozen-lockfile` 和 `pnpm run build:docker`，再将源码、`dist/` 和 `server/dist/` 传到龙芯主机。脚本使用 `flock`（util-linux）进行发布互斥，请先确认龙芯主机已安装 `flock`（运行 `command -v flock`），未安装时先用系统包管理器安装 util-linux。
 
 ```bash
 bash scripts/loongson-release.sh build v1.25.0

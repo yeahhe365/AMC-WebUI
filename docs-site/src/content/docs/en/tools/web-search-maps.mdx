@@ -27,4 +27,6 @@ Toggle URL Context with `/url` or the tools menu, then include the URL in your m
 
 When available for the current model, toggle Maps in the tools menu or with `/maps`. Location settings can provide latitude and longitude for nearby-place questions. AMC displays returned place citations and available map links.
 
+When web search and Maps are both enabled, search takes priority. On models that cannot combine the two (other than Gemini 3 models and Robotics models), AMC sends only Google Search and skips the Maps tool, so the upstream does not reject the request for an unsupported combination.
+
 Search, URL, and Maps results also appear in the message's collapsible process summary.

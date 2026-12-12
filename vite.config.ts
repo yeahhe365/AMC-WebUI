@@ -31,6 +31,10 @@ export default defineConfig(async ({ mode, command }) => {
       port: 5175,
       strictPort: true,
     },
+    preview: {
+      port: 4173,
+      strictPort: true,
+    },
     plugins: [
       createDisabledMermaidDiagramPlugin(),
       createLocalApiPlugin(),

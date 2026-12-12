@@ -30,7 +30,7 @@
     <img src="https://img.shields.io/badge/React-19-61DAFB?style=flat-square&logo=react&logoColor=black" alt="React">
     <img src="https://img.shields.io/badge/TypeScript-5.5-3178C6?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript">
     <img src="https://img.shields.io/badge/Tailwind-4.2-38BDF8?style=flat-square&logo=tailwind-css&logoColor=white" alt="Tailwind">
-    <img src="https://img.shields.io/badge/Gemini_SDK-2.20%2B-8E75B2?style=flat-square&logo=google&logoColor=white" alt="Gemini SDK">
+    <img src="https://img.shields.io/badge/Gemini_SDK-3.9%2B-8E75B2?style=flat-square&logo=google&logoColor=white" alt="Gemini SDK">
     <img src="https://img.shields.io/badge/PWA-Supported-5A0FC8?style=flat-square&logo=pwa&logoColor=white" alt="PWA">
   </p>
 
@@ -245,6 +245,15 @@ The Docker deployment contains two services:
 - `web`: lightweight Node server serves the frontend and proxies `/api/*` to the API service.
 - `api`: Node service providing Gemini proxy (`/api/gemini/*`), third-party compatible forwarding (`/api/openai/*`), Live API WebSocket proxy (`/api/live`), clipboard image reading, and MCP bridge.
 
+Recommended: use the prebuilt GHCR images, no local build required (supports `linux/amd64` and `linux/arm64`):
+
+```bash
+docker compose pull
+docker compose up -d
+```
+
+Build from local source instead:
+
 ```bash
 pnpm install --frozen-lockfile
 pnpm run build:docker
@@ -278,6 +287,9 @@ Notes:
 | `LIVE_GEMINI_API_KEY`             | Optional dedicated server-managed Gemini API key for Live API; takes priority over `GEMINI_API_KEY`                                                       | Server only           | Empty                                       |
 | `PORT`                            | Standalone API port; Compose fixes the internal API port at `3001`                                                                                        | Server only           | `3001`                                      |
 | `WEB_PORT`                        | Host port mapped to the `web` frontend service                                                                                                            | Host only             | `8080`                                      |
+| `API_IMAGE`                       | API service image; override to pin a version tag or point at a private registry                                                                           | Host only             | `ghcr.io/yeahhe365/amc-webui-api:latest`    |
+| `WEB_IMAGE`                       | Web service image; override to pin a version tag or point at a private registry                                                                           | Host only             | `ghcr.io/yeahhe365/amc-webui-web:latest`    |
+| `NPM_REGISTRY`                    | npm registry used while installing API runtime dependencies during the image build (mainland China users may use a mirror)                                | Build arg             | `https://registry.npmjs.org`                |
 | `GEMINI_API_BASE`                 | Upstream Gemini API base URL                                                                                                                              | Server only           | `https://generativelanguage.googleapis.com` |
 | `ALLOWED_ORIGINS`                 | Comma-separated CORS allowlist for cross-origin deployments                                                                                               | Server only           | Empty                                       |
 | `TRUST_PROXY_HEADERS`             | Whether the API trusts the client-address header injected by the Docker web proxy                                                                         | Server only           | `true`                                      |
@@ -299,6 +311,8 @@ Notes:
 | `ACCESS_PASSWORD`                 | Deployment password protecting API requests                                                                                                               | **Server only**       | Empty                                       |
 | `SERVER_ACCESS_TOKEN`             | Compatibility alias for `ACCESS_PASSWORD`                                                                                                                 | **Server only**       | Empty                                       |
 | `RUNTIME_SERVER_ACCESS_PASSWORD`  | **Never shipped to the frontend**: used by the web container for WebSocket bridge authentication; the browser receives only a "password required" boolean | Web container only    | Empty                                       |
+| `VITE_STREAM_IDLE_TIMEOUT_MS`     | Frontend stream idle watchdog timeout (ms); injected at build time, so changes require a rebuild                                                          | Build time (public)   | `180000`                                    |
+| `MCP_API_BASE_URL`                | Target API base URL that the Vite dev plugin forwards `/api/mcp` requests to during local development                                                     | Dev only (server)     | `http://127.0.0.1:3001`                     |
 
 Public `RUNTIME_*` defaults are written into `runtime-config.js` at container startup and are readable by the browser. `RUNTIME_SERVER_ACCESS_PASSWORD` is used only by the web container.
 
@@ -380,6 +394,8 @@ pnpm run build
 pnpm run preview
 ```
 
+The preview server is fixed to `http://localhost:4173` (`preview.port` with `strictPort` in `vite.config.ts`); if the port is busy it fails instead of picking another one.
+
 ### Quality Checks
 
 ```bash
@@ -421,18 +437,18 @@ Optional variable:
 
 ## Architecture
 
-| Layer          | Stack                                                                                                     |
-| :------------- | :-------------------------------------------------------------------------------------------------------- |
-| Core framework | React 19 + TypeScript 5.5 + Vite 7 + pnpm                                                                 |
-| Styling        | Tailwind CSS 4 + CSS variable based theme system                                                          |
-| Persistence    | Native IndexedDB wrapper with Web Locks for cross-tab write safety                                        |
-| Gemini SDK     | `@google/genai` 2.20+ for streaming, non-streaming, file upload, image generation, TTS, and transcription |
-| Audio          | AudioWorklet API plus browser Worker based audio preprocessing and compression                            |
-| Rendering      | React-Markdown + KaTeX + Highlight.js + Mermaid + Graphviz                                                |
-| Python sandbox | Pyodide (WASM) in a Web Worker, installing scientific packages on demand at first import                  |
-| API proxy      | Gemini proxy through `@google/genai` `httpOptions.baseUrl`                                                |
-| PWA            | Web App Manifest + install/update event handling                                                          |
-| Deployment     | Vite static build, Docker Compose (`web + api`), or Cloudflare Pages + standalone API                     |
+| Layer          | Stack                                                                                                    |
+| :------------- | :------------------------------------------------------------------------------------------------------- |
+| Core framework | React 19 + TypeScript 5.5 + Vite 7 + pnpm                                                                |
+| Styling        | Tailwind CSS 4 + CSS variable based theme system                                                         |
+| Persistence    | Native IndexedDB wrapper with Web Locks for cross-tab write safety                                       |
+| Gemini SDK     | `@google/genai` 3.9+ for streaming, non-streaming, file upload, image generation, TTS, and transcription |
+| Audio          | AudioWorklet API plus browser Worker based audio preprocessing and compression                           |
+| Rendering      | React-Markdown + KaTeX + Highlight.js + Mermaid + Graphviz                                               |
+| Python sandbox | Pyodide (WASM) in a Web Worker, installing scientific packages on demand at first import                 |
+| API proxy      | Gemini proxy through `@google/genai` `httpOptions.baseUrl`                                               |
+| PWA            | Web App Manifest + install/update event handling                                                         |
+| Deployment     | Vite static build, Docker Compose (`web + api`), or Cloudflare Pages + standalone API                    |
 
 When using server-managed mode for regular Gemini API requests in production, the frontend calls:
 
@@ -522,7 +538,8 @@ The lists below distinguish models included for new installations, connection-te
 
 | Type                               | Model IDs                                                                                                                                                           |
 | :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| General and multimodal             | `gemini-omni-1.2-flash`, `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                    |
+| General and multimodal             | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                             |
+| Video generation and editing       | `gemini-omni-1.2-flash`                                                                                                                                             |
 | Live and transcription             | `gemini-4-live`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                       |
 | Robotics and specialized workflows | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
 | Gemma 4                            | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                              |

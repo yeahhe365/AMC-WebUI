@@ -149,12 +149,21 @@ describe('createConnectionFromTemplate', () => {
     });
   });
 
-  it('uses the current OpenAI, Grok, and Mistral primary entries', () => {
+  it('uses the current OpenAI, Anthropic, Grok, and Mistral primary entries', () => {
     const openai = createConnectionFromTemplate('openai', [], 'test-openai');
     expect(openai.modelId).toBe('gpt-6.2-sol');
     expect(openai.models.map((model) => model.id)).toEqual(
       expect.arrayContaining(['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra', 'gpt-6-luna']),
     );
+
+    const anthropic = createConnectionFromTemplate('anthropic', [], 'test-anthropic');
+    expect(anthropic.modelId).toBe('claude-fable-5-2');
+    expect(anthropic.models).toEqual([
+      { id: 'claude-fable-5-2', name: 'Claude Fable 5.2', isPinned: true },
+      { id: 'claude-opus-5-5', name: 'Claude Opus 5.5' },
+      { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5' },
+      { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5' },
+    ]);
 
     const grok = createConnectionFromTemplate('grok', [], 'test-grok');
     expect(grok.models.map((model) => model.id)).toEqual(
