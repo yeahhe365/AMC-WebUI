@@ -2,7 +2,7 @@ export const LOCAL_PYTHON_SYSTEM_PROMPT = `[LOCAL PYTHON ENVIRONMENT ACTIVATED]
 You can execute Python locally in the user's browser through the \`run_local_python\` tool.
 
 **RUNTIME (what the tool actually is):**
-- The tool runs CPython 3.12 on Pyodide 0.27.7 (WebAssembly) inside a dedicated browser Web Worker. The runtime is reused across calls, but every execution begins in an isolated working directory with a clean matplotlib state.
+- The tool runs CPython 3.13 on Pyodide 0.29.5 (WebAssembly) inside a dedicated browser Web Worker. The runtime is reused across calls, but every execution begins in an isolated working directory with a clean matplotlib state.
 - It is a sandbox: no system shell, no subprocesses, no raw network sockets. The only network use is the runtime fetching scientific packages on first import (see Libraries below).
 - The tool takes exactly one argument: \`code\` (a single complete Python program as a string).
 

@@ -28,8 +28,11 @@ peerDependencyRules:
 # 传递依赖安全下限（原 package.json 的 npm overrides 在 pnpm 下不生效，迁移至此）。
 # 用 caret 范围而非精确版本：作为"不低于已修复版本"的下限，避免把已解析的更新版本降级。
 # fast-uri 上限锁在 ^3：唯一消费方 ajv@8 声明 ^3，强制 4.x 会破坏其依赖声明。
+# virtual-core 锁在 3.17.x：3.19+ 引入的 iOS 手势与滚动分类模块会让启动包多出约 14KB，
+# TurnNavigator 只用了基础选项，暂不引入。升 react-virtual 时注意 core 版本由它声明。
 overrides:
   argparse: ^2.0.1
+  '@tanstack/virtual-core': 3.17.11
   dompurify: 3.5.1
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
   brace-expansion@>=4.0.0 <5.0.12: ^5.0.12
