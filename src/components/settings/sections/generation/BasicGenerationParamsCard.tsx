@@ -32,7 +32,7 @@ export const BasicGenerationParamsCard: React.FC<BasicGenerationParamsCardProps>
         </label>
         <div className="flex items-center gap-2">
           <span className={SETTINGS_VALUE_BADGE_CLASS}>{Number(temperature).toFixed(2)}</span>
-          <span className="text-[11px] font-medium text-[var(--theme-text-secondary)] hidden sm:inline">
+          <span className="text-micro font-medium text-[var(--theme-text-secondary)] hidden sm:inline">
             {temperature < 0.4
               ? t('settingsTemperatureStrict')
               : temperature > 1.2
@@ -50,7 +50,7 @@ export const BasicGenerationParamsCard: React.FC<BasicGenerationParamsCardProps>
         onChange={(val) => onUpdateSetting('temperature', val)}
         ariaLabel={t('settingsTemperature')}
       />
-      <div className="flex justify-between text-[11px] font-medium text-[var(--theme-text-tertiary)] pt-0.5 select-none">
+      <div className="flex justify-between text-micro font-medium text-[var(--theme-text-tertiary)] pt-0.5 select-none">
         <span>{t('settingsTemperatureStrict')}</span>
         <span>{t('settingsTemperatureBalanced')}</span>
         <span>{t('settingsTemperatureCreative')}</span>

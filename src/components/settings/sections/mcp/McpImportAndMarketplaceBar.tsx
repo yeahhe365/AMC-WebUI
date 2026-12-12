@@ -59,7 +59,7 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
           {t('settingsMcpImportJson')}
           <ChevronDown
             size={14}
-            strokeWidth={1.7}
+            strokeWidth={2}
             className={`text-[var(--theme-text-tertiary)] ${showImport ? 'rotate-180' : ''}`}
             aria-hidden
           />
@@ -70,7 +70,7 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
           className={SETTINGS_OUTLINE_BUTTON_CLASS}
           aria-expanded={showMarketplaces}
         >
-          <Store size={13} strokeWidth={1.7} />
+          <Store size={13} strokeWidth={2} />
           {t('settingsMcpMarketplaces')}
         </button>
       </div>

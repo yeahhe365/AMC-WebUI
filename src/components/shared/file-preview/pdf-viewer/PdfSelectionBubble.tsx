@@ -142,7 +142,7 @@ export const PdfSelectionBubble: React.FC<PdfSelectionBubbleProps> = ({ containe
   return (
     <div
       data-testid="pdf-selection-bubble"
-      className="fixed z-50 flex items-center gap-1 rounded-full border border-white/20 bg-[#121316]/95 px-2 py-1 shadow-2xl backdrop-blur-md transition-all duration-150 select-none animate-in fade-in zoom-in-95"
+      className="fixed z-50 flex items-center gap-1 rounded-full border border-white/20 bg-[var(--theme-media-bg)]/95 px-2 py-1 shadow-2xl backdrop-blur-md transition-all duration-150 select-none animate-in fade-in zoom-in-95"
       style={{
         top: `${computedPosition.top}px`,
         left: `${computedPosition.left}px`,

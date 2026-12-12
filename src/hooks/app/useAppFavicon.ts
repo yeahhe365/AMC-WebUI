@@ -12,7 +12,7 @@ import type { ChatMessage } from '@/types';
 // Status colors applied to the favicon silhouette at runtime via canvas tinting.
 // The favicon is the single source asset; no per-state PNGs are maintained.
 const FAVICON_STATE_COLORS = {
-  generating: '#4f7cf5',
+  generating: '#3b6bed',
   success: '#22c55e',
   error: '#ef4444',
 } as const;

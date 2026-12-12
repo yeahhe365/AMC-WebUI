@@ -154,17 +154,17 @@ export const InlineImageLocateButton: React.FC<InlineImageLocateButtonProps> = (
                 }}
               />
             </div>
-            <span className="text-[10px] text-[var(--theme-text-tertiary)] opacity-80">{t('imageNavPreciseBox')}</span>
+            <span className="text-nano text-[var(--theme-text-tertiary)] opacity-80">{t('imageNavPreciseBox')}</span>
           </div>
         )
       )}
 
       {snippet && snippet !== label && (
-        <div className="text-[var(--theme-text-primary)] text-[11px] leading-tight font-normal line-clamp-2">
+        <div className="text-[var(--theme-text-primary)] text-micro leading-tight font-normal line-clamp-2">
           {snippet}
         </div>
       )}
-      <div className="text-[10px] text-[var(--theme-text-tertiary)] opacity-80">{t('imageNavClickToExpand')}</div>
+      <div className="text-nano text-[var(--theme-text-tertiary)] opacity-80">{t('imageNavClickToExpand')}</div>
     </div>
   );
 

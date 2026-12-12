@@ -109,7 +109,7 @@ export const HtmlPreviewContent: React.FC<HtmlPreviewContentProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`flex-grow relative overflow-auto custom-scrollbar bg-[var(--theme-bg-tertiary)] ${
+      className={`flex-grow relative overflow-y-auto overflow-x-auto custom-scrollbar bg-[var(--theme-bg-tertiary)] ${
         isDeviceFramed ? 'flex items-center justify-center p-3 sm:p-6' : ''
       }`}
     >
@@ -126,7 +126,7 @@ export const HtmlPreviewContent: React.FC<HtmlPreviewContentProps> = ({
       {deviceMode === 'mobile' ? (
         <div
           data-device-frame="mobile"
-          className="w-full max-w-[375px] h-[calc(100%-1rem)] min-h-[580px] rounded-[36px] shadow-2xl border-4 border-neutral-700 dark:border-neutral-600 bg-[var(--theme-bg-primary)] overflow-hidden relative transition-all duration-300 ring-1 ring-black/20 flex flex-col shrink-0"
+          className="w-full max-w-[375px] h-[calc(100%-1rem)] min-h-[min(580px,calc(100dvh-8rem))] rounded-[36px] shadow-2xl border-4 border-neutral-700 dark:border-neutral-600 bg-[var(--theme-bg-primary)] overflow-hidden relative transition-all duration-300 ring-1 ring-black/20 flex flex-col shrink-0"
         >
           <div className="h-4 w-full bg-neutral-800 shrink-0 flex items-center justify-center">
             <div className="w-12 h-1 rounded-full bg-neutral-600/70" />
@@ -138,7 +138,7 @@ export const HtmlPreviewContent: React.FC<HtmlPreviewContentProps> = ({
       ) : deviceMode === 'tablet' ? (
         <div
           data-device-frame="tablet"
-          className="w-full max-w-[768px] h-[calc(100%-1rem)] min-h-[500px] rounded-2xl shadow-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] overflow-hidden relative transition-all duration-300 ring-1 ring-black/10 flex flex-col shrink-0"
+          className="w-full max-w-[768px] h-[calc(100%-1rem)] min-h-[min(500px,calc(100dvh-8rem))] rounded-2xl shadow-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] overflow-hidden relative transition-all duration-300 ring-1 ring-black/10 flex flex-col shrink-0"
         >
           <div className="flex-1 min-h-0 w-full relative flex flex-col overflow-auto custom-scrollbar">
             {frameInner}

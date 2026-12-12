@@ -163,7 +163,7 @@ export const AdvancedGenerationParamsCard: React.FC<AdvancedGenerationParamsCard
             >
               <span>{t('settingsPresencePenalty')}</span>
               {!isThirdPartyMode && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] font-normal">
+                <span className="text-nano px-1.5 py-0.5 rounded bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] font-normal">
                   {t('settingsThirdPartyOnly') || '第三方专享'}
                 </span>
               )}
@@ -200,7 +200,7 @@ export const AdvancedGenerationParamsCard: React.FC<AdvancedGenerationParamsCard
             >
               <span>{t('settingsFrequencyPenalty')}</span>
               {!isThirdPartyMode && (
-                <span className="text-[10px] px-1.5 py-0.5 rounded bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] font-normal">
+                <span className="text-nano px-1.5 py-0.5 rounded bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] font-normal">
                   {t('settingsThirdPartyOnly') || '第三方专享'}
                 </span>
               )}

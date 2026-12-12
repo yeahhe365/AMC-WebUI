@@ -1,9 +1,11 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AlertCircle, Info, X } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { BatchHealthCheckSummary } from '@/utils/model/modelHealthCheck';
 import { formatLatency } from '@/utils/third-party/thirdPartyDiagnostics';
 import { SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
+import { interpolate } from '@/i18n/interpolate';
 
 export interface ProviderProbeSummaryBannerProps {
   batchSummary: BatchHealthCheckSummary | null;
@@ -17,6 +19,7 @@ export const ProviderProbeSummaryBanner: React.FC<ProviderProbeSummaryBannerProp
   onDismiss,
 }) => {
   const { t } = useI18n();
+  const [isDisableConfirmOpen, setIsDisableConfirmOpen] = useState(false);
 
   if (!batchSummary || (batchSummary.errorCount === 0 && batchSummary.skippedCount === 0)) return null;
   const StatusIcon = batchSummary.errorCount > 0 ? AlertCircle : Info;
@@ -48,7 +51,7 @@ export const ProviderProbeSummaryBanner: React.FC<ProviderProbeSummaryBannerProp
         {onDisableFailedModels && (
           <button
             type="button"
-            onClick={onDisableFailedModels}
+            onClick={() => setIsDisableConfirmOpen(true)}
             className="cursor-pointer rounded-lg bg-amber-500/15 px-2.5 py-1.5 font-medium text-[var(--theme-text-warning)] transition-colors hover:bg-amber-500/25 focus-visible:outline-2"
           >
             {t('thirdPartyDisableFailedModels')}
@@ -63,6 +66,19 @@ export const ProviderProbeSummaryBanner: React.FC<ProviderProbeSummaryBannerProp
           <X size={14} aria-hidden="true" />
         </button>
       </div>
+      <ConfirmationModal
+        isOpen={isDisableConfirmOpen}
+        onClose={() => setIsDisableConfirmOpen(false)}
+        onConfirm={() => {
+          setIsDisableConfirmOpen(false);
+          onDisableFailedModels?.();
+        }}
+        title={t('thirdPartyDisableFailedModelsConfirmTitle')}
+        message={interpolate(t('thirdPartyDisableFailedModelsConfirmMessage'), { count: batchSummary.errorCount })}
+        confirmLabel={t('thirdPartyDisableFailedModelsConfirmTitle')}
+        cancelLabel={t('cancel')}
+        isDanger
+      />
     </div>
   );
 };

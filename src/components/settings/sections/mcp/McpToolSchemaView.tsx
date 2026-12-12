@@ -3,7 +3,7 @@ import React from 'react';
 const MAX_DEPTH = 5;
 
 const TYPE_BADGE_CLASS =
-  'rounded bg-[var(--theme-bg-tertiary)] px-1 py-0.5 font-mono text-[10px] text-[var(--theme-text-secondary)]';
+  'rounded bg-[var(--theme-bg-tertiary)] px-1 py-0.5 font-mono text-nano text-[var(--theme-text-secondary)]';
 
 const formatType = (schema: Record<string, unknown>): string => {
   const type = schema.type;
@@ -26,11 +26,11 @@ const ScalarRow: React.FC<{ name: string; schema: Record<string, unknown>; requi
   required,
 }) => (
   <div className="flex items-baseline gap-1.5 py-0.5">
-    <span className="font-mono text-[11px]">{name}</span>
-    {required && <span className="text-[10px] text-red-500">*</span>}
+    <span className="font-mono text-micro">{name}</span>
+    {required && <span className="text-nano text-red-500">*</span>}
     <span className={TYPE_BADGE_CLASS}>{formatType(schema)}</span>
     {typeof schema.description === 'string' && (
-      <span className="truncate text-[10px] text-[var(--theme-text-secondary)]" title={schema.description}>
+      <span className="truncate text-nano text-[var(--theme-text-secondary)]" title={schema.description}>
         {schema.description}
       </span>
     )}
@@ -64,7 +64,7 @@ const SchemaNode: React.FC<{ schema: Record<string, unknown>; depth: number; nam
         <SchemaNode schema={schema.items as Record<string, unknown>} depth={depth + 1} />
       )}
       {!isBranch && Array.isArray(schema.enum) && (
-        <div className="py-0.5 text-[10px] text-[var(--theme-text-secondary)]">
+        <div className="py-0.5 text-nano text-[var(--theme-text-secondary)]">
           enum: {(schema.enum as unknown[]).map((value) => String(value)).join(' | ')}
         </div>
       )}

@@ -75,11 +75,11 @@ export const ModelConfigHeader: React.FC<ModelConfigHeaderProps> = ({
           modelName={modelName}
           name={modelName || modelId}
           size={24}
-          className="text-[10px]"
+          className="text-nano"
         />
         <div className="min-w-0 flex-1">
           <div className="font-semibold text-[var(--theme-text-primary)] wrap-anywhere">{name || modelName}</div>
-          <div className="font-mono text-[11px] opacity-75 truncate">{id || modelId}</div>
+          <div className="font-mono text-micro opacity-75 truncate">{id || modelId}</div>
         </div>
       </div>
 

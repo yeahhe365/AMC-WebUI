@@ -8,7 +8,7 @@ interface FloatingToolbarProps {
 export const FloatingToolbar: React.FC<FloatingToolbarProps> = ({ children, className = '' }) => {
   return (
     <div
-      className={`bg-[#121316] border border-white/15 shadow-2xl shadow-black/60 transition-all duration-200 rounded-full p-1.5 flex items-center gap-1 ${className}`}
+      className={`bg-[var(--theme-media-bg)] border border-white/15 shadow-2xl shadow-black/60 transition-all duration-200 rounded-full p-1.5 flex items-center gap-1 ${className}`}
     >
       {children}
     </div>

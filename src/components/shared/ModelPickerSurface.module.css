@@ -2,15 +2,9 @@
   background: color-mix(in srgb, var(--theme-bg-secondary) 40%, var(--theme-bg-primary));
   border: 1px solid color-mix(in srgb, var(--theme-text-primary) 11%, transparent);
   border-radius: 12px;
-  box-shadow:
-    0 12px 28px -12px rgb(0 0 0 / 24%),
-    0 3px 9px -5px rgb(0 0 0 / 16%);
-}
-
-:global(.dark) .panel {
-  box-shadow:
-    0 12px 28px -10px rgb(0 0 0 / 52%),
-    0 3px 9px -5px rgb(0 0 0 / 30%);
+  /* --shadow-premium already adapts per theme (light/dark/sepia tokens in
+     main.css), so no per-theme shadow literal is needed here. */
+  box-shadow: var(--shadow-premium);
 }
 
 .option:enabled {

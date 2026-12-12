@@ -77,7 +77,7 @@ export const SETTINGS_VALUE_BADGE_CLASS =
 
 /** Keyboard key hint (shortcut affordance, e.g. '/' or 'Esc'). */
 export const SETTINGS_KBD_KEY_CLASS =
-  'rounded border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)] px-1.5 py-px font-mono text-[10px] leading-4 text-[var(--theme-text-secondary)]';
+  'rounded border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)] px-1.5 py-px font-mono text-nano leading-4 text-[var(--theme-text-secondary)]';
 
 /** Segmented control track (theme, language, scope). */
 export const SETTINGS_SEGMENTED_TRACK_CLASS =

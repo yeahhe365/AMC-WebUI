@@ -6,6 +6,7 @@ import { useI18n } from '@/contexts/I18nContext';
 interface ModelPickerSearchInputProps {
   compact?: boolean;
   inputRef?: Ref<HTMLInputElement>;
+  autoFocus?: boolean;
   listboxId: string;
   activeDescendantId?: string;
   value: string;
@@ -15,6 +16,7 @@ interface ModelPickerSearchInputProps {
 export function ModelPickerSearchInput({
   compact = false,
   inputRef,
+  autoFocus = false,
   listboxId,
   activeDescendantId,
   value,
@@ -32,13 +34,14 @@ export function ModelPickerSearchInput({
         />
         <input
           ref={inputRef}
+          autoFocus={autoFocus}
           type="text"
           role="combobox"
           className={`${
             compact
-              ? 'h-9 w-full rounded-lg border border-transparent bg-[var(--theme-bg-tertiary)]/60 pl-8 pr-3 text-sm text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] focus:border-[var(--theme-border-focus)]/55 [@media(pointer:coarse)]:h-11'
+              ? 'h-9 w-full rounded-lg border border-transparent bg-[var(--theme-bg-tertiary)]/60 pl-8 pr-3 text-sm text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] focus:border-[var(--theme-border-focus)]/55 [@media(pointer:coarse)]:h-11 [@media(pointer:coarse)]:text-base'
               : SETTINGS_SEARCH_INPUT_CLASS
-          } max-sm:text-base`}
+          }`}
           placeholder={t('modelPickerSearch')}
           aria-label={t('modelPickerSearch')}
           aria-expanded="true"

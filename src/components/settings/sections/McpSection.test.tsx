@@ -437,6 +437,14 @@ describe('McpSection', () => {
       fireEvent.click(within(renderer.container).getAllByLabelText('Remove MCP server')[0]);
     });
 
+    const confirmButton = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find(
+      (button) => button.textContent?.trim() === 'Delete',
+    );
+    expect(confirmButton).toBeDefined();
+    await act(async () => {
+      fireEvent.click(confirmButton!);
+    });
+
     expect(renderer.container.textContent).toContain('Second Server');
     expect(renderer.container.textContent).toContain('Tools 1');
   });

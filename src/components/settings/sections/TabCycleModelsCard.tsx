@@ -1,9 +1,10 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { ChevronDown, Keyboard } from 'lucide-react';
 import { type ModelOption } from '@/types';
 import { getQuickSwitchModelIds, getTabCycleModelIds } from '@/utils/model/modelCatalog';
 import { interpolate } from '@/i18n/interpolate';
+import { Checkbox } from '@/components/shared/Checkbox';
 
 interface TabCycleModelsCardProps {
   availableModels: ModelOption[];
@@ -14,6 +15,10 @@ interface TabCycleModelsCardProps {
 export const TabCycleModelsCard: React.FC<TabCycleModelsCardProps> = ({ availableModels, configuredIds, onChange }) => {
   const { t } = useI18n();
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showKeepAtLeastOneHint, setShowKeepAtLeastOneHint] = useState(false);
+  const hintTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(() => () => window.clearTimeout(hintTimerRef.current), []);
 
   const orderedCycleModels = useMemo(() => {
     const cycleIds = getQuickSwitchModelIds(availableModels);
@@ -35,8 +40,12 @@ export const TabCycleModelsCard: React.FC<TabCycleModelsCardProps> = ({ availabl
     (modelId: string) => {
       const isSelected = effectiveTabCycleIds.includes(modelId);
       if (isSelected && effectiveTabCycleIds.length === 1) {
+        setShowKeepAtLeastOneHint(true);
+        window.clearTimeout(hintTimerRef.current);
+        hintTimerRef.current = window.setTimeout(() => setShowKeepAtLeastOneHint(false), 4000);
         return;
       }
+      setShowKeepAtLeastOneHint(false);
 
       const nextIds = isSelected
         ? effectiveTabCycleIds.filter((id) => id !== modelId)
@@ -98,13 +107,15 @@ export const TabCycleModelsCard: React.FC<TabCycleModelsCardProps> = ({ availabl
                         : 'border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)]/40 hover:border-[var(--theme-border-focus)]/50'
                     } ${isLocked ? 'opacity-80' : ''}`}
                   >
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={isSelected}
-                      disabled={isLocked}
+                      title={isLocked ? t('tabCycleKeepAtLeastOne') : undefined}
+                      aria-describedby={
+                        isLocked && showKeepAtLeastOneHint ? 'tab-cycle-keep-at-least-one-hint' : undefined
+                      }
                       onChange={() => handleToggleModel(model.id)}
                       aria-label={`${t('shortcutsCycleModelsScopeModelAria')}: ${model.name}`}
-                      className="mt-0.5 h-4 w-4 rounded border-[var(--theme-border-secondary)] text-[var(--theme-text-link)] focus:ring-[var(--theme-border-focus)]"
+                      className="mt-0.5"
                     />
                     <span className="min-w-0 flex-1">
                       <span
@@ -120,6 +131,15 @@ export const TabCycleModelsCard: React.FC<TabCycleModelsCardProps> = ({ availabl
                 );
               })}
             </div>
+          )}
+          {showKeepAtLeastOneHint && (
+            <p
+              id="tab-cycle-keep-at-least-one-hint"
+              role="alert"
+              className="mt-2 text-xs text-[var(--theme-text-danger)]"
+            >
+              {t('tabCycleKeepAtLeastOne')}
+            </p>
           )}
         </div>
       )}

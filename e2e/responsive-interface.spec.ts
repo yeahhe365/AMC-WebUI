@@ -49,7 +49,10 @@ async function openSettingsSearch(settings: Locator) {
 async function selectChatModel(page: Page, modelId: string, name?: RegExp) {
   await page.getByRole('button', { name: /当前 AI 模型/ }).tap();
   await page.getByRole('combobox', { name: '搜索模型…' }).fill(modelId);
-  await page.getByRole('listbox').getByRole('option', { name }).tap();
+  const option = page.getByRole('listbox').getByRole('option', { name });
+  await option.scrollIntoViewIfNeeded();
+  await option.tap();
+  await expect(page.getByRole('listbox')).toBeHidden();
 }
 
 test.describe('phone layout', () => {
@@ -445,7 +448,18 @@ test.describe('phone layout', () => {
     const voice = page.getByRole('combobox', { name: '语音音色' });
     await voice.tap();
     const voices = page.getByRole('listbox');
-    await expect(voices).toBeInViewport({ ratio: 0.99 });
+    // Radix 首帧按内容上限定位、次帧按可用高度修正；以几何轮询确认整体可见，
+    // 避免 toBeInViewport 对单行 listbox 的旧定位缓存误判（历史上元素已完全在视口内仍报 0.68）。
+    await expect
+      .poll(async () =>
+        voices.evaluate((el) => {
+          const r = el.getBoundingClientRect();
+          const vw = Math.max(0, Math.min(r.right, innerWidth) - Math.max(r.left, 0));
+          const vh = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0));
+          return (vw * vh) / (r.width * r.height);
+        }),
+      )
+      .toBeGreaterThan(0.99);
     await voices.locator('[data-radix-select-viewport]').evaluate((viewport) => {
       viewport.scrollTop = viewport.scrollHeight;
     });

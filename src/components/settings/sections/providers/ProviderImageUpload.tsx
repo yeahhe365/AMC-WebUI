@@ -129,7 +129,7 @@ export const ProviderImageUpload: React.FC<ProviderImageUploadProps> = ({ value,
             isDataUrl ? 'opacity-60 bg-[var(--theme-bg-tertiary)]/40 cursor-not-allowed' : ''
           }`}
         />
-        <p className="text-[10px] text-[var(--theme-text-secondary)]/70 pl-0.5">{t('thirdPartyUploadIconHint')}</p>
+        <p className="text-nano text-[var(--theme-text-secondary)]/70 pl-0.5">{t('thirdPartyUploadIconHint')}</p>
       </div>
     </div>
   );

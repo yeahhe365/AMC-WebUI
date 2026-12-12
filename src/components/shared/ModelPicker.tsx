@@ -25,6 +25,7 @@ import { ModelCatalogList } from './ModelCatalogList';
 import { ModelDetailCard } from './ModelDetailCard';
 import { ModelPickerSearchInput } from './ModelPickerSearchInput';
 import surface from './ModelPickerSurface.module.css';
+import type { VirtuosoHandle } from 'react-virtuoso';
 
 interface ModelPickerProps {
   models: ModelOption[];
@@ -62,6 +63,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
 
   const containerRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
+  const virtuosoRef = useRef<VirtuosoHandle>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearchOnOpen = useRef(false);
@@ -84,6 +86,16 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     if (!listElement) return;
     setShowBottomFade(listElement.scrollTop + listElement.clientHeight < listElement.scrollHeight - 4);
   }, []);
+
+  const handleScrollerReady = useCallback(
+    (scroller: HTMLElement | null) => {
+      listRef.current = scroller as HTMLDivElement | null;
+      if (!compact && scroller) {
+        setShowBottomFade(scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 4);
+      }
+    },
+    [compact],
+  );
 
   const selectedModel = models.find(
     (model) =>
@@ -115,6 +127,10 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     focusSearchOnOpen.current = false;
     searchRef.current?.focus({ preventScroll: true });
   }, [isOpen]);
+
+  // Search focus on open is reserved for keyboard entry (Enter/ArrowDown
+  // via focusSearchOnOpen); pointer/tap entry keeps focus on the trigger so
+  // the combobox does not steal it — matching the original picker contract.
 
   useEffect(() => {
     if (isOpen && !compact) updateBottomFade();
@@ -218,15 +234,11 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   const activeDescendantId = activeOptionKey ? `${listboxId}-${activeOptionKey}` : undefined;
 
   useLayoutEffect(() => {
-    if (!compact || !isOpen || !activeDescendantId) return;
-    const list = listRef.current;
-    const option = list?.ownerDocument.getElementById(activeDescendantId);
-    if (!list || !option) return;
-    const optionBounds = option.getBoundingClientRect();
-    const listBounds = list.getBoundingClientRect();
-    if (optionBounds.top < listBounds.top) list.scrollTop += optionBounds.top - listBounds.top;
-    else if (optionBounds.bottom > listBounds.bottom) list.scrollTop += optionBounds.bottom - listBounds.bottom;
-  }, [activeDescendantId, compact, isOpen]);
+    if (!compact || !isOpen || activeIndex < 0) return;
+    // ModelCatalogList renders one virtual row per entry (the section header rides
+    // on the first entry's row), so the virtual index matches visibleEntries order.
+    virtuosoRef.current?.scrollIntoView({ index: activeIndex, behavior: 'auto' });
+  }, [activeIndex, compact, isOpen]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
@@ -306,19 +318,25 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                   }}
                 />
               )}
-              <div
-                id={listboxId}
-                ref={listRef}
-                onScroll={compact ? undefined : updateBottomFade}
-                className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex-grow ${compact ? 'space-y-3 px-2 pt-0.5 pb-2' : 'space-y-2 p-1.5'} ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
-                role="listbox"
-                aria-activedescendant={activeDescendantId}
-              >
-                {sections.length === 0 ? (
+              {sections.length === 0 ? (
+                <div
+                  id={listboxId}
+                  role="listbox"
+                  aria-activedescendant={activeDescendantId}
+                  className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex-grow ${compact ? 'px-2 pt-0.5 pb-2' : 'p-1.5 pb-2'}`}
+                >
                   <div className="px-3 py-5 text-center text-xs text-[var(--theme-text-tertiary)]">
                     {t('modelPickerNoResults')}
                   </div>
-                ) : (
+                </div>
+              ) : (
+                <div
+                  id={listboxId}
+                  role="listbox"
+                  aria-activedescendant={activeDescendantId}
+                  onScroll={compact ? undefined : updateBottomFade}
+                  className={`relative min-h-0 flex-grow ${compact ? 'px-2 pt-0.5 pb-2' : 'px-1.5 pb-2'} ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
+                >
                   <ModelCatalogList
                     sections={sections}
                     variant={compact ? 'compact-picker' : 'picker'}
@@ -332,9 +350,16 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                       // Keep the preview while the pointer crosses to its card for reading or scrolling.
                       if (entry) setHoveredEntry(entry);
                     }}
+                    onScrollerReady={handleScrollerReady}
+                    virtualRef={virtuosoRef}
                   />
-                )}
-              </div>
+                </div>
+              )}
+              <div
+                aria-hidden="true"
+                data-testid="model-picker-bottom-fade"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[var(--theme-bg-secondary)] to-transparent"
+              />
             </>
           )}
         </div>

@@ -166,7 +166,7 @@ describe('DataManagementSection', () => {
 
     const resetButton = findZoneButton('Reset Settings Only');
     const clearHistoryButton = findZoneButton('Delete Chats and Groups');
-    const clearCacheButton = findZoneButton('Delete All App Data');
+    const clearCacheButton = findZoneButton('Clear All Local Data');
 
     // Severity escalates: neutral reset < danger-outline history < solid danger wipe.
     expect(resetButton.className).not.toContain('text-[var(--theme-text-danger)]');

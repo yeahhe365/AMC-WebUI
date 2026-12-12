@@ -144,7 +144,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
             sideOffset={8}
             className="max-h-[var(--radix-popover-content-available-height)] w-64 max-w-[var(--radix-popover-content-available-width)] overflow-y-auto overscroll-contain rounded-2xl p-2 text-xs custom-scrollbar"
           >
-            <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider">
+            <div className="px-2.5 py-1 text-micro font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider">
               {t('librarySource')}
             </div>
             <button
@@ -159,7 +159,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <Layers size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('librarySourceAll')}</span>
               </span>
-              {sourceFilter === 'all' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {sourceFilter === 'all' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               type="button"
@@ -173,7 +173,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <Upload size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('librarySourceUploaded')}</span>
               </span>
-              {sourceFilter === 'uploaded' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {sourceFilter === 'uploaded' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               type="button"
@@ -187,12 +187,12 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <Sparkles size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('librarySourceGenerated')}</span>
               </span>
-              {sourceFilter === 'generated' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {sourceFilter === 'generated' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
 
             <div className="my-1.5 border-t border-[var(--theme-border-secondary)]" />
 
-            <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider">
+            <div className="px-2.5 py-1 text-micro font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider">
               {t('libraryDocFormats')}
             </div>
             <button
@@ -204,7 +204,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <FileText size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('libraryDocFormatAll')}</span>
               </span>
-              {fileTypeFilter === 'all' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'all' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               type="button"
@@ -215,7 +215,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <FileText size={14} className="text-red-500" />
                 <span>PDF</span>
               </span>
-              {fileTypeFilter === 'pdf' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'pdf' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               type="button"
@@ -226,7 +226,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <FileSpreadsheet size={14} className="text-emerald-500" />
                 <span>{t('libraryFileTypeSpreadsheet')}</span>
               </span>
-              {fileTypeFilter === 'spreadsheet' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'spreadsheet' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               type="button"
@@ -237,12 +237,12 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 <Presentation size={14} className="text-amber-500" />
                 <span>{t('libraryFileTypePresentation')}</span>
               </span>
-              {fileTypeFilter === 'presentation' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'presentation' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
 
             <div className="my-1.5 border-t border-[var(--theme-border-secondary)]" />
 
-            <div className="px-2.5 py-1 text-[11px] font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider flex items-center gap-1.5">
+            <div className="px-2.5 py-1 text-micro font-semibold text-[var(--theme-text-tertiary)] uppercase tracking-wider flex items-center gap-1.5">
               <ArrowUpDown size={12} />
               <span>{t('librarySort')}</span>
             </div>
@@ -266,7 +266,7 @@ export const LibraryPickerToolbar: React.FC<LibraryPickerToolbarProps> = ({
                 className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer"
               >
                 <span>{t(sort.labelKey)}</span>
-                {sortOption === sort.key && <Check size={14} className="text-[var(--theme-accent)]" />}
+                {sortOption === sort.key && <Check size={14} className="text-[var(--theme-text-link)]" />}
               </button>
             ))}
 

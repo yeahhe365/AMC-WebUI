@@ -78,7 +78,7 @@ export const McpShareInstallGate: React.FC = () => {
           {pending.map((server) => (
             <li key={server.id} className="flex items-baseline justify-between gap-2">
               <span className="truncate font-medium">{server.name}</span>
-              <span className="shrink-0 font-mono text-[10px] text-[var(--theme-text-secondary)]">
+              <span className="shrink-0 font-mono text-nano text-[var(--theme-text-secondary)]">
                 {server.transport.toUpperCase()}
               </span>
             </li>

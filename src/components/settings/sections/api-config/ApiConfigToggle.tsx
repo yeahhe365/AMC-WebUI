@@ -26,17 +26,6 @@ export const ApiConfigToggle: React.FC<ApiConfigToggleProps> = ({
   upstreamPath,
 }) => {
   const { t } = useI18n();
-  const handleRowClick = () => {
-    setUseCustomApiConfig(!useCustomApiConfig);
-  };
-  const handleRowKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== 'Enter' && event.key !== ' ') {
-      return;
-    }
-
-    event.preventDefault();
-    handleRowClick();
-  };
 
   const keySource =
     useCustomApiConfig && hasCustomKey
@@ -75,15 +64,14 @@ export const ApiConfigToggle: React.FC<ApiConfigToggleProps> = ({
       {!keySource && !useCustomApiConfig && (
         <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">{t('apiConfigMissingEnvKey')}</p>
       )}
-      <div
+      <button
+        type="button"
         data-settings-item="api-custom-settings"
         className="group flex min-h-10 cursor-pointer items-center justify-between gap-3 rounded-lg bg-[var(--theme-bg-primary)] px-3 py-2 outline-none select-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
         role="switch"
-        tabIndex={0}
         aria-checked={useCustomApiConfig}
         aria-label={t('settingsUseCustomApi')}
-        onClick={handleRowClick}
-        onKeyDown={handleRowKeyDown}
+        onClick={() => setUseCustomApiConfig(!useCustomApiConfig)}
       >
         <span className="text-sm font-medium text-[var(--theme-text-primary)] group-hover:text-[var(--theme-text-link)] transition-colors">
           {t('settingsUseCustomApi')}
@@ -93,8 +81,9 @@ export const ApiConfigToggle: React.FC<ApiConfigToggleProps> = ({
           checked={useCustomApiConfig}
           onChange={setUseCustomApiConfig}
           interactive={false}
+          ariaLabel={t('settingsUseCustomApi')}
         />
-      </div>
+      </button>
     </div>
   );
 };

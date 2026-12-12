@@ -47,7 +47,7 @@ const CAPABILITY_ICONS: Record<ModelCapabilityTag['category'], React.ElementType
   audio: Ear,
 };
 
-const SECTION_LABEL_CLASS = 'text-[11px] font-medium text-[var(--theme-text-tertiary)]';
+const SECTION_LABEL_CLASS = 'text-micro font-medium text-[var(--theme-text-tertiary)]';
 const FEATURE_CLASS = 'flex min-w-0 items-start gap-1.5 text-xs leading-4 text-[var(--theme-text-secondary)]';
 const ICON_STYLE = 'mt-0.5 shrink-0 text-[var(--theme-text-tertiary)]';
 const SEPARATOR_CLASS = 'border-[var(--theme-border-secondary)]/60';
@@ -80,20 +80,20 @@ export const ModelDetailCard: React.FC<ModelDetailCardProps> = ({
           </div>
           <div className="min-w-0 flex-1">
             <h4
-              className="truncate text-[15px] leading-5 font-semibold text-[var(--theme-text-primary)]"
+              className="truncate text-title-sm leading-5 font-semibold text-[var(--theme-text-primary)]"
               title={spec.modelName}
             >
               {spec.modelName}
             </h4>
             <p
-              className="truncate font-mono text-[11px] leading-4 text-[var(--theme-text-tertiary)]"
+              className="truncate font-mono text-micro leading-4 text-[var(--theme-text-tertiary)]"
               title={spec.modelId}
             >
               {spec.modelId}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-[11px] leading-4 text-[var(--theme-text-tertiary)]">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 text-micro leading-4 text-[var(--theme-text-tertiary)]">
           <span>{spec.providerDisplayName}</span>
           {selectionStatus === 'selected' && (
             <span className="inline-flex items-center gap-1 font-medium text-[var(--theme-text-link)]">

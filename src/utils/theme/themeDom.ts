@@ -80,4 +80,30 @@ export const applyThemeToDocument = (doc: Document, theme: Theme, settings: AppS
   // Reading font family: sans or serif (targets chat body text via --app-font-reading)
   const readingFont = settings?.readingFontFamily === 'serif' ? 'var(--app-font-serif)' : 'var(--app-font-sans)';
   doc.documentElement.style.setProperty('--app-font-reading', readingFont);
+
+  // Keep native surfaces (scrollbars, form controls, dialog chrome) in step with
+  // the in-app theme instead of following the OS preference.
+  doc.documentElement.style.colorScheme = theme.isDark ? 'dark' : 'light';
+
+  // Browser chrome (address bar / tab strip on mobile) tracks the active theme.
+  // The sepia theme reads as a warm light surface, so it uses the secondary
+  // parchment tone rather than the near-white primary canvas.
+  syncThemeColorMeta(doc, theme);
+};
+
+/**
+ * Write the active theme surface into `<meta name="theme-color">` so the browser
+ * chrome matches the app. The static tag in index.html is only the first-paint
+ * fallback; when it is missing (e.g. sandboxed documents) one is created.
+ */
+const syncThemeColorMeta = (doc: Document, theme: Theme): void => {
+  const themeColor = theme.id === 'sepia' ? theme.colors.bgSecondary : theme.colors.bgPrimary;
+
+  let meta = doc.head.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (!meta) {
+    meta = doc.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    doc.head.appendChild(meta);
+  }
+  meta.setAttribute('content', themeColor);
 };

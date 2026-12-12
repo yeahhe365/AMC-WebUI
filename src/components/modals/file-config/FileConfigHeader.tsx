@@ -56,7 +56,7 @@ export const FileConfigHeader: React.FC<FileConfigHeaderProps> = ({
             {t('fileSettingsTitle')}
           </h3>
           {badge && (
-            <span className="px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider rounded bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-secondary)]">
+            <span className="px-1.5 py-0.5 text-nano font-semibold uppercase tracking-wider rounded bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-secondary)]">
               {badge}
             </span>
           )}

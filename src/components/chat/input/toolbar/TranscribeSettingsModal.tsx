@@ -178,7 +178,7 @@ export const TranscribeSettingsModal: React.FC<TranscribeSettingsModalProps> = (
             tooltip={t('transcribeSmartModeHelp')}
             small
           />
-          <p className="text-[11px] leading-relaxed text-[var(--theme-text-tertiary)] px-1 pt-1.5 border-t border-[var(--theme-border-secondary)]/40">
+          <p className="text-micro leading-relaxed text-[var(--theme-text-tertiary)] px-1 pt-1.5 border-t border-[var(--theme-border-secondary)]/40">
             {t('transcribeMutualExclusionNote')}
           </p>
         </div>

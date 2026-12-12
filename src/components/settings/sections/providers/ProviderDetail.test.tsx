@@ -120,6 +120,14 @@ describe('ProviderDetail', () => {
       disableFailedBtn?.click();
     });
 
+    const confirmButton = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find((button) =>
+      button.textContent?.includes('停用失效模型'),
+    );
+    expect(confirmButton).toBeDefined();
+    act(() => {
+      (confirmButton as HTMLButtonElement | undefined)?.click();
+    });
+
     expect(onUpdateConnection).toHaveBeenCalledWith({
       models: [
         { id: 'deepseek-chat', name: 'DeepSeek V3', visibleInSelector: true },

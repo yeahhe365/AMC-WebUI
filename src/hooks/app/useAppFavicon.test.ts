@@ -16,7 +16,7 @@ const { mockReadGenerationLease, mockIsGenerationLeaseFresh, mockGetTintedFavico
   // image decode, so mock the tinting to return a deterministic href per state
   // color. The color→state mapping mirrors FAVICON_STATE_COLORS in the source.
   mockGetTintedFaviconUrl: vi.fn<(baseSrc: string, color: string) => Promise<string | null>>((_baseSrc, color) => {
-    if (color === '#4f7cf5') {
+    if (color === '#3b6bed') {
       return Promise.resolve('http://localhost/favicon-generating.png');
     }
     if (color === '#22c55e') {

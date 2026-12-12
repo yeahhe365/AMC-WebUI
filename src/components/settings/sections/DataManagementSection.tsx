@@ -1,4 +1,4 @@
-import React, { useCallback, useRef, type RefObject } from 'react';
+import React, { useCallback, useRef, useState, type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import {
   Settings,
@@ -34,6 +34,7 @@ import { toastError, toastSuccess, toastWarning } from '@/stores/toastStore';
 import { interpolate } from '@/i18n/interpolate';
 import { fileToString } from '@/utils/file/fileEncoding';
 import { FileStrategyControl } from '@/components/settings/sections/appearance/FileStrategyControl';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -119,6 +120,8 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
   onUpdate,
 }) => {
   const { t } = useI18n();
+  const [isFullExportConfirmOpen, setIsFullExportConfirmOpen] = useState(false);
+  const [pendingSettingsImportFile, setPendingSettingsImportFile] = useState<File | null>(null);
   const settingsImportRef = useRef<HTMLInputElement>(null);
   const historyImportRef = useRef<HTMLInputElement>(null);
   const scenariosImportRef = useRef<HTMLInputElement>(null);
@@ -189,7 +192,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
       description: t('settingsDataSettingsDescription'),
       icon: <Settings size={16} strokeWidth={1.5} />,
       importRef: settingsImportRef,
-      onImport: onImportSettings,
+      onImport: (file: File) => setPendingSettingsImportFile(file),
       onExport: onExportSettings,
     },
     {
@@ -251,8 +254,12 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
                           <Download size={14} aria-hidden="true" />
                           {t('settingsExportSafeProviders')}
                         </DropdownMenuItem>
-                        <DropdownMenuItem onSelect={() => handleExportProviders(true)} className="min-h-10">
-                          <KeyRound size={14} aria-hidden="true" />
+                        <DropdownMenuItem
+                          onSelect={() => setIsFullExportConfirmOpen(true)}
+                          variant="danger"
+                          className="min-h-10 text-[var(--theme-text-danger)]"
+                        >
+                          <KeyRound size={14} aria-hidden="true" className="text-[var(--theme-text-danger)]" />
                           {t('settingsExportFullProviders')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -388,7 +395,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
                 aria-label={t('settingsClearHistory')}
                 className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}
               >
-                <Trash2 size={12} strokeWidth={1.5} /> {t('delete')}
+                <Trash2 size={12} strokeWidth={1.5} /> {t('settingsDeleteChatRecords')}
               </button>
             </ActionRow>
           </div>
@@ -407,6 +414,33 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
           </div>
         </div>
       </div>
+
+      <ConfirmationModal
+        isOpen={isFullExportConfirmOpen}
+        onClose={() => setIsFullExportConfirmOpen(false)}
+        onConfirm={() => {
+          setIsFullExportConfirmOpen(false);
+          handleExportProviders(true);
+        }}
+        title={t('settingsExportFullProvidersConfirmTitle')}
+        message={t('settingsExportFullProvidersConfirmMessage')}
+        confirmLabel={t('settingsExportFullProvidersConfirmTitle')}
+        cancelLabel={t('cancel')}
+        isDanger
+      />
+      <ConfirmationModal
+        isOpen={pendingSettingsImportFile !== null}
+        onClose={() => setPendingSettingsImportFile(null)}
+        onConfirm={() => {
+          const file = pendingSettingsImportFile;
+          setPendingSettingsImportFile(null);
+          if (file) onImportSettings(file);
+        }}
+        title={t('settingsImportSettingsConfirmTitle')}
+        message={t('settingsImportSettingsConfirmMessage')}
+        confirmLabel={t('import')}
+        cancelLabel={t('cancel')}
+      />
     </div>
   );
 

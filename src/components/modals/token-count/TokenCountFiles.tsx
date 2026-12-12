@@ -52,7 +52,7 @@ export const TokenCountFiles: React.FC<TokenCountFilesProps> = ({
                 className="flex items-center gap-2 px-2.5 py-1.5 bg-[var(--theme-bg-tertiary)]/50 border border-[var(--theme-border-secondary)] rounded-md text-xs group"
               >
                 <span className={`${colorClass} flex-shrink-0`}>
-                  <FileIcon size={14} strokeWidth={1.75} />
+                  <FileIcon size={14} strokeWidth={2} />
                 </span>
                 <span className="max-w-[150px] truncate text-[var(--theme-text-primary)]" title={file.name}>
                   {file.name}

@@ -397,5 +397,33 @@ const shortcutsSettings = {
     es: 'Categoría de atajos',
     fr: 'Catégorie de raccourcis',
   },
+
+  shortcutsResetAllDefaultsConfirmTitle: {
+    en: 'Reset all shortcuts to defaults',
+    zh: '将全部快捷键恢复默认',
+    ja: 'すべてのショートカットを初期値に戻す',
+    ko: '모든 단축키를 기본값으로 재설정',
+    es: 'Restablecer todos los atajos',
+    fr: 'Rétablir tous les raccourcis par défaut',
+    de: 'Alle Tastenkürzel zurücksetzen',
+  },
+  shortcutsResetAllDefaultsConfirmMessage: {
+    en: 'All custom bindings and disabled states will be restored to defaults. Continue?',
+    zh: '自定义绑定和停用状态都将恢复为默认。确定继续吗？',
+    ja: 'カスタム設定と無効状態がすべて初期値に戻ります。続行しますか？',
+    ko: '사용자 지정 바인딩과 비활성 상태가 모두 기본값으로 복원됩니다. 계속하시겠습니까?',
+    es: 'Todos los enlaces personalizados y estados desactivados volverán a los valores predeterminados. ¿Continuar?',
+    fr: 'Toutes les affectations personnalisées et les états désactivés seront rétablis par défaut. Continuer ?',
+    de: 'Alle benutzerdefinierten Belegungen und deaktivierten Zustände werden auf die Standardwerte zurückgesetzt. Fortfahren?',
+  },
+  tabCycleKeepAtLeastOne: {
+    en: 'Keep at least one model in the Tab cycle.',
+    zh: 'Tab 循环中至少保留一个模型。',
+    ja: 'Tabサイクルには少なくとも1つのモデルを残してください。',
+    ko: 'Tab 순환에는 최소 하나의 모델이 필요합니다.',
+    es: 'Mantén al menos un modelo en el ciclo con Tab.',
+    fr: 'Gardez au moins un modèle dans le cycle Tab.',
+    de: 'Behalte mindestens ein Modell im Tab-Zyklus.',
+  },
 };
 export default shortcutsSettings;

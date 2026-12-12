@@ -866,6 +866,25 @@ const mcpSettings = {
     fr: 'Isolation sécurisée de bout en bout : la clé n’est jamais transmise aux invites ou aux services de modèle d’IA',
     de: 'Ende-zu-Ende-Sicherheitsisolation: Der Schlüssel wird niemals an KI-Prompts oder Modelldienste übertragen',
   },
+
+  settingsMcpDeleteServerConfirmTitle: {
+    en: 'Delete MCP server',
+    zh: '删除 MCP 服务器',
+    ja: 'MCPサーバーを削除',
+    ko: 'MCP 서버 삭제',
+    es: 'Eliminar servidor MCP',
+    fr: 'Supprimer le serveur MCP',
+    de: 'MCP-Server löschen',
+  },
+  settingsMcpDeleteServerConfirmMessage: {
+    en: 'Remove “{name}” and its configuration? This action cannot be undone.',
+    zh: '确定删除「{name}」及其配置吗？此操作无法撤销。',
+    ja: '「{name}」とその設定を削除しますか？この操作は取り消せません。',
+    ko: '“{name}”와(과) 설정을 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.',
+    es: '¿Eliminar «{name}» y su configuración? Esta acción no se puede deshacer.',
+    fr: 'Supprimer « {name} » et sa configuration ? Cette action est irréversible.',
+    de: '„{name}“ und seine Konfiguration löschen? Diese Aktion kann nicht rückgängig gemacht werden.',
+  },
 };
 
 export default mcpSettings;

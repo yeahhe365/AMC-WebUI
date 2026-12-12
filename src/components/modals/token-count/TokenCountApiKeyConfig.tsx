@@ -52,7 +52,7 @@ export const TokenCountApiKeyConfig: React.FC<TokenCountApiKeyConfigProps> = ({
           </span>
         </div>
         {hasDedicatedKey && (
-          <span className="flex items-center gap-1 text-[11px] font-medium text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
+          <span className="flex items-center gap-1 text-micro font-medium text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-md border border-emerald-500/20">
             <ShieldCheck size={12} />
             {t('tokenModalDedicatedKeyBadge')}
           </span>

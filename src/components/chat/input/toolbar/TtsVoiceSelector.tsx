@@ -21,7 +21,7 @@ export const TtsVoiceSelector: React.FC<TtsVoiceSelectorProps> = ({ ttsVoice, se
       className="mb-0"
       wrapperClassName="relative min-w-[160px] w-auto"
       direction="up"
-      dropdownClassName="!w-auto !min-w-full max-h-[300px]"
+      dropdownClassName="!w-auto !min-w-full"
     >
       {AVAILABLE_TTS_VOICES.map((voice) => (
         <option key={voice.id} value={voice.id}>

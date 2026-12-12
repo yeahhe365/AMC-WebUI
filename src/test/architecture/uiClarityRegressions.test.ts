@@ -137,7 +137,7 @@ describe('UI clarity regressions', () => {
     expect(toolsMenu).not.toContain('role="button"');
     expect(toolsMenu).toContain('<button');
     expect(toggleItem).toMatch(/<button\s+type="button"\s+role="switch"/);
-    expect(apiConfigToggle).toContain('onKeyDown');
+    expect(apiConfigToggle).toMatch(/<button\s+type="button"[^>]*role="switch"/);
   });
 
   it('keeps remaining chrome surfaces off marketplace lift, rainbow icons, and hardcoded shells', () => {

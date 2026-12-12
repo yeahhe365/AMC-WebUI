@@ -20,7 +20,7 @@ describe('Dialog primitive', () => {
         <DialogTrigger asChild>
           <button type="button">Open Settings</button>
         </DialogTrigger>
-        <DialogContent>
+        <DialogContent closeLabel="Close">
           <DialogHeader>
             <DialogTitle>Settings Modal</DialogTitle>
             <DialogDescription>Adjust your preferences.</DialogDescription>
@@ -58,7 +58,7 @@ describe('Dialog primitive', () => {
     const onOpenChange = vi.fn();
     render(
       <Dialog open onOpenChange={onOpenChange}>
-        <DialogContent>
+        <DialogContent closeLabel="Close">
           <DialogHeader>
             <DialogTitle>Escape Test</DialogTitle>
           </DialogHeader>
@@ -79,7 +79,7 @@ describe('Dialog primitive', () => {
 
     renderWithProviders(
       <Dialog open>
-        <DialogContent>
+        <DialogContent closeLabel="Close">
           <DialogTitle>Rename chat</DialogTitle>
           <DialogDescription>Pick a new name.</DialogDescription>
         </DialogContent>

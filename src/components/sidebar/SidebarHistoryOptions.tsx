@@ -39,8 +39,7 @@ export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
   const openMultimodalSearch = useMultimodalSearchStore((state) => state.openModal);
   const privacyEnabled = useHistoryPrivacyStore((state) => state.isEnabled);
   const setPrivacyEnabled = useHistoryPrivacyStore((state) => state.setIsEnabled);
-  const optionLabelClass =
-    'px-2.5 pt-1.5 pb-1 text-[10px] font-semibold tracking-wide text-[var(--theme-text-tertiary)]';
+  const optionLabelClass = 'px-2.5 pt-1.5 pb-1 text-nano font-semibold tracking-wide text-[var(--theme-text-tertiary)]';
 
   return (
     <DropdownMenu modal={false}>
@@ -52,9 +51,9 @@ export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
           className={`${SIDEBAR_TOOL_BUTTON_CLASS} data-[state=open]:bg-[var(--theme-bg-tertiary)]`}
         >
           {privacyEnabled ? (
-            <EyeOff size={17} strokeWidth={1.8} className="text-[var(--theme-text-link)]" aria-hidden="true" />
+            <EyeOff size={17} strokeWidth={2} className="text-[var(--theme-text-link)]" aria-hidden="true" />
           ) : (
-            <MoreHorizontal size={17} strokeWidth={1.8} aria-hidden="true" />
+            <MoreHorizontal size={17} strokeWidth={2} aria-hidden="true" />
           )}
         </button>
       </DropdownMenuTrigger>
@@ -87,7 +86,7 @@ export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
         >
           <EyeOff
             size={16}
-            strokeWidth={1.8}
+            strokeWidth={2}
             className="shrink-0 text-[var(--theme-text-secondary)]"
             aria-hidden="true"
           />
@@ -101,7 +100,7 @@ export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
         <DropdownMenuItem className={HISTORY_OPTION_CLASS} onSelect={() => openMultimodalSearch(searchQuery)}>
           <Sparkles
             size={16}
-            strokeWidth={1.8}
+            strokeWidth={2}
             className="shrink-0 text-[var(--theme-text-secondary)]"
             aria-hidden="true"
           />
@@ -110,7 +109,7 @@ export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
         <DropdownMenuItem className={HISTORY_OPTION_CLASS} onSelect={onAddNewGroup}>
           <IconNewGroup
             size={16}
-            strokeWidth={1.8}
+            strokeWidth={2}
             className="shrink-0 text-[var(--theme-text-secondary)]"
             aria-hidden="true"
           />

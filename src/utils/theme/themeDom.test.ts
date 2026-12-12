@@ -11,6 +11,8 @@ const baseSettings: AppSettings = {
 describe('applyThemeToDocument', () => {
   afterEach(() => {
     document.head.querySelectorAll('style').forEach((style) => style.remove());
+    document.head.querySelectorAll('meta[name="theme-color"]').forEach((meta) => meta.remove());
+    document.documentElement.style.removeProperty('color-scheme');
     document.body.classList.remove('antialiased');
     AVAILABLE_THEMES.forEach((theme) => document.body.classList.remove(`theme-${theme.id}`));
     document.body.classList.remove('dark');
@@ -102,6 +104,38 @@ describe('applyThemeToDocument', () => {
 
       tag.remove();
     }
+  });
+
+  it('sets color-scheme and theme-color meta from the active theme', () => {
+    const meta = document.createElement('meta');
+    meta.setAttribute('name', 'theme-color');
+    meta.setAttribute('content', '#1f2937');
+    document.head.appendChild(meta);
+
+    try {
+      applyThemeToDocument(document, getTheme('onyx'), baseSettings);
+      expect(document.documentElement.style.colorScheme).toBe('dark');
+      expect(meta.getAttribute('content')).toBe('#0c0c0e');
+
+      applyThemeToDocument(document, getTheme('pearl'), baseSettings);
+      expect(document.documentElement.style.colorScheme).toBe('light');
+      expect(meta.getAttribute('content')).toBe('#fefefe');
+
+      // Sepia chrome tracks the warm secondary parchment surface.
+      applyThemeToDocument(document, getTheme('sepia'), baseSettings);
+      expect(document.documentElement.style.colorScheme).toBe('light');
+      expect(meta.getAttribute('content')).toBe('#f3ebe0');
+    } finally {
+      meta.remove();
+    }
+  });
+
+  it('creates the theme-color meta when it is missing', () => {
+    document.head.querySelectorAll('meta[name="theme-color"]').forEach((node) => node.remove());
+
+    applyThemeToDocument(document, getTheme('graphite'), baseSettings);
+
+    expect(document.head.querySelector('meta[name="theme-color"]')?.getAttribute('content')).toBe('#2b2b2e');
   });
 
   it('sets the reading font CSS variable to serif when configured', () => {

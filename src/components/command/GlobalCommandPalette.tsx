@@ -142,7 +142,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   const activeModelId = activeSession?.settings?.modelId || '';
 
   return (
-    <CommandDialog open={isOpen} onOpenChange={setIsOpen}>
+    <CommandDialog open={isOpen} onOpenChange={setIsOpen} closeLabel={t('close')}>
       <CommandInput placeholder={interpolate(t('commandPalettePlaceholder'), { key: modKey })} />
       <CommandList>
         <CommandEmpty>{t('commandPaletteEmpty')}</CommandEmpty>
@@ -227,11 +227,11 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
               >
                 <Cpu className="text-[var(--theme-text-secondary)] shrink-0" />
                 <span className="font-medium text-[var(--theme-text-primary)]">{model.name}</span>
-                <span className="text-[11px] text-[var(--theme-text-tertiary)] ml-1.5">({model.provider})</span>
+                <span className="text-micro text-[var(--theme-text-tertiary)] ml-1.5">({model.provider})</span>
                 {isSelected ? (
                   <Check className="ml-auto h-3.5 w-3.5 text-[var(--theme-text-link)] shrink-0" />
                 ) : (
-                  <span className="ml-auto text-[10px] text-[var(--theme-text-tertiary)] font-mono">{model.badge}</span>
+                  <span className="ml-auto text-nano text-[var(--theme-text-tertiary)] font-mono">{model.badge}</span>
                 )}
               </CommandItem>
             );

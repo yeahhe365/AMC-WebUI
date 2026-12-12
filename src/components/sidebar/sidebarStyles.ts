@@ -11,7 +11,7 @@ export const SIDEBAR_ICON_LINK_BUTTON_CLASS = `${SIDEBAR_CLICKABLE_ICON_BUTTON_C
 export const SIDEBAR_TOOL_BUTTON_CLASS = `${SIDEBAR_ICON_CONTROL_CLASS} size-9 cursor-pointer rounded-md [@media(hover:none)]:size-10`;
 
 export const SIDEBAR_DRAFT_LABEL_CLASS =
-  'ml-2 shrink-0 rounded-md border border-[var(--theme-border-secondary)] px-1.5 text-[10px] leading-4 font-medium text-[var(--theme-text-secondary)]';
+  'ml-2 shrink-0 rounded-md border border-[var(--theme-border-secondary)] px-1.5 text-nano leading-4 font-medium text-[var(--theme-text-secondary)]';
 
 const SIDEBAR_ACTION_ROW_CLASS = `flex w-full min-w-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-left text-sm leading-snug transition-colors ${FOCUS_VISIBLE_RING_INSET_CLASS}`;
 

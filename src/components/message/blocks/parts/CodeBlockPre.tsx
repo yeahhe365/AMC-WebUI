@@ -53,7 +53,7 @@ export const CodeBlockPre: React.FC<CodeBlockPreProps> = ({
           <div
             data-code-gutter
             aria-hidden="true"
-            className={`select-none !py-4 pl-2.5 pr-2.5 text-right font-mono text-[13px] sm:text-sm leading-relaxed text-[var(--theme-text-tertiary)]/40 border-r border-[var(--theme-border-secondary)]/30 shrink-0 sticky left-0 bg-[var(--theme-bg-code-block)] z-[1] ${bottomPaddingClass}`}
+            className={`select-none !py-4 pl-2.5 pr-2.5 text-right font-mono text-body-sm sm:text-sm leading-relaxed text-[var(--theme-text-tertiary)]/40 border-r border-[var(--theme-border-secondary)]/30 shrink-0 sticky left-0 bg-[var(--theme-bg-code-block)] z-[1] ${bottomPaddingClass}`}
           >
             {lineNumbers.map((num) => (
               <span
@@ -73,7 +73,7 @@ export const CodeBlockPre: React.FC<CodeBlockPreProps> = ({
               'data-code-content': 'true',
               className: `${codeElement.props.className || ''} !py-4 !pl-3.5 !pr-4 ${bottomPaddingClass} ${
                 isWrapped ? '!whitespace-pre-wrap !break-all min-w-0' : '!whitespace-pre'
-              } !block font-mono text-[13px] sm:text-sm leading-relaxed !cursor-text flex-1 text-[var(--theme-text-primary)]`,
+              } !block font-mono text-body-sm sm:text-sm leading-relaxed !cursor-text flex-1 text-[var(--theme-text-primary)]`,
               onClick: undefined,
               title: undefined,
             })
@@ -92,7 +92,7 @@ export const CodeBlockPre: React.FC<CodeBlockPreProps> = ({
         React.cloneElement(codeElement, {
           className: `${codeElement.props.className || ''} !p-4 ${bottomPaddingClass} ${
             isWrapped ? '!whitespace-pre-wrap !break-all' : '!whitespace-pre'
-          } !block font-mono text-[13px] sm:text-sm leading-relaxed !cursor-text text-[var(--theme-text-primary)]`,
+          } !block font-mono text-body-sm sm:text-sm leading-relaxed !cursor-text text-[var(--theme-text-primary)]`,
           onClick: undefined,
           title: undefined,
         })

@@ -23,7 +23,7 @@ export const VideoSegmentBar: React.FC<VideoSegmentBarProps> = ({
   const { t } = useI18n();
 
   return (
-    <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[#101113] border-b border-white/10 text-xs text-white/90 flex-shrink-0 z-30">
+    <div className="flex items-center justify-between gap-2 px-3 py-1.5 bg-[var(--theme-media-bg)] border-b border-white/10 text-xs text-white/90 flex-shrink-0 z-30">
       <span className="font-mono">
         {t('videoLocateSegment')
           .replace('{start}', formatTimestamp(segment.start))

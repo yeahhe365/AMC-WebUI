@@ -22,7 +22,7 @@ export const ProviderCreateDrawer: React.FC<ProviderCreateDrawerProps> = ({ onCl
   const { t } = useI18n();
 
   const nameRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState('Custom Provider');
+  const [name, setName] = useState(() => t('thirdPartyCustomProviderDefaultName'));
   const [notes, setNotes] = useState('');
   const [icon, setIcon] = useState('');
   const [protocol, setProtocol] = useState<ThirdPartyApiProtocol>('openai-compatible');
@@ -31,7 +31,7 @@ export const ProviderCreateDrawer: React.FC<ProviderCreateDrawerProps> = ({ onCl
   const [showApiKey, setShowApiKey] = useState(false);
 
   const handleSave = () => {
-    const trimmedName = name.trim() || 'Custom Provider';
+    const trimmedName = name.trim() || t('thirdPartyCustomProviderDefaultName');
     const newId = createConnectionId();
 
     const customTemplateId: ThirdPartyTemplateId = protocol === 'anthropic' ? 'custom-anthropic' : 'custom-openai';

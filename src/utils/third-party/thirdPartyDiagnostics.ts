@@ -44,27 +44,31 @@ export const getLatencyBadgeStyles = (
   switch (grade) {
     case 'fast':
       return {
-        badge: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20',
-        dot: 'bg-emerald-500',
-        text: 'text-emerald-600 dark:text-emerald-400',
+        badge:
+          'bg-[var(--theme-bg-success)] text-[var(--theme-text-success)] border border-[var(--theme-text-success)]/30',
+        dot: 'bg-[var(--theme-text-success)]',
+        text: 'text-[var(--theme-text-success)]',
       };
     case 'normal':
       return {
-        badge: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20',
-        dot: 'bg-amber-500',
-        text: 'text-amber-600 dark:text-amber-400',
+        badge:
+          'bg-[var(--theme-bg-warning)] text-[var(--theme-text-warning)] border border-[var(--theme-bg-warning-strong)]/40',
+        dot: 'bg-[var(--theme-bg-warning-strong)]',
+        text: 'text-[var(--theme-text-warning)]',
       };
     case 'slow':
       return {
-        badge: 'bg-orange-500/10 text-orange-600 dark:text-orange-400 border border-orange-500/20',
-        dot: 'bg-orange-500',
-        text: 'text-orange-600 dark:text-orange-400',
+        badge:
+          'bg-[var(--theme-bg-warning)] text-[var(--theme-text-warning)] border border-[var(--theme-bg-warning-strong)]/40',
+        dot: 'bg-[var(--theme-bg-warning-strong)]',
+        text: 'text-[var(--theme-text-warning)]',
       };
     case 'error':
       return {
-        badge: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20',
-        dot: 'bg-rose-500',
-        text: 'text-rose-600 dark:text-rose-400',
+        badge:
+          'bg-[var(--theme-bg-error-message)] text-[var(--theme-text-danger)] border border-[var(--theme-bg-danger)]/40',
+        dot: 'bg-[var(--theme-bg-danger)]',
+        text: 'text-[var(--theme-text-danger)]',
       };
   }
 };

@@ -41,7 +41,7 @@ export const ImageThumbnail: React.FC<ImageThumbnailProps> = ({
           className="w-full h-full object-contain pointer-events-none"
           loading="lazy"
         />
-        <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-emerald-600/80 backdrop-blur-xs flex items-center gap-1 pointer-events-none text-white text-[10px] font-bold tracking-wider shadow-xs">
+        <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-emerald-600/80 backdrop-blur-xs flex items-center gap-1 pointer-events-none text-white text-nano font-bold tracking-wider shadow-xs">
           SVG
         </div>
       </div>

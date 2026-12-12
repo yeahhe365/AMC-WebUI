@@ -55,6 +55,15 @@ export const commonTranslations = {
     fr: 'Aperçu',
     de: 'Vorschau',
   },
+  skipToInput: {
+    en: 'Skip to message input',
+    zh: '跳过到消息输入框',
+    ja: 'メッセージ入力へスキップ',
+    ko: '메시지 입력으로 건너뛰기',
+    es: 'Saltar a la entrada de mensajes',
+    fr: 'Aller à la zone de saisie du message',
+    de: 'Zur Nachrichteneingabe springen',
+  },
   close: { en: 'Close', zh: '关闭', ja: '閉じる', ko: '닫기', es: 'Cerrar', fr: 'Fermer', de: 'Schließen' },
   import: {
     en: 'Import',

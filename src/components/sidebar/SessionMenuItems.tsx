@@ -162,7 +162,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
                 event.stopPropagation();
                 setIsConfirmingDelete(false);
               }}
-              className="px-1.5 py-0.5 rounded text-[11px] font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer"
+              className="px-1.5 py-0.5 rounded text-micro font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer"
             >
               {t('cancel')}
             </button>
@@ -172,7 +172,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
                 event.stopPropagation();
                 onDelete();
               }}
-              className="px-2 py-0.5 rounded text-[11px] font-semibold bg-[var(--theme-text-danger)] text-white hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
+              className="px-2 py-0.5 rounded text-micro font-semibold bg-[var(--theme-text-danger)] text-white hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
             >
               {t('delete')}
             </button>

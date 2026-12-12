@@ -183,7 +183,7 @@ export const VideoConfig: React.FC<VideoConfigProps> = ({
           <label className="text-xs font-bold uppercase text-[var(--theme-text-tertiary)]">
             {t('videoSettingsFps')}
           </label>
-          <span className="text-[11px] text-[var(--theme-text-tertiary)]">0.1 - 24.0</span>
+          <span className="text-micro text-[var(--theme-text-tertiary)]">0.1 - 24.0</span>
         </div>
         <div className="relative">
           <MonitorPlay
@@ -256,7 +256,7 @@ export const VideoConfig: React.FC<VideoConfigProps> = ({
 
       <div className="bg-[var(--theme-bg-tertiary)]/30 px-3.5 py-2.5 rounded-lg border border-[var(--theme-border-secondary)]/30 text-xs text-[var(--theme-text-secondary)] flex items-start gap-2">
         <Info size={14} className="flex-shrink-0 mt-0.5 text-[var(--theme-text-link)]" />
-        <p className="leading-relaxed text-[11px] opacity-90">{t('videoSettingsTipTimestamp')}</p>
+        <p className="leading-relaxed text-micro opacity-90">{t('videoSettingsTipTimestamp')}</p>
       </div>
     </div>
   );

@@ -72,7 +72,7 @@ export const CloudFilesErrorState: React.FC<CloudFilesErrorStateProps> = ({
       {showErrorDetails && (
         <div className="mt-4 p-3 w-full rounded-xl bg-[var(--theme-bg-tertiary)]/60 border border-[var(--theme-border-secondary)] text-left">
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-medium text-[var(--theme-text-secondary)] font-mono">
+            <span className="text-micro font-medium text-[var(--theme-text-secondary)] font-mono">
               {t('cloudFilesRawError')}
             </span>
             <button
@@ -88,7 +88,7 @@ export const CloudFilesErrorState: React.FC<CloudFilesErrorStateProps> = ({
               )}
             </button>
           </div>
-          <pre className="text-[11px] font-mono text-[var(--theme-text-secondary)] whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
+          <pre className="text-micro font-mono text-[var(--theme-text-secondary)] whitespace-pre-wrap break-all max-h-36 overflow-y-auto">
             {fetchError}
           </pre>
         </div>

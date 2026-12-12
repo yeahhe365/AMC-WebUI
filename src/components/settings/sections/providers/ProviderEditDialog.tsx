@@ -267,7 +267,7 @@ export const ProviderEditDialog: React.FC<ProviderEditDialogProps> = ({ connecti
                       </button>
                     </div>
                     {!willBeForwarded && (
-                      <p className="text-[11px] text-[var(--theme-text-warning)]" role="status">
+                      <p className="text-micro text-[var(--theme-text-warning)]" role="status">
                         {t('thirdPartyHeaderNotForwarded')}
                       </p>
                     )}

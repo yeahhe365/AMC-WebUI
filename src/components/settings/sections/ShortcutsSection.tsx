@@ -9,6 +9,7 @@ import { formatShortcut, getShortcutBinding } from '@/utils/platform/keyboardSho
 import { ShortcutRecorder } from './shortcuts/ShortcutRecorder';
 import { TabCycleModelsCard } from './TabCycleModelsCard';
 import { Select } from '@/components/shared/Select';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { Toggle } from '@/components/shared/Toggle';
 import {
   DropdownMenu,
@@ -51,6 +52,7 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [rejectedBindings, setRejectedBindings] = useState<Record<string, string>>({});
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const conflictIdPrefix = useId();
 
   const updateRejectedBindings = useCallback((ids: string[], rejected: Record<string, string> = {}) => {
@@ -208,7 +210,7 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
               </DropdownMenuItem>
               <DropdownMenuSeparator />
               <DropdownMenuItem
-                onClick={handleResetAll}
+                onClick={() => setIsResetConfirmOpen(true)}
                 variant="danger"
                 className="w-full px-3 py-2 text-sm cursor-pointer"
               >
@@ -287,6 +289,20 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
           </div>
         )}
       </div>
+
+      <ConfirmationModal
+        isOpen={isResetConfirmOpen}
+        onClose={() => setIsResetConfirmOpen(false)}
+        onConfirm={() => {
+          setIsResetConfirmOpen(false);
+          handleResetAll();
+        }}
+        title={t('shortcutsResetAllDefaultsConfirmTitle')}
+        message={t('shortcutsResetAllDefaultsConfirmMessage')}
+        confirmLabel={t('shortcutsResetAllDefaultsConfirmTitle')}
+        cancelLabel={t('cancel')}
+        isDanger
+      />
     </div>
   );
 };

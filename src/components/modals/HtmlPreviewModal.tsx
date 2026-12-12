@@ -136,7 +136,7 @@ export const HtmlPreviewModal: React.FC<HtmlPreviewModalProps> = ({
       {viewMode === 'code' ? (
         <div className="flex-grow relative flex flex-col min-h-0 bg-[var(--theme-bg-code-block)]">
           <div className="flex items-center justify-between px-4 py-2 bg-[var(--theme-bg-secondary)] border-b border-[var(--theme-border-secondary)] text-xs font-mono text-[var(--theme-text-secondary)] shrink-0">
-            <span className="font-semibold uppercase tracking-wider text-[11px] text-[var(--theme-text-tertiary)]">
+            <span className="font-semibold uppercase tracking-wider text-micro text-[var(--theme-text-tertiary)]">
               HTML
             </span>
             <button
@@ -179,7 +179,7 @@ export const HtmlPreviewModal: React.FC<HtmlPreviewModalProps> = ({
               <button
                 type="button"
                 onClick={clearDiagnostics}
-                className="px-2 py-0.5 rounded text-[11px] bg-white/10 hover:bg-white/20 text-neutral-300 transition-colors"
+                className="px-2 py-0.5 rounded text-micro bg-white/10 hover:bg-white/20 text-neutral-300 transition-colors"
               >
                 {t('clear')}
               </button>
@@ -195,7 +195,7 @@ export const HtmlPreviewModal: React.FC<HtmlPreviewModalProps> = ({
           </div>
           <div className="p-3 max-h-60 overflow-y-auto custom-scrollbar flex flex-col gap-2">
             {diagnostics.map((diagnostic, index) => (
-              <div key={index} className="p-2 rounded bg-white/5 border border-white/5 text-[11px] leading-relaxed">
+              <div key={index} className="p-2 rounded bg-white/5 border border-white/5 text-micro leading-relaxed">
                 <div className="text-rose-400 font-bold">{diagnostic.message || diagnostic.type}</div>
                 {diagnostic.blockedURI && (
                   <div className="text-neutral-400 truncate mt-0.5 font-mono">Blocked: {diagnostic.blockedURI}</div>

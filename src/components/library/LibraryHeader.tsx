@@ -46,7 +46,7 @@ export const LibraryHeader: React.FC<LibraryHeaderProps> = ({ onUploadFiles, onC
             title={t('back')}
             aria-label={t('back')}
           >
-            <ChevronLeft size={22} strokeWidth={2.2} />
+            <ChevronLeft size={22} strokeWidth={2} />
           </button>
         )}
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--theme-text-primary)]">

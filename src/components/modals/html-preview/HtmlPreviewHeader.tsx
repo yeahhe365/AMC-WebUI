@@ -182,7 +182,7 @@ export const HtmlPreviewHeader: React.FC<HtmlPreviewHeaderProps> = ({
             title={interpolate(t('htmlPreviewRuntimeErrors'), { count: String(diagnosticCount) })}
           >
             <AlertTriangle size={13} className="shrink-0 text-amber-500" />
-            <span className="tabular-nums font-mono text-[11px]">{diagnosticCount}</span>
+            <span className="tabular-nums font-mono text-micro">{diagnosticCount}</span>
           </button>
         )}
 

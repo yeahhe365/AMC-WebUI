@@ -294,12 +294,12 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
               aria-hidden="true"
             >
               <span className="[@media(hover:hover)]:group-hover:hidden [@media(hover:hover)]:group-focus-visible:hidden">
-                <Folder size={16} strokeWidth={1.7} className="group-open/details:hidden" />
-                <FolderOpen size={16} strokeWidth={1.7} className="hidden group-open/details:block" />
+                <Folder size={16} strokeWidth={2} className="group-open/details:hidden" />
+                <FolderOpen size={16} strokeWidth={2} className="hidden group-open/details:block" />
               </span>
               <ChevronRight
                 size={15}
-                strokeWidth={1.8}
+                strokeWidth={2}
                 className="hidden group-open/details:rotate-90 [@media(hover:hover)]:group-hover:block [@media(hover:hover)]:group-focus-visible:block"
               />
             </span>
@@ -320,14 +320,14 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
                 </span>
                 {sessions.length > 0 && dragOverId !== group.id && (
                   <span
-                    className="shrink-0 text-[11px] tabular-nums text-[var(--theme-text-tertiary)] [@media(hover:none)]:sr-only"
+                    className="shrink-0 text-micro tabular-nums text-[var(--theme-text-tertiary)] [@media(hover:none)]:sr-only"
                     title={interpolate(t('historyGroupCount'), { count: sessions.length })}
                   >
                     {sessions.length}
                   </span>
                 )}
                 {dragOverId === group.id && (
-                  <span className="inline-flex items-center gap-1 rounded-md bg-[var(--theme-bg-accent)]/20 px-1.5 py-0.5 text-[11px] font-semibold text-[var(--theme-text-link)] animate-in fade-in zoom-in-95 duration-150 shrink-0">
+                  <span className="inline-flex items-center gap-1 rounded-md bg-[var(--theme-bg-accent)]/20 px-1.5 py-0.5 text-micro font-semibold text-[var(--theme-text-link)] animate-in fade-in zoom-in-95 duration-150 shrink-0">
                     <span>+</span>
                     <span>{t('historyMoveToGroup')}</span>
                   </span>
@@ -355,7 +355,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
                 onClick={(event) => event.stopPropagation()}
                 className={`grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)] hover:text-[var(--theme-text-primary)] data-[state=open]:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 [@media(hover:none)]:size-10 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
               >
-                <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+                <MoreHorizontal size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </DropdownMenuTrigger>
             {activeMenu === group.id && (

@@ -376,7 +376,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
         armLinger();
       }}
       className={`h-full w-[min(var(--sidebar-default-width),calc(100vw-2.5rem))] flex flex-col bg-[var(--theme-bg-secondary)] flex-shrink-0
-                 duration-300 ease-[cubic-bezier(0.19,1,0.22,1)] ${isResizingSidebar ? 'transition-none' : 'transition-transform lg:transition-[width]'} transform-gpu
+                 duration-300 ease-[var(--ease-out-expo)] ${isResizingSidebar ? 'transition-none' : 'transition-transform lg:transition-[width]'} transform-gpu
                  absolute lg:relative top-0 left-0 z-50
                  overflow-hidden
                  ${isOpen ? 'lg:w-(--sidebar-expanded-width) translate-x-0' : 'lg:w-14 -translate-x-full lg:translate-x-0'}
@@ -462,12 +462,12 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
                   >
                     <span className="mb-3 grid size-9 place-items-center rounded-full bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)]">
                       {searchPending ? (
-                        <Loader2 size={17} strokeWidth={1.7} className="motion-safe:animate-spin" aria-hidden="true" />
+                        <Loader2 size={17} strokeWidth={2} className="motion-safe:animate-spin" aria-hidden="true" />
                       ) : (
-                        <SearchX size={17} strokeWidth={1.7} aria-hidden="true" />
+                        <SearchX size={17} strokeWidth={2} aria-hidden="true" />
                       )}
                     </span>
-                    <p className="text-[13px] font-medium text-[var(--theme-text-primary)]">
+                    <p className="text-body-sm font-medium text-[var(--theme-text-primary)]">
                       {t(searchPending ? 'historySearching' : 'historySearchNoResults')}
                     </p>
                     {!searchPending && (
@@ -481,7 +481,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
                         onClick={handleDismissSearch}
                         className="mt-3 inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-2.5 text-xs font-medium text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] [@media(hover:none)]:min-h-10"
                       >
-                        <RotateCcw size={13} strokeWidth={1.8} aria-hidden="true" />
+                        <RotateCcw size={13} strokeWidth={2} aria-hidden="true" />
                         {t('historySearchClearAria')}
                       </button>
                     )}
@@ -493,9 +493,9 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
                   className="mx-auto flex cursor-auto flex-col items-center px-4 py-8 text-center text-[var(--theme-text-secondary)]"
                 >
                   <span className="mb-3 grid size-9 place-items-center rounded-full bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)]">
-                    <Inbox size={17} strokeWidth={1.7} aria-hidden="true" />
+                    <Inbox size={17} strokeWidth={2} aria-hidden="true" />
                   </span>
-                  <p className="text-[13px] font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
+                  <p className="text-body-sm font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
                 </div>
               ) : displayMode === 'time' ? (
                 <div className="rounded-lg min-h-[50px] cursor-auto">
@@ -568,7 +568,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
           </SidebarActions>
           <div className="mx-3 shrink-0 py-2">
             <button type="button" onClick={onOpenSettingsModal} className={`${SIDEBAR_SECONDARY_ACTION_CLASS} pt-1.5`}>
-              <Settings size={16} strokeWidth={1.9} className="shrink-0" aria-hidden="true" />
+              <Settings size={16} strokeWidth={2} className="shrink-0" aria-hidden="true" />
               <span>{t('settingsTitle')}</span>
             </button>
           </div>

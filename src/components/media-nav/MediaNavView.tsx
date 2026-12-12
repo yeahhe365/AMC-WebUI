@@ -296,7 +296,7 @@ const MediaNavViewComponent: React.FC<MediaNavViewProps> = ({ file, kind }) => {
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-400" />
                       {t('mediaNavTimelineMarkers')}
                     </span>
-                    <span className="font-mono text-[11px] opacity-75">
+                    <span className="font-mono text-micro opacity-75">
                       {interpolate(t('mediaNavMarkerCount'), { count: timelineMarkers.length })}
                     </span>
                   </div>

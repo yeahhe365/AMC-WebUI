@@ -30,7 +30,7 @@ interface ZipEntryInfo {
 const getFileIcon = (fileName: string, isDir: boolean) => {
   if (isDir) return <Folder size={16} className="text-amber-400 shrink-0" />;
   const { Icon: FileIcon, colorClass } = getFileDisplayMeta({ name: fileName });
-  return <FileIcon size={16} className={`${colorClass} shrink-0`} strokeWidth={1.75} />;
+  return <FileIcon size={16} className={`${colorClass} shrink-0`} strokeWidth={2} />;
 };
 
 export const ZipViewer: React.FC<ZipViewerProps> = ({ file, onConvertToContext }) => {
@@ -225,7 +225,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({ file, onConvertToContext }
           <span className="font-medium text-[var(--theme-text-primary)]">
             {interpolate(t('zipStats'), { files: stats.fileCount, dirs: stats.dirCount })}
           </span>
-          <span className="text-[var(--theme-text-tertiary)] font-mono text-[11px] hidden sm:inline">
+          <span className="text-[var(--theme-text-tertiary)] font-mono text-micro hidden sm:inline">
             ({interpolate(t('zipApproxUnpackedSize'), { size: formatFileSize(stats.totalBytes) || '0 B' })})
           </span>
         </div>
@@ -327,7 +327,7 @@ export const ZipViewer: React.FC<ZipViewerProps> = ({ file, onConvertToContext }
                     </span>
                   </div>
 
-                  <div className="flex items-center gap-3 shrink-0 text-[var(--theme-text-tertiary)] font-mono text-[11px]">
+                  <div className="flex items-center gap-3 shrink-0 text-[var(--theme-text-tertiary)] font-mono text-micro">
                     {item.size !== undefined && <span>{formatFileSize(item.size) || '0 B'}</span>}
                     <span>{item.date.toLocaleDateString()}</span>
                     {!item.isDir && (

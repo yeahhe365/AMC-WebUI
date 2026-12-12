@@ -76,7 +76,7 @@ export const ThinkingSectionsStrip: React.FC<ThinkingSectionsStripProps> = ({ se
         <div className="flex min-w-0 flex-shrink-0 items-center gap-1.5">
           <span
             data-thinking-section-counter="true"
-            className="flex-shrink-0 rounded-full bg-[var(--theme-bg-tertiary)] px-1.5 py-0.5 font-mono text-[10px] leading-none text-[var(--theme-text-tertiary)]"
+            className="flex-shrink-0 rounded-full bg-[var(--theme-bg-tertiary)] px-1.5 py-0.5 font-mono text-nano leading-none text-[var(--theme-text-tertiary)]"
           >
             {interpolate(t('thinkingSectionCounter'), { index: String(sections.length) })}
           </span>
@@ -100,7 +100,7 @@ export const ThinkingSectionsStrip: React.FC<ThinkingSectionsStripProps> = ({ se
             type="button"
             onClick={scrollToLatest}
             data-thinking-back-to-latest="true"
-            className="absolute bottom-1 right-1 z-10 flex items-center gap-1 rounded-full border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-2 py-0.5 text-[10px] font-medium text-[var(--theme-text-secondary)] shadow-sm transition-colors hover:text-[var(--theme-text-primary)]"
+            className="absolute bottom-1 right-1 z-10 flex items-center gap-1 rounded-full border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-2 py-0.5 text-nano font-medium text-[var(--theme-text-secondary)] shadow-sm transition-colors hover:text-[var(--theme-text-primary)]"
           >
             <ArrowDown size={11} strokeWidth={2.5} />
             {t('thinkingBackToLatest')}

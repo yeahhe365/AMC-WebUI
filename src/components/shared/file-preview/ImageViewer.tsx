@@ -432,7 +432,7 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
             style={{
               transform: `rotate(${rotation}deg)`,
               transformOrigin: 'center center',
-              transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1)',
+              transition: 'transform 0.3s var(--ease-out-expo)',
               position: 'relative',
               display: 'inline-flex',
               alignItems: 'center',
@@ -513,7 +513,7 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
             title={isActualSize ? t('filePreviewFitToScreen') : t('filePreviewActualSize')}
             aria-label={isActualSize ? t('filePreviewFitToScreen') : t('filePreviewActualSize')}
             data-testid="image-actual-size-btn"
-            className="px-1.5 text-[11px] font-mono font-semibold"
+            className="px-1.5 text-micro font-mono font-semibold"
           >
             1:1
           </ToolbarButton>

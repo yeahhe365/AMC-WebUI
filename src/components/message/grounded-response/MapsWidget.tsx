@@ -139,7 +139,7 @@ export const MapsWidget: React.FC<MapsWidgetProps> = ({ places }) => {
       </div>
 
       {place.text && place.text !== place.title && (
-        <p className="text-[11px] text-[var(--theme-text-secondary)] line-clamp-2 leading-relaxed pl-5">{place.text}</p>
+        <p className="text-micro text-[var(--theme-text-secondary)] line-clamp-2 leading-relaxed pl-5">{place.text}</p>
       )}
 
       {place.reviewSnippets && place.reviewSnippets.length > 0 && (
@@ -151,7 +151,7 @@ export const MapsWidget: React.FC<MapsWidgetProps> = ({ places }) => {
               target="_blank"
               rel="noopener noreferrer"
               onClick={(event) => event.stopPropagation()}
-              className="group/review flex items-start gap-1.5 text-[11px] text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-link)] transition-colors"
+              className="group/review flex items-start gap-1.5 text-micro text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-link)] transition-colors"
               title={snippet.title}
             >
               <MessageSquareQuote
@@ -186,7 +186,7 @@ export const MapsWidget: React.FC<MapsWidgetProps> = ({ places }) => {
         <h4 className={SETTINGS_SECTION_LABEL_CLASS}>{t('mapsSourcesTitle')}</h4>
         <span
           translate="no"
-          className="text-[11px] font-normal text-[var(--theme-text-tertiary)] opacity-80 whitespace-nowrap"
+          className="text-micro font-normal text-[var(--theme-text-tertiary)] opacity-80 whitespace-nowrap"
           style={{ fontFamily: 'Roboto, sans-serif' }}
         >
           Google Maps

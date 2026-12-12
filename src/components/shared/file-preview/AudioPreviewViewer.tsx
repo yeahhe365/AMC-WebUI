@@ -222,7 +222,7 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
 
           <div className="flex items-center gap-3.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-neutral-100 dark:bg-neutral-800/80 border border-neutral-200/80 dark:border-neutral-700/60 flex items-center justify-center text-neutral-600 dark:text-neutral-300 shadow-xs shrink-0">
-              <FileAudio size={20} strokeWidth={1.8} />
+              <FileAudio size={20} strokeWidth={2} />
             </div>
 
             <div className="flex-1 min-w-0">
@@ -233,7 +233,7 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
                 {file.name}
               </h3>
 
-              <div className="flex items-center gap-2 text-[11px] text-[var(--theme-text-tertiary)] font-mono mt-0.5">
+              <div className="flex items-center gap-2 text-micro text-[var(--theme-text-tertiary)] font-mono mt-0.5">
                 <span className="font-semibold uppercase text-neutral-700 dark:text-neutral-300">{fileExt}</span>
                 {file.size > 0 && (
                   <>
@@ -298,7 +298,7 @@ export const AudioPreviewViewer = React.forwardRef<AudioPreviewViewerRef, AudioP
 
               {hoverProgress !== null && duration > 0 && (
                 <div
-                  className="absolute top-1.5 -translate-x-1/2 px-1.5 py-0.5 rounded text-[10px] font-mono font-medium bg-neutral-900/90 dark:bg-neutral-100/95 text-white dark:text-neutral-950 pointer-events-none backdrop-blur-xs shadow-xs z-20"
+                  className="absolute top-1.5 -translate-x-1/2 px-1.5 py-0.5 rounded text-nano font-mono font-medium bg-neutral-900/90 dark:bg-neutral-100/95 text-white dark:text-neutral-950 pointer-events-none backdrop-blur-xs shadow-xs z-20"
                   style={{ left: `${hoverProgress * 100}%` }}
                 >
                   {formatClockTime(hoverProgress * duration)}

@@ -26,12 +26,12 @@ export const McpMarketplaceGrid: React.FC = () => (
       >
         <span
           aria-hidden
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--theme-bg-tertiary)] text-[11px] font-semibold uppercase text-[var(--theme-text-secondary)]"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[var(--theme-bg-tertiary)] text-micro font-semibold uppercase text-[var(--theme-text-secondary)]"
         >
           {market.name.charAt(0)}
         </span>
         <span className="min-w-0 flex-1 truncate">{market.name}</span>
-        <ExternalLink size={12} strokeWidth={1.7} className="shrink-0 text-[var(--theme-text-tertiary)]" />
+        <ExternalLink size={12} strokeWidth={2} className="shrink-0 text-[var(--theme-text-tertiary)]" />
       </a>
     ))}
   </div>

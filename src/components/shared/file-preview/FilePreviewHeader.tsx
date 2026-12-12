@@ -113,7 +113,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
 
     return (
       <header
-        className={`z-40 grid min-h-13 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-white/10 bg-[#101113] px-3 py-2 select-none sm:min-h-14 sm:px-5 ${className}`}
+        className={`z-40 grid min-h-13 w-full shrink-0 grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 border-b border-white/10 bg-[var(--theme-media-bg)] px-3 py-2 select-none sm:min-h-14 sm:px-5 ${className}`}
       >
         <div
           className={`flex min-w-0 items-center gap-2.5 sm:gap-3 ${navigation ? 'col-span-2 @min-[520px]/file-preview:col-span-1' : ''}`}
@@ -121,7 +121,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
           <div
             className={`p-1.5 sm:p-2 rounded-lg ${bgClass} ${colorClass} transition-colors flex-shrink-0 flex items-center justify-center shadow-xs`}
           >
-            <FileIcon size={18} strokeWidth={1.75} />
+            <FileIcon size={18} strokeWidth={2} />
           </div>
           <div className="min-w-0 flex-1">
             {isEditable && onNameChange ? (
@@ -145,7 +145,7 @@ export const FilePreviewHeader = React.forwardRef<FilePreviewHeaderHandle, FileP
             )}
 
             {!isEditable && (
-              <div className="flex items-center gap-1.5 text-[11px] font-mono text-white/55 leading-none mt-0.5">
+              <div className="flex items-center gap-1.5 text-micro font-mono text-white/55 leading-none mt-0.5">
                 <span className="truncate max-w-[90px] uppercase font-semibold text-white/70">{fileTypeLabel}</span>
                 <span className="w-0.5 h-0.5 rounded-full bg-white/30 flex-shrink-0"></span>
                 <span className="whitespace-nowrap">{formatFileSize(file.size)}</span>

@@ -131,7 +131,7 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
                       </span>
                       <span
                         data-testid="settings-default-model-badge"
-                        className="max-w-full rounded-full border border-[var(--theme-text-link)]/30 bg-[var(--theme-text-link)]/15 px-1.5 py-0.5 text-[10px] font-medium text-[var(--theme-text-link)] wrap-anywhere"
+                        className="max-w-full rounded-full border border-[var(--theme-text-link)]/30 bg-[var(--theme-text-link)]/15 px-1.5 py-0.5 text-nano font-medium text-[var(--theme-text-link)] wrap-anywhere"
                       >
                         {activeBadgeLabel ?? t('settingsDefaultModelBadge')}
                       </span>

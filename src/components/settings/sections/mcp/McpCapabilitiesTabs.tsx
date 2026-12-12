@@ -193,7 +193,7 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
                         }
                         className={`flex items-center justify-center rounded-md p-1.5 transition-colors ${!isEnabled ? 'opacity-40' : isAutoApproved ? 'text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400' : 'text-[var(--theme-text-tertiary)] hover:bg-[var(--theme-bg-tertiary)]'}`}
                       >
-                        <ShieldCheck size={16} strokeWidth={1.7} />
+                        <ShieldCheck size={16} strokeWidth={2} />
                       </button>
                     </div>
                     {schemaToolNames.has(tool.name) && tool.inputSchema && (

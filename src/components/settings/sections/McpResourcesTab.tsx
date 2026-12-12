@@ -101,7 +101,7 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
                 {row.uri ?? row.uriTemplate ?? row.name}
               </span>
               {row.mimeType ? (
-                <span className="shrink-0 rounded bg-[var(--theme-bg-tertiary)] px-1.5 py-0.5 text-[10px]">
+                <span className="shrink-0 rounded bg-[var(--theme-bg-tertiary)] px-1.5 py-0.5 text-nano">
                   {row.mimeType}
                 </span>
               ) : null}
@@ -133,7 +133,7 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
                       onClick={() => {
                         if (previewText) void copyToClipboard(previewText);
                       }}
-                      className="mt-1 flex items-center gap-1 text-[11px]"
+                      className="mt-1 flex items-center gap-1 text-micro"
                     >
                       <Copy className="h-3 w-3" />
                       {copied ? t('settingsMcpCopied') : t('settingsMcpCopy')}

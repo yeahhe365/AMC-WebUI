@@ -61,7 +61,7 @@ const RecentChatItem = ({ session, isTitleHidden }: { session: SavedChatSession;
           )}
           {draftPreview && <span className={SIDEBAR_DRAFT_LABEL_CLASS}>{t('historyDraft')}</span>}
         </span>
-        <span className="flex items-center gap-1.5 text-[11px] text-[var(--theme-text-tertiary)]">
+        <span className="flex items-center gap-1.5 text-micro text-[var(--theme-text-tertiary)]">
           <span className="tabular-nums">{relativeTime}</span>
           {completedOutcome && (
             <>
@@ -279,12 +279,12 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
           aria-expanded={enabled && isOpen}
           aria-controls={enabled && isOpen ? panelId : undefined}
         >
-          <IconHistory size={18} strokeWidth={1.8} aria-hidden="true" />
+          <IconHistory size={18} strokeWidth={2} aria-hidden="true" />
         </button>
 
         {completedCount > 0 && (
           <span
-            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--theme-bg-accent)] px-1 text-[10px] font-semibold text-[var(--theme-text-accent)]"
+            className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--theme-bg-accent)] px-1 text-nano font-semibold text-[var(--theme-text-accent)]"
             title={interpolate(t('sessionCompletedCountTitle'), { count: completedCount })}
             aria-label={interpolate(t('sessionCompletedCountTitle'), { count: completedCount })}
           >
@@ -322,7 +322,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
             <div className="flex items-center justify-between gap-3 border-b border-[color-mix(in_srgb,var(--theme-border-secondary)_60%,transparent)] px-4 py-3">
               <span className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('historyRecentChats')}</span>
               {recentSessions.length > 0 && (
-                <span className="text-[11px] tabular-nums text-[var(--theme-text-tertiary)]">
+                <span className="text-micro tabular-nums text-[var(--theme-text-tertiary)]">
                   {recentSessions.length}
                 </span>
               )}
@@ -348,7 +348,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
                 ))
               ) : (
                 <div className="flex flex-col items-center px-4 py-6 text-center">
-                  <IconHistory size={20} strokeWidth={1.6} className="mb-2 text-[var(--theme-text-tertiary)]" />
+                  <IconHistory size={20} strokeWidth={1.5} className="mb-2 text-[var(--theme-text-tertiary)]" />
                   <p className="text-sm font-medium text-[var(--theme-text-primary)]">{t('historyEmpty')}</p>
                 </div>
               )}

@@ -39,7 +39,7 @@ export const PdfThumbnail: React.FC<PdfThumbnailProps> = ({
 
   const innerFallback = (
     <div className="w-full h-full flex flex-col items-center justify-center bg-red-500/10 text-red-500 font-semibold">
-      <span className="text-[10px] font-bold tracking-wider leading-none">PDF</span>
+      <span className="text-nano font-bold tracking-wider leading-none">PDF</span>
     </div>
   );
 
@@ -60,7 +60,7 @@ export const PdfThumbnail: React.FC<PdfThumbnailProps> = ({
         </Suspense>
       )}
       {size !== 'sm' && (
-        <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-red-600/80 backdrop-blur-xs flex items-center gap-1 pointer-events-none text-white text-[10px] font-bold tracking-wider shadow-xs">
+        <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-red-600/80 backdrop-blur-xs flex items-center gap-1 pointer-events-none text-white text-nano font-bold tracking-wider shadow-xs">
           PDF
         </div>
       )}

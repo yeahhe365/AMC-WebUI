@@ -16,8 +16,8 @@ const ONYX_THEME_COLORS: ThemeColors = {
   bgPrimary: '#0c0c0e', // Main content area — slightly warmer than pure black
   bgSecondary: '#08080a', // Sidebar / header — darker for depth framing
   bgTertiary: '#1c1c20', // Hover / raised surfaces — lifted for visibility
-  bgAccent: '#4f7cf5', // Softer blue 500 — easier on eyes in dark mode
-  bgAccentHover: '#3b6bed', // Blue 600
+  bgAccent: '#3b6bed', // Blue 600 — white text on this fill clears 4.5:1
+  bgAccentHover: '#3358e0', // Blue 700 — hover step, keeps white text comfortably above 4.5:1
   bgDanger: '#7f1d1d',
   bgDangerHover: '#991b1b',
   bgInput: '#141418', // Input fields — subtle lift from bgPrimary
@@ -39,7 +39,7 @@ const ONYX_THEME_COLORS: ThemeColors = {
   // Text
   textPrimary: '#f5f5f7', // Near-white with slight warmth
   textSecondary: '#a8a8b3', // Zinc 400 — lifted for readability
-  textTertiary: '#78787f', // Muted but readable
+  textTertiary: '#9a9aa3', // Muted but readable — clears 4.5:1 on bgPrimary/bgSecondary
   textAccent: '#ffffff',
   textDanger: '#fca5a5',
   textLink: '#6ba3fc', // Blue 400 — brighter for dark bg
@@ -51,21 +51,21 @@ const ONYX_THEME_COLORS: ThemeColors = {
   // Borders
   borderPrimary: '#1e1e24', // Subtle separation
   borderSecondary: '#2c2c34', // Visible borders
-  borderFocus: '#4f7cf5', // Matches accent
+  borderFocus: '#3b6bed', // Matches accent
 
   // Scrollbar
   scrollbarThumb: '#2c2c34',
   scrollbarTrack: 'transparent',
 
   // Selection
-  selectionBg: 'rgba(79, 124, 245, 0.35)',
+  selectionBg: 'rgba(59, 107, 237, 0.35)',
   selectionText: '#f5f5f7',
 
   // Icons
   iconUser: '#a8a8b3',
   iconModel: '#6ba3fc',
   iconError: '#ef4444',
-  iconThought: '#78787f',
+  iconThought: '#9a9aa3',
   iconSettings: '#a8a8b3',
   iconClearChat: '#f5f5f7',
   iconSend: '#ffffff',
@@ -103,7 +103,7 @@ const PEARL_THEME_COLORS: ThemeColors = {
   // Text
   textPrimary: '#1a1a1f', // Near-black with slight warmth
   textSecondary: '#4a4a55', // Zinc 700
-  textTertiary: '#75757f', // Zinc 500
+  textTertiary: '#6b6b75', // Zinc 500 darkened one step — clears 4.5:1 on light surfaces
   textAccent: '#ffffff',
   textDanger: '#dc2626',
   textLink: '#2563eb', // Blue 600 — clearly distinguishable
@@ -113,8 +113,8 @@ const PEARL_THEME_COLORS: ThemeColors = {
   bgErrorMessageText: '#dc2626',
 
   // Borders
-  borderPrimary: '#eaeaef',
-  borderSecondary: '#d5d5dc',
+  borderPrimary: '#dcdce2',
+  borderSecondary: '#c4c4ce',
   borderFocus: '#2563eb',
 
   // Scrollbar
@@ -129,7 +129,7 @@ const PEARL_THEME_COLORS: ThemeColors = {
   iconUser: '#4a4a55',
   iconModel: '#2563eb',
   iconError: '#dc2626',
-  iconThought: '#75757f',
+  iconThought: '#6b6b75',
   iconSettings: '#4a4a55',
   iconClearChat: '#ffffff',
   iconSend: '#ffffff',
@@ -144,8 +144,8 @@ const GRAPHITE_THEME_COLORS: ThemeColors = {
   bgPrimary: '#2b2b2e', // Main content
   bgSecondary: '#1f1f22', // Sidebar
   bgTertiary: '#3c3c40', // Raised surfaces
-  bgAccent: '#4f7cf5', // Blue — consistent with Onyx
-  bgAccentHover: '#3b6bed',
+  bgAccent: '#3b6bed', // Blue 600 — consistent with Onyx; white text clears 4.5:1
+  bgAccentHover: '#3358e0', // Blue 700 — hover step, kept in sync with Onyx
   bgDanger: '#7f1d1d',
   bgDangerHover: '#991b1b',
   bgInput: '#343438',
@@ -167,7 +167,7 @@ const GRAPHITE_THEME_COLORS: ThemeColors = {
   // Text
   textPrimary: '#f2f2f4',
   textSecondary: '#b8b8be',
-  textTertiary: '#88888f',
+  textTertiary: '#a8a8b0', // Lifted one step — clears 4.5:1 on bgPrimary and bgTertiary
   textAccent: '#ffffff',
   textDanger: '#fca5a5',
   textLink: '#6ba3fc',
@@ -179,21 +179,21 @@ const GRAPHITE_THEME_COLORS: ThemeColors = {
   // Borders
   borderPrimary: '#3c3c40',
   borderSecondary: '#4c4c52',
-  borderFocus: '#4f7cf5',
+  borderFocus: '#3b6bed',
 
   // Scrollbar
   scrollbarThumb: '#4c4c52',
   scrollbarTrack: 'transparent',
 
   // Selection
-  selectionBg: 'rgba(79, 124, 245, 0.35)',
+  selectionBg: 'rgba(59, 107, 237, 0.35)',
   selectionText: '#f2f2f4',
 
   // Icons
   iconUser: '#b8b8be',
   iconModel: '#6ba3fc',
   iconError: '#f87171',
-  iconThought: '#88888f',
+  iconThought: '#a8a8b0',
   iconSettings: '#b8b8be',
   iconClearChat: '#f2f2f4',
   iconSend: '#ffffff',
@@ -231,7 +231,7 @@ const SEPIA_THEME_COLORS: ThemeColors = {
   // Text — warm espresso spectrum for reading ease
   textPrimary: '#2c251f',
   textSecondary: '#685a4e',
-  textTertiary: '#8c7b6e',
+  textTertiary: '#6e5d4f', // Darkened one step — clears 4.5:1 on parchment surfaces
   textAccent: '#ffffff',
   textDanger: '#b91c1c',
   textLink: '#8f4b1e',
@@ -257,7 +257,7 @@ const SEPIA_THEME_COLORS: ThemeColors = {
   iconUser: '#685a4e',
   iconModel: '#9c5b28',
   iconError: '#b91c1c',
-  iconThought: '#8c7b6e',
+  iconThought: '#6e5d4f',
   iconSettings: '#685a4e',
   iconClearChat: '#ffffff',
   iconSend: '#ffffff',

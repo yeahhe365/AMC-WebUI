@@ -32,6 +32,7 @@
     "test:e2e:headed": "playwright test --headed",
     "generate:icons": "node scripts/generate-material-icons.mjs",
     "i18n:check": "node scripts/check-i18n-coverage.mjs",
+    "check:ui-tokens": "node scripts/check-ui-tokens.mjs",
     "i18n:add": "node scripts/add-language.mjs",
     "docs:dev": "pnpm --filter docs-site dev",
     "docs:build": "pnpm --filter docs-site build",

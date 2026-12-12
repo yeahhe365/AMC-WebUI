@@ -168,7 +168,7 @@ describe('buildThemeDefaults', () => {
     expect(defaults).not.toContain('shape="box"');
     expect(defaults).not.toContain('style="rounded,filled"');
     expect(defaults).not.toContain('splines="curved"');
-    expect(defaults).toContain('color="#d5d5dc"'); // pearl borderSecondary
+    expect(defaults).toContain('color="#c4c4ce"'); // pearl borderSecondary
     expect(defaults).toContain('pad="0.2"');
     expect(defaults).toContain('fontname="Helvetica"');
   });
@@ -204,7 +204,7 @@ describe('applyThemeAndLayout (clean theme defaults)', () => {
     expect(code).not.toContain('shape="box"');
     expect(code).not.toContain('style="rounded,filled"');
     expect(code).not.toContain('splines="curved"');
-    expect(code).toContain('color="#d5d5dc"'); // pearl borderSecondary node stroke
+    expect(code).toContain('color="#c4c4ce"'); // pearl borderSecondary node stroke
     expect(code).toContain('pad="0.2"');
     expect(code).not.toContain('rankdir=');
   });
@@ -302,7 +302,7 @@ describe('applyThemeAndLayout (clean theme defaults)', () => {
 
   it('does not strip theme-default attrs injected into node defaults', () => {
     const code = applyThemeAndLayout('digraph { A -> B }', { themeId: 'pearl' });
-    expect(code).toContain('color="#d5d5dc"');
+    expect(code).toContain('color="#c4c4ce"');
     expect(code).toContain('fontcolor="#1a1a1f"');
   });
 
@@ -343,7 +343,7 @@ describe('applyThemeAndLayout (clean theme defaults)', () => {
     const code = applyThemeAndLayout('digraph { subgraph cluster_infer { label="推理"; n1; } }', { themeId: 'pearl' });
     const clusterBody = code.slice(code.indexOf('subgraph cluster_infer'));
     expect(clusterBody).not.toContain('style="rounded,dashed"');
-    expect(clusterBody).toContain('color="#d5d5dc"');
+    expect(clusterBody).toContain('color="#c4c4ce"');
     expect(clusterBody).toContain('label="推理"');
     expect(clusterBody).toContain('margin="16"');
   });

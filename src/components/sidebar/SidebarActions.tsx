@@ -69,7 +69,7 @@ const ShortcutHint = ({ shortcut }: { shortcut?: string }) => {
     <kbd
       aria-hidden="true"
       data-testid="sidebar-action-shortcut"
-      className="ms-auto min-w-0 max-w-[40%] truncate font-sans text-[10px] text-[var(--theme-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:hidden"
+      className="ms-auto min-w-0 max-w-[40%] truncate font-sans text-nano text-[var(--theme-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:hidden"
     >
       {getCompactShortcutParts(shortcut).join(' ')}
     </kbd>
@@ -138,7 +138,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
             className={`${SIDEBAR_NAV_ACTION_CLASS} group font-medium text-[var(--theme-text-primary)]`}
             aria-label={t('headerNewChatAria')}
           >
-            <Plus size={16} className="shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <Plus size={16} className="shrink-0" strokeWidth={2} aria-hidden="true" />
             <span className="min-w-0 truncate">{t('newChat')}</span>
             <ShortcutHint shortcut={newChatShortcut} />
           </a>
@@ -148,7 +148,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
             className={`${SIDEBAR_NAV_ACTION_CLASS} text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] aria-[current=page]:bg-[var(--theme-bg-tertiary)] aria-[current=page]:text-[var(--theme-text-primary)]`}
             aria-current={activeView === 'library' ? 'page' : undefined}
           >
-            <Library size={16} className="shrink-0" strokeWidth={1.8} aria-hidden="true" />
+            <Library size={16} className="shrink-0" strokeWidth={2} aria-hidden="true" />
             <span className="min-w-0 truncate">{t('libraryTitle')}</span>
           </a>
         </nav>
@@ -175,7 +175,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
               <Search
                 size={16}
                 className="shrink-0 text-[var(--theme-text-tertiary)]"
-                strokeWidth={1.8}
+                strokeWidth={2}
                 aria-hidden="true"
               />
               <input
@@ -194,7 +194,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
                 aria-label={closeSearchLabel}
                 title={closeSearchLabel}
               >
-                <X size={16} strokeWidth={1.8} aria-hidden="true" />
+                <X size={16} strokeWidth={2} aria-hidden="true" />
               </button>
             </div>
           ) : (
@@ -207,7 +207,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
                 aria-label={searchLabel}
                 title={searchTitle}
               >
-                <Search size={16} strokeWidth={1.8} aria-hidden="true" />
+                <Search size={16} strokeWidth={2} aria-hidden="true" />
               </button>
               <SidebarHistoryOptions
                 displayMode={displayMode}

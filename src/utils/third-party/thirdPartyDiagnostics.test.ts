@@ -45,10 +45,11 @@ describe('thirdPartyDiagnostics', () => {
 
   describe('getLatencyBadgeStyles', () => {
     it('returns style mappings for each grade', () => {
-      expect(getLatencyBadgeStyles('fast').badge).toContain('emerald');
-      expect(getLatencyBadgeStyles('normal').badge).toContain('amber');
-      expect(getLatencyBadgeStyles('slow').badge).toContain('orange');
-      expect(getLatencyBadgeStyles('error').badge).toContain('rose');
+      expect(getLatencyBadgeStyles('fast').badge).toContain('--theme-text-success');
+      expect(getLatencyBadgeStyles('normal').badge).toContain('--theme-text-warning');
+      expect(getLatencyBadgeStyles('slow').badge).toContain('--theme-text-warning');
+      expect(getLatencyBadgeStyles('slow').badge).toContain('--theme-bg-warning-strong');
+      expect(getLatencyBadgeStyles('error').badge).toContain('--theme-text-danger');
     });
   });
 

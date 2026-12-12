@@ -1,3 +1,8 @@
+// Toggle is the single switch implementation in this codebase. Row-style
+// switches (ToggleItem, ApiConfigToggle) render this control as a
+// non-interactive visual and put the interactive button with
+// role="switch" on their row, so no second track/thumb implementation
+// may be added.
 import React, { useId } from 'react';
 import * as Switch from '@radix-ui/react-switch';
 
@@ -6,7 +11,7 @@ export const Toggle: React.FC<{
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-  ariaLabel?: string;
+  ariaLabel: string;
   interactive?: boolean;
 }> = ({ id: propId, checked, onChange, disabled, ariaLabel, interactive = true }) => {
   const generatedId = useId();
@@ -60,7 +65,7 @@ export const Toggle: React.FC<{
         disabled={disabled}
         aria-hidden="true"
         tabIndex={-1}
-        className="group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)] transition-all duration-200 ease-in-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg-secondary)] disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-[var(--theme-bg-accent)] active:scale-95"
+        className="group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)] transition-all duration-200 ease-in-out peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--theme-border-focus)] peer-focus-visible:ring-offset-2 peer-focus-visible:ring-offset-[var(--theme-bg-secondary)] disabled:cursor-not-allowed disabled:opacity-50 data-[state=checked]:border-transparent data-[state=checked]:bg-[var(--theme-bg-accent)] active:scale-95"
       >
         <Switch.Thumb className="pointer-events-none block h-4 w-4 rounded-full bg-white shadow-xs ring-0 transition-transform duration-200 ease-in-out data-[state=checked]:translate-x-5.5 data-[state=unchecked]:translate-x-1 will-change-transform group-active:scale-90" />
       </Switch.Root>

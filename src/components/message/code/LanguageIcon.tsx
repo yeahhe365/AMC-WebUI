@@ -16,14 +16,14 @@ const renderIcon = (config: LanguageBadgeConfig): React.ReactNode => {
   }
 
   if (config.iconId === 'generic') {
-    return <FileCode2 size={LANGUAGE_ICON_SIZE} strokeWidth={2.1} className="text-gray-400" />;
+    return <FileCode2 size={LANGUAGE_ICON_SIZE} strokeWidth={2} className="text-gray-400" />;
   }
 
   if (config.fallbackIcon === 'workflow') {
-    return <Workflow size={LANGUAGE_ICON_SIZE} strokeWidth={2.1} className="text-pink-400" />;
+    return <Workflow size={LANGUAGE_ICON_SIZE} strokeWidth={2} className="text-pink-400" />;
   }
 
-  return <Braces size={LANGUAGE_ICON_SIZE} strokeWidth={2.1} className="text-violet-400" />;
+  return <Braces size={LANGUAGE_ICON_SIZE} strokeWidth={2} className="text-violet-400" />;
 };
 
 export const LanguageIcon: React.FC<{ language: string }> = ({ language }) => {

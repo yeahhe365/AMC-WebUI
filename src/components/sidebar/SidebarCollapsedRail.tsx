@@ -30,7 +30,7 @@ const MiniSidebarButton: React.FC<{
         aria-label={title}
         aria-current={isCurrent ? 'page' : undefined}
       >
-        <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+        <Icon size={18} strokeWidth={2} aria-hidden="true" />
       </a>
     );
   }
@@ -46,7 +46,7 @@ const MiniSidebarButton: React.FC<{
       title={title}
       aria-label={title}
     >
-      <Icon size={18} strokeWidth={1.8} aria-hidden="true" />
+      <Icon size={18} strokeWidth={2} aria-hidden="true" />
     </button>
   );
 };

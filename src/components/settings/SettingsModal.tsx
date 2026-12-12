@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type AppSettings, type ChatSettings, type ModelOption } from '@/types';
 import { Modal } from '@/components/shared/Modal';
@@ -14,6 +14,16 @@ import type { LogViewerProps } from '@/components/log-viewer/LogViewer';
 import { useSettingsTransferActions } from '@/hooks/data-management/useSettingsTransferActions';
 import { useSettingsModalSearch } from './modal/useSettingsModalSearch';
 import { SettingsModalHeader } from './modal/SettingsModalHeader';
+
+const findSettingsTrigger = (label: string): HTMLElement | null => {
+  if (typeof document === 'undefined') return null;
+  const buttons = Array.from(document.querySelectorAll<HTMLElement>('button, a'));
+  return (
+    buttons.find((element) => element.getAttribute('aria-label') === label) ??
+    buttons.find((element) => element.textContent?.trim() === label) ??
+    null
+  );
+};
 
 interface SettingsModalProps extends SettingsTransferProps {
   isOpen: boolean;
@@ -58,6 +68,18 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   const panelId = useId();
   const isCompact = useResponsiveValue(true, false, 767);
   const [liveSettings, setLiveSettings] = useState(currentSettings);
+  const settingsReturnFocusRef = useRef<HTMLElement | null>(null);
+  const prevIsOpenRef = useRef(isOpen);
+
+  if (isOpen && !prevIsOpenRef.current) {
+    const activeElement = document.activeElement as HTMLElement | null;
+    const trigger =
+      activeElement && !activeElement.closest('[data-modal-backdrop="true"]')
+        ? activeElement
+        : findSettingsTrigger(t('settingsTitle'));
+    if (trigger) settingsReturnFocusRef.current = trigger;
+    prevIsOpenRef.current = true;
+  }
 
   useEffect(() => {
     setLiveSettings(currentSettings);
@@ -145,6 +167,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         ariaLabel={t('settingsTitle')}
         contentClassName="flex h-dvh w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl sm:h-[min(86dvh,52rem)] sm:w-[90vw] sm:rounded-2xl md:flex-row [@media(max-height:480px)]:h-dvh [@media(max-height:480px)]:w-full [@media(max-height:480px)]:rounded-none"
         initialFocusRef={activeTabRef}
+        returnFocusRef={settingsReturnFocusRef}
       >
         <SettingsSidebar
           tabs={tabs}
@@ -176,6 +199,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
             isSearching={isSearching}
             searchResultsCount={searchResults.length}
             onClose={onClose}
+            liveSettings={liveSettings}
           />
           <div
             key={isSearching ? 'search-results' : 'settings-content'}

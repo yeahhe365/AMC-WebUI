@@ -32,7 +32,7 @@ export const ComposerMoreMenu: React.FC<{ actions: ComposerAuxiliaryAction[]; di
             aria-label={t('composerMoreActions')}
             title={t('composerMoreActions')}
           >
-            <Ellipsis size={20} strokeWidth={2.2} />
+            <Ellipsis size={20} strokeWidth={2} />
           </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent

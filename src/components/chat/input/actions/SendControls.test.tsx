@@ -36,7 +36,10 @@ describe('SendControls', () => {
     expect(submitButton).not.toBeNull();
     expect(submitButton?.className).toContain('!h-9');
     expect(submitButton?.className).toContain('!w-9');
-    expect(submitButton?.className).toContain('bg-[#3964FE]');
+    expect(submitButton?.className).toContain('bg-[var(--theme-bg-accent)]');
+    expect(submitButton?.className).toContain('hover:bg-[var(--theme-bg-accent-hover)]');
+    expect(submitButton?.className).toContain('text-[var(--theme-text-accent)]');
+    expect(submitButton?.className).not.toContain('#3964FE');
     expect(submitButton?.className).toContain('grid');
     expect((submitButton as HTMLElement)?.style.transform).toContain('translateY(-2px)');
     expect(submitButton?.className).not.toContain('duration-500');
@@ -146,7 +149,7 @@ describe('SendControls', () => {
       expect(saveButton).not.toBeNull();
       expect(saveButton?.textContent).toBe('Save only');
       expect(saveButton?.className).toContain('!rounded-full');
-      expect(saveButton?.className).toContain('bg-[#3964FE]');
+      expect(saveButton?.className).toContain('bg-[var(--theme-bg-accent)]');
       expect(saveButton?.className).toContain('shadow-sm');
       // Ensure cancel edit button is rendered as text and cancels edit on click
       const cancelBtn = renderer.container.querySelector<HTMLButtonElement>('button[aria-label="Cancel editing"]');

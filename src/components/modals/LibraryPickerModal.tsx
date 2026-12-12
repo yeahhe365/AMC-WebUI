@@ -46,6 +46,13 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
   const searchInputRef = useRef<HTMLInputElement>(null);
+  const scrollParentRef = useRef<HTMLDivElement>(null);
+  const [scrollParent, setScrollParent] = useState<HTMLElement | null>(null);
+
+  const scrollParentCallback = useCallback((node: HTMLDivElement | null) => {
+    scrollParentRef.current = node;
+    setScrollParent(node);
+  }, []);
 
   const {
     allItems,
@@ -279,8 +286,8 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
         onDrop={handleDrop}
       >
         {isDraggingOver && (
-          <div className="absolute inset-0 z-50 bg-[var(--theme-bg-accent)]/10 backdrop-blur-xs border-2 border-dashed border-[var(--theme-accent)] flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-100 rounded-2xl">
-            <div className="p-3.5 rounded-full bg-[var(--theme-bg-primary)] text-[var(--theme-accent)] shadow-xl mb-2">
+          <div className="absolute inset-0 z-50 bg-[var(--theme-bg-accent)]/10 backdrop-blur-xs border-2 border-dashed border-[var(--theme-bg-accent)] flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-100 rounded-2xl">
+            <div className="p-3.5 rounded-full bg-[var(--theme-bg-primary)] text-[var(--theme-text-link)] shadow-xl mb-2">
               <Upload size={28} strokeWidth={2} />
             </div>
             <span className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('libraryDropOverlay')}</span>
@@ -341,7 +348,10 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
           t={t}
         />
 
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 sm:p-5">
+        <div
+          ref={scrollParentCallback}
+          className="flex min-h-0 flex-1 flex-col overflow-y-auto custom-scrollbar p-4 sm:p-5"
+        >
           {isLoading ? (
             <div className="h-full flex flex-col items-center justify-center py-20 text-[var(--theme-text-tertiary)] gap-3">
               <Loader2 size={32} className="animate-spin text-[var(--theme-text-primary)]" />
@@ -375,6 +385,8 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
               toggleSelectItem={toggleSelectItem}
               handleItemDoubleClick={handleItemDoubleClick}
               handlePreviewItem={handlePreviewItem}
+              scrollParent={scrollParent}
+              fillHeight={false}
               t={t}
             />
           ) : (
@@ -386,6 +398,8 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
               toggleSelectItem={toggleSelectItem}
               handleItemDoubleClick={handleItemDoubleClick}
               handlePreviewItem={handlePreviewItem}
+              scrollParent={scrollParent}
+              fillHeight={false}
               language={language}
               t={t}
             />

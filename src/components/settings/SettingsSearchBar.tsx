@@ -32,7 +32,7 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
   const localInputRef = React.useRef<HTMLInputElement | null>(null);
   const searchRef = inputRef ?? localInputRef;
   const hasValue = value.length > 0;
-  const sizeClass = compact ? 'h-9 text-sm' : 'h-10 text-sm';
+  const sizeClass = compact ? 'h-9 text-base' : 'h-10 text-base';
   const iconLeftClass = compact ? 'left-2.5' : 'left-3';
   const iconSize = compact ? 16 : 18;
 

@@ -127,7 +127,7 @@ export const SettingsSidebar: React.FC<SettingsSidebarProps> = ({
         aria-selected={isActive}
         aria-controls={isSearching ? undefined : panelId}
       >
-        <Icon size={17} strokeWidth={isActive ? 2.1 : 1.75} className="shrink-0" aria-hidden="true" />
+        <Icon size={17} strokeWidth={isActive ? 2 : 1.5} className="shrink-0" aria-hidden="true" />
         <span className="truncate">{t(tab.labelKey)}</span>
       </button>
     );
