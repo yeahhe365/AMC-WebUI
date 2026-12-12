@@ -71,8 +71,19 @@ describe('modelSpecifications', () => {
     const spec = getModelSpecification(model);
     expect(spec.contextWindow).toContain('128K');
     expect(spec.maxOutput).toContain('64K');
-    expect(spec.thinkingLevelRange).toBe('Low ~ High (推荐 Medium)');
+    expect(spec.thinkingLevelRange).toBe('Minimal ~ High (推荐 Medium)');
+    expect(spec.thinkingLevelSpec).toMatchObject({ min: 'MINIMAL', max: 'HIGH', defaultLevel: 'MEDIUM' });
     expect(spec.thinkingBudgetRange).toBeUndefined();
+  });
+
+  it('resolves specifications for both Live Translate models at 16K context / 32K output', () => {
+    for (const modelId of ['gemini-4-live-translate', 'gemini-3.5-live-translate-preview']) {
+      const spec = getModelSpecification({ id: modelId, name: modelId });
+      expect(spec.contextWindow, modelId).toBe('16,384 (16K)');
+      expect(spec.maxOutput, modelId).toBe('32,768 (32K)');
+      expect(spec.thinkingLevelRange, modelId).toBeUndefined();
+      expect(spec.thinkingLevelSpec, modelId).toBeUndefined();
+    }
   });
 
   it('shows only the text streaming capabilities available in the Robotics chat integration', () => {
@@ -290,8 +301,8 @@ describe('modelSpecifications', () => {
 
     const roboticsSpec = getModelSpecification({ id: 'gemini-robotics-er-2-preview', name: 'Gemini Robotics ER-2' });
     expect(roboticsSpec.descriptionKey).toBe('modelDescGeminiRobotics');
-    expect(formatThinkingLevelSpec(roboticsSpec.thinkingLevelSpec, tZh)).toBe('低 ~ 高 (推荐 中)');
-    expect(formatThinkingLevelSpec(roboticsSpec.thinkingLevelSpec, tEn)).toBe('Low ~ High (Recommended Medium)');
+    expect(formatThinkingLevelSpec(roboticsSpec.thinkingLevelSpec, tZh)).toBe('极简 ~ 高 (推荐 中)');
+    expect(formatThinkingLevelSpec(roboticsSpec.thinkingLevelSpec, tEn)).toBe('Minimal ~ High (Recommended Medium)');
 
     const fixedImageSpec = getModelSpecification({ id: 'gemini-3-pro-image', name: 'Nano Banana Pro' });
     expect(fixedImageSpec.descriptionKey).toBe('modelDescGeminiImage');

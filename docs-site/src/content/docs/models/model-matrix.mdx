@@ -27,11 +27,12 @@ import { ModelBadgeList } from '@/components/ModelBadgeList';
 
 Lyria、TTS、转写、Live Translate、Robotics、Decision、Deep Research 和 Omni 具有各自的输入、输出和请求流程。模型列表中的连接测试项与聊天模型列表分开管理。[实时音视频](/models/live-api/) · [语音合成与转写](/power-user/tts-transcribe/) · [文件处理](/tools/files-multimodal/)
 
-| 模型或流程          | AMC 请求路径与部署要求                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Lyria               | 直连 Google 时使用 Interactions。兼容代理先请求 `generateContent`，遇到 404、405 或 501 时尝试 Interactions。上游需支持相应音乐输出                                      |
-| Decision            | 使用 `/v1beta/decisions`，接收判断、分类或评分模板，回复显示上游返回的答案 JSON                                                                                          |
-| Deep Research / Max | 使用 `/v1beta/interactions` 创建后台任务并查询结果，停止时发送取消请求                                                                                                   |
-| Robotics Streaming  | 需要提供 `/v1/robotics/stream` WebSocket 的兼容代理。Docker 中配置服务端 `GEMINI_API_BASE` 并启用 `ENABLE_LIVE_WS_PROXY`，静态部署在 Gemini 设置中填写兼容代理地址与 Key |
+| 模型或流程             | AMC 请求路径与部署要求                                                                                                                                                                                                                 |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Lyria                  | 直连 Google 时使用 Interactions。兼容代理先请求 `generateContent`，遇到 404、405 或 501 时尝试 Interactions。上游需支持相应音乐输出                                                                                                    |
+| Omni（视频生成与编辑） | 使用 Interactions API 生成视频（`gemini-omni-1.2-flash`）。参考附件仅支持图片，最多 6 张参考图片。交互会以 `store: true` 存储，下一轮通过保存的 interaction ID 续接编辑；切换 API Key 或上游地址后无法手动续接过期会话时会提示重新开始 |
+| Decision               | 使用 `/v1beta/decisions`，接收判断、分类或评分模板，回复显示上游返回的答案 JSON                                                                                                                                                        |
+| Deep Research / Max    | 使用 `/v1beta/interactions` 创建后台任务并查询结果，停止时发送取消请求                                                                                                                                                                 |
+| Robotics Streaming     | 需要提供 `/v1/robotics/stream` WebSocket 的兼容代理。Docker 中配置服务端 `GEMINI_API_BASE` 并启用 `ENABLE_LIVE_WS_PROXY`，静态部署在 Gemini 设置中填写兼容代理地址与 Key                                                               |
 
 `gemini-4-argon` 已被 Google 标记为弃用。官方公告规定从 2026 年 12 月 15 日起，该 ID 的 API 请求自动转到 `gemini-4-carbon`，按 Carbon 费率计费。[Google 模型生命周期公告](https://ai.google.dev/gemini-api/docs/deprecations)

@@ -12,6 +12,8 @@ export const EnvConfigGenerator: React.FC<EnvConfigGeneratorProps> = ({ locale =
   const [enableLiveProxy, setEnableLiveProxy] = useState(true);
   const [enableMcpStdio, setEnableMcpStdio] = useState(false);
   const [enableThirdParty, setEnableThirdParty] = useState(true);
+  const [enableAccessPassword, setEnableAccessPassword] = useState(false);
+  const [accessPassword, setAccessPassword] = useState('');
   const [port, setPort] = useState('8080');
   const [copied, setCopied] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
@@ -111,6 +113,17 @@ window.__AMC_RUNTIME_CONFIG__ = {
       `ENABLE_MCP_STDIO=${enableMcpStdio}`,
       'ENABLE_MCP_PRIVATE_HTTP=false',
     );
+
+    if (enableAccessPassword && accessPassword) {
+      lines.push(
+        '',
+        isEn
+          ? '# Deployment access password (server-only; both values must stay identical, never published to the browser)'
+          : '# 部署访问口令（仅服务端；两个值必须保持一致，绝不发布到浏览器）',
+        `ACCESS_PASSWORD=${accessPassword}`,
+        `RUNTIME_SERVER_ACCESS_PASSWORD=${accessPassword}`,
+      );
+    }
 
     return `${lines.join('\n')}\n`;
   };
@@ -296,6 +309,46 @@ window.__AMC_RUNTIME_CONFIG__ = {
             <input type="checkbox" checked={enableMcpStdio} onChange={(e) => setEnableMcpStdio(e.target.checked)} />
             {isEn ? 'MCP stdio processes' : '开启 MCP stdio 进程支持'}
           </label>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer' }}>
+            <input
+              type="checkbox"
+              checked={enableAccessPassword}
+              onChange={(e) => setEnableAccessPassword(e.target.checked)}
+            />
+            {isEn ? 'Deployment access password' : '开启部署访问口令'}
+          </label>
+        </div>
+      )}
+
+      {deployMode === 'docker' && enableAccessPassword && (
+        <div style={{ marginBottom: '16px' }}>
+          <label
+            style={{ display: 'block', fontSize: '0.85rem', color: 'var(--sl-color-gray-3)', marginBottom: '6px' }}
+          >
+            {isEn ? 'Access password (ACCESS_PASSWORD)' : '访问口令 (ACCESS_PASSWORD)'}
+          </label>
+          <input
+            type="password"
+            value={accessPassword}
+            onChange={(e) => setAccessPassword(e.target.value)}
+            autoComplete="new-password"
+            placeholder={isEn ? 'Enter deployment password' : '输入部署访问口令'}
+            style={{
+              width: '100%',
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid var(--sl-color-hairline)',
+              background: 'rgba(0,0,0,0.3)',
+              color: 'var(--sl-color-white)',
+              fontSize: '0.85rem',
+              boxSizing: 'border-box',
+            }}
+          />
+          <p style={{ margin: '6px 0 0', fontSize: '0.8rem', color: '#f59e0b' }}>
+            {isEn
+              ? 'Warning: the password stays server-side only and is never published to the browser or runtime-config.js. Both ACCESS_PASSWORD and RUNTIME_SERVER_ACCESS_PASSWORD are set to the same value.'
+              : '警告：口令仅保存在服务端，绝不会发布到浏览器或 runtime-config.js。ACCESS_PASSWORD 与 RUNTIME_SERVER_ACCESS_PASSWORD 将设置为相同的值。'}
+          </p>
         </div>
       )}
 

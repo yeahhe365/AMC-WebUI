@@ -49,7 +49,7 @@ const COMMON_MODELS = [
   { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', provider: 'Google', badge: 'Fast' },
   { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', provider: 'Google', badge: 'Frontier' },
   { id: 'gemini-4-neon', name: 'Gemini 4 Neon', provider: 'Google', badge: 'Frontier' },
-  { id: 'claude-sonnet-5', name: 'Claude Sonnet 5', provider: 'Anthropic', badge: 'Fast & Smart' },
+  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', provider: 'Anthropic', badge: 'Fast & Smart' },
   { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', provider: 'OpenAI', badge: 'Omni' },
   { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', provider: 'Google', badge: 'Lite' },
   { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro', provider: 'Google', badge: 'Pro' },

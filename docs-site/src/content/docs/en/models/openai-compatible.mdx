@@ -23,7 +23,7 @@ Native Google and third-party connections manage their endpoints, credentials, a
 
 ### 1. DeepSeek
 
-- **Base URL**: `https://api.deepseek.com/v1`
+- **Base URL**: `https://api.deepseek.com`
 - **Models**: `deepseek-flash` (V4.1 Flash), `deepseek-v4-pro`
 - **Reasoning Support**: Both are thinking models by default; AMC WebUI folds the thinking tokens into the UI thought container.
 - The official changelog lists July 24, 2026 as the retirement date for `deepseek-chat` and `deepseek-reasoner`. Use current model IDs for new configurations. Consult the official model and thinking-mode documentation for availability. [Model pricing](https://api-docs.deepseek.com/quick_start/pricing/) · [Changelog](https://api-docs.deepseek.com/updates)
@@ -31,7 +31,7 @@ Native Google and third-party connections manage their endpoints, credentials, a
 ### 2. OpenRouter
 
 - **Base URL**: `https://openrouter.ai/api/v1`
-- Example IDs include `anthropic/claude-opus-5.5` and `meta-llama/llama-4-scout`. Refresh the connection's model list and use the complete IDs returned by OpenRouter. [Model catalog](https://openrouter.ai/models)
+- Example IDs include `anthropic/claude-opus-5-5` and `meta-llama/llama-4-scout`. Refresh the connection's model list and use the complete IDs returned by OpenRouter. [Model catalog](https://openrouter.ai/models)
 
 ### 3. Google AI Studio (OpenAI Endpoint)
 
@@ -47,7 +47,7 @@ Docker routes third-party requests through `/api/openai/*` by default. Without a
 ```json
 {
   "deepseek": {
-    "baseUrl": "https://api.deepseek.com/v1",
+    "baseUrl": "https://api.deepseek.com",
     "apiKey": "sk-your-server-deepseek-key"
   }
 }

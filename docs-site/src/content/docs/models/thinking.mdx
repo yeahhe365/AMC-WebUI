@@ -22,13 +22,13 @@ Gemini 3 / 4 使用 `thinkingLevel`。可选档位随模型变化，菜单只显
 
 在模型参数中选择 Default 会移除该模型的显式等级覆盖。会话中手动选择的等级优先于模型默认值。Minimal 仍是思考等级，不能视为关闭所有推理。
 
-输入 `/fast` 会在轻量档和 High 之间切换。支持 Minimal 的 Flash / Robotics 模型使用 Minimal，其余模型使用 Low。再次执行切回 High。
+输入 `/fast` 会在轻量档和 High 之间切换。支持 Minimal 的 Flash 模型与 Robotics 模型使用 Minimal，其余模型使用 Low。再次执行切回 High。Robotics 输入区的思考菜单同样提供 Minimal 档位。模型参数弹窗中 Robotics 不提供思考等级选择，弹窗展示的是 Token 预算控件（设置正数预算时请求优先发送预算参数）。
 
 ## Token 思考预算
 
 Gemini 2.5 等使用预算参数的模型可设置 `thinkingBudget`。模型参数界面提供 `0` 到 `65,536`、步长 `1,024` 的控件，实际有效范围由模型决定。正数会保存为显式预算，留空或归零使用默认策略。Gemini 3 / 4 使用等级控制。
 
-Robotics 可在输入区选择思考等级。其模型参数弹窗提供兼容的 Token 预算，设置正数预算时，请求会优先发送预算参数。
+Robotics 可在输入区选择思考等级（包含 Minimal）。其模型参数弹窗提供兼容的 Token 预算，设置正数预算时，请求会优先发送预算参数。
 
 ## 思考摘要与签名
 

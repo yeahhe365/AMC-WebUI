@@ -26,6 +26,8 @@ import { EnvConfigGenerator } from '@/components/EnvConfigGenerator';
 | 变量名                            | 用途                                                                                       | 适用端                                | 默认值                                      |
 | :-------------------------------- | :----------------------------------------------------------------------------------------- | :------------------------------------ | :------------------------------------------ |
 | `WEB_PORT`                        | Docker 前端容器宿主机映射端口                                                              | 宿主机                                | `8080`                                      |
+| `API_IMAGE`                       | `api` 服务镜像，可覆盖为固定版本标签或私有镜像仓库地址                                     | 宿主机                                | `ghcr.io/yeahhe365/amc-webui-api:latest`    |
+| `WEB_IMAGE`                       | `web` 服务镜像，可覆盖为固定版本标签或私有镜像仓库地址                                     | 宿主机                                | `ghcr.io/yeahhe365/amc-webui-web:latest`    |
 | `PORT`                            | Node API 后端监听端口                                                                      | 服务端                                | `3001`                                      |
 | `GEMINI_API_KEY`                  | 可选的服务端统一托管 Gemini Key                                                            | **仅服务端**                          | 空                                          |
 | `LIVE_GEMINI_API_KEY`             | 专门用于 Live WebSocket 代理的服务端 Key                                                   | **仅服务端**                          | 空                                          |
@@ -51,6 +53,8 @@ import { EnvConfigGenerator } from '@/components/EnvConfigGenerator';
 | `RUNTIME_LIVE_API_BASE_URL`       | 前端 Live API 连接地址（留空直连官方）                                                     | 公开前端                              | `/api/live`                                 |
 | `RUNTIME_THIRD_PARTY_PROXY_URL`   | 前端第三方兼容代理地址（留空直连）                                                         | 公开前端                              | `/api/openai`                               |
 | `RUNTIME_PYODIDE_BASE_URL`        | Pyodide WASM 运行时资源地址（留空使用同源 `/pyodide/`）                                    | 公开前端                              | 空                                          |
+| `VITE_STREAM_IDLE_TIMEOUT_MS`     | 前端流式响应空闲看门狗超时（毫秒），构建时注入，修改后需重新构建                           | 构建时（前端公开）                    | `180000`                                    |
+| `MCP_API_BASE_URL`                | 本地开发时 Vite 插件转发 `/api/mcp` 请求的目标 API 地址                                    | 开发时（仅服务端）                    | `http://127.0.0.1:3001`                     |
 
 `RUNTIME_SERVER_MANAGED_API`、`RUNTIME_USE_CUSTOM_API_CONFIG`、`RUNTIME_USE_API_PROXY` 和 `RUNTIME_API_PROXY_URL` 为应用设置提供默认值，浏览器已保存的对应设置优先。修改部署默认值后，可在 Gemini 设置中核对当前值。
 

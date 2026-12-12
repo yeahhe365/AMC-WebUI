@@ -23,10 +23,12 @@ Translation and transcription endpoints use dedicated request parameters. They d
 
 ## Deployment connection modes
 
-| Deployment     | Browser connection                                                                        |
-| -------------- | ----------------------------------------------------------------------------------------- |
-| Docker Compose | Same-origin `/api/live` WebSocket by default, proxied by the Node API                     |
-| Static hosting | Direct from the browser to Google with the user's local key by default                    |
-| Standalone API | Set a public Live proxy in `liveApiBaseUrl` and forward it to `/api/live` on the Node API |
+| Deployment     | Browser connection                                                                                               |
+| -------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Docker Compose | Same-origin `/api/live` WebSocket by default, proxied by the Node API                                            |
+| Static hosting | Direct from the browser to Google with the user's local key by default                                           |
+| Standalone API | Set a public Live proxy in `liveApiBaseUrl` in `runtime-config.js` and forward it to `/api/live` on the Node API |
 
-For WebSocket access through a reverse proxy, allow connection upgrades. Docker defaults to `ENABLE_LIVE_WS_PROXY=true` and `RUNTIME_LIVE_API_BASE_URL=/api/live`. `LIVE_WS_IDLE_TIMEOUT_MS` controls reclamation of idle proxy connections.
+For WebSocket access through a reverse proxy, allow connection upgrades. Docker defaults to `ENABLE_LIVE_WS_PROXY=true` and `RUNTIME_LIVE_API_BASE_URL=/api/live`. The latter is runtime configuration: the container writes it into the frontend `runtime-config.js` at startup, and static deployments edit that file in the published directory directly. Leaving it empty makes the browser connect straight to the official WebSocket. `LIVE_WS_IDLE_TIMEOUT_MS` controls reclamation of idle proxy connections.
+
+Key priority: the **Live API Dedicated Key (Optional)** setting under "Dedicated API keys" in the browser takes priority over the general Gemini key. On the server, `LIVE_GEMINI_API_KEY` provides a dedicated Live key ahead of the server `GEMINI_API_KEY`, and is used when the browser sends no key.

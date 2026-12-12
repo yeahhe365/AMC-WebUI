@@ -24,7 +24,7 @@ Google 原生与第三方连接分别管理端点、密钥和模型列表。
 ### 1. DeepSeek 官方
 
 - **服务商名称**：DeepSeek
-- **Base URL**：`https://api.deepseek.com/v1`
+- **Base URL**：`https://api.deepseek.com`
 - **常用模型**：`deepseek-flash`（V4.1 Flash）、`deepseek-v4-pro`
 - **思考支持**：两者默认开启 thinking，AMC WebUI 会把思维链折叠展示。
 - 官方更新记录将旧的 `deepseek-chat` / `deepseek-reasoner` 退役日期列为 2026-07-24。新配置使用当前模型 ID。模型与思考模式以官方文档为准。[价格与模型说明](https://api-docs.deepseek.com/quick_start/pricing/) · [更新记录](https://api-docs.deepseek.com/updates)
@@ -32,7 +32,7 @@ Google 原生与第三方连接分别管理端点、密钥和模型列表。
 ### 2. OpenRouter (全球多模型聚合)
 
 - **Base URL**：`https://openrouter.ai/api/v1`
-- **模型示例** `anthropic/claude-opus-5.5`、`meta-llama/llama-4-scout`。在连接中刷新模型列表，以返回的完整模型 ID 为准。[模型列表](https://openrouter.ai/models)
+- **模型示例** `anthropic/claude-opus-5-5`、`meta-llama/llama-4-scout`。在连接中刷新模型列表，以返回的完整模型 ID 为准。[模型列表](https://openrouter.ai/models)
 
 ### 3. Google AI Studio (OpenAI 兼容端点)
 
@@ -50,7 +50,7 @@ Docker 默认将第三方请求转发到 `/api/openai/*`。没有预设路由时
 ```json
 {
   "deepseek": {
-    "baseUrl": "https://api.deepseek.com/v1",
+    "baseUrl": "https://api.deepseek.com",
     "apiKey": "sk-your-server-deepseek-key"
   }
 }

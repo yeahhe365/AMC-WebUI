@@ -23,10 +23,12 @@ AMC 的 Gemini Live 接入包括实时语音对话、音视频输入、Live Tran
 
 ## 部署连接方式
 
-| 部署           | 浏览器连接                                                                |
-| -------------- | ------------------------------------------------------------------------- |
-| Docker Compose | 默认连接同源 `/api/live` WebSocket，由 Node API 代理                      |
-| 静态部署       | 默认由浏览器使用本地 Key 直连 Google                                      |
-| 独立 API       | 可将公开 Live 代理地址写入 `liveApiBaseUrl` 并转发到 Node API `/api/live` |
+| 部署           | 浏览器连接                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------ |
+| Docker Compose | 默认连接同源 `/api/live` WebSocket，由 Node API 代理                                             |
+| 静态部署       | 默认由浏览器使用本地 Key 直连 Google                                                             |
+| 独立 API       | 可将公开 Live 代理地址写入 `runtime-config.js` 的 `liveApiBaseUrl` 并转发到 Node API `/api/live` |
 
-若通过反向代理使用 WebSocket，需允许连接升级。Docker 默认配置 `ENABLE_LIVE_WS_PROXY=true` 和 `RUNTIME_LIVE_API_BASE_URL=/api/live`。`LIVE_WS_IDLE_TIMEOUT_MS` 控制空闲代理连接的回收时间。
+若通过反向代理使用 WebSocket，需允许连接升级。Docker 默认配置 `ENABLE_LIVE_WS_PROXY=true` 和 `RUNTIME_LIVE_API_BASE_URL=/api/live`。后者是运行时配置：容器启动时写入前端的 `runtime-config.js`，静态部署时直接编辑发布目录中的该文件，留空则浏览器直连官方 WebSocket。`LIVE_WS_IDLE_TIMEOUT_MS` 控制空闲代理连接的回收时间。
+
+密钥优先级：浏览器设置中“专用 API 密钥”下的 **Live API 独立密钥（可选）** 优先于通用 Gemini Key；服务端则由 `LIVE_GEMINI_API_KEY` 提供 Live 专属 Key，优先于服务端的 `GEMINI_API_KEY`，浏览器未携带 Key 时使用。

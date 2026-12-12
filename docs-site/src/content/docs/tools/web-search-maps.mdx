@@ -27,4 +27,6 @@ description: Google Search、Deep Search 提示词、URL Context 与 Maps 的使
 
 当前模型支持时，通过工具菜单或 `/maps` 切换地图增强。位置设置可提供经纬度，帮助模型处理地点和附近商户问题。AMC 会展示返回的地点引用和可用地图链接。
 
+当联网搜索与地图增强同时启用时，搜索优先：对不支持两者组合的模型（Gemini 3 系列与 Robotics 模型除外），AMC 只发送 Google Search，地图工具会被跳过，避免上游因组合不被支持而报错。
+
 搜索、URL 和地图结果也会进入消息的可折叠过程摘要，可展开查看。
