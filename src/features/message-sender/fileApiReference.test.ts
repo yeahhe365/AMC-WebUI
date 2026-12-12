@@ -11,14 +11,13 @@ vi.mock('@/services/api/fileApi', () => ({
   uploadFileApi: mockUploadFileApi,
 }));
 
+import { ensureFilesApiReferences, ensureHistoryFilesApiReferences, resolveUploadableFile } from './fileApiReference';
 import {
-  ensureFilesApiReferences,
-  ensureHistoryFilesApiReferences,
   formatHistoryFileApiUnavailablePartText,
-  resolveUploadableFile,
+  getApiKeyFingerprint,
+  INVALID_FILE_API_KEY_FINGERPRINT,
   sessionHasGeminiFilesApiReferences,
-} from './fileApiReference';
-import { getApiKeyFingerprint, INVALID_FILE_API_KEY_FINGERPRINT } from '@/utils/chat/geminiFilesApi';
+} from '@/utils/chat/geminiFilesApi';
 
 const translate = (key: string) => {
   if (key === 'messageSenderHistoryFileReferenceUnavailable') {

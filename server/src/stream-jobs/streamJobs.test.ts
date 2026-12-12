@@ -178,14 +178,14 @@ describe('stream journal (job-id gated)', () => {
     // Allow a couple of chunks to land so the job is alive upstream.
     await new Promise((resolve) => setTimeout(resolve, 40));
 
-    const abortRes = await fetch(`${appStarted.baseUrl}/api/gemini/stream-abort/job-abort`, {
+    const abortRes = await fetch(`${appStarted.baseUrl}/api/stream-abort/job-abort`, {
       method: 'POST',
     });
     expect(abortRes.status).toBe(200);
     expect((await abortRes.json()) as Record<string, unknown>).toEqual({ ok: true });
 
     // A second abort on the now-finished job returns 404.
-    const second = await fetch(`${appStarted.baseUrl}/api/gemini/stream-abort/job-abort`, {
+    const second = await fetch(`${appStarted.baseUrl}/api/stream-abort/job-abort`, {
       method: 'POST',
     });
     expect(second.status).toBe(404);
@@ -404,7 +404,7 @@ describe('stream journal (job-id gated)', () => {
 
     await new Promise((resolve) => setTimeout(resolve, 40));
 
-    await fetch(`${appStarted.baseUrl}/api/gemini/stream-abort/job-client-abort`, {
+    await fetch(`${appStarted.baseUrl}/api/stream-abort/job-client-abort`, {
       method: 'POST',
     });
 

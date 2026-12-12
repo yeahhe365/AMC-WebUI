@@ -14,7 +14,6 @@ export const Command = React.forwardRef<
     {...props}
   />
 ));
-Command.displayName = CommandPrimitive.displayName;
 
 export type CommandDialogProps = React.ComponentPropsWithoutRef<typeof DialogPrimitive.Root> & {
   children?: React.ReactNode;

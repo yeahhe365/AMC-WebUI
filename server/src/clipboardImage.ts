@@ -1,11 +1,8 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { readMacOsClipboardPng, type MacOsClipboardPng } from '../../shared/macosClipboardPng.js';
+import type { MacOsClipboardPng } from '../../shared/macosClipboardPng.js';
 import { getCorsHeaders, sendJson } from './cors.js';
 
 export const LOCAL_CLIPBOARD_IMAGE_PATH = '/api/local-clipboard-image';
-
-export type { MacOsClipboardPng as LocalClipboardImage };
-export { readMacOsClipboardPng };
 
 export async function handleLocalClipboardImageRequest(
   request: IncomingMessage,

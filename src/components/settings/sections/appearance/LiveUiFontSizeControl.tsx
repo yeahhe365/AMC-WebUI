@@ -5,13 +5,13 @@ import type { AppSettings } from '@/types';
 import { Tooltip } from '@/components/shared/Tooltip';
 import { Slider } from '@/components/shared/Slider';
 import {
-  LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX,
-  LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN,
-  clampLiveArtifactsCustomFontSize,
+  LIVE_UI_CUSTOM_FONT_SIZE_MAX,
+  LIVE_UI_CUSTOM_FONT_SIZE_MIN,
+  clampLiveUiCustomFontSize,
 } from '@/utils/live-ui/liveUiFontSize';
 import { SETTINGS_SECTION_LABEL_CLASS, SETTINGS_VALUE_BADGE_CLASS } from '@/constants/designTokens';
 
-const LIVE_UI_FONT_SIZE_MIDPOINT = (LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN + LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX) / 2;
+const LIVE_UI_FONT_SIZE_MIDPOINT = (LIVE_UI_CUSTOM_FONT_SIZE_MIN + LIVE_UI_CUSTOM_FONT_SIZE_MAX) / 2;
 
 export interface LiveUiFontSizeControlProps {
   settings: AppSettings;
@@ -20,7 +20,7 @@ export interface LiveUiFontSizeControlProps {
 
 export const LiveUiFontSizeControl: React.FC<LiveUiFontSizeControlProps> = ({ settings, onUpdate }) => {
   const { t } = useI18n();
-  const customFontSize = clampLiveArtifactsCustomFontSize(settings.liveArtifactsCustomFontSize ?? 16);
+  const customFontSize = clampLiveUiCustomFontSize(settings.liveArtifactsCustomFontSize ?? 16);
 
   return (
     <div className="space-y-2.5 pt-3" data-settings-item="interface-live-artifacts-font">
@@ -41,17 +41,17 @@ export const LiveUiFontSizeControl: React.FC<LiveUiFontSizeControlProps> = ({ se
       </div>
       <Slider
         id="live-artifacts-custom-font-size"
-        min={LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN}
-        max={LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX}
+        min={LIVE_UI_CUSTOM_FONT_SIZE_MIN}
+        max={LIVE_UI_CUSTOM_FONT_SIZE_MAX}
         step={1}
         value={customFontSize}
-        onChange={(val) => onUpdate('liveArtifactsCustomFontSize', clampLiveArtifactsCustomFontSize(Math.round(val)))}
+        onChange={(val) => onUpdate('liveArtifactsCustomFontSize', clampLiveUiCustomFontSize(Math.round(val)))}
         ariaLabel={t('settingsLiveArtifactsFontSize')}
       />
       <div className="grid grid-cols-3 px-1 font-mono text-xs text-[var(--theme-text-secondary)]">
-        <span>{LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MIN}px</span>
+        <span>{LIVE_UI_CUSTOM_FONT_SIZE_MIN}px</span>
         <span className="text-center">{LIVE_UI_FONT_SIZE_MIDPOINT}px</span>
-        <span className="text-right">{LIVE_ARTIFACTS_CUSTOM_FONT_SIZE_MAX}px</span>
+        <span className="text-right">{LIVE_UI_CUSTOM_FONT_SIZE_MAX}px</span>
       </div>
     </div>
   );

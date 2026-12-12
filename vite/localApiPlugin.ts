@@ -3,11 +3,8 @@ import type { IncomingHttpHeaders } from 'node:http';
 import type { Plugin } from 'vite';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { proxyExternalImage, IMAGE_PROXY_PATH } from '../server/src/proxy/imageProxy';
-import {
-  handleLocalClipboardImageRequest,
-  LOCAL_CLIPBOARD_IMAGE_PATH,
-  readMacOsClipboardPng,
-} from '../server/src/clipboardImage';
+import { handleLocalClipboardImageRequest, LOCAL_CLIPBOARD_IMAGE_PATH } from '../server/src/clipboardImage';
+import { readMacOsClipboardPng } from '../shared/macosClipboardPng';
 import { handleEphemeralTokenRequest, EPHEMERAL_TOKEN_PATH } from '../server/src/security/ephemeralToken';
 import { loadConfig } from '../server/src/config';
 import { readBoundedResponseBody } from '../shared/imageProxyFetch';

@@ -5,7 +5,8 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { SUPPORTED_LANGUAGES } from './languageRegistry';
-import { ensureAllFeatureTranslations, getTranslator, translations } from './translations';
+import { ensureAllFeatureTranslations } from './featureTranslations';
+import { getTranslator, translations } from './translations';
 import { discoverTranslationFiles } from '../../scripts/lib/i18nFiles.mjs';
 
 const projectRoot = path.resolve(__dirname, '../..');

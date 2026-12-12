@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MATERIAL_ICONS } from './materialIcons.generated';
-import { MATERIAL_ICON_NAMES } from './LanguageIcon';
+import { MATERIAL_ICON_NAMES } from './languageBadges';
 
 const generatedSource = readFileSync(resolve(__dirname, 'materialIcons.generated.ts'), 'utf8');
 

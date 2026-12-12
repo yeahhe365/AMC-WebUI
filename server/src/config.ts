@@ -75,15 +75,6 @@ function parseLiveWsIdleTimeoutMs(value: string | undefined): number {
 // and a browser-supplied (BYOK) key are present:
 //   false (default) → browser key first, server key as fallback (BYOK 兜底 semantics)
 //   true            → server key first, browser key as fallback
-const SERVER_KEY_PRIORITY_DEFAULT = false;
-
-function parseServerKeyPriority(value: string | undefined): boolean {
-  if (value === undefined || value.trim() === '') {
-    return SERVER_KEY_PRIORITY_DEFAULT;
-  }
-  return parseBooleanFlag(value);
-}
-
 function parseThirdPartyRoutes(rawRoutes: string | undefined): Record<string, ThirdPartyProxyRoute> {
   if (!rawRoutes || !rawRoutes.trim()) {
     return {};
@@ -135,7 +126,7 @@ export function loadConfig(env: EnvLike = process.env): ApiServerConfig {
     enableThirdPartyPrivateHttp: parseBooleanFlag(env.ENABLE_THIRD_PARTY_PRIVATE_HTTP),
     enableLiveWsProxy: parseBooleanFlag(env.ENABLE_LIVE_WS_PROXY),
     liveWsIdleTimeoutMs: parseLiveWsIdleTimeoutMs(env.LIVE_WS_IDLE_TIMEOUT_MS),
-    serverKeyPriority: parseServerKeyPriority(env.SERVER_KEY_PRIORITY),
+    serverKeyPriority: parseBooleanFlag(env.SERVER_KEY_PRIORITY),
     thirdPartyRoutes: parseThirdPartyRoutes(env.THIRD_PARTY_ROUTES),
   };
 }

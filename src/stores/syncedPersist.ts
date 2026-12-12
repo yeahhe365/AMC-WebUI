@@ -7,16 +7,8 @@ import {
   PERSISTED_STATE_ORIGIN_ID,
   getDefaultStorageArea,
   getChatSyncChannel,
-  CHAT_SYNC_CHANNEL_NAME,
   type StorageArea,
 } from './persistentStorage';
-
-// Re-export single origin/channel for consumers; keep legacy name alias for compatibility
-export { PERSISTED_STATE_ORIGIN_ID };
-export const SYNCED_PERSIST_CHANNEL_NAME = CHAT_SYNC_CHANNEL_NAME;
-
-// Singleton channel reuse - single channel via chatSyncChannel
-export const getSingletonChannel = getChatSyncChannel;
 
 export type PersistedStoreApi<T = unknown> = {
   persist: {

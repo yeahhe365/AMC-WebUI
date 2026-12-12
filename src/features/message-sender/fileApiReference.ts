@@ -13,15 +13,12 @@ import {
   INVALID_FILE_API_KEY_FINGERPRINT,
   isFileApiKeyMismatch,
   isGeminiFilesApiReferenceStillValid,
-  sessionHasGeminiFilesApiReferences,
   shouldRefreshGeminiFilesApiReferenceFromExpiration,
   toFileApiExpirationTime,
   usesGeminiFilesApiReference,
 } from '@/utils/chat/geminiFilesApi';
 import { formatMessageSenderText } from './i18nFormat';
 import { createFileReferenceUnavailablePatch } from '../../../shared/fileReferencePatch';
-
-export { formatHistoryFileApiUnavailablePartText, sessionHasGeminiFilesApiReferences };
 
 type FileApiReferenceErrorKey =
   | 'messageSenderWaitForFiles'

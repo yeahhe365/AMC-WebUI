@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { z } from 'zod';
-import { createSyncedPersist, SYNCED_PERSIST_CHANNEL_NAME, PERSISTED_STATE_ORIGIN_ID } from './syncedPersist';
-import { getChatSyncChannel, _resetSyncChannelForTests } from '@/stores/sync/chatSyncChannel';
-import { _resetFlushRegistryForTests } from './persistentStorage';
+import { createSyncedPersist } from './syncedPersist';
+import { CHAT_SYNC_CHANNEL_NAME, getChatSyncChannel, _resetSyncChannelForTests } from '@/stores/sync/chatSyncChannel';
+import { PERSISTED_STATE_ORIGIN_ID, _resetFlushRegistryForTests } from './persistentStorage';
 
 // Helper to create a mock storage area
 function makeArea(initial: string | null = null) {
@@ -149,12 +149,11 @@ describe('createSyncedPersist', () => {
     expect(area.getItem).not.toHaveBeenCalledWith('wrong-key');
   });
 
-  it('exposes singleton BroadcastChannel via repeated calls (same instance)', async () => {
-    const { getSingletonChannel } = await import('./syncedPersist');
-    const ch1 = getSingletonChannel();
-    const ch2 = getSingletonChannel();
+  it('exposes singleton BroadcastChannel via repeated calls (same instance)', () => {
+    const ch1 = getChatSyncChannel();
+    const ch2 = getChatSyncChannel();
     expect(ch1).toBe(ch2);
-    expect(ch1.name).toBe(SYNCED_PERSIST_CHANNEL_NAME);
+    expect(ch1.name).toBe(CHAT_SYNC_CHANNEL_NAME);
   });
 
   it('isEqual dedup also works with debounceMs > 0 (no immediate write, flush deduped)', () => {

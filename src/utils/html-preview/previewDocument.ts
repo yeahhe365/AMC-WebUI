@@ -10,12 +10,7 @@ import { normalizeLiveUiHtmlForPreview } from './liveUiHtmlNormalizer';
 import type { HtmlPreviewPrivilege } from './previewPrivilege';
 import type { ReadingFontFamily } from '@/types';
 
-export {
-  HTML_PREVIEW_CLEAR_SELECTION_EVENT,
-  HTML_PREVIEW_DIAGNOSTIC_EVENT,
-  HTML_PREVIEW_GRAPHVIZ_RENDER_RESPONSE_EVENT,
-  HTML_PREVIEW_MESSAGE_CHANNEL,
-} from './previewMessageProtocol';
+export { HTML_PREVIEW_CLEAR_SELECTION_EVENT, HTML_PREVIEW_MESSAGE_CHANNEL } from './previewMessageProtocol';
 
 const KATEX_STYLE_ATTRIBUTE = 'data-amc-katex';
 

@@ -9,9 +9,8 @@ import {
   isVideoMimeType,
 } from '@/utils/file/fileTypeClassification';
 import { extractYoutubeVideoId, isYoutubeUrl } from '@/utils/file/youtubeUrl';
-import type { ChatMessage, ContentPart, UploadedFile } from '@/types';
 
-export { isAudioFile, isImageFile, isPdfFile, isVideoFile };
+import type { ChatMessage, ContentPart, UploadedFile } from '@/types';
 
 export const isYoutubeVideoFile = (file: { name?: string; type?: string; fileUri?: string }): boolean =>
   file.type === 'video/youtube-link' || isYoutubeUrl(file.fileUri) || isYoutubeUrl(file.name);
@@ -173,3 +172,5 @@ export const formatMediaNavDisplayName = (file: { name: string; fileUri?: string
   }
   return file.name;
 };
+
+export { isAudioFile, isImageFile, isPdfFile };
