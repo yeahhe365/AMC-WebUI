@@ -123,7 +123,7 @@ export const Header: React.FC<HeaderProps> = ({
 
         <button
           onClick={onOpenScenariosModal}
-          className={`${headerButtonBase} ${headerButtonInactive} max-[400px]:hidden`}
+          className={`${headerButtonBase} ${headerButtonInactive}`}
           aria-label={t('scenariosManageAria')}
           title={t('scenariosManageTitle')}
         >
@@ -133,7 +133,7 @@ export const Header: React.FC<HeaderProps> = ({
         {isPipSupported && (
           <button
             onClick={onTogglePip}
-            className={`${headerButtonBase} ${headerButtonInactive} max-[400px]:hidden`}
+            className={`${headerButtonBase} ${headerButtonInactive}`}
             aria-label={isPipActive ? t('pipExit') : t('pipEnter')}
             title={(isPipActive ? t('pipExit') : t('pipEnter')) + (pipShortcut ? ` (${pipShortcut})` : '')}
           >

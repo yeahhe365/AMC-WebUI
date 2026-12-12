@@ -128,11 +128,9 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     searchRef.current?.focus({ preventScroll: true });
   }, [isOpen]);
 
-  useLayoutEffect(() => {
-    if (!isOpen || !compact || effectiveModels.length <= 1) return;
-    if (focusSearchOnOpen.current) return;
-    searchRef.current?.focus({ preventScroll: true });
-  }, [isOpen, compact, effectiveModels.length, sections]);
+  // Search focus on open is reserved for keyboard entry (Enter/ArrowDown
+  // via focusSearchOnOpen); pointer/tap entry keeps focus on the trigger so
+  // the combobox does not steal it — matching the original picker contract.
 
   useEffect(() => {
     if (isOpen && !compact) updateBottomFade();
@@ -308,7 +306,6 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
               {compact && effectiveModels.length > 1 && (
                 <ModelPickerSearchInput
                   compact
-                  autoFocus
                   inputRef={searchRef}
                   listboxId={listboxId}
                   activeDescendantId={activeDescendantId}
@@ -326,7 +323,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                   id={listboxId}
                   role="listbox"
                   aria-activedescendant={activeDescendantId}
-                  className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex-grow ${compact ? 'px-2 pt-0.5 pb-8' : 'p-1.5 pb-8'}`}
+                  className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex-grow ${compact ? 'px-2 pt-0.5 pb-2' : 'p-1.5 pb-2'}`}
                 >
                   <div className="px-3 py-5 text-center text-xs text-[var(--theme-text-tertiary)]">
                     {t('modelPickerNoResults')}
@@ -338,7 +335,7 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                   role="listbox"
                   aria-activedescendant={activeDescendantId}
                   onScroll={compact ? undefined : updateBottomFade}
-                  className={`relative min-h-0 flex-grow ${compact ? 'px-2 pt-0.5 pb-8' : 'px-1.5 pb-8'} ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
+                  className={`relative min-h-0 flex-grow ${compact ? 'px-2 pt-0.5 pb-2' : 'px-1.5 pb-2'} ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
                 >
                   <ModelCatalogList
                     sections={sections}

@@ -2,7 +2,7 @@ import React, { useRef, useState } from 'react';
 import { Globe, Check, Terminal, Link, X, Telescope, Calculator, MapPinned, Settings2, Wrench } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { IconPyodide, IconThinking } from '@/components/icons';
-import { CHAT_INPUT_BUTTON_CLASS, SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
+import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { COMPOSER_MENU_CLASS, MENU_ITEM_BUTTON_CLASS, MENU_ITEM_DEFAULT_STATE_CLASS } from '@/constants/menuClasses';
 import {
@@ -195,7 +195,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
             ref={triggerRef}
             type="button"
             disabled={disabled}
-            className={`${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} relative shrink-0 bg-transparent hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${activeCount ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-icon-attach)]'}`}
+            className={`${CHAT_INPUT_BUTTON_CLASS} relative shrink-0 bg-transparent hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${activeCount ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-icon-attach)]'}`}
             aria-label={t('toolsButton')}
             aria-description={activeDescription}
             title={activeDescription ? `${t('toolsButton')} · ${activeDescription}` : t('toolsButton')}

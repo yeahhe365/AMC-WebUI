@@ -12,7 +12,7 @@ import {
   IconFileEdit,
   IconYoutube,
 } from '@/components/icons';
-import { CHAT_INPUT_BUTTON_CLASS, SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
+import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { COMPOSER_MENU_CLASS, MENU_ITEM_BUTTON_CLASS, MENU_ITEM_DEFAULT_STATE_CLASS } from '@/constants/menuClasses';
 import { useWindowContext } from '@/contexts/WindowContext';
 import {
@@ -123,7 +123,7 @@ export const AttachmentMenu: React.FC = () => {
           <button
             type="button"
             disabled={isAttachmentDisabled}
-            className={`${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} text-[var(--theme-icon-attach)] bg-transparent hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`}
+            className={`${CHAT_INPUT_BUTTON_CLASS} text-[var(--theme-icon-attach)] bg-transparent hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`}
             aria-label={t('attachMenuAria')}
             title={t('attachMenuTitle')}
             aria-haspopup="true"

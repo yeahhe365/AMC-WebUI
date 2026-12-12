@@ -63,7 +63,7 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
   return (
     <div
       data-testid="settings-model-list-container"
-      className="flex min-h-0 flex-col"
+      className="flex h-full min-h-0 flex-col"
       onKeyDown={(event) => {
         if (
           !event.defaultPrevented &&
@@ -107,7 +107,7 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
           id={listboxId}
           role="listbox"
           aria-label={t('settingsChangeModel')}
-          className="relative min-h-0 flex-1 p-2"
+          className="relative flex min-h-0 flex-1 flex-col overflow-hidden p-2"
         >
           <ModelCatalogList
             sections={sections}

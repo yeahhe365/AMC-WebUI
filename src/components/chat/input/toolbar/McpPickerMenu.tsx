@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { IconMcp } from '@/components/icons';
 import { interpolate } from '@/i18n/interpolate';
-import { CHAT_INPUT_BUTTON_CLASS, SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
+import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/shared/Popover';
 import { useMcpRuntimeStore } from '@/stores/mcp/mcpRuntimeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -98,12 +98,12 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
 
   const buttonClass = useMemo(() => {
     if (isEffectivelyDisabled) {
-      return `${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-40 cursor-not-allowed`;
+      return `${CHAT_INPUT_BUTTON_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-40 cursor-not-allowed`;
     }
     if (!masterEnabled || activeCount === 0) {
-      return `${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-60 hover:opacity-100 hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
+      return `${CHAT_INPUT_BUTTON_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-60 hover:opacity-100 hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
     }
-    return `${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
+    return `${CHAT_INPUT_BUTTON_CLASS} bg-transparent text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
   }, [isEffectivelyDisabled, masterEnabled, activeCount]);
 
   const renderServerItem = (server: PickerServerItem) => {

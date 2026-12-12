@@ -83,7 +83,7 @@ export const AspectRatioSelector: React.FC<AspectRatioSelectorProps> = ({
       onChange={(event) => setAspectRatio(event.target.value)}
       className="mb-0"
       wrapperClassName="relative w-[7.25rem]"
-      dropdownClassName="min-w-[9rem] max-h-[280px]"
+      dropdownClassName="min-w-[9rem]"
       direction="up"
       size="compact"
     >

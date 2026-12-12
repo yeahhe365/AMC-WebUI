@@ -352,6 +352,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
         computeItemKey={computeItemKey}
         components={rowComponents}
         initialItemCount={Math.min(INITIAL_ITEM_COUNT, rows.length)}
+        increaseViewportBy={2000}
       />
     );
   }
@@ -360,13 +361,14 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
     <Virtuoso
       ref={virtualRef}
       className="custom-scrollbar min-h-0 flex-1"
-      style={{ height: '100%' }}
+      style={{ height: '100%', minHeight: 200 }}
       scrollerRef={handleScrollerRef}
       data={rows}
       itemContent={itemContent}
       computeItemKey={computeItemKey}
       components={rowComponents}
       initialItemCount={Math.min(INITIAL_ITEM_COUNT, rows.length)}
+      increaseViewportBy={2000}
     />
   );
 };
