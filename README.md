@@ -329,7 +329,7 @@ docker compose up -d --build
 - 独立运行 Node API 时，`TRUST_PROXY_HEADERS` 和 `ENABLE_LIVE_WS_PROXY` 默认为 `false`，启动命令不会自动读取 `.env`。Compose 会从根 `.env` 注入其声明的变量，并将这两个开关默认设为 `true`。
 - Live WebSocket 部署认证只接受请求头或验证后签发的 HttpOnly Cookie，不再从 URL 查询参数读取部署口令，避免口令进入代理访问日志。若 Web 容器前有反向代理，应确认它会正确清理并生成 `X-Forwarded-For`，再按代理跳数设置 `WEB_TRUST_PROXY_HOPS`。
 - public/runtime-config.js 模板用于纯静态构建，默认不启用自定义 API 配置或代理；Docker 部署会由 `docker/web-server.js` 在容器启动时按上表默认值覆盖该文件。
-- 默认生产构建将 Pyodide 核心和科学计算包复制到 `dist/pyodide/`，运行时从同源 `/pyodide/` 按需加载。首次构建按运行时清单下载包并校验 SHA-256，后续复用本地缓存。若部署独立版本化资源源，可执行 `PYODIDE_ASSETS_EXTERNAL=true pnpm run build` 省略这些资源，并将 `RUNTIME_PYODIDE_BASE_URL` 设置为与安装版本匹配的完整目录 URL，例如 `https://cdn.jsdelivr.net/pyodide/v0.27.7/full/`；纯静态部署需在 `runtime-config.js` 设置对应值。
+- 默认生产构建将 Pyodide 核心和科学计算包复制到 `dist/pyodide/`，运行时从同源 `/pyodide/` 按需加载。首次构建按运行时清单下载包并校验 SHA-256，后续复用本地缓存。若部署独立版本化资源源，可执行 `PYODIDE_ASSETS_EXTERNAL=true pnpm run build` 省略这些资源，并将 `RUNTIME_PYODIDE_BASE_URL` 设置为与安装版本匹配的完整目录 URL，例如 `https://cdn.jsdelivr.net/pyodide/v0.29.5/full/`；纯静态部署需在 `runtime-config.js` 设置对应值。
 - PWA 预缓存默认排除 `pyodide/` 大体积产物，首次执行本地 Python 时仍会按上述地址按需加载。
 - 默认 BYOK 模式只需要在设置界面填写 API Key：普通 Gemini 代理会使用浏览器请求携带的 key；Live API 走 `/api/live` 的 WebSocket 全代理，由 `api` 容器桥接到官方 `wss://generativelanguage…/BidiGenerateContent`，浏览器 Key 存在时优先透传（BYOK 兜底），否则回落服务端 `LIVE_GEMINI_API_KEY` 或 `GEMINI_API_KEY`。
 - 如需服务端统一托管普通 Gemini 请求的 key，可配置 `GEMINI_API_KEY` 并将 `RUNTIME_SERVER_MANAGED_API=true`；Live API 与第三方接口同样遵循「浏览器 Key 优先·服务端兜底」（除非显式设 `SERVER_KEY_PRIORITY=true`）。

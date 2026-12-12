@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile, rename, rm } from 'node:fs/promises';
 import path from 'node:path';
 
 interface PyodideManifest {
-  info: { version: string };
+  info: { abi_version?: string; arch?: string; platform?: string; python?: string; version?: string };
   packages: Record<string, { file_name: string; depends: string[]; sha256: string }>;
 }
 
@@ -11,11 +11,13 @@ interface PyodideManifest {
  * integrity manifest so a fresh checkout ships the same scientific runtime. */
 export async function preparePyodidePackages({
   manifest,
+  version,
   packages,
   cacheDirectory,
   fetchImpl = fetch,
 }: {
   manifest: PyodideManifest;
+  version: string;
   packages: string[];
   cacheDirectory: string;
   fetchImpl?: typeof fetch;
@@ -37,7 +39,7 @@ export async function preparePyodidePackages({
     const target = path.join(cacheDirectory, record.file_name);
     const existing = await readFile(target).catch(() => null);
     if (existing && sha(existing) === record.sha256) return;
-    const url = `https://cdn.jsdelivr.net/pyodide/v${manifest.info.version}/full/${record.file_name}`;
+    const url = `https://cdn.jsdelivr.net/pyodide/v${version}/full/${record.file_name}`;
     const response = await fetchImpl(url, { signal: AbortSignal.timeout(60_000) });
     if (!response.ok) throw new Error(`Pyodide package download failed (${response.status}): ${name}`);
     const bytes = new Uint8Array(await response.arrayBuffer());
@@ -57,9 +59,15 @@ export async function preparePyodidePackages({
 
 export async function prepareDefaultPyodidePackages(): Promise<string> {
   const manifest = JSON.parse(await readFile('node_modules/pyodide/pyodide-lock.json', 'utf8')) as PyodideManifest;
-  const cacheDirectory = path.resolve('node_modules/.cache/amc-pyodide', manifest.info.version);
+  const pyodidePackage = JSON.parse(await readFile('node_modules/pyodide/package.json', 'utf8')) as {
+    version?: unknown;
+  };
+  const version = typeof pyodidePackage.version === 'string' ? pyodidePackage.version : '';
+  if (!version) throw new Error('Missing Pyodide version in node_modules/pyodide/package.json.');
+  const cacheDirectory = path.resolve('node_modules/.cache/amc-pyodide', version);
   await preparePyodidePackages({
     manifest,
+    version,
     cacheDirectory,
     packages: ['micropip', 'numpy', 'pandas', 'matplotlib', 'scipy', 'scikit-learn', 'sympy'],
   });

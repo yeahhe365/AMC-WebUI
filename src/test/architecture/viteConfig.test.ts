@@ -202,7 +202,7 @@ describe('vite.config runtime ownership', () => {
   });
 
   it('keeps Markdown PDF export off the html2canvas/html2pdf screenshot path', () => {
-    const source = fs.readFileSync(markdownPdfExportPath, 'utf8');
+    const source = fs.readFileSync(markdownPdfRendererPath, 'utf8');
 
     expect(source).toContain("from 'jspdf'");
     expect(source).not.toContain('html2canvas');

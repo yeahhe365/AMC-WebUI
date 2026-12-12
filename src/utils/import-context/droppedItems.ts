@@ -12,8 +12,6 @@ interface ProcessDroppedItemsOptions {
   skipDefaultIgnoredDirectories?: boolean;
 }
 
-export { snapshotDroppedItems } from './droppedItemsSnapshot';
-
 export async function processDroppedItemsSnapshot(
   snapshot: DroppedItemsSnapshot & { handles?: FileSystemHandle[] },
   signal?: AbortSignal,

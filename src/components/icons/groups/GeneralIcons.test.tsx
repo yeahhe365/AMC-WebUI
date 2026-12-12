@@ -25,8 +25,8 @@ describe('GeneralIcons', () => {
 
     expect(svg?.getAttribute('viewBox')).toBe('0 0 24 24');
     expect(paths).toHaveLength(2);
-    expect(paths[0]?.getAttribute('d')).toContain('M20 17');
-    expect(paths[1]?.getAttribute('d')).toContain('M2 8v11');
+    expect(paths[0]?.getAttribute('d')).toContain('M20 5a2 2 0 0 1 2 2v7');
+    expect(paths[1]?.getAttribute('d')).toContain('M3 8.268');
   });
 
   it('renders the DSH branch glyph as a filled 16-grid path', () => {

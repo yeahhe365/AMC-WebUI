@@ -30,7 +30,7 @@ describe('LOCAL_PYTHON_SYSTEM_PROMPT', () => {
 
   it('names the concrete runtime behind the tool (Pyodide + Python version)', () => {
     expect(LOCAL_PYTHON_SYSTEM_PROMPT).toContain('Pyodide');
-    expect(LOCAL_PYTHON_SYSTEM_PROMPT).toMatch(/Python 3\.12/);
+    expect(LOCAL_PYTHON_SYSTEM_PROMPT).toMatch(/Python 3\.13/);
   });
 
   it('describes the tool response shape (output/result/generatedFiles/imageGenerated)', () => {

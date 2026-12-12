@@ -14,7 +14,7 @@ export const LOCAL_PYTHON_MCP_TOOLS: McpToolDefinition[] = [
   {
     name: 'run_python',
     description:
-      'Execute Python code locally in the browser sandbox using Pyodide (CPython 3.12 WebAssembly). Ships micropip; third-party packages such as numpy, pandas, matplotlib, scipy, sympy, and scikit-learn are installed on demand when imported. Use print() or return statements to output text. Context files (CSV, TXT, JSON) uploaded to the active chat session are automatically mounted in the working directory (.). Plots and charts are captured automatically as images.',
+      'Execute Python code locally in the browser sandbox using Pyodide (CPython 3.13 WebAssembly). Ships micropip; third-party packages such as numpy, pandas, matplotlib, scipy, sympy, and scikit-learn are installed on demand when imported. Use print() or return statements to output text. Context files (CSV, TXT, JSON) uploaded to the active chat session are automatically mounted in the working directory (.). Plots and charts are captured automatically as images.',
     inputSchema: {
       type: 'object',
       properties: {
