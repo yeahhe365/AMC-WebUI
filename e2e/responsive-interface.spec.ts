@@ -244,7 +244,7 @@ test.describe('phone layout', () => {
 
     await input.fill('');
     await input.blur();
-    await page.keyboard.press('ControlOrMeta+k');
+    await page.keyboard.press('ControlOrMeta+Shift+p');
     const dialog = page.getByRole('dialog').filter({ has: page.locator('[cmdk-input]') });
     await expect(dialog).toBeVisible();
     const bounds = (await dialog.boundingBox())!;
@@ -858,7 +858,7 @@ test('keeps keyboard focus in the history drawer and restores it on Escape', asy
   await page.keyboard.press('Shift+Tab');
   await expect(settings).toBeFocused();
 
-  const viewOptions = drawer.getByRole('button', { name: '历史记录视图', exact: true });
+  const viewOptions = drawer.getByRole('button', { name: '历史记录选项', exact: true });
   await viewOptions.press('Enter');
   await expect(drawer.getByRole('menuitemradio', { name: '按分组' })).toBeFocused();
   await page.keyboard.press('Escape');

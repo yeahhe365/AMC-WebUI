@@ -151,7 +151,24 @@ test.describe('touch previews', () => {
     const dialog = page.getByRole('dialog', { name: htmlTitle });
     const title = dialog.getByRole('heading', { name: htmlTitle, exact: true });
     await expect(title).toBeVisible();
-    expect(await title.evaluate((element) => element.clientWidth)).toBeGreaterThan(160);
+    // CI runners may lack CJK fonts, which narrows every glyph without
+    // changing the layout. Assert the layout invariant instead of an
+    // absolute pixel width: the full title fits on its own row untruncated.
+    await expect
+      .poll(() =>
+        title.evaluate((element) => ({
+          clientWidth: element.clientWidth,
+          scrollWidth: element.scrollWidth,
+          truncated: element.scrollWidth > element.clientWidth + 1,
+        })),
+      )
+      .toMatchObject({ truncated: false });
+    const titleMetrics = await title.evaluate((element) => ({
+      clientWidth: element.clientWidth,
+      scrollWidth: element.scrollWidth,
+    }));
+    expect(titleMetrics.clientWidth).toBeGreaterThan(100);
+    expect(titleMetrics.scrollWidth).toBeLessThanOrEqual(titleMetrics.clientWidth + 1);
     await dialog.getByRole('button', { name: '源码', exact: true }).tap();
     await expect(dialog.getByRole('button', { name: '源码', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await dialog.getByRole('button', { name: '预览', exact: true }).tap();

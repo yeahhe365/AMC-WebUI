@@ -3,7 +3,7 @@ import { safeJsonParse } from '@/utils/safeJsonParse';
 export const SCROLL_BOTTOM_THRESHOLD_PX = 40;
 export const ANCHOR_SCROLL_DELAY_MS = 50;
 export const RESTORE_SCROLL_DELAY_MS = 50;
-export const BOTTOM_LOCK_MS = 2500;
+export const BOTTOM_LOCK_MS = 8000;
 const SCROLL_INTENT_EVENTS = ['wheel', 'touchmove', 'pointerdown', 'keydown'] as const;
 const SCROLL_KEYS = new Set(['ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' ']);
 
