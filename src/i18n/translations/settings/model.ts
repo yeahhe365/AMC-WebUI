@@ -1080,5 +1080,24 @@ const modelSettings = {
     fr: 'par ex. Ne pas utiliser de questions, privilégier les mots-clés techniques...',
     de: 'z. B. Keine Fragen verwenden, technische Schlüsselwörter bevorzugen...',
   },
+
+  settingsClearSystemPromptConfirmTitle: {
+    en: 'Clear system prompt?',
+    zh: '清空系统提示词？',
+    ja: 'システムプロンプトをクリアしますか？',
+    ko: '시스템 프롬프트를 지우시겠습니까?',
+    es: '¿Borrar el prompt del sistema?',
+    fr: 'Effacer le prompt système ?',
+    de: 'System-Prompt löschen?',
+  },
+  settingsClearSystemPromptConfirmMessage: {
+    en: 'The current system prompt will be cleared and cannot be restored. Continue?',
+    zh: '当前系统提示词将被清空且无法恢复。确定继续吗？',
+    ja: '現在のシステムプロンプトが消去されます。復元できません。続行しますか？',
+    ko: '현재 시스템 프롬프트가 지워지며 복원할 수 없습니다. 계속하시겠습니까?',
+    es: 'Se borrará el prompt del sistema actual y no podrá restaurarse. ¿Continuar?',
+    fr: 'Le prompt système actuel sera effacé et ne pourra pas être restauré. Continuer ?',
+    de: 'Der aktuelle System-Prompt wird gelöscht und kann nicht wiederhergestellt werden. Fortfahren?',
+  },
 };
 export default modelSettings;

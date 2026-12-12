@@ -14,6 +14,7 @@ import { interpolate } from '@/i18n/interpolate';
 import { useMcpStatusStore } from '@/stores/mcp/mcpStatusStore';
 import type { McpServerAuthType, McpServerConfig, McpServerTransport } from '@/types';
 import { copyTextToClipboard } from '@/utils/clipboard';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { McpCapabilitiesTabs } from './McpCapabilitiesTabs';
 import {
   MCP_INPUT_BASE_CLASSES,
@@ -26,7 +27,7 @@ import {
 
 /** Small uppercase heading that partitions the expanded server form into scannable groups. */
 const SettingsGroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
-  <div className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">{children}</div>
+  <div className="text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">{children}</div>
 );
 
 const applyTransportDefaults = (server: McpServerConfig, transport: McpServerTransport): Partial<McpServerConfig> => {
@@ -88,6 +89,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
   const states = useMcpStatusStore((state) => state.states);
   // Copy-id feedback is ephemeral per-card UI state; no reason to hoist it.
   const [copiedId, setCopiedId] = useState(false);
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   const storeStatus = states[server.id];
   const status = (storeStatus ?? {
@@ -156,16 +158,11 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-text-link)]"
         >
           {isExpanded ? (
-            <ChevronDown
-              size={15}
-              strokeWidth={1.7}
-              className="shrink-0 text-[var(--theme-text-tertiary)]"
-              aria-hidden
-            />
+            <ChevronDown size={15} strokeWidth={2} className="shrink-0 text-[var(--theme-text-tertiary)]" aria-hidden />
           ) : (
             <ChevronRight
               size={15}
-              strokeWidth={1.7}
+              strokeWidth={2}
               className="shrink-0 text-[var(--theme-text-tertiary)]"
               aria-hidden
             />
@@ -180,18 +177,18 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
           <span
             // Search anchor lives on the collapsed badge too, so the
             // transport entry resolves before the card is expanded.
-            className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-medium ${typeBadgeClass}`}
+            className={`shrink-0 rounded px-1.5 py-0.5 text-micro font-medium ${typeBadgeClass}`}
             data-settings-item={!isExpanded && index === 0 ? 'mcp-transport' : undefined}
           >
             {typeLabel}
           </span>
           {status.state !== 'disabled' && (
-            <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-[11px] font-medium ${pillClass}`}>
+            <span className={`shrink-0 rounded-full px-1.5 py-0.5 text-micro font-medium ${pillClass}`}>
               {pillLabel}
             </span>
           )}
           {status.version ? (
-            <span className="shrink-0 text-[11px] text-[var(--theme-text-tertiary)]">v{status.version}</span>
+            <span className="shrink-0 text-micro text-[var(--theme-text-tertiary)]">v{status.version}</span>
           ) : null}
         </button>
         <div
@@ -202,11 +199,11 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
           <Toggle checked={server.enabled} onChange={onToggleEnabled} ariaLabel={displayName} />
           <button
             type="button"
-            onClick={onRemove}
+            onClick={() => setIsDeleteConfirmOpen(true)}
             className={`${SMALL_ICON_DANGER_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`}
             aria-label={t('settingsMcpRemoveServer')}
           >
-            <Trash2 size={15} strokeWidth={1.7} aria-hidden="true" />
+            <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       </div>
@@ -231,7 +228,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
             >
               <RefreshCw
                 size={13}
-                strokeWidth={1.7}
+                strokeWidth={2}
                 className={capabilityState?.status === 'loading' ? 'animate-spin' : undefined}
               />
               {capabilityState?.status === 'loading' ? t('settingsMcpTesting') : t('settingsMcpTestServer')}
@@ -246,7 +243,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
                 onClick={() => onMove(-1)}
                 className={`${SMALL_ICON_BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-40`}
               >
-                <ArrowUp size={14} strokeWidth={1.7} />
+                <ArrowUp size={14} strokeWidth={2} />
               </button>
               <button
                 type="button"
@@ -257,7 +254,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
                 onClick={() => onMove(1)}
                 className={`${SMALL_ICON_BUTTON_CLASS} disabled:cursor-not-allowed disabled:opacity-40`}
               >
-                <ArrowDown size={14} strokeWidth={1.7} />
+                <ArrowDown size={14} strokeWidth={2} />
               </button>
             </div>
           </div>
@@ -407,7 +404,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
                     }}
                     className={SETTINGS_OUTLINE_BUTTON_CLASS}
                   >
-                    {copiedId ? <Check size={14} strokeWidth={1.7} /> : <Copy size={14} strokeWidth={1.7} />}
+                    {copiedId ? <Check size={14} strokeWidth={2} /> : <Copy size={14} strokeWidth={2} />}
                   </button>
                 </div>
               </div>
@@ -465,6 +462,18 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
           )}
         </div>
       )}
+      <ConfirmationModal
+        isOpen={isDeleteConfirmOpen}
+        onClose={() => setIsDeleteConfirmOpen(false)}
+        onConfirm={() => {
+          setIsDeleteConfirmOpen(false);
+          onRemove();
+        }}
+        title={t('settingsMcpDeleteServerConfirmTitle')}
+        message={interpolate(t('settingsMcpDeleteServerConfirmMessage'), { name: displayName })}
+        confirmLabel={t('delete')}
+        isDanger
+      />
     </section>
   );
 };

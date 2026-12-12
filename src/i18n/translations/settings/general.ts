@@ -401,5 +401,24 @@ const generalSettings = {
     es: 'Muestra los controles de muestreo, límites de salida y contexto.',
     fr: 'Affiche les réglages d’échantillonnage, de limite de sortie et de contexte.',
   },
+
+  settingsAutoSave: {
+    en: 'Auto-save',
+    zh: '自动保存',
+    ja: '自動保存',
+    ko: '자동 저장',
+    es: 'Guardado automático',
+    fr: 'Enregistrement automatique',
+    de: 'Automatisch speichern',
+  },
+  settingsAutoSaved: {
+    en: 'Auto-save · Saved',
+    zh: '自动保存 · 已保存',
+    ja: '自動保存・保存済み',
+    ko: '자동 저장 · 저장됨',
+    es: 'Guardado automático · Guardado',
+    fr: 'Enregistrement automatique · Enregistré',
+    de: 'Automatisch gespeichert',
+  },
 };
 export default generalSettings;

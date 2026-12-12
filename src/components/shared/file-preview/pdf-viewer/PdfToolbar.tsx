@@ -74,7 +74,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
   return (
     <div
       data-pdf-toolbar=""
-      className="z-30 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 bg-[#101113] px-2 py-1.5 select-none sm:gap-x-4"
+      className="z-30 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 bg-[var(--theme-media-bg)] px-2 py-1.5 select-none sm:gap-x-4"
     >
       <div className="flex items-center gap-0.5 sm:gap-1">
         <Tooltip text={`${t('pdfToggleThumbnails')} (T)`} asChild>

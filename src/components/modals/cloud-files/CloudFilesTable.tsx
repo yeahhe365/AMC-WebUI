@@ -95,7 +95,7 @@ export const CloudFilesTable: React.FC<CloudFilesTableProps> = ({
                   : 'bg-[var(--theme-text-danger)]/10 text-[var(--theme-text-danger)]';
             const status = (
               <span
-                className={`inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-tight ${stateColor}`}
+                className={`inline-flex max-w-full items-center gap-1 rounded-full px-1.5 py-0.5 text-nano font-semibold leading-tight ${stateColor}`}
               >
                 {state === 'PROCESSING' && <Loader2 size={10} aria-hidden="true" className="shrink-0 animate-spin" />}
                 <span className="min-w-0 [overflow-wrap:anywhere]">{state}</span>
@@ -139,11 +139,11 @@ export const CloudFilesTable: React.FC<CloudFilesTableProps> = ({
                 </td>
                 <td className="min-w-0 py-2 pr-1">
                   <div className="flex min-w-0 items-start gap-2">
-                    <Icon size={17} aria-hidden="true" className={`mt-0.5 shrink-0 ${colorClass}`} strokeWidth={1.75} />
+                    <Icon size={17} aria-hidden="true" className={`mt-0.5 shrink-0 ${colorClass}`} strokeWidth={2} />
                     <div className="min-w-0 flex-1">
                       <FileNameLabel name={displayName} className="font-medium text-[var(--theme-text-primary)]" />
                       {(fileName || typeof duration === 'string') && (
-                        <div className="flex min-w-0 items-center gap-1 text-[11px] text-[var(--theme-text-secondary)]">
+                        <div className="flex min-w-0 items-center gap-1 text-micro text-[var(--theme-text-secondary)]">
                           {fileName && (
                             <>
                               <FileNameLabel name={fileName} className="font-mono" />
@@ -165,7 +165,7 @@ export const CloudFilesTable: React.FC<CloudFilesTableProps> = ({
                           {typeof duration === 'string' && <span className="whitespace-nowrap">{duration}</span>}
                         </div>
                       )}
-                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[var(--theme-text-secondary)] @min-[42rem]/cloud-files:hidden">
+                      <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-micro text-[var(--theme-text-secondary)] @min-[42rem]/cloud-files:hidden">
                         {status}
                         {hoursLeft !== null && expiry}
                         <span className="tabular-nums">{size}</span>
@@ -174,7 +174,7 @@ export const CloudFilesTable: React.FC<CloudFilesTableProps> = ({
                   </div>
                 </td>
                 <td className="hidden px-2 py-2 @min-[42rem]/cloud-files:table-cell">{status}</td>
-                <td className="hidden px-2 py-2 text-[11px] text-[var(--theme-text-secondary)] @min-[42rem]/cloud-files:table-cell">
+                <td className="hidden px-2 py-2 text-micro text-[var(--theme-text-secondary)] @min-[42rem]/cloud-files:table-cell">
                   {expiry}
                 </td>
                 <td className="hidden px-2 py-2 text-right text-[var(--theme-text-secondary)] tabular-nums @min-[42rem]/cloud-files:table-cell">

@@ -2,7 +2,8 @@ import React, { type RefObject } from 'react';
 import TextareaAutosize from 'react-textarea-autosize';
 import { GHOST_PILL_CLASS } from './AskPanelContent';
 
-const SEND_BUTTON_BG = 'bg-[#3964FE] hover:bg-[#3358e0] dark:bg-[#679EFE] dark:hover:bg-[#5a8de0]';
+const SEND_BUTTON_BG =
+  'bg-[var(--theme-bg-accent)] hover:bg-[var(--theme-bg-accent-hover)] text-[var(--theme-text-accent)]';
 
 export interface AskPanelInputProps {
   textareaRef: RefObject<HTMLTextAreaElement | null>;

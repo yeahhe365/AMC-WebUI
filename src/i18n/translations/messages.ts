@@ -1711,6 +1711,15 @@ export const messagesTranslations = {
     es: 'Cerrar panel',
     ko: '패널 닫기',
   },
+  sidePanelTitle: {
+    en: 'Preview Panel',
+    zh: '预览面板',
+    ja: 'プレビューパネル',
+    de: 'Vorschau-Panel',
+    fr: 'Panneau de prévisualisation',
+    es: 'Panel de vista previa',
+    ko: '미리보기 패널',
+  },
   exportFailedTitle: {
     en: 'Export failed.',
     zh: '导出失败。',

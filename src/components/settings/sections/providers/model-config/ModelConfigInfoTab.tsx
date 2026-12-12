@@ -93,7 +93,7 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
             <div className="font-medium text-[var(--theme-text-primary)]">
               {t('settingsModelConfigPin') || 'Pin Model to Top'}
             </div>
-            <div className="text-[11px] text-[var(--theme-text-secondary)]">
+            <div className="text-micro text-[var(--theme-text-secondary)]">
               {t('settingsModelConfigPinHelp') || 'Show this model at the top of the chat model picker.'}
             </div>
           </div>
@@ -106,7 +106,7 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
           <label htmlFor={`${fieldId}-context`} className="font-semibold text-[var(--theme-text-primary)]">
             {t('settingsModelConfigContextWindow') || 'Context Window Limit (Tokens)'}
           </label>
-          <span className="text-[11px] font-mono text-[var(--theme-text-secondary)]">
+          <span className="text-micro font-mono text-[var(--theme-text-secondary)]">
             {contextWindow ? `${contextWindow.toLocaleString()} tokens` : t('settingsDefault') || 'Default'}
           </span>
         </div>
@@ -131,7 +131,7 @@ export const ModelConfigInfoTab: React.FC<ModelConfigInfoTabProps> = ({
                 type="button"
                 aria-pressed={contextWindow === preset.value}
                 onClick={() => setContextWindow(preset.value)}
-                className={`px-2 py-1 rounded-lg border text-[11px] font-mono font-medium transition-colors ${
+                className={`px-2 py-1 rounded-lg border text-micro font-mono font-medium transition-colors ${
                   contextWindow === preset.value
                     ? 'bg-[var(--theme-border-focus)] text-white border-transparent'
                     : 'border-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-secondary)]/40 hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]'

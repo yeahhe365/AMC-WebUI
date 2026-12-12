@@ -58,6 +58,13 @@ describe('GenerationSection', () => {
       clearButton?.click();
     });
 
+    const confirmButton = Array.from(document.querySelectorAll('[role="alertdialog"] button')).find((button) =>
+      button.textContent?.includes('Clear'),
+    );
+    await act(async () => {
+      (confirmButton as HTMLButtonElement | undefined)?.click();
+    });
+
     expect(onUpdateSetting).toHaveBeenCalledWith('systemInstruction', '');
     expect(textarea?.value).toBe('');
     expect(renderer.container.textContent).toContain('Not set');

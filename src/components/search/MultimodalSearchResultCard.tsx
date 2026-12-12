@@ -59,7 +59,7 @@ export const MultimodalSearchResultCard: React.FC<MultimodalSearchResultCardProp
           )}
         </button>
 
-        <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 text-[11px] font-medium text-white shadow-sm backdrop-blur-xs">
+        <span className="absolute top-2.5 right-2.5 rounded-full bg-black/60 px-2 py-0.5 text-micro font-medium text-white shadow-sm backdrop-blur-xs">
           {Math.round(result.similarity * 100)}%
         </span>
       </div>
@@ -87,7 +87,7 @@ export const MultimodalSearchResultCard: React.FC<MultimodalSearchResultCardProp
                 onJumpToSession(item.sessionId);
               }
             }}
-            className="text-xs text-[var(--theme-text-tertiary)] hover:text-[var(--theme-accent)] hover:underline truncate cursor-pointer transition-colors"
+            className="text-xs text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-link)] hover:underline truncate cursor-pointer transition-colors"
             title={item.sessionTitle}
           >
             {interpolate(t('libraryFromSession'), { title: item.sessionTitle })}

@@ -1,4 +1,5 @@
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { VirtuosoHandle } from 'react-virtuoso';
 import { type ApiMode, type ModelOption } from '@/types';
 import { getModelIcon } from '@/components/shared/ModelIcon';
 import { useI18n } from '@/contexts/I18nContext';
@@ -32,6 +33,7 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
   const { t } = useI18n();
   const listboxId = useId();
   const listRef = useRef<HTMLDivElement>(null);
+  const virtuosoRef = useRef<VirtuosoHandle>(null);
   const [query, setQuery] = useState('');
   const catalog = useMemo(() => {
     const effectiveModels = availableModels.filter(
@@ -50,31 +52,18 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
   const activeDescendantId = activeEntry ? getSettingsModelOptionId(listboxId, activeEntry) : undefined;
 
   useLayoutEffect(() => {
-    const list = listRef.current;
-    const active = activeDescendantId ? list?.ownerDocument.getElementById(activeDescendantId) : null;
-    if (!list || !active) return;
+    if (navigation.activeIndex < 0) return;
+    virtuosoRef.current?.scrollIntoView({ index: navigation.activeIndex, behavior: 'auto' });
+  }, [navigation.activeIndex]);
 
-    const keepOptionVisible = () => {
-      const optionBounds = active.getBoundingClientRect();
-      const listBounds = list.getBoundingClientRect();
-      const scrollInset = 4;
-      if (optionBounds.top < listBounds.top + scrollInset) {
-        list.scrollTop -= Math.ceil(listBounds.top + scrollInset - optionBounds.top);
-      } else if (optionBounds.bottom > listBounds.bottom - scrollInset) {
-        list.scrollTop += Math.ceil(optionBounds.bottom - listBounds.bottom + scrollInset);
-      }
-    };
-    keepOptionVisible();
-    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepOptionVisible);
-    observer?.observe(list);
-    observer?.observe(active);
-    return () => observer?.disconnect();
-  }, [activeDescendantId]);
+  const handleScrollerReady = React.useCallback((scroller: HTMLElement | null) => {
+    listRef.current = scroller as HTMLDivElement | null;
+  }, []);
 
   return (
     <div
       data-testid="settings-model-list-container"
-      className="flex min-h-0 flex-col"
+      className="flex h-full min-h-0 flex-col"
       onKeyDown={(event) => {
         if (
           !event.defaultPrevented &&
@@ -95,34 +84,45 @@ export const ModelListView: React.FC<ModelListViewProps> = ({
           if (listRef.current) listRef.current.scrollTop = 0;
         }}
       />
-      <div
-        ref={listRef}
-        id={listboxId}
-        role="listbox"
-        aria-label={t('settingsChangeModel')}
-        className="custom-scrollbar min-h-0 flex-1 space-y-2 overflow-y-auto overscroll-contain p-2"
-      >
-        <ModelCatalogList
-          sections={sections}
-          variant="settings"
-          optionIdPrefix={listboxId}
-          renderModelIcon={getModelIcon}
-          activeBadgeLabel={activeBadgeLabel}
-          activeEntry={activeEntry}
-          isEntrySelected={isSelected}
-          onSelectEntry={selectEntry}
-        />
-        {availableModels.length === 0 && (
-          <div className="p-4 text-center text-xs text-[var(--theme-text-secondary)] italic">
-            {t('chatBehaviorModelNoModels')}
-          </div>
-        )}
-        {availableModels.length > 0 && sections.length === 0 && (
-          <div className="p-4 text-center text-xs text-[var(--theme-text-secondary)] italic">
-            {t('modelPickerNoResults')}
-          </div>
-        )}
-      </div>
+      {sections.length === 0 ? (
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label={t('settingsChangeModel')}
+          className="custom-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain p-2"
+        >
+          {availableModels.length === 0 && (
+            <div className="p-4 text-center text-xs text-[var(--theme-text-secondary)] italic">
+              {t('chatBehaviorModelNoModels')}
+            </div>
+          )}
+          {availableModels.length > 0 && (
+            <div className="p-4 text-center text-xs text-[var(--theme-text-secondary)] italic">
+              {t('modelPickerNoResults')}
+            </div>
+          )}
+        </div>
+      ) : (
+        <div
+          id={listboxId}
+          role="listbox"
+          aria-label={t('settingsChangeModel')}
+          className="relative flex min-h-0 flex-1 flex-col overflow-hidden p-2"
+        >
+          <ModelCatalogList
+            sections={sections}
+            variant="settings"
+            optionIdPrefix={listboxId}
+            renderModelIcon={getModelIcon}
+            activeBadgeLabel={activeBadgeLabel}
+            activeEntry={activeEntry}
+            isEntrySelected={isSelected}
+            onSelectEntry={selectEntry}
+            onScrollerReady={handleScrollerReady}
+            virtualRef={virtuosoRef}
+          />
+        </div>
+      )}
     </div>
   );
 };

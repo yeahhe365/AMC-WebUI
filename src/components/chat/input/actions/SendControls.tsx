@@ -28,7 +28,7 @@ export const SendControls: React.FC = () => {
   const isDisabled = !isStop && !canSend;
   const backgroundClass = isStop
     ? 'bg-[var(--theme-bg-danger)] hover:bg-[var(--theme-bg-danger-hover)] text-white !rounded-full'
-    : 'bg-[#3964FE] hover:bg-[#3358e0] dark:bg-[#679EFE] dark:hover:bg-[#5a8de0] text-white !rounded-full shadow-sm';
+    : 'bg-[var(--theme-bg-accent)] hover:bg-[var(--theme-bg-accent-hover)] text-[var(--theme-text-accent)] !rounded-full shadow-sm';
 
   let label = t('sendMessageAria');
   let title = t('sendMessageTitle');
@@ -71,7 +71,7 @@ export const SendControls: React.FC = () => {
           <CornerDownLeft size={16} strokeWidth={2} />
           {queuedCount > 0 && (
             <span
-              className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--theme-bg-accent)] px-1 text-[10px] font-semibold text-[var(--theme-text-accent)]"
+              className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--theme-bg-accent)] px-1 text-nano font-semibold text-[var(--theme-text-accent)]"
               title={interpolate(t('queuedSubmissionCountTitle'), { count: queuedCount })}
               aria-label={interpolate(t('queuedSubmissionCountTitle'), { count: queuedCount })}
             >
@@ -102,7 +102,7 @@ export const SendControls: React.FC = () => {
         type={isStop ? 'button' : 'submit'}
         onClick={handlePrimaryClick}
         disabled={!isStop && isDisabled}
-        className={`${CHAT_INPUT_BUTTON_CLASS} ${showEditLabel ? '!h-9 !w-auto !px-3 text-xs font-medium whitespace-nowrap' : SEND_BUTTON_SIZE_CLASS} ${backgroundClass} disabled:opacity-40 grid place-items-center`}
+        className={`${CHAT_INPUT_BUTTON_CLASS} ${showEditLabel ? `!h-9 !w-auto !px-3 text-xs font-medium whitespace-nowrap` : SEND_BUTTON_SIZE_CLASS} ${backgroundClass} disabled:opacity-40 grid place-items-center`}
         style={{ transform: 'translateY(-2px)', transition: 'background-color 100ms ease' }}
         aria-label={label}
         title={title}

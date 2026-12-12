@@ -31,7 +31,7 @@ export const FileStrategyControl: React.FC<FileStrategyControlProps> = ({ settin
       <h3 className={`${SETTINGS_SECTION_LABEL_CLASS} mb-2 flex items-center gap-2`}>
         <CloudUpload size={14} strokeWidth={1.5} />
         <span>{t('settingsFilesApiTitle')}</span>
-        <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]">
+        <span className="text-nano font-mono uppercase px-1.5 py-0.5 rounded bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]">
           Gemini
         </span>
       </h3>

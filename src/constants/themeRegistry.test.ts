@@ -1,3 +1,6 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { AVAILABLE_THEMES } from './themeRegistry';
 
@@ -63,9 +66,11 @@ describe('themeRegistry', () => {
     expect(pearl!.colors.textSecondary).not.toBe(pearl!.colors.textTertiary);
     expect(pearl!.colors.textPrimary).toBe('#1a1a1f');
     expect(pearl!.colors.textSecondary).toBe('#4a4a55');
-    expect(pearl!.colors.textTertiary).toBe('#75757f');
+    expect(pearl!.colors.textTertiary).toBe('#6b6b75');
+    expect(pearl!.colors.borderPrimary).toBe('#dcdce2');
+    expect(pearl!.colors.borderSecondary).toBe('#c4c4ce');
     expect(pearl!.colors.selectionBg).toBeTruthy();
-    expect(onyx!.colors.selectionBg).toBe('rgba(79, 124, 245, 0.35)');
+    expect(onyx!.colors.selectionBg).toBe('rgba(59, 107, 237, 0.35)');
   });
 
   it('keeps the artifact muted surface a visible step away from the page canvas', () => {
@@ -116,7 +121,69 @@ describe('themeRegistry', () => {
     const onyx = AVAILABLE_THEMES.find((theme) => theme.id === 'onyx');
     expect(onyx).toBeDefined();
     expect(onyx!.colors.textSecondary).toBe('#a8a8b3');
-    expect(onyx!.colors.textTertiary).toBe('#78787f');
+    expect(onyx!.colors.textTertiary).toBe('#9a9aa3');
     expect(onyx!.colors.textTertiary).not.toBe(onyx!.colors.textSecondary);
+    // Accent deepened so white text on the primary button clears 4.5:1.
+    expect(onyx!.colors.bgAccent).toBe('#3b6bed');
+    expect(onyx!.colors.borderFocus).toBe('#3b6bed');
+  });
+
+  it('keeps every tertiary tier at least 4.5:1 on its primary surface and below secondary', () => {
+    const luminance = (hex: string): number => {
+      const channels = [1, 3, 5].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16) / 255);
+      const linearized = channels.map((channel) =>
+        channel <= 0.04045 ? channel / 12.92 : Math.pow((channel + 0.055) / 1.055, 2.4),
+      );
+      return 0.2126 * linearized[0] + 0.7152 * linearized[1] + 0.0722 * linearized[2];
+    };
+    const contrastRatio = (foreground: string, background: string): number => {
+      const first = luminance(foreground);
+      const second = luminance(background);
+      return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+    };
+
+    for (const theme of AVAILABLE_THEMES) {
+      expect(contrastRatio(theme.colors.textTertiary, theme.colors.bgPrimary), theme.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(theme.colors.textTertiary, theme.colors.bgSecondary), theme.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(theme.colors.textAccent, theme.colors.bgAccent), theme.id).toBeGreaterThanOrEqual(4.5);
+      expect(contrastRatio(theme.colors.textSecondary, theme.colors.bgPrimary), theme.id).toBeGreaterThan(
+        contrastRatio(theme.colors.textTertiary, theme.colors.bgPrimary),
+      );
+      expect(theme.colors.iconThought, theme.id).toBe(theme.colors.textTertiary);
+    }
+  });
+
+  it('keeps every var(--theme-*) reference inside the generated variable set', () => {
+    // Mirror the kebab rule in src/utils/theme/themeDom.ts
+    // (generateThemeCssVariables) so this gate tracks the runtime CSS output.
+    const toThemeVarName = (key: string) => `--theme-${key.replace(/([A-Z])/g, '-$1').toLowerCase()}`;
+    const defined = new Set(Object.keys(AVAILABLE_THEMES[0].colors).map(toThemeVarName));
+    // --theme-media-bg is defined in src/styles/main.css (media chrome surface),
+    // and --theme-accent-rgb is used only with a numeric fallback in
+    // ChatInputArea.tsx for the live-artifacts shadow. Both are intentional
+    // fallbacks outside ThemeColors, so they are allowlisted here.
+    const allowlist = new Set(['--theme-accent-rgb', '--theme-media-bg']);
+    const srcRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+    const sourceFiles: string[] = [];
+    const walk = (dir: string) => {
+      for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+        const full = path.join(dir, entry.name);
+        if (entry.isDirectory()) {
+          walk(full);
+        } else if (/\.(ts|tsx|css)$/.test(entry.name)) {
+          sourceFiles.push(full);
+        }
+      }
+    };
+    walk(srcRoot);
+    const referenced = new Set<string>();
+    for (const file of sourceFiles) {
+      const content = fs.readFileSync(file, 'utf8');
+      for (const match of content.matchAll(/var\((--theme-[a-z0-9-]+)/g)) {
+        referenced.add(match[1]);
+      }
+    }
+    const undefinedReferences = [...referenced].filter((name) => !defined.has(name) && !allowlist.has(name)).sort();
+    expect(undefinedReferences).toEqual([]);
   });
 });

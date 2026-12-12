@@ -99,7 +99,7 @@ ContextMenuSeparator.displayName = ContextMenuPrimitive.Separator.displayName;
 export const ContextMenuShortcut = ({ className = '', ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
-      className={`ml-auto text-[10px] tracking-widest text-[var(--theme-text-tertiary)] font-mono opacity-70 ${className}`}
+      className={`ml-auto text-nano tracking-widest text-[var(--theme-text-tertiary)] font-mono opacity-70 ${className}`}
       {...props}
     />
   );

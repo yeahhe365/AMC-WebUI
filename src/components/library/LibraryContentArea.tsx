@@ -31,13 +31,25 @@ export const LibraryContentArea: React.FC<LibraryContentAreaProps> = ({
   onJumpToSession,
   onToggleSelect,
 }) => {
+  const scrollParentRef = React.useRef<HTMLDivElement>(null);
+
+  // The virtual scrollers need the scroll element after mount; re-render once it exists.
+  const [scrollParent, setScrollParent] = React.useState<HTMLElement | null>(null);
+  const scrollParentCallback = React.useCallback((node: HTMLDivElement | null) => {
+    scrollParentRef.current = node;
+    setScrollParent(node);
+  }, []);
+
+  if (filteredItems.length === 0) {
+    return <LibraryEmptyState isFiltered={isFiltered} onClearFilters={onClearFilters} onUploadClick={onUploadClick} />;
+  }
+
   return (
-    <div className="flex-1 overflow-y-auto custom-scrollbar">
-      {filteredItems.length === 0 ? (
-        <LibraryEmptyState isFiltered={isFiltered} onClearFilters={onClearFilters} onUploadClick={onUploadClick} />
-      ) : viewMode === 'list' ? (
+    <div ref={scrollParentCallback} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+      {viewMode === 'list' ? (
         <LibraryListView
           items={filteredItems}
+          scrollParent={scrollParent}
           onPreviewItem={onPreviewItem}
           onStartChatWithItem={onStartChatWithItem}
           onDownloadItem={onDownloadItem}
@@ -48,6 +60,7 @@ export const LibraryContentArea: React.FC<LibraryContentAreaProps> = ({
       ) : (
         <LibraryGridView
           items={filteredItems}
+          scrollParent={scrollParent}
           onPreviewItem={onPreviewItem}
           onStartChatWithItem={onStartChatWithItem}
           onDownloadItem={onDownloadItem}

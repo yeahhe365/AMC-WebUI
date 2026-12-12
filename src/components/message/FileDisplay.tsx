@@ -179,7 +179,7 @@ export const FileDisplay: React.FC<FileDisplayProps> = ({
               </span>
             )}
             {isUploading && file.uploadSpeed && (
-              <span className="text-[10px] text-white/80 mt-0.5">{file.uploadSpeed}</span>
+              <span className="text-nano text-white/80 mt-0.5">{file.uploadSpeed}</span>
             )}
             {(isUploading || file.uploadState === 'processing_api') && (
               <div className="w-3/4 h-1.5 bg-black/30 rounded-full mt-2 overflow-hidden">

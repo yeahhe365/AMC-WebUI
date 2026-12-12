@@ -140,16 +140,16 @@ export const InlineTimestampSeekButton: React.FC<InlineTimestampSeekButtonProps>
           {formatTimestamp(startSeconds)}
           {endSeconds ? ` - ${formatTimestamp(endSeconds)}` : ''}
         </span>
-        <span className="text-[10px] text-[var(--theme-text-tertiary)] font-sans">
+        <span className="text-nano text-[var(--theme-text-tertiary)] font-sans">
           ({isAudio ? t('audioNavLabel') : t('videoNavLabel')})
         </span>
       </div>
       {annotation?.snippet && (
-        <div className="text-[var(--theme-text-primary)] text-[11px] leading-tight font-normal line-clamp-2">
+        <div className="text-[var(--theme-text-primary)] text-micro leading-tight font-normal line-clamp-2">
           {annotation.snippet}
         </div>
       )}
-      <div className="text-[10px] text-[var(--theme-text-tertiary)] mt-0.5">{t('mediaNavClickToSeek')}</div>
+      <div className="text-nano text-[var(--theme-text-tertiary)] mt-0.5">{t('mediaNavClickToSeek')}</div>
     </div>
   );
 

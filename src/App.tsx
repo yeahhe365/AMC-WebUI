@@ -11,6 +11,8 @@ import { PwaUpdateBanner } from './components/pwa/PwaUpdateBanner';
 import { ServerAccessPasswordPrompt } from './components/layout/ServerAccessPasswordPrompt';
 import { lazyNamedComponent } from './utils/lazyNamedComponent';
 import { isFileDrag } from '@/utils/file-upload/fileUploadPolicy';
+import { useI18n } from '@/contexts/I18nContext';
+import { CHAT_INPUT_TEXTAREA_SELECTOR } from '@/constants/layout';
 
 const LazyGlobalCommandPalette = lazyNamedComponent(
   () => import('./components/command/GlobalCommandPalette'),
@@ -28,6 +30,23 @@ const App: React.FC = () => {
         <AppContent />
       </I18nProvider>
     </ErrorBoundary>
+  );
+};
+
+const SkipToInputLink: React.FC = () => {
+  const { t } = useI18n();
+  const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
+    event.preventDefault();
+    document.querySelector<HTMLTextAreaElement>(CHAT_INPUT_TEXTAREA_SELECTOR)?.focus({ preventScroll: true });
+  };
+  return (
+    <a
+      href="#chat-input"
+      onClick={handleClick}
+      className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-[100] focus:px-3 focus:py-2 focus:rounded-lg focus:bg-[var(--theme-bg-primary)] focus:text-[var(--theme-text-primary)] focus:shadow-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
+    >
+      {t('skipToInput')}
+    </a>
   );
 };
 
@@ -68,6 +87,7 @@ const AppContent: React.FC = () => {
       onTouchEnd={uiState.handleTouchEnd}
       {...dragHandlers}
     >
+      <SkipToInputLink />
       {pipState.isPipActive && pipState.pipContainer && pipState.pipWindow ? (
         <>
           {createPortal(

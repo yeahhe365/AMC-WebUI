@@ -129,11 +129,11 @@ function ThinkingLevelMenu({
           className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2 text-xs font-medium whitespace-nowrap text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:border-[var(--theme-border-secondary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] max-[360px]:gap-1 max-[360px]:px-1.5 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
           aria-label={`${intensityLabel} · ${selectedLabel}`}
         >
-          <Gauge size={15} strokeWidth={1.8} className="shrink-0" aria-hidden="true" />
+          <Gauge size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
           <span className="truncate max-[360px]:max-w-8">{selectedLabel}</span>
           <ChevronDown
             size={12}
-            strokeWidth={1.8}
+            strokeWidth={2}
             className="shrink-0 opacity-65 max-[360px]:hidden"
             aria-hidden="true"
           />
@@ -151,7 +151,7 @@ function ThinkingLevelMenu({
         onKeyDown={(event) => event.stopPropagation()}
         onPaste={(event) => event.stopPropagation()}
       >
-        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-[11px] font-medium text-[var(--theme-text-secondary)]">
+        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-micro font-medium text-[var(--theme-text-secondary)]">
           {intensityLabel}
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup value={selectedLevel}>
@@ -163,10 +163,10 @@ function ThinkingLevelMenu({
                 value={level}
                 textValue={label}
                 onSelect={() => onLevelChange(index)}
-                className="grid min-h-10 cursor-pointer grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-2 rounded-lg px-2.5 py-1.5 text-[13px] leading-tight text-[var(--theme-text-primary)] transition-colors select-none outline-none data-[highlighted]:bg-[var(--theme-bg-tertiary)] data-[state=checked]:bg-[var(--theme-bg-accent)]/10 data-[state=checked]:font-semibold data-[state=checked]:text-[var(--theme-text-link)] data-[state=checked]:data-[highlighted]:bg-[var(--theme-bg-accent)]/15 pointer-fine:min-h-8"
+                className="grid min-h-10 cursor-pointer grid-cols-[minmax(0,1fr)_auto_1rem] items-center gap-2 rounded-lg px-2.5 py-1.5 text-body-sm leading-tight text-[var(--theme-text-primary)] transition-colors select-none outline-none data-[highlighted]:bg-[var(--theme-bg-tertiary)] data-[state=checked]:bg-[var(--theme-bg-accent)]/10 data-[state=checked]:font-semibold data-[state=checked]:text-[var(--theme-text-link)] data-[state=checked]:data-[highlighted]:bg-[var(--theme-bg-accent)]/15 pointer-fine:min-h-8"
               >
                 <span>{label}</span>
-                <span className="text-[10px] font-medium text-[var(--theme-text-secondary)]">
+                <span className="text-nano font-medium text-[var(--theme-text-secondary)]">
                   {level === defaultLevel && t('thinkingDefault')}
                 </span>
                 <DropdownMenuItemIndicator className="col-start-3 justify-self-end">

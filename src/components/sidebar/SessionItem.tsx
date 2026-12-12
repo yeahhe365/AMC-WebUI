@@ -256,7 +256,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
         <span className="truncate max-w-[130px]">{groupName}</span>
         <span className="shrink-0">{dateTime}</span>
       </div>
-      <div className="text-[11px] text-[var(--theme-text-link)] opacity-90 pt-0.5 text-right font-medium">
+      <div className="text-micro text-[var(--theme-text-link)] opacity-90 pt-0.5 text-right font-medium">
         {t('historyCopyTitleAction')}
       </div>
     </div>
@@ -308,7 +308,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
             </div>
           )}
           {showPinHint && (showBefore || showAfter) && (
-            <div className="pointer-events-none absolute right-1 top-0 z-10 flex items-center gap-1 rounded-md bg-[var(--theme-bg-accent)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--theme-bg-primary)] shadow-sm">
+            <div className="pointer-events-none absolute right-1 top-0 z-10 flex items-center gap-1 rounded-md bg-[var(--theme-bg-accent)] px-1.5 py-0.5 text-nano font-semibold text-[var(--theme-bg-primary)] shadow-sm">
               <Pin size={10} strokeWidth={2.4} />
               <span>{t('historyDropToPin')}</span>
             </div>
@@ -328,7 +328,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                   onTitleChange={(event) => setEditingItem({ ...editingItem, title: event.target.value })}
                   onBlur={handleRenameConfirm}
                   onKeyDown={handleRenameKeyDown}
-                  className="w-full rounded-md border border-[var(--theme-border-focus)] bg-transparent px-1 py-0 text-[13px]"
+                  className="w-full rounded-md border border-[var(--theme-border-focus)] bg-transparent px-1 py-0 text-body-sm"
                 />
               </div>
             ) : (
@@ -405,8 +405,8 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                       </div>
                       {isSearchActive && (
                         <div className="mt-1 grid gap-1.5 text-[var(--theme-text-secondary)]">
-                          <div className="flex items-center gap-1.5 text-[11px] leading-snug">
-                            <Folder size={12} strokeWidth={1.7} className="shrink-0" aria-hidden="true" />
+                          <div className="flex items-center gap-1.5 text-micro leading-snug">
+                            <Folder size={12} strokeWidth={2} className="shrink-0" aria-hidden="true" />
                             <span id={`${searchDetailsId}-group`} className="min-w-0 truncate" title={groupName}>
                               {groupName}
                             </span>
@@ -490,7 +490,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                         }`}
                       >
                         {!isSearchActive && (
-                          <span className="max-w-11 truncate text-[11px] tabular-nums text-[var(--theme-text-secondary)] [@media(hover:none)]:sr-only">
+                          <span className="max-w-11 truncate text-micro tabular-nums text-[var(--theme-text-secondary)] [@media(hover:none)]:sr-only">
                             {relativeTime}
                           </span>
                         )}
@@ -526,9 +526,9 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                         className={`${SESSION_ACTION_CLASS} [@media(hover:none)]:hidden`}
                       >
                         {session.isPinned ? (
-                          <PinOff size={14} strokeWidth={1.8} aria-hidden="true" />
+                          <PinOff size={14} strokeWidth={2} aria-hidden="true" />
                         ) : (
-                          <Pin size={14} strokeWidth={1.8} aria-hidden="true" />
+                          <Pin size={14} strokeWidth={2} aria-hidden="true" />
                         )}
                       </button>
                       <DropdownMenu
@@ -542,7 +542,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                             aria-label={t('sessionMoreOptions')}
                             className={`${SESSION_ACTION_CLASS} [@media(hover:none)]:size-10`}
                           >
-                            <MoreHorizontal size={16} strokeWidth={1.8} aria-hidden="true" />
+                            <MoreHorizontal size={16} strokeWidth={2} aria-hidden="true" />
                           </button>
                         </DropdownMenuTrigger>
                         <SessionItemMenu

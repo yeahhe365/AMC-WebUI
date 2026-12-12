@@ -230,7 +230,7 @@ export const ProviderModelToolbar: React.FC<ProviderModelToolbarProps> = ({
               >
                 <span>{t(tab.labelKey) || tab.id}</span>
                 <span
-                  className={`rounded-full px-1 py-0.2 text-[10px] tabular-nums @min-[28rem]/model-catalog:px-1.5 ${
+                  className={`rounded-full px-1 py-0.2 text-nano tabular-nums @min-[28rem]/model-catalog:px-1.5 ${
                     isActive
                       ? 'bg-[var(--theme-bg-accent)]/12 font-semibold'
                       : 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)]/80'

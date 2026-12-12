@@ -46,7 +46,7 @@ describe('Command Component', () => {
 
   it('renders CommandDialog when open is true', () => {
     render(
-      <CommandDialog open={true} onOpenChange={vi.fn()}>
+      <CommandDialog open={true} onOpenChange={vi.fn()} closeLabel="Close">
         <CommandInput placeholder="Search everything..." />
         <CommandList>
           <CommandItem value="test">Test Item</CommandItem>

@@ -189,7 +189,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
       contentClassName="w-full max-w-md bg-[var(--theme-bg-primary)] rounded-xl shadow-2xl overflow-hidden"
       noPadding
     >
-      <div className="flex items-center justify-between px-5 pt-4 pb-3 bg-[var(--theme-bg-primary)] border-b border-[var(--theme-border-subtle)]/40">
+      <div className="flex items-center justify-between px-5 pt-4 pb-3 bg-[var(--theme-bg-primary)] border-b border-[var(--theme-border-primary)]/40">
         <h2 className="sr-only">{viewState === 'review' ? t('audioRecorderPreviewTitle') : t('audioRecorderTitle')}</h2>
         <div className="flex items-center gap-1.5 p-0.5 rounded-lg bg-[var(--theme-bg-tertiary)]/50">
           <button
@@ -267,7 +267,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
             </div>
           </div>
 
-          <div className="min-h-36 max-h-56 overflow-y-auto rounded-lg border border-[var(--theme-border-subtle)] bg-[var(--theme-bg-tertiary)]/20 p-3.5 text-sm text-[var(--theme-text-primary)]">
+          <div className="min-h-36 max-h-56 overflow-y-auto rounded-lg border border-[var(--theme-border-primary)] bg-[var(--theme-bg-tertiary)]/20 p-3.5 text-sm text-[var(--theme-text-primary)]">
             {liveTranscribe.finalText || liveTranscribe.interimText ? (
               <p className="leading-relaxed whitespace-pre-wrap">
                 <span>{liveTranscribe.finalText}</span>
@@ -291,7 +291,7 @@ export const AudioRecorder: React.FC<AudioRecorderProps> = ({ onRecord, onCancel
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2 border-t border-[var(--theme-border-subtle)]/40">
+          <div className="flex items-center justify-between pt-2 border-t border-[var(--theme-border-primary)]/40">
             <button
               type="button"
               disabled={isSaving}

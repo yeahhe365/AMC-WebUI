@@ -6,6 +6,12 @@
 
 @theme {
   --shadow-premium: var(--shadow-premium);
+  --text-micro: 0.6875rem;
+  --text-nano: 0.625rem;
+  --text-caption: 0.75rem;
+  --text-body-sm: 0.8125rem;
+  --text-title-sm: 0.9375rem;
+  --text-mini: 0.5rem;
 }
 
 /* Base Variables & Reset */
@@ -31,6 +37,10 @@
   /* Multi-layer ambient elevation for floating popovers, dropdowns, and cards */
   --shadow-premium:
     0 16px 36px -6px rgba(0, 0, 0, 0.14), 0 6px 16px -4px rgba(0, 0, 0, 0.08), 0 0 0 1px rgba(0, 0, 0, 0.04);
+
+  /* Shared dark surface for media chrome (file-preview header / floating toolbar).
+     Always dark regardless of theme; the dark variant shifts it one step darker. */
+  --theme-media-bg: #101113;
 }
 
 :where(.dark, .dark *),
@@ -38,6 +48,7 @@
 .theme-graphite {
   --shadow-premium:
     0 20px 44px -8px rgba(0, 0, 0, 0.65), 0 8px 20px -4px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --theme-media-bg: #0b0c0e;
 }
 
 /* Global Layout Reset for Full Height */
@@ -525,7 +536,7 @@ video::cue {
     transparent calc(var(--chat-width-handle-pointer-y, 50%) + 52px)
   );
   opacity: 0;
-  transition: opacity 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.18s var(--ease-out-expo);
   pointer-events: none;
 }
 
@@ -572,5 +583,110 @@ video::cue {
 @media (max-width: 768px) {
   .chat-width-handle {
     display: none !important;
+  }
+}
+
+/* Sepia file-category tints (see fileDisplayStyles.ts CATEGORY_PALETTE).
+   Warm approximations of the category hues so file-type colors read warm on
+   parchment instead of cool Tailwind steps. */
+.theme-sepia .sepia-file-image {
+  color: #2563eb;
+}
+.theme-sepia .sepia-file-image-bg {
+  background-color: rgba(37, 99, 235, 0.12);
+}
+.theme-sepia .sepia-file-audio {
+  color: #9333ea;
+}
+.theme-sepia .sepia-file-audio-bg {
+  background-color: rgba(147, 51, 234, 0.12);
+}
+.theme-sepia .sepia-file-video {
+  color: #db2777;
+}
+.theme-sepia .sepia-file-video-bg {
+  background-color: rgba(219, 39, 119, 0.12);
+}
+.theme-sepia .sepia-file-youtube {
+  color: #dc2626;
+}
+.theme-sepia .sepia-file-youtube-bg {
+  background-color: rgba(220, 38, 38, 0.12);
+}
+.theme-sepia .sepia-file-pdf {
+  color: #dc2626;
+}
+.theme-sepia .sepia-file-pdf-bg {
+  background-color: rgba(220, 38, 38, 0.12);
+}
+.theme-sepia .sepia-file-doc {
+  color: #1d4ed8;
+}
+.theme-sepia .sepia-file-doc-bg {
+  background-color: rgba(29, 78, 216, 0.12);
+}
+.theme-sepia .sepia-file-presentation {
+  color: #ea580c;
+}
+.theme-sepia .sepia-file-presentation-bg {
+  background-color: rgba(234, 88, 12, 0.12);
+}
+.theme-sepia .sepia-file-spreadsheet {
+  color: #059669;
+}
+.theme-sepia .sepia-file-spreadsheet-bg {
+  background-color: rgba(5, 150, 105, 0.12);
+}
+.theme-sepia .sepia-file-archive {
+  color: #d97706;
+}
+.theme-sepia .sepia-file-archive-bg {
+  background-color: rgba(217, 119, 6, 0.12);
+}
+.theme-sepia .sepia-file-code {
+  color: #0891b2;
+}
+.theme-sepia .sepia-file-code-bg {
+  background-color: rgba(8, 145, 178, 0.12);
+}
+.theme-sepia .sepia-file-text {
+  color: #64748b;
+}
+.theme-sepia .sepia-file-text-bg {
+  background-color: rgba(100, 116, 139, 0.12);
+}
+
+/* Sepia type-scale lift: each token step scales up one notch under Sepia so
+   small text stays legible on parchment. */
+.theme-sepia {
+  --text-nano: 0.6875rem;
+  --text-micro: 0.75rem;
+  --text-caption: 0.8125rem;
+  --text-body-sm: 0.875rem;
+  --text-title-sm: 1rem;
+}
+
+/* Code line-number gutter: the wrapper carries the `text-[var(--theme-text-tertiary)]/40`
+   utility (40% alpha); under Sepia raise the effective gutter color to full
+   text-tertiary so numbers stay readable on parchment. */
+.theme-sepia .text-\[var\(--theme-text-tertiary\)\]\/40 {
+  color: var(--theme-text-tertiary);
+}
+
+/* Windows High Contrast (forced-colors): authors' backgrounds/borders are stripped,
+   so keep a visible focus indicator and retain outlines on key controls. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 2px;
+  }
+
+  button,
+  a,
+  input,
+  select,
+  textarea,
+  [tabindex] {
+    outline-color: Highlight;
   }
 }

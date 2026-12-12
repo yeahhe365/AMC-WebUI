@@ -41,6 +41,24 @@ export const useHasCoarsePointer = () => {
   return hasCoarsePointer;
 };
 
+export const useIsBelow1024 = () => {
+  const { window: targetWindow } = useWindowContext();
+  const [isBelow1024, setIsBelow1024] = useState<boolean>(() => {
+    if (typeof targetWindow === 'undefined') return false;
+    return targetWindow.matchMedia('(max-width: 1023px)').matches;
+  });
+
+  useEffect(() => {
+    if (typeof targetWindow === 'undefined') return;
+    const mediaQuery = targetWindow.matchMedia('(max-width: 1023px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsBelow1024(event.matches);
+    mediaQuery.addEventListener('change', handleChange);
+    return () => mediaQuery.removeEventListener('change', handleChange);
+  }, [targetWindow]);
+
+  return isBelow1024;
+};
+
 export const useResponsiveValue = <T>(
   mobileValue: T,
   desktopValue: T,

@@ -64,7 +64,7 @@ export const ServerAccessPasswordPrompt: React.FC = () => {
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <p className="text-sm font-medium flex items-center gap-1.5">
-            <KeyRound size={14} className="text-[var(--theme-accent-primary)]" />
+            <KeyRound size={14} className="text-[var(--theme-text-link)]" />
             <span>{t('serverAccessPasswordPromptTitle')}</span>
           </p>
           <p className="text-xs text-[var(--theme-text-secondary)] mt-1">{t('serverAccessPasswordPromptBody')}</p>

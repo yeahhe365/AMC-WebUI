@@ -14,8 +14,8 @@ export const LibraryDropOverlay: React.FC<LibraryDropOverlayProps> = ({ isDraggi
   }
 
   return (
-    <div className="absolute inset-0 z-50 bg-[var(--theme-bg-accent)]/10 backdrop-blur-xs border-2 border-dashed border-[var(--theme-accent)] flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-100">
-      <div className="p-4 rounded-full bg-[var(--theme-bg-primary)] text-[var(--theme-accent)] shadow-xl mb-3">
+    <div className="absolute inset-0 z-50 bg-[var(--theme-bg-accent)]/10 backdrop-blur-xs border-2 border-dashed border-[var(--theme-bg-accent)] flex flex-col items-center justify-center pointer-events-none animate-in fade-in duration-100">
+      <div className="p-4 rounded-full bg-[var(--theme-bg-primary)] text-[var(--theme-text-link)] shadow-xl mb-3">
         <Upload size={32} strokeWidth={2} />
       </div>
       <span className="text-base font-semibold text-[var(--theme-text-primary)]">{t('libraryDropOverlay')}</span>

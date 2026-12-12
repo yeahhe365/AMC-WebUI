@@ -40,7 +40,7 @@ export const AudioThumbnail: React.FC<AudioThumbnailProps> = ({
         className={`relative ${audioSizeClasses} overflow-hidden bg-neutral-50/90 dark:bg-neutral-900/80 text-[var(--theme-text-primary)] flex-shrink-0 flex flex-col justify-center items-center border border-[var(--theme-border-secondary)] select-none transition-colors duration-200 group/audio ${containerClassName}`}
       >
         <div className="absolute top-2.5 right-2.5 z-10">
-          <span className="font-mono text-[9px] font-semibold tracking-wider px-2 py-0.5 rounded-md uppercase bg-neutral-200/70 dark:bg-neutral-800/80 text-neutral-600 dark:text-neutral-400 border border-neutral-300/50 dark:border-neutral-700/50 shadow-xs pointer-events-none">
+          <span className="font-mono text-nano font-semibold tracking-wider px-2 py-0.5 rounded-md uppercase bg-neutral-200/70 dark:bg-neutral-800/80 text-neutral-600 dark:text-neutral-400 border border-neutral-300/50 dark:border-neutral-700/50 shadow-xs pointer-events-none">
             {displayExt}
           </span>
         </div>
@@ -90,7 +90,7 @@ export const AudioThumbnail: React.FC<AudioThumbnailProps> = ({
           ))}
         </div>
         <div className="flex justify-center">
-          <span className="text-[8px] font-mono font-semibold text-neutral-500 dark:text-neutral-400 tracking-wider uppercase">
+          <span className="text-mini font-mono font-semibold text-neutral-500 dark:text-neutral-400 tracking-wider uppercase">
             {displayExt.slice(0, 4)}
           </span>
         </div>

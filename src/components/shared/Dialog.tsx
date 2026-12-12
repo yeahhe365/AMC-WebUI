@@ -1,3 +1,12 @@
+/**
+ * Dialog is the Radix-based interop layer and the convergence target for
+ * new dialogs. Modal (src/components/shared/Modal.tsx) is the existing
+ * production surface built on a hand-rolled portal with its own focus trap;
+ * it stays for its current callers while new dialogs use Dialog and Modal
+ * callers migrate over time. AlertDialog remains separate for confirmation
+ * flows. Shared motion and surface conventions across all three are a
+ * 250ms enter/exit animation, rounded-2xl corners, and shadow-premium.
+ */
 import * as React from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import { X } from 'lucide-react';
@@ -23,11 +32,11 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 
 export interface DialogContentProps extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   showCloseButton?: boolean;
-  closeLabel?: string;
+  closeLabel: string;
 }
 
 export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrimitive.Content>, DialogContentProps>(
-  ({ className = '', children, showCloseButton = true, closeLabel = 'Close', ...props }, ref) => {
+  ({ className = '', children, showCloseButton = true, closeLabel, ...props }, ref) => {
     // Radix portals to the main document unless told otherwise. Inside a
     // Picture-in-Picture window that puts the dialog (and its Esc/focus
     // handling) in a window the user is not looking at.
@@ -41,13 +50,13 @@ export const DialogContent = React.forwardRef<React.ElementRef<typeof DialogPrim
         >
           <DialogPrimitive.Content
             ref={ref}
-            className={`radix-dialog-content pointer-events-auto relative w-full max-w-lg bg-[var(--theme-bg-primary)] border border-[var(--theme-border-primary)] rounded-2xl shadow-2xl p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] overflow-hidden ${className}`}
+            className={`radix-dialog-content pointer-events-auto relative w-full max-w-lg bg-[var(--theme-bg-primary)] border border-[var(--theme-border-primary)] rounded-2xl shadow-premium p-6 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] overflow-hidden ${className}`}
             {...props}
           >
             {children}
             {showCloseButton && (
               <DialogPrimitive.Close
-                className="absolute top-4 right-4 p-1.5 rounded-lg text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
+                className="absolute top-4 right-4 inline-flex items-center justify-center p-1.5 rounded-lg text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] active:scale-95 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] [@media(pointer:coarse)]:min-h-11 [@media(pointer:coarse)]:min-w-11"
                 aria-label={closeLabel}
               >
                 <X size={18} />

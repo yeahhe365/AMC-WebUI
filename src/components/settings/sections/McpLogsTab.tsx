@@ -57,11 +57,10 @@ export const McpLogsTab: React.FC<McpLogsTabProps> = ({ server, t }) => {
   }, [logs]);
 
   const levelBadgeClass = (level: string) => {
-    if (level === 'error') return 'bg-red-500/10 text-red-600';
-    if (level === 'warn') return 'bg-amber-500/10 text-amber-700';
-    if (level === 'stderr') return 'bg-orange-500/10 text-orange-700';
-    if (level === 'debug') return 'bg-zinc-100 text-zinc-500';
-    return 'bg-zinc-100 text-zinc-600';
+    if (level === 'error') return 'bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-danger)]';
+    if (level === 'warn' || level === 'stderr') return 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-warning)]';
+    if (level === 'debug') return 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)]';
+    return 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-secondary)]';
   };
 
   return (
@@ -93,7 +92,7 @@ export const McpLogsTab: React.FC<McpLogsTabProps> = ({ server, t }) => {
         ) : (
           logs.map((entry, index) => (
             <div key={`${entry.timestamp}-${index}`} className="px-2 py-1">
-              <span className={`px-1 rounded text-[10px] ${levelBadgeClass(entry.level)}`}>{entry.level}</span>{' '}
+              <span className={`px-1 rounded text-nano ${levelBadgeClass(entry.level)}`}>{entry.level}</span>{' '}
               {entry.message}
             </div>
           ))

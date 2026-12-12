@@ -17,11 +17,13 @@ describe('ApiConfigToggle', () => {
 
     const row = renderer.container.querySelector<HTMLElement>('[role="switch"]');
     expect(row).not.toBeNull();
-    expect(row?.getAttribute('tabindex')).toBe('0');
+    expect(row?.tagName).toBe('BUTTON');
+    expect(row?.getAttribute('type')).toBe('button');
     expect(row?.getAttribute('aria-checked')).toBe('false');
+    expect(renderer.container.querySelectorAll('[role="switch"]')).toHaveLength(1);
 
     act(() => {
-      row?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      row?.click();
     });
 
     expect(setUseCustomApiConfig).toHaveBeenCalledWith(true);

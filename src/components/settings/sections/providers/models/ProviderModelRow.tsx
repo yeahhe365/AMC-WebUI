@@ -112,7 +112,7 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
           modelName={model.name}
           templateId={templateId}
           size={24}
-          className={`mt-0.5 shrink-0 text-[11px] ${!isVisible ? 'grayscale opacity-75' : ''}`}
+          className={`mt-0.5 shrink-0 text-micro ${!isVisible ? 'grayscale opacity-75' : ''}`}
         />
 
         <div className="min-w-0 flex-1">
@@ -126,56 +126,56 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
             {model.name || model.id}
           </span>
           {model.name && model.name !== model.id && (
-            <div title={model.id} className="truncate font-mono text-[11px] text-[var(--theme-text-secondary)]">
+            <div title={model.id} className="truncate font-mono text-micro text-[var(--theme-text-secondary)]">
               {model.id}
             </div>
           )}
           <div className="flex flex-wrap items-center gap-1 not-empty:mt-1.5">
             {caps.free && (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
+              <span className="px-1.5 py-0.2 rounded text-nano font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
                 {t('thirdPartyCapabilityFree') || 'Free'}
               </span>
             )}
             {model.contextWindow && (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-primary)]/60">
+              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-primary)]/60">
                 {formatContextWindow(model.contextWindow)}
               </span>
             )}
             {(caps.thinking || isThinking) && (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">
+              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">
                 {t('thirdPartyCapabilityThinking') || 'Thinking'}
               </span>
             )}
             {caps.vision && (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
+              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
                 {t('thirdPartyCapabilityVision') || 'Vision'}
               </span>
             )}
             {caps.image && (
-              <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
+              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
                 {t('thirdPartyCapabilityImage') || 'Image'}
               </span>
             )}
             {isMusic ? (
-              <span className="rounded border border-violet-500/20 bg-violet-500/10 px-1.5 py-0.2 text-[9px] font-medium text-violet-700 dark:text-violet-300">
+              <span className="rounded border border-violet-500/20 bg-violet-500/10 px-1.5 py-0.2 text-nano font-medium text-violet-700 dark:text-violet-300">
                 {t('thirdPartyCapabilityMusic')}
               </span>
             ) : (
               caps.audio && (
-                <span className="px-1.5 py-0.2 rounded text-[9px] font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">
+                <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">
                   {t('thirdPartyCapabilityAudio') || 'Audio'}
                 </span>
               )
             )}
 
             {isProbing ? (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-primary)]/60">
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-nano bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-primary)]/60">
                 <Loader2 size={10} className="animate-spin" />
                 <span>{t('thirdPartyTesting') || 'Testing...'}</span>
               </span>
             ) : probeResult?.status === 'skipped' ? (
               <span
-                className="rounded border border-[var(--theme-border-secondary)] px-1.5 py-0.2 text-[9px] text-[var(--theme-text-secondary)]"
+                className="rounded border border-[var(--theme-border-secondary)] px-1.5 py-0.2 text-nano text-[var(--theme-text-secondary)]"
                 title={t('thirdPartyProbeSkippedHint')}
               >
                 {t('thirdPartyProbeSkipped')}
@@ -183,7 +183,7 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
             ) : probeResult ? (
               probeResult.status === 'success' ? (
                 <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-mono font-medium ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-nano font-mono font-medium ${
                     getLatencyBadgeStyles(probeResult.grade).badge
                   }`}
                   title={
@@ -198,7 +198,7 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
                 </span>
               ) : (
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-[9px] font-mono font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 cursor-help"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-nano font-mono font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 cursor-help"
                   title={probeResult.errorMessage || probeResult.diagnosticTip || 'Test failed'}
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />

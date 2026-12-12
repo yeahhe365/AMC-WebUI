@@ -112,7 +112,12 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
           </div>
         </div>
         <div className="shrink-0">
-          <Toggle id="advanced-generation-toggle" checked={isAdvancedModeEnabled} onChange={setAdvancedMode} />
+          <Toggle
+            id="advanced-generation-toggle"
+            checked={isAdvancedModeEnabled}
+            onChange={setAdvancedMode}
+            ariaLabel={t('settingsAdvancedMode')}
+          />
         </div>
       </div>
 

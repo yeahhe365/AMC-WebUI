@@ -88,11 +88,11 @@ export const ContextUrls: React.FC<ContextUrlsProps> = ({ metadata, entries = 'a
                 <div className="flex-shrink-0 pt-0.5">{statusIcon}</div>
               ) : (
                 <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium leading-none shrink-0 ${
+                  className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-nano font-medium leading-none shrink-0 ${
                     statusKind === 'paywall'
                       ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
                       : statusKind === 'unsafe' || statusKind === 'error'
-                        ? 'bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-danger)] border border-[var(--theme-border-danger)]/20'
+                        ? 'bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-danger)] border border-[var(--theme-text-danger)]/20'
                         : 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-tertiary)]'
                   }`}
                 >

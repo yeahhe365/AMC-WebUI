@@ -107,7 +107,7 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
                           {arg.required && <span className="ml-0.5 text-red-500">*</span>}
                         </span>
                         {arg.description && (
-                          <span className="ml-1 text-[11px] text-[var(--theme-text-secondary)]">{arg.description}</span>
+                          <span className="ml-1 text-micro text-[var(--theme-text-secondary)]">{arg.description}</span>
                         )}
                         <input
                           type="text"
@@ -145,7 +145,7 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
                         type="button"
                         data-testid="mcp-prompt-insert"
                         onClick={() => void insertIntoChat()}
-                        className={`flex items-center gap-1 text-[11px] transition-colors ${
+                        className={`flex items-center gap-1 text-micro transition-colors ${
                           inserted
                             ? 'text-emerald-600 dark:text-emerald-400 font-medium'
                             : 'text-[var(--theme-text-primary)] hover:text-[var(--theme-text-link)]'
@@ -159,7 +159,7 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
                         onClick={() => {
                           if (renderedText) void copyToClipboard(renderedText);
                         }}
-                        className="flex items-center gap-1 text-[11px]"
+                        className="flex items-center gap-1 text-micro"
                       >
                         <Copy className="h-3 w-3" />
                         {copied ? t('settingsMcpCopied') : t('settingsMcpCopy')}

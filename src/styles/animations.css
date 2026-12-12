@@ -325,10 +325,10 @@
   animation: fadeIn 0.2s ease-out both;
 }
 .modal-enter-animation {
-  animation: modalEnter 0.35s var(--ease-spring) both;
+  animation: modalEnter 0.25s var(--ease-spring) both;
 }
 .modal-exit-animation {
-  animation: modalExit 0.18s ease-in both;
+  animation: modalExit 0.25s ease-in both;
 }
 .form-send-animate {
   animation: formSendPulse 0.3s cubic-bezier(0.2, 0, 0, 1);
@@ -362,11 +362,11 @@
 /* Radix Dialog & AlertDialog smooth transitions */
 .radix-dialog-overlay[data-state='open'],
 .radix-alert-dialog-overlay[data-state='open'] {
-  animation: fadeIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fadeIn 0.2s var(--ease-out-expo) both;
 }
 .radix-dialog-overlay[data-state='closed'],
 .radix-alert-dialog-overlay[data-state='closed'] {
-  animation: fadeIn 0.15s cubic-bezier(0.16, 1, 0.3, 1) reverse both;
+  animation: fadeIn 0.15s var(--ease-out-expo) reverse both;
 }
 
 .radix-dialog-content[data-state='open'],
@@ -375,7 +375,7 @@
 }
 .radix-dialog-content[data-state='closed'],
 .radix-alert-dialog-content[data-state='closed'] {
-  animation: modalExit 0.15s ease-in both;
+  animation: modalExit 0.25s ease-in both;
 }
 
 /* Media Navigation Reticle & Bounding Box entrance focus pulse */
@@ -395,7 +395,7 @@
 }
 
 .animate-reticle-pulse {
-  animation: reticleFocusPulse 0.35s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: reticleFocusPulse 0.35s var(--ease-out-expo) both;
 }
 
 @media (prefers-reduced-motion: reduce) {

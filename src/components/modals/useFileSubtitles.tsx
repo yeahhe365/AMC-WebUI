@@ -386,7 +386,7 @@ export const useFileSubtitles = ({
         >
           <Subtitles size={13} />
           <span>{t('videoSubtitles')}</span>
-          <span className="text-[10px] font-mono px-1 rounded-full bg-black/20">{subtitleCues.length}</span>
+          <span className="text-nano font-mono px-1 rounded-full bg-black/20">{subtitleCues.length}</span>
         </button>
       );
     }

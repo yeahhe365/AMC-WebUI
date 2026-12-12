@@ -4,7 +4,8 @@ import { type SideViewContent } from '@/types';
 import { createManagedObjectUrl } from '@/services/objectUrlManager';
 import { triggerDownload, sanitizeFilename } from '@/utils/export/core';
 import { repairIncompleteSvg } from '@/utils/code/codeSnippet';
-import { useIsMobile } from '@/hooks/ui/useDevice';
+import { useIsMobile, useIsBelow1024 } from '@/hooks/ui/useDevice';
+import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 import { Z_INDEX_SIDE_PANEL_MOBILE, Z_INDEX_TOPMOST_OVERLAY } from '@/constants/layout';
 import { useI18n } from '@/contexts/I18nContext';
@@ -23,6 +24,10 @@ interface PanelTabButtonProps {
 
 const PanelTabButton: React.FC<PanelTabButtonProps> = ({ activeTab, id, icon: Icon, label, onSelect }) => (
   <button
+    type="button"
+    role="tab"
+    aria-selected={activeTab === id}
+    aria-label={label}
     onClick={() => onSelect(id)}
     className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-all ${
       activeTab === id
@@ -85,8 +90,16 @@ export const SidePanel: React.FC<SidePanelProps> = ({ content, onClose, themeId 
   const [isResizing, setIsResizing] = useState(false);
   const isResizingRef = useRef(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const isMobile = useIsMobile();
+  const isBelow1024 = useIsBelow1024();
+  const isFullscreen = isBelow1024 || isMobile;
+
+  useFocusTrap(sidebarRef, isFullscreen && Boolean(content), {
+    initialFocusRef: closeButtonRef,
+    onEscape: onClose,
+  });
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -196,7 +209,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ content, onClose, themeId 
     }
     if (content.type === 'mermaid') {
       return (
-        <div className="w-full h-full overflow-auto bg-white dark:bg-[#0d1117] p-4 flex items-center justify-center">
+        <div className="w-full h-full overflow-auto bg-white dark:bg-[var(--theme-media-bg)] p-4 flex items-center justify-center">
           <div className="w-full flex justify-center">
             <Suspense fallback={previewFallback}>
               <LazyMermaidBlock
@@ -213,7 +226,7 @@ export const SidePanel: React.FC<SidePanelProps> = ({ content, onClose, themeId 
     }
     if (content.type === 'graphviz') {
       return (
-        <div className="w-full h-full overflow-auto bg-white dark:bg-[#0d1117] p-4 flex items-center justify-center">
+        <div className="w-full h-full overflow-auto bg-white dark:bg-[var(--theme-media-bg)] p-4 flex items-center justify-center">
           <div className="w-full flex justify-center">
             <Suspense fallback={previewFallback}>
               <LazyGraphvizBlock
@@ -263,13 +276,16 @@ export const SidePanel: React.FC<SidePanelProps> = ({ content, onClose, themeId 
 
       <div
         ref={sidebarRef}
+        role={isFullscreen ? 'dialog' : undefined}
+        aria-modal={isFullscreen ? true : undefined}
+        aria-label={isFullscreen ? t('sidePanelTitle') : undefined}
         className={`
                     h-full flex flex-col bg-[var(--theme-bg-secondary)] border-l border-[var(--theme-border-primary)] shadow-2xl transition-none flex-shrink-0 z-40 slide-in-right-animate
-                    ${isMobile ? `fixed inset-0 w-full ${Z_INDEX_SIDE_PANEL_MOBILE}` : 'relative'}
+                    ${isFullscreen ? `fixed inset-0 w-full ${Z_INDEX_SIDE_PANEL_MOBILE}` : 'relative'}
                 `}
-        style={{ width: isMobile ? '100%' : `${width}px` }}
+        style={{ width: isFullscreen ? '100%' : `${width}px` }}
       >
-        {!isMobile && (
+        {!isFullscreen && (
           <div
             data-testid="sidepanel-resize-handle"
             role="separator"
@@ -321,7 +337,11 @@ export const SidePanel: React.FC<SidePanelProps> = ({ content, onClose, themeId 
         )}
 
         <div className="flex items-center justify-between px-4 h-14 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] flex-shrink-0">
-          <div className="flex bg-[var(--theme-bg-input)] p-1 rounded-lg border border-[var(--theme-border-secondary)] flex-shrink-0">
+          <div
+            role="tablist"
+            aria-label={t('sidePanelTitle')}
+            className="flex bg-[var(--theme-bg-input)] p-1 rounded-lg border border-[var(--theme-border-secondary)] flex-shrink-0"
+          >
             <PanelTabButton
               activeTab={activeTab}
               id="preview"
@@ -347,9 +367,12 @@ export const SidePanel: React.FC<SidePanelProps> = ({ content, onClose, themeId 
               <Download size={16} strokeWidth={1.5} />
             </button>
             <button
+              ref={closeButtonRef}
+              type="button"
               onClick={onClose}
               className={`p-2 text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded-lg transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
               title={t('sidePanelClose')}
+              aria-label={t('sidePanelClose')}
             >
               <X size={18} strokeWidth={1.5} />
             </button>

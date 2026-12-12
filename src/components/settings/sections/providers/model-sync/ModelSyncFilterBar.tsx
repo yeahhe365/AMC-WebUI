@@ -55,7 +55,7 @@ export const ModelSyncFilterBar: React.FC<ModelSyncFilterBarProps> = ({
               className={`${filterTab === id ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS} inline-flex min-h-9 flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap @max-[22rem]/model-sync:px-1.5`}
             >
               <span>{label}</span>
-              <span className="text-[10px] text-[var(--theme-text-secondary)] tabular-nums">{count}</span>
+              <span className="text-nano text-[var(--theme-text-secondary)] tabular-nums">{count}</span>
             </button>
           ))}
       </div>

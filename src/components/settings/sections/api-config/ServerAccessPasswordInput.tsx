@@ -50,7 +50,7 @@ export const ServerAccessPasswordInput: React.FC<ServerAccessPasswordInputProps>
           htmlFor="server-access-password-input"
           className="text-xs font-semibold uppercase tracking-wider text-[var(--theme-text-secondary)] flex items-center gap-1.5"
         >
-          <KeyRound size={13} className="text-[var(--theme-accent-primary)]" />
+          <KeyRound size={13} className="text-[var(--theme-text-link)]" />
           <span>{t('settingsServerAccessPassword')}</span>
         </label>
       </div>

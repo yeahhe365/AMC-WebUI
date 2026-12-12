@@ -160,7 +160,7 @@ const LibraryItemThumbnailComponent: React.FC<LibraryItemThumbnailProps> = ({ it
         ref={containerRef}
         className={`${sizeContainerClasses} flex flex-col items-center justify-center bg-red-500/10 text-red-500 border border-red-500/20 font-semibold flex-shrink-0 ${className}`}
       >
-        <span className="text-[10px] font-bold tracking-wider leading-none">PDF</span>
+        <span className="text-nano font-bold tracking-wider leading-none">PDF</span>
       </div>
     );
   }
@@ -233,7 +233,7 @@ const LibraryItemThumbnailComponent: React.FC<LibraryItemThumbnailProps> = ({ it
       className={`${sizeContainerClasses} flex flex-col items-center justify-center ${bgClass} ${colorClass} border border-current/20 font-semibold flex-shrink-0 ${className}`}
     >
       {!isYoutubeCategory && ext && ext.length <= 4 ? (
-        <span className="text-[10px] font-bold tracking-wider leading-none uppercase">{ext}</span>
+        <span className="text-nano font-bold tracking-wider leading-none uppercase">{ext}</span>
       ) : (
         <FallbackIcon size={size === 'sm' ? 18 : 26} strokeWidth={2} />
       )}

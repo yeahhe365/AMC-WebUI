@@ -6,6 +6,7 @@ import { useI18n } from '@/contexts/I18nContext';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { type ModelOption, type ChatProviderId } from '@/types';
 import { HISTORY_SIDEBAR_ID } from '@/constants/layout';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 
 import { HeaderModelSelector } from './HeaderModelSelector';
 
@@ -56,8 +57,7 @@ export const Header: React.FC<HeaderProps> = ({
   pipShortcut,
 }) => {
   const { t } = useI18n();
-  const headerButtonBase =
-    'w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl transition-all duration-150 ease-[cubic-bezier(0.19,1,0.22,1)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg-primary)] focus-visible:ring-[var(--theme-border-focus)]';
+  const headerButtonBase = `w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl transition-all duration-150 ease-[var(--ease-out-expo)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg-primary)] focus-visible:ring-[var(--theme-border-focus)] ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`;
   const headerButtonInactive =
     'bg-transparent text-[var(--theme-icon-settings)] hover:bg-[var(--theme-bg-tertiary)]/70 hover:text-[var(--theme-text-primary)] active:scale-95';
   const headerButtonActive =

@@ -175,7 +175,7 @@ export const ImageHighlightOverlay: React.FC<ImageHighlightOverlayProps> = ({
           className="absolute top-3 right-3 z-30 pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900/90 backdrop-blur-md border border-white/20 text-white text-xs font-mono shadow-2xl select-none"
           style={{ transform: `scale(${counterScale})`, transformOrigin: 'top right' }}
         >
-          <span className="text-[10px] text-zinc-400 font-sans">{t('imageNavTargetLabel')}</span>
+          <span className="text-nano text-zinc-400 font-sans">{t('imageNavTargetLabel')}</span>
           <span className="font-bold text-red-400">{activeItemIndex}</span>
           <span className="text-zinc-500">/</span>
           <span className="text-zinc-300">{highlights.length}</span>
@@ -234,7 +234,7 @@ export const ImageHighlightOverlay: React.FC<ImageHighlightOverlayProps> = ({
               title={`${t('imageNavTargetLabel')} [${itemIndex}]: ${currentHighlight.label || currentHighlight.snippet || ''}`}
             >
               <div
-                className="absolute -top-2 -left-2 w-4 h-4 rounded-full bg-red-600/90 text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white/40 group-hover/box:scale-110 group-hover/box:bg-red-500 transition-all"
+                className="absolute -top-2 -left-2 w-4 h-4 rounded-full bg-red-600/90 text-white text-nano font-bold flex items-center justify-center shadow-md border border-white/40 group-hover/box:scale-110 group-hover/box:bg-red-500 transition-all"
                 style={{ transform: `scale(${counterScale})`, transformOrigin: 'top left' }}
               >
                 {itemIndex}
@@ -260,7 +260,7 @@ export const ImageHighlightOverlay: React.FC<ImageHighlightOverlayProps> = ({
               title={`${t('imageNavTargetLabel')} [${itemIndex}]: ${currentHighlight.label || currentHighlight.snippet || ''}`}
             >
               <div
-                className="w-4 h-4 rounded-full bg-red-600/80 hover:bg-red-500 text-white text-[9px] font-bold flex items-center justify-center shadow-md border border-white/40 group-hover/pt:scale-125 transition-all"
+                className="w-4 h-4 rounded-full bg-red-600/80 hover:bg-red-500 text-white text-nano font-bold flex items-center justify-center shadow-md border border-white/40 group-hover/pt:scale-125 transition-all"
                 style={{ transform: `scale(${counterScale})` }}
               >
                 {itemIndex}
@@ -361,7 +361,7 @@ export const ImageHighlightOverlay: React.FC<ImageHighlightOverlayProps> = ({
         {isNearTop && hasBox && (
           <div className="w-0 h-0 border-x-4 border-x-transparent border-b-[5px] border-b-black/85 drop-shadow-sm" />
         )}
-        <div className="inline-flex items-center gap-1.5 bg-black/85 backdrop-blur-md text-white/95 text-[11px] font-medium px-2.5 py-0.5 rounded-md shadow-2xl border border-white/20 whitespace-nowrap drop-shadow-md">
+        <div className="inline-flex items-center gap-1.5 bg-black/85 backdrop-blur-md text-white/95 text-micro font-medium px-2.5 py-0.5 rounded-md shadow-2xl border border-white/20 whitespace-nowrap drop-shadow-md">
           <span className="w-1.5 h-1.5 rounded-full bg-red-400 drop-shadow-[0_0_4px_rgba(248,113,113,0.8)] flex-shrink-0" />
           <span className="max-w-[220px] truncate tracking-wide">{displayText}</span>
           <button

@@ -101,7 +101,7 @@ const TextEditorModalContent: React.FC<TextEditorModalContentProps> = ({
             <h2 className="text-base sm:text-lg font-semibold text-[var(--theme-text-primary)] truncate tracking-tight">
               {title}
             </h2>
-            <span className="hidden sm:inline-flex items-center px-2 py-0.5 text-[11px] font-medium rounded-full bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-accent)] border border-[var(--theme-bg-accent)]/20">
+            <span className="hidden sm:inline-flex items-center px-2 py-0.5 text-micro font-medium rounded-full bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-accent)] border border-[var(--theme-bg-accent)]/20">
               Markdown
             </span>
           </div>
@@ -240,14 +240,14 @@ const TextEditorModalContent: React.FC<TextEditorModalContentProps> = ({
               </button>
             )}
 
-            <span className="hidden md:inline-block text-[11px] text-[var(--theme-text-tertiary)] select-none mr-1">
+            <span className="hidden md:inline-block text-micro text-[var(--theme-text-tertiary)] select-none mr-1">
               {(() => {
                 const parts = t('textEditorPressToSave').split('{shortcut}');
                 if (parts.length === 2) {
                   return (
                     <>
                       {parts[0]}
-                      <kbd className="px-1.5 py-0.5 text-[10px] rounded bg-[var(--theme-bg-tertiary)] border border-[var(--theme-border-secondary)] font-mono">
+                      <kbd className="px-1.5 py-0.5 text-nano rounded bg-[var(--theme-bg-tertiary)] border border-[var(--theme-border-secondary)] font-mono">
                         Ctrl+Enter
                       </kbd>
                       {parts[1]}

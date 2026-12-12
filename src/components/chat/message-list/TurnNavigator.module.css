@@ -189,7 +189,7 @@
   box-shadow: var(--turn-preview-shadow);
   pointer-events: none;
   animation: dsh-turn-preview-enter 120ms ease-out;
-  transition: top 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition: top 140ms var(--ease-spring);
   z-index: 40;
 }
 
@@ -238,7 +238,7 @@
 }
 
 .jumpToLatest {
-  display: none;
+  display: inline-flex;
 }
 
 @container transcript (max-width: 640px) {

@@ -204,7 +204,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
             {activeCount > 0 && (
               <span
                 aria-hidden="true"
-                className="pointer-events-none absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[var(--theme-bg-input)] bg-[var(--theme-bg-accent)] text-[10px] leading-none font-semibold text-[var(--theme-text-accent)] [@media(pointer:fine)]:@min-[34rem]/composer:hidden"
+                className="pointer-events-none absolute top-0 right-0 grid size-4 place-items-center rounded-full border border-[var(--theme-bg-input)] bg-[var(--theme-bg-accent)] text-nano leading-none font-semibold text-[var(--theme-text-accent)] [@media(pointer:fine)]:@min-[34rem]/composer:hidden"
               >
                 {activeCount}
               </span>

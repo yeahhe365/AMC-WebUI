@@ -145,7 +145,7 @@ export const VideoHighlightOverlay: React.FC<VideoHighlightOverlayProps> = ({
             {isNearTop && (
               <div className="w-0 h-0 border-x-4 border-x-transparent border-b-[5px] border-b-black/80 drop-shadow-sm" />
             )}
-            <div className="inline-flex items-center gap-1.5 bg-black/80 backdrop-blur-md text-white/95 text-[11px] font-medium px-2 py-0.5 rounded-md shadow-2xl border border-white/20 whitespace-nowrap drop-shadow-md">
+            <div className="inline-flex items-center gap-1.5 bg-black/80 backdrop-blur-md text-white/95 text-micro font-medium px-2 py-0.5 rounded-md shadow-2xl border border-white/20 whitespace-nowrap drop-shadow-md">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 drop-shadow-[0_0_4px_rgba(52,211,153,0.8)] flex-shrink-0" />
               <span className="max-w-[200px] truncate tracking-wide">{snippet || 'Target'}</span>
               {onClose && (
