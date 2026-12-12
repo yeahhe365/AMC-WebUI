@@ -7,9 +7,9 @@ import {
   createStaticPreviewSnapshotContainer,
   balanceFourItemGrids,
   loadKatex,
-  HTML_PREVIEW_DIAGNOSTIC_EVENT,
   HTML_PREVIEW_MESSAGE_CHANNEL,
 } from './previewDocument';
+import { HTML_PREVIEW_DIAGNOSTIC_EVENT } from './previewMessageProtocol';
 
 describe('htmlPreview utilities', () => {
   // KaTeX is now loaded lazily so the math chunk is not pulled into every

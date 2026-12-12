@@ -3,11 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { logService } from '@/services/logService';
 import { WindowProvider } from '@/contexts/WindowContext';
 import { useHtmlPreviewModal } from './useHtmlPreviewModal';
-import {
-  HTML_PREVIEW_CLEAR_SELECTION_EVENT,
-  HTML_PREVIEW_DIAGNOSTIC_EVENT,
-  HTML_PREVIEW_MESSAGE_CHANNEL,
-} from '@/utils/html-preview/previewDocument';
+import { HTML_PREVIEW_CLEAR_SELECTION_EVENT, HTML_PREVIEW_MESSAGE_CHANNEL } from '@/utils/html-preview/previewDocument';
+import { HTML_PREVIEW_DIAGNOSTIC_EVENT } from '@/utils/html-preview/previewMessageProtocol';
 import { renderHook } from '@/test/render/renderer';
 
 const exportElementAsPngMock = vi.hoisted(() => vi.fn(async () => {}));

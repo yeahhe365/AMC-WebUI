@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { useUIStore } from '@/stores/uiStore';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
 import {
-  NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX,
   isNarrowScreenForMediaNav,
   collapseSidebarIfNarrowScreen,
   restoreSidebarIfAutoCollapsed,
@@ -10,6 +9,7 @@ import {
   resetMediaNavResponsiveState,
   mediaNavResponsive,
 } from './mediaNavResponsive';
+import { NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX } from '@/constants/layout';
 
 describe('mediaNavResponsive', () => {
   beforeEach(() => {

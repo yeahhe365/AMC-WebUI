@@ -1,12 +1,8 @@
 import http from 'node:http';
 import type { ApiServerConfig } from './config.js';
 import { type ThirdPartyProxyRoute } from './config.js';
-import {
-  handleLocalClipboardImageRequest,
-  LOCAL_CLIPBOARD_IMAGE_PATH,
-  type LocalClipboardImage,
-  readMacOsClipboardPng,
-} from './clipboardImage.js';
+import { handleLocalClipboardImageRequest, LOCAL_CLIPBOARD_IMAGE_PATH } from './clipboardImage.js';
+import { readMacOsClipboardPng, type MacOsClipboardPng } from '../../shared/macosClipboardPng.js';
 import { getCorsHeaders, sendJson } from './cors.js';
 import { GEMINI_PROXY_PREFIX, proxyGeminiRequest, type GeminiProxyConfig } from './proxy/geminiProxy.js';
 import { IMAGE_PROXY_PATH, proxyExternalImage } from './proxy/imageProxy.js';
@@ -15,7 +11,6 @@ import { handleMcpRequest } from './mcp/mcpRoutes.js';
 import type { McpClientBridge } from './mcp/mcpTypes.js';
 import { handleEphemeralTokenRequest, EPHEMERAL_TOKEN_PATH } from './security/ephemeralToken.js';
 import { abortJob, readJobSecret } from './stream-jobs/streamJobStore.js';
-import { STREAM_ABORT_PREFIX, UNIFIED_STREAM_ABORT_PREFIX } from './stream-jobs/streamJobsRoutes.js';
 import { OPENAI_PROXY_PREFIX, proxyThirdPartyRequest, type ThirdPartyProxyConfig } from './proxy/thirdPartyProxy.js';
 import { timingSafePasswordEqual } from './security/passwordSecurity.js';
 import { AuthAttemptLimiter } from './security/authAttemptLimiter.js';
@@ -29,7 +24,7 @@ import {
 
 interface CreateServerDependencies {
   fetchImpl?: typeof fetch;
-  readLocalClipboardImage?: () => Promise<LocalClipboardImage | null>;
+  readLocalClipboardImage?: () => Promise<MacOsClipboardPng | null>;
   mcpClient?: McpClientBridge;
   authAttemptLimiter?: AuthAttemptLimiter;
 }
@@ -306,9 +301,8 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
         return;
       }
 
-      // Local helper shared by the unified stream-abort endpoint and the legacy
-      // Gemini alias below: a POST carrying a job id kills that journal job and
-      // is answered 200/404; anything else falls through to the next route.
+      // Unified stream-abort helper: a POST carrying a job id kills that
+      // journal job and is answered 200/404; anything else falls through.
       const respondAbort = (prefix: string): boolean => {
         if (!path.startsWith(`${prefix}/`)) {
           return false;
@@ -328,21 +322,13 @@ export function createServer(config: CreateServerConfig, dependencies: CreateSer
         return true;
       };
 
-      // Unified stream-abort endpoint: terminates any job in the shared store
-      // regardless of provider (Gemini, OpenAI-compatible, or Anthropic). Placed
-      // before the provider blocks so it works for every provider's job id.
-      if (respondAbort(UNIFIED_STREAM_ABORT_PREFIX)) {
+      // Stream-abort endpoint: terminates any job in the shared store
+      // regardless of provider (Gemini, OpenAI-compatible, or Anthropic).
+      if (respondAbort('/api/stream-abort')) {
         return;
       }
 
       if (path === GEMINI_PROXY_PREFIX || path.startsWith(`${GEMINI_PROXY_PREFIX}/`)) {
-        // Legacy stream-abort alias: the browser POSTs here when the user
-        // clicks "stop" so the upstream is killed in addition to the local
-        // abort. Kept for backward compat; routes to the same shared store.
-        if (respondAbort(STREAM_ABORT_PREFIX)) {
-          return;
-        }
-
         await proxyGeminiRequest(request, response, resolvedConfig, fetchImpl);
         return;
       }

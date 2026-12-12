@@ -1,8 +1,6 @@
 import { NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX } from '@/constants/layout';
 import { useUIStore } from '@/stores/uiStore';
 
-export { NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX };
-
 /**
  * Tracks whether the history sidebar was automatically collapsed due to
  * opening the media navigation panel on a narrow screen.

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { createServer } from './createServer';
-import { readMacOsClipboardPng } from './clipboardImage';
+import { readMacOsClipboardPng } from '../../shared/macosClipboardPng.js';
 import { createHttpServerCleanup, startHttpServer } from '../test/httpServer';
 import http from 'node:http';
 import { Buffer } from 'node:buffer';

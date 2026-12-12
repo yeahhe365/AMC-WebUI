@@ -1,5 +1,5 @@
 import type { StateStorage } from 'zustand/middleware';
-import { broadcastSyncMessage, getChatSyncChannel, CHAT_SYNC_CHANNEL_NAME } from '@/stores/sync/chatSyncChannel';
+import { broadcastSyncMessage, getChatSyncChannel } from '@/stores/sync/chatSyncChannel';
 
 export type StorageArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -62,7 +62,7 @@ const notifyPersistedStateUpdate = (storageKey: string) => {
 };
 
 // Re-export for syncedPersist reuse (single origin + single channel)
-export { getChatSyncChannel, CHAT_SYNC_CHANNEL_NAME };
+export { getChatSyncChannel };
 
 // --- Centralized flush registry (fixes leak per factory) -----------------
 const globalFlushRegistry = new Set<() => void>();

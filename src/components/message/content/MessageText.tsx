@@ -20,7 +20,7 @@ import {
   USER_MESSAGE_COLLAPSE_LINE_THRESHOLD,
   type UserMessageCollapseController,
 } from './userMessageCollapse';
-import { resolveLiveArtifactsFontSize } from '@/utils/live-ui/liveUiFontSize';
+import { resolveLiveUiFontSize } from '@/utils/live-ui/liveUiFontSize';
 import { parseLocateMarkers } from '@/utils/media-nav/locateMarker';
 import { useChatStore } from '@/stores/chatStore';
 import { linkifyTimestamps } from '@/utils/media-nav/timestampLinks';
@@ -174,7 +174,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
   const collapsedMaxHeight = baseFontSize * USER_MESSAGE_COLLAPSED_LINE_HEIGHT * USER_MESSAGE_COLLAPSE_LINE_THRESHOLD;
   const liveArtifactsCustomFontSize = appSettings.liveArtifactsCustomFontSize;
   const liveArtifactFontSize = useMemo(
-    () => resolveLiveArtifactsFontSize({ liveArtifactsCustomFontSize }),
+    () => resolveLiveUiFontSize({ liveArtifactsCustomFontSize }),
     [liveArtifactsCustomFontSize],
   );
 

@@ -2,10 +2,8 @@ import { act, type PropsWithChildren, type RefObject } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { WindowProvider } from '@/contexts/WindowContext';
 import { renderDotToSvgCached } from '@/features/graphviz/vizRuntime';
-import {
-  HTML_PREVIEW_GRAPHVIZ_RENDER_RESPONSE_EVENT,
-  HTML_PREVIEW_MESSAGE_CHANNEL,
-} from '@/utils/html-preview/previewDocument';
+import { HTML_PREVIEW_MESSAGE_CHANNEL } from '@/utils/html-preview/previewDocument';
+import { HTML_PREVIEW_GRAPHVIZ_RENDER_RESPONSE_EVENT } from '@/utils/html-preview/previewMessageProtocol';
 import { renderHook } from '@/test/render/renderer';
 import { useHtmlPreviewGraphvizRelay } from './useHtmlPreviewGraphvizRelay';
 

@@ -1,12 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
   extractAutoPreviewableBlock,
-  getAutoPreviewType,
   getCodeBlockPreviewType,
-  isLikelyHtml,
   isLikelyStreamingHtmlArtifact,
   normalizePreviewableMarkdownContent as normalizeMarkdown,
 } from './previewableMarkdown';
+import { getAutoPreviewType, isLikelyHtml } from './previewMarkupPatterns';
 
 const normalizePreviewableMarkdownContent = (content: string, options: Parameters<typeof normalizeMarkdown>[1] = {}) =>
   normalizeMarkdown(content, { ...options });

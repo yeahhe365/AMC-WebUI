@@ -4,7 +4,6 @@ import {
   getCodeBlockPreviewType,
   getStandaloneDocumentPreviewType,
   hasStreamingMarkupFence,
-  isLikelyHtml,
   isLikelyStreamingHtmlArtifact,
   type PreviewMarkupType,
 } from './previewMarkupPatterns';
@@ -16,9 +15,7 @@ export {
   isLikelyStreamingHtmlArtifact,
   hasStreamingMarkupFence,
   getCodeBlockPreviewType,
-  getAutoPreviewType,
   normalizePreviewableMarkdownContent,
-  isLikelyHtml,
 };
 
 /**

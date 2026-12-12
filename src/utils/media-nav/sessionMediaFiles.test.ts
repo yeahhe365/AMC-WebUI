@@ -7,7 +7,6 @@ import {
   isAudioFile,
   isImageFile,
   isPdfFile,
-  isVideoFile,
   isYoutubeVideoFile,
   isNavigableVideoFile,
   partsContainAudio,
@@ -17,6 +16,7 @@ import {
   resolveNamedFile,
   formatMediaNavDisplayName,
 } from './sessionMediaFiles';
+import { isVideoFile } from '@/utils/file/fileTypeClassification';
 
 const makeFile = (overrides: Partial<UploadedFile> = {}): UploadedFile => ({
   id: 'f1',

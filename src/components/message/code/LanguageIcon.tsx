@@ -1,14 +1,7 @@
 import React from 'react';
 import { Braces, FileCode2, Workflow } from 'lucide-react';
 import { MaterialIcon } from './MaterialIcon';
-import {
-  getLanguageBadgeConfig,
-  LANGUAGE_ICON_SIZE,
-  MATERIAL_ICON_NAMES,
-  type LanguageBadgeConfig,
-} from './languageBadges';
-
-export { MATERIAL_ICON_NAMES };
+import { getLanguageBadgeConfig, LANGUAGE_ICON_SIZE, type LanguageBadgeConfig } from './languageBadges';
 
 const renderIcon = (config: LanguageBadgeConfig): React.ReactNode => {
   if (config.materialIcon) {
