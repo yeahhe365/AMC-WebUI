@@ -34,7 +34,7 @@
 - 更新既有预览测试的异步渲染和显示内容断言；本轮未新增或运行自动化测试。真实手机软键盘、触摸手势和屏幕阅读器未验证。
 - 使用现有 Compose 项目与原环境配置重新构建部署；不读取或输出密钥，不调用模型 API。
 
-实现保留在 `codex/comprehensive-optimization` 分支，没有合并或推送。
+实现保留在 `codex/comprehensive-optimization` 分支，没有合并或推送。【2026-12-12 补充】`codex/comprehensive-optimization` 分支已不存在（`git branch -a` 无此分支），该轮成果已进入主线。
 
 ## 2026-10-26 模型菜单修复
 

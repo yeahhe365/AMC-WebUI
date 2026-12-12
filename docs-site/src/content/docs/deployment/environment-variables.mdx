@@ -13,7 +13,7 @@ import { EnvConfigGenerator } from '@/components/EnvConfigGenerator';
 
 ## 交互式配置文件生成器
 
-使用下方工具勾选你的部署偏好。Docker 配置可复制到仓库根目录的 `.env`，或下载 `amc.env` 后重命名为 `.env`。静态模式生成 `runtime-config.js`，构建后将其放入 `dist/` 再发布。
+使用下方工具勾选你的部署偏好。Docker 配置可复制到仓库根目录的 `.env`，或下载 `amc.env` 后重命名为 `.env`。静态模式生成 `runtime-config.js`，构建后将其放入 `dist/` 再发布。生成器的静态模式输出纯静态直连配置；静态前端 + 独立 API 部署需按静态部署页手动设置 `useApiProxy=true` 与绝对 `apiProxyUrl`。
 
 <EnvConfigGenerator client:load />
 

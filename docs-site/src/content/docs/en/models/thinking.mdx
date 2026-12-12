@@ -11,24 +11,24 @@ AMC provides thinking levels or token budgets according to the selected model. T
 
 Gemini 3 / 4 use `thinkingLevel`. The available options depend on the model.
 
-| Model                                                    | Available levels              |
-| -------------------------------------------------------- | ----------------------------- |
-| Gemini 4 Hydrogen and Neon                               | Low / Medium / High / XHigh   |
-| Gemini 4 Carbon, Argon, Gemini 3.1 Pro, Gemini 3.8 Flash | Low / Medium / High           |
-| Flash / Robotics models with Minimal support             | Minimal / Low / Medium / High |
-| Gemini 4 Live                                            | Minimal / Low / Medium / High |
-| Nano Banana 3 and 2.1                                    | Minimal / Medium / High       |
-| Gemma 4                                                  | Minimal / High                |
+| Model                                                                                                 | Available levels              |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------- |
+| Gemini 4 Hydrogen and Neon                                                                            | Low / Medium / High / XHigh   |
+| Gemini 4 Carbon, Argon, Gemini 3.1 Pro, Gemini 3.8 Flash                                              | Low / Medium / High           |
+| Flash models with Minimal support and the non-streaming Robotics model `gemini-robotics-er-2-preview` | Minimal / Low / Medium / High |
+| Gemini 4 Live                                                                                         | Minimal / Low / Medium / High |
+| Nano Banana 3 and 2.1                                                                                 | Minimal / Medium / High       |
+| Gemma 4                                                                                               | Minimal / High                |
 
 Choosing Default in model parameters removes the explicit model-level override. A level selected in the conversation takes precedence over the model default. Minimal is a reasoning level and can still involve internal reasoning.
 
-The `/fast` command toggles between a lightweight level and High. Flash models and Robotics models that support Minimal use Minimal. Other models use Low. Running the command again selects High. The Robotics thinking menu in the composer likewise offers Minimal. The model-parameter dialog offers no thinking-level choice for Robotics. Instead it shows a token-budget control, and a positive budget takes precedence in the request.
+The `/fast` command toggles between a lightweight level and High. Flash models that support Minimal and the non-streaming Robotics model `gemini-robotics-er-2-preview` use Minimal. Other models use Low. Running the command again selects High. The thinking menu in the composer for the non-streaming Robotics model `gemini-robotics-er-2-preview` likewise offers Minimal. The model-parameter dialog offers no thinking-level choice for Robotics. Instead it shows a token-budget control, and a positive budget takes precedence in the request. The streaming preview variant `gemini-robotics-er-2-streaming-preview` offers no thinking-level menu and has no thinking specification on its specification card.
 
 ## Thinking token budgets
 
 Models such as Gemini 2.5 use `thinkingBudget`. The model-parameter control covers `0` to `65,536` in steps of `1,024`, with the valid range determined by the model. Positive values are saved as explicit budgets. An empty field or zero uses the default policy. Gemini 3 / 4 use levels.
 
-Robotics offers thinking levels in the composer, including Minimal. Its model-parameter dialog provides a compatible token budget. A positive budget takes precedence in the request.
+The non-streaming Robotics model `gemini-robotics-er-2-preview` offers thinking levels in the composer, including Minimal. Its model-parameter dialog provides a compatible token budget. A positive budget takes precedence in the request. The streaming preview variant `gemini-robotics-er-2-streaming-preview` offers no thinking-level menu and has no thinking specification on its specification card.
 
 ## Thought summaries and signatures
 

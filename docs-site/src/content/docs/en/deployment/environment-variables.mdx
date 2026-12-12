@@ -13,7 +13,7 @@ Distinguishing between sensitive server-only variables and public runtime config
 
 ## Interactive Configuration Generator
 
-Copy the Docker configuration into `.env` at the repository root, or download `amc.env` and rename it to `.env`. Static mode generates `runtime-config.js` to place in `dist/` after building and before publishing.
+Copy the Docker configuration into `.env` at the repository root, or download `amc.env` and rename it to `.env`. Static mode generates `runtime-config.js` to place in `dist/` after building and before publishing. The generator's static mode outputs a pure static direct-connect configuration. For a static frontend with a standalone API, follow the Static Hosting + Standalone API page and set `useApiProxy=true` with an absolute `apiProxyUrl` manually.
 
 <EnvConfigGenerator client:load locale="en" />
 
