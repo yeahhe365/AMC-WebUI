@@ -238,6 +238,14 @@ export const useMessageListScrollRestoration = ({
       const seekMessage = () => virtuosoRef.current?.scrollToIndex({ index: anchorIndex, align: 'start' });
       if (restoreAtBottom) {
         scrollToRealBottom();
+        const fonts = view?.document.fonts;
+        if (fonts && typeof fonts.ready?.then === 'function') {
+          void fonts.ready.then(() => {
+            if (lastRestoredSessionIdRef.current === activeSessionId && scrollerRef.current?.isConnected) {
+              scrollToRealBottom('auto');
+            }
+          });
+        }
       } else if (savedAnchor && anchorIndex >= 0 && scroller?.isConnected && view) {
         stopMeasuring = restoreMeasuredPosition(view, scroller, savedAnchor, seekMessage, cancelScrollRestoration);
         return;
