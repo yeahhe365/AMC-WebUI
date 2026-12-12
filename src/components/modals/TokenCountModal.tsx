@@ -79,7 +79,7 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
           >
             <KeyRound size={18} />
             {hasDedicatedApiKey && (
-              <span className="hidden sm:inline font-medium text-[11px]">{t('tokenModalDedicatedKeyBadge')}</span>
+              <span className="hidden sm:inline font-medium text-micro">{t('tokenModalDedicatedKeyBadge')}</span>
             )}
           </button>
           <button type="button" onClick={onClose} aria-label={t('close')} className={MODAL_CLOSE_BUTTON_CLASS}>
@@ -115,7 +115,7 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
               <ChevronDown
                 size={16}
                 className={`flex-shrink-0 text-[var(--theme-text-tertiary)] transition-transform ${isOpen ? 'rotate-180' : ''}`}
-                strokeWidth={1.75}
+                strokeWidth={2}
               />
             </button>
           )}

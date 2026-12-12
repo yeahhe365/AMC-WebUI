@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { MODEL_PARAMETER_LIMITS as limits } from '@/constants/modelParameterLimits';
+import { SliderWithValue } from '@/components/shared/Slider';
 import type { ThinkingLevel } from '@/types';
 import { THINKING_LEVEL_LABEL_KEYS } from '@/utils/model/modelThinkingSettings';
 
@@ -87,27 +88,18 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <input
-                type="range"
-                aria-labelledby={`${id}-temperature-label`}
-                {...limits.temperature}
-                step="0.05"
-                value={temperature ?? 1}
-                onChange={(event) => setTemperature(parseFloat(event.target.value))}
-                className="flex-1 accent-[var(--theme-border-focus)] cursor-pointer"
-              />
-              <input
-                type="number"
+              <SliderWithValue
                 id={`${id}-temperature`}
+                ariaLabelledBy={`${id}-temperature-label`}
+                numberAriaLabel={t('settingsTemperature')}
                 {...limits.temperature}
-                step="0.05"
+                step={0.05}
+                value={temperature ?? 1}
+                displayValue={temperature !== undefined ? temperature.toFixed(2) : ''}
                 placeholder={t('settingsDefault')}
-                value={temperature ?? ''}
-                onChange={(event) => {
-                  const parsedTemperature = event.target.value === '' ? undefined : parseFloat(event.target.value);
-                  setTemperature(parsedTemperature);
-                }}
-                className={`w-20 p-1.5 font-mono rounded border ${SETTINGS_INPUT_CLASS}`}
+                formatValue={(v) => v.toFixed(2)}
+                onChange={(v) => setTemperature(Number.isFinite(v) ? v : undefined)}
+                className="flex-1"
               />
             </div>
           </div>
@@ -126,27 +118,18 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
               </span>
             </div>
             <div className="flex items-center gap-3">
-              <input
-                type="range"
-                aria-labelledby={`${id}-top-p-label`}
-                {...limits.topP}
-                step="0.05"
-                value={topP ?? 0.95}
-                onChange={(event) => setTopP(parseFloat(event.target.value))}
-                className="flex-1 accent-[var(--theme-border-focus)] cursor-pointer"
-              />
-              <input
-                type="number"
+              <SliderWithValue
                 id={`${id}-top-p`}
+                ariaLabelledBy={`${id}-top-p-label`}
+                numberAriaLabel={t('settingsTopP')}
                 {...limits.topP}
-                step="0.05"
+                step={0.05}
+                value={topP ?? 0.95}
+                displayValue={topP !== undefined ? topP.toFixed(2) : ''}
                 placeholder={t('settingsDefault')}
-                value={topP ?? ''}
-                onChange={(event) => {
-                  const parsedTopP = event.target.value === '' ? undefined : parseFloat(event.target.value);
-                  setTopP(parsedTopP);
-                }}
-                className={`w-20 p-1.5 font-mono rounded border ${SETTINGS_INPUT_CLASS}`}
+                formatValue={(v) => v.toFixed(2)}
+                onChange={(v) => setTopP(Number.isFinite(v) ? v : undefined)}
+                className="flex-1"
               />
             </div>
           </div>
@@ -203,7 +186,7 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
         <div className="p-3 rounded-xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/20 space-y-2">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-1.5 font-semibold text-[var(--theme-text-primary)]">
-              <Sparkles size={14} className="text-amber-500" />
+              <Sparkles size={14} className="text-[var(--theme-text-warning)]" />
               <span id={`${id}-thinking-label`}>
                 {isOpenAI
                   ? t('settingsModelConfigReasoningEffort') || 'Reasoning Effort'
@@ -212,7 +195,7 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
                     : t('settingsModelConfigThinkingBudget') || 'Thinking Budget Tokens'}
               </span>
             </div>
-            <span className="text-[11px] font-mono text-[var(--theme-text-secondary)]">
+            <span className="text-micro font-mono text-[var(--theme-text-secondary)]">
               {isOpenAI
                 ? (reasoningEffort ?? t('settingsModelConfigEffortDefault') ?? 'Default')
                 : hasThinkingLevels
@@ -281,30 +264,17 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
             </div>
           ) : (
             <div className="flex items-center gap-3">
-              <input
-                type="range"
-                aria-labelledby={`${id}-thinking-label`}
+              <SliderWithValue
+                ariaLabelledBy={`${id}-thinking-label`}
+                numberAriaLabel={t('settingsModelConfigThinkingBudget') || 'Thinking Budget Tokens'}
                 {...limits.thinkingBudget}
-                step="1024"
+                step={1024}
                 value={thinkingBudget ?? 0}
-                onChange={(event) => {
-                  const parsedBudget = parseInt(event.target.value, 10);
-                  setThinkingBudget(parsedBudget > 0 ? parsedBudget : undefined);
-                }}
-                className="flex-1 accent-amber-500 cursor-pointer"
-              />
-              <input
-                type="number"
-                aria-labelledby={`${id}-thinking-label`}
-                {...limits.thinkingBudget}
-                step="1024"
+                displayValue={thinkingBudget ?? ''}
                 placeholder="0 (Off/Default)"
-                value={thinkingBudget ?? ''}
-                onChange={(event) => {
-                  const parsedBudget = event.target.value === '' ? undefined : parseInt(event.target.value, 10);
-                  setThinkingBudget(parsedBudget);
-                }}
-                className={`w-28 p-1.5 font-mono rounded border ${SETTINGS_INPUT_CLASS}`}
+                unit="tokens"
+                onChange={(v) => setThinkingBudget(Number.isNaN(v) ? undefined : v > 0 ? v : v === 0 ? undefined : v)}
+                className="flex-1"
               />
             </div>
           )}
@@ -322,14 +292,13 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
                 {presencePenalty !== undefined ? presencePenalty.toFixed(2) : t('settingsDefault')}
               </span>
             </div>
-            <input
-              type="range"
+            <SliderWithValue
               id={`${id}-presence-penalty`}
               {...limits.penalty}
-              step="0.1"
+              step={0.1}
               value={presencePenalty ?? 0}
-              onChange={(event) => setPresencePenalty(parseFloat(event.target.value))}
-              className="w-full accent-[var(--theme-border-focus)] cursor-pointer"
+              numberAriaLabel={t('settingsPresencePenalty')}
+              onChange={(v) => setPresencePenalty(Number.isFinite(v) ? v : undefined)}
             />
           </div>
 
@@ -342,14 +311,13 @@ export const ModelConfigParametersTab: React.FC<ModelConfigParametersTabProps> =
                 {frequencyPenalty !== undefined ? frequencyPenalty.toFixed(2) : t('settingsDefault')}
               </span>
             </div>
-            <input
-              type="range"
+            <SliderWithValue
               id={`${id}-frequency-penalty`}
               {...limits.penalty}
-              step="0.1"
+              step={0.1}
               value={frequencyPenalty ?? 0}
-              onChange={(event) => setFrequencyPenalty(parseFloat(event.target.value))}
-              className="w-full accent-[var(--theme-border-focus)] cursor-pointer"
+              numberAriaLabel={t('settingsFrequencyPenalty')}
+              onChange={(v) => setFrequencyPenalty(Number.isFinite(v) ? v : undefined)}
             />
           </div>
         </div>

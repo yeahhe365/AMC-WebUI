@@ -3,7 +3,7 @@ import { Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { IconMcp } from '@/components/icons';
 import { interpolate } from '@/i18n/interpolate';
-import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { CHAT_INPUT_BUTTON_CLASS, SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { Popover, PopoverTrigger, PopoverContent } from '@/components/shared/Popover';
 import { useMcpRuntimeStore } from '@/stores/mcp/mcpRuntimeStore';
 import { useSettingsStore } from '@/stores/settingsStore';
@@ -98,12 +98,12 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
 
   const buttonClass = useMemo(() => {
     if (isEffectivelyDisabled) {
-      return `${CHAT_INPUT_BUTTON_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-40 cursor-not-allowed`;
+      return `${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-40 cursor-not-allowed`;
     }
     if (!masterEnabled || activeCount === 0) {
-      return `${CHAT_INPUT_BUTTON_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-60 hover:opacity-100 hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
+      return `${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent text-[var(--theme-text-tertiary)] opacity-60 hover:opacity-100 hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
     }
-    return `${CHAT_INPUT_BUTTON_CLASS} bg-transparent text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
+    return `${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-tertiary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)]`;
   }, [isEffectivelyDisabled, masterEnabled, activeCount]);
 
   const renderServerItem = (server: PickerServerItem) => {
@@ -129,7 +129,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
             {getVirtualMcpServerDisplayName(server, t)}
           </span>
           {server.isVirtual && (
-            <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-medium leading-none text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
+            <span className="shrink-0 rounded bg-emerald-500/10 px-1.5 py-0.5 text-nano font-medium leading-none text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
               {t('mcpPickerVirtualBadge')}
             </span>
           )}
@@ -152,7 +152,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
       {masterEnabled && activeCount > 0 && (
         <span
           data-testid="mcp-picker-count"
-          className={`pointer-events-none absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-[9px] font-bold leading-none text-white ring-2 ring-[var(--theme-bg-input)] ${
+          className={`pointer-events-none absolute -top-0.5 -right-0.5 flex h-3.5 min-w-3.5 items-center justify-center rounded-full px-1 text-nano font-bold leading-none text-white ring-2 ring-[var(--theme-bg-input)] ${
             allActive ? 'bg-emerald-600' : 'bg-[var(--theme-bg-accent)]'
           }`}
         >
@@ -181,7 +181,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
             sideOffset={8}
             className="w-72 sm:w-80 max-h-[70vh] overflow-y-auto custom-scrollbar p-1.5 shadow-premium"
           >
-            <div className="px-3.5 pb-1.5 pt-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
+            <div className="px-3.5 pb-1.5 pt-1 text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
               {t('mcpPickerTitle')}
             </div>
             <button
@@ -199,7 +199,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
             {masterEnabled && activeCount === 0 && (
               <div
                 data-testid="mcp-picker-empty-hint"
-                className="mx-1 my-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-[11px] text-amber-700 dark:text-amber-400 leading-tight"
+                className="mx-1 my-1.5 rounded-md bg-amber-500/10 px-2.5 py-1.5 text-micro text-amber-700 dark:text-amber-400 leading-tight"
               >
                 {t('mcpPickerNoServersSelected')}
               </div>
@@ -227,7 +227,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
               <>
                 {externalServers.length > 0 && (
                   <div className="space-y-0.5">
-                    <div className="px-3.5 pt-2 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
+                    <div className="px-3.5 pt-2 pb-0.5 text-nano font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
                       {t('mcpPickerGroupExternal')}
                     </div>
                     {externalServers.map(renderServerItem)}
@@ -235,7 +235,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
                 )}
                 {virtualServersList.length > 0 && (
                   <div className="space-y-0.5 pt-1">
-                    <div className="px-3.5 pt-1 pb-0.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
+                    <div className="px-3.5 pt-1 pb-0.5 text-nano font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
                       {t('mcpPickerGroupBuiltin')}
                     </div>
                     {virtualServersList.map(renderServerItem)}

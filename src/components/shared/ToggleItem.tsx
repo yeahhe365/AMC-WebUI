@@ -65,7 +65,7 @@ export const ToggleItem: React.FC<ToggleItemProps> = ({
         {labelTrailing && <div className="pointer-events-auto flex shrink-0 items-center">{labelTrailing}</div>}
       </div>
       <div className={`pointer-events-none relative shrink-0 ${disabled ? 'opacity-45' : ''}`}>
-        <Toggle checked={checked} onChange={onChange} disabled={disabled} interactive={false} />
+        <Toggle checked={checked} onChange={onChange} disabled={disabled} interactive={false} ariaLabel={label} />
       </div>
     </div>
   );

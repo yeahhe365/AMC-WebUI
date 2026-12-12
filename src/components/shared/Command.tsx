@@ -20,17 +20,25 @@ export type CommandDialogProps = React.ComponentPropsWithoutRef<typeof DialogPri
   children?: React.ReactNode;
   className?: string;
   commandProps?: React.ComponentPropsWithoutRef<typeof CommandPrimitive>;
+  closeLabel: string;
 };
 
-export const CommandDialog: React.FC<CommandDialogProps> = ({ children, className = '', commandProps, ...props }) => {
+export const CommandDialog: React.FC<CommandDialogProps> = ({
+  children,
+  className = '',
+  commandProps,
+  closeLabel,
+  ...props
+}) => {
   return (
     <Dialog {...props}>
       <DialogContent
         showCloseButton={false}
-        className={`flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col overflow-hidden border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-0! shadow-2xl sm:rounded-2xl ${className}`}
+        closeLabel={closeLabel}
+        className={`flex max-h-[calc(100dvh-2rem)] max-w-xl flex-col overflow-hidden border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-0! shadow-premium sm:rounded-2xl ${className}`}
       >
         <Command
-          className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:text-[var(--theme-text-tertiary)] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-1.5 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4"
+          className="[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:text-[var(--theme-text-tertiary)] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-1.5 [&_[cmdk-input-wrapper]_svg]:h-4 [&_[cmdk-input-wrapper]_svg]:w-4 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-3 [&_[cmdk-item]]:py-2.5 [&_[cmdk-item]_svg]:h-4 [&_[cmdk-item]_svg]:w-4"
           {...commandProps}
         >
           {children}
@@ -88,7 +96,7 @@ export const CommandGroup = React.forwardRef<
 >(({ className = '', ...props }, ref) => (
   <CommandPrimitive.Group
     ref={ref}
-    className={`overflow-hidden p-1 text-[var(--theme-text-primary)] [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-[11px] [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[var(--theme-text-tertiary)] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider ${className}`}
+    className={`overflow-hidden p-1 text-[var(--theme-text-primary)] [&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:py-1.5 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:text-[var(--theme-text-tertiary)] [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wider ${className}`}
     {...props}
   />
 ));
@@ -121,7 +129,7 @@ CommandItem.displayName = CommandPrimitive.Item.displayName;
 export const CommandShortcut = ({ className = '', ...props }: React.HTMLAttributes<HTMLSpanElement>) => {
   return (
     <span
-      className={`ml-auto text-[10px] font-mono tracking-widest text-[var(--theme-text-tertiary)] bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-secondary)] px-1.5 py-0.5 rounded shadow-2xs ${className}`}
+      className={`ml-auto text-nano font-mono tracking-widest text-[var(--theme-text-tertiary)] bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-secondary)] px-1.5 py-0.5 rounded shadow-2xs ${className}`}
       {...props}
     />
   );

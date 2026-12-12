@@ -66,7 +66,7 @@ export const ResolutionConfig: React.FC<ResolutionConfigProps> = ({
               </span>
             </div>
             {tokenEstimate && (
-              <span className="text-[11px] font-medium text-[var(--theme-text-secondary)] bg-[var(--theme-bg-tertiary)] px-2 py-0.5 rounded-md border border-[var(--theme-border-secondary)]/50">
+              <span className="text-micro font-medium text-[var(--theme-text-secondary)] bg-[var(--theme-bg-tertiary)] px-2 py-0.5 rounded-md border border-[var(--theme-border-secondary)]/50">
                 {tokenEstimate}
               </span>
             )}

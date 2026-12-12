@@ -12,6 +12,7 @@ import {
 } from '@/stores/mediaNavStore';
 import { collectSessionMediaFiles, formatMediaNavDisplayName } from '@/utils/media-nav/sessionMediaFiles';
 import { useIsMobile } from '@/hooks/ui/useDevice';
+import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
 import { Z_INDEX_SIDE_PANEL_MOBILE, Z_INDEX_TOPMOST_OVERLAY } from '@/constants/layout';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
@@ -72,6 +73,13 @@ const MediaNavPanelComponent: React.FC = () => {
 
   const [isResizing, setIsResizing] = useState(false);
   const isResizingRef = useRef(false);
+  const panelRef = useRef<HTMLElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
+
+  useFocusTrap(panelRef, isMobile && isOpen, {
+    initialFocusRef: closeButtonRef,
+    onEscape: handleClose,
+  });
 
   // Keep the active document valid. When the panel was opened from (or jumped
   // to) a specific navigation kind, prefer the first file of that kind;
@@ -201,6 +209,10 @@ const MediaNavPanelComponent: React.FC = () => {
 
       <aside
         data-testid="media-nav-panel"
+        ref={panelRef}
+        role={isMobile ? 'dialog' : undefined}
+        aria-modal={isMobile ? true : undefined}
+        aria-label={isMobile ? t('mediaNavPanelTitle') : undefined}
         className={`h-full flex flex-col bg-[var(--theme-bg-secondary)] border-l border-[var(--theme-border-primary)] shadow-2xl flex-shrink-0 z-40 slide-in-right-animate ${
           isMobile ? `fixed inset-0 w-full ${Z_INDEX_SIDE_PANEL_MOBILE}` : 'relative'
         }`}
@@ -310,6 +322,7 @@ const MediaNavPanelComponent: React.FC = () => {
 
           <button
             type="button"
+            ref={closeButtonRef}
             onMouseDown={(event) => event.preventDefault()}
             onClick={handleClose}
             className={`p-2 text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] rounded-lg transition-colors flex-shrink-0 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}

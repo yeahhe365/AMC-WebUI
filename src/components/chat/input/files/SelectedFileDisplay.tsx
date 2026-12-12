@@ -259,7 +259,7 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
               aria-expanded={isOverflowOpen}
               className={ACTION_BUTTON_CLASS}
             >
-              <Ellipsis size={15} strokeWidth={2.2} />
+              <Ellipsis size={15} strokeWidth={2} />
             </button>
 
             {isOverflowOpen && (

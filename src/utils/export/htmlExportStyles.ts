@@ -386,7 +386,7 @@ export const buildHtmlExportStyles = ({ liveArtifactThemeVars, safeRootBgColor }
                     border-radius: 9999px;
                 }
                 [data-amc-graphviz]::-webkit-scrollbar-thumb:hover {
-                    background: var(--theme-scrollbar-thumb-hover, rgba(150, 150, 150, 0.7));
+                    background: var(--theme-scrollbar-thumb);
                 }
 
                 /* Diagram Lightbox Modal */

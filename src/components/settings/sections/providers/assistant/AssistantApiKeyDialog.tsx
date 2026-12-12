@@ -58,7 +58,7 @@ export const AssistantApiKeyDialog: React.FC = () => {
                       name: pendingKeyRequest.connectionName,
                     })}
                   </p>
-                  <div className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400 font-medium pt-1">
+                  <div className="flex items-center gap-1.5 text-micro text-amber-600 dark:text-amber-400 font-medium pt-1">
                     <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                     <span>{t('assistantApiKeySecurityNotice')}</span>
                   </div>

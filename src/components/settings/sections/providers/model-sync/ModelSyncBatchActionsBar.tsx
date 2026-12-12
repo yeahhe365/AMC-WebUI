@@ -54,7 +54,7 @@ export const ModelSyncBatchActionsBar: React.FC<ModelSyncBatchActionsBarProps> =
           </button>
         )}
       </div>
-      <span role="status" className="text-[11px] tabular-nums">
+      <span role="status" className="text-micro tabular-nums">
         {t('thirdPartyDisplayItems', { count: displayItemsCount })}
       </span>
     </div>

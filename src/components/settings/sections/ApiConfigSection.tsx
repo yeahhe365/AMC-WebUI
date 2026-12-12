@@ -366,13 +366,13 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
         className={
           hideProviderRedirect
             ? 'hidden'
-            : 'rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-surface-secondary)]/50 p-4 transition-all duration-200'
+            : 'rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-surface-muted)]/50 p-4 transition-all duration-200'
         }
         data-settings-item="api-provider"
       >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="flex items-start sm:items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--theme-accent-primary)]/10 text-[var(--theme-accent-primary)]">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]">
               <Cloud size={18} />
             </div>
             <div>
@@ -383,7 +383,7 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
           <button
             type="button"
             onClick={() => useSettingsUiStore.getState().setActiveTab('providers')}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--theme-accent-primary)] hover:bg-[var(--theme-accent-primary)]/10 border border-[var(--theme-accent-primary)]/30 transition-colors"
+            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-accent)]/10 border border-[var(--theme-bg-accent)]/30 transition-colors"
           >
             <span>{t('settingsGoToProviders')}</span>
             <ChevronRight size={14} />

@@ -145,18 +145,18 @@ export const VideoSubtitlesDrawer: React.FC<VideoSubtitlesDrawerProps> = ({
     <div
       data-testid="video-subtitles-drawer"
       onMouseMove={(event) => event.stopPropagation()}
-      className="w-80 sm:w-96 md:w-[410px] flex flex-col h-full bg-[#18191c] border-l border-white/10 text-white/90 select-none z-20 flex-shrink-0"
+      className="absolute inset-y-0 right-0 w-80 max-w-[92vw] sm:static sm:w-96 md:w-[410px] sm:max-w-none flex flex-col h-full bg-[var(--theme-media-bg,#18191c)] border-l border-white/10 text-white/90 select-none z-20 flex-shrink-0 shadow-2xl sm:shadow-none"
     >
-      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-[#141517] gap-2">
+      <div className="flex items-center justify-between px-3 py-2.5 border-b border-white/10 bg-[var(--theme-media-bg)] gap-2">
         <div className="flex items-center gap-1.5 min-w-0 flex-shrink-0">
           <Subtitles size={16} className="text-sky-400 flex-shrink-0" />
           <span className="text-sm font-semibold text-white flex-shrink-0">{t('videoSubtitles')}</span>
-          <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-white/10 text-white/70 flex-shrink-0">
+          <span className="text-micro font-mono px-1.5 py-0.5 rounded-full bg-white/10 text-white/70 flex-shrink-0">
             {cues.length}
           </span>
           {isFromCache && (
             <span
-              className="text-[10px] px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-medium flex-shrink-0 whitespace-nowrap"
+              className="text-nano px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 font-medium flex-shrink-0 whitespace-nowrap"
               data-testid="subtitles-cache-badge"
               title={t('loadedFromCache')}
             >
@@ -203,18 +203,18 @@ export const VideoSubtitlesDrawer: React.FC<VideoSubtitlesDrawerProps> = ({
               type="button"
               onClick={handleDownloadSrt}
               disabled={cues.length === 0}
-              className="px-1 py-0.5 rounded text-[11px] font-mono font-medium hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none text-white/90 hover:text-white transition-colors cursor-pointer"
+              className="px-1 py-0.5 rounded text-micro font-mono font-medium hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none text-white/90 hover:text-white transition-colors cursor-pointer"
               data-testid="download-srt-btn"
               title={t('downloadSrt')}
             >
               SRT
             </button>
-            <span className="text-white/20 text-[10px] mx-0.5">|</span>
+            <span className="text-white/20 text-nano mx-0.5">|</span>
             <button
               type="button"
               onClick={handleDownloadVtt}
               disabled={cues.length === 0}
-              className="px-1 py-0.5 rounded text-[11px] font-mono font-medium hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none text-white/90 hover:text-white transition-colors cursor-pointer"
+              className="px-1 py-0.5 rounded text-micro font-mono font-medium hover:bg-white/20 disabled:opacity-40 disabled:pointer-events-none text-white/90 hover:text-white transition-colors cursor-pointer"
               data-testid="download-vtt-btn"
               title={t('downloadVtt')}
             >
@@ -246,7 +246,7 @@ export const VideoSubtitlesDrawer: React.FC<VideoSubtitlesDrawerProps> = ({
       </div>
 
       {hasTranslations && (
-        <div className="flex items-center gap-1 px-3 py-1.5 bg-[#141517]/80 border-b border-white/5 text-[11px] select-none">
+        <div className="flex items-center gap-1 px-3 py-1.5 bg-[var(--theme-media-bg)]/80 border-b border-white/5 text-micro select-none">
           <button
             type="button"
             onClick={() => handleModeChange('bilingual')}
@@ -287,7 +287,7 @@ export const VideoSubtitlesDrawer: React.FC<VideoSubtitlesDrawerProps> = ({
       )}
 
       {cues.length > 0 && (
-        <div className="px-3 py-2 border-b border-white/5 bg-[#141517]/50">
+        <div className="px-3 py-2 border-b border-white/5 bg-[var(--theme-media-bg)]/50">
           <div className="relative flex items-center">
             <Search size={13} className="absolute left-2.5 text-white/40 pointer-events-none" />
             <input
@@ -340,14 +340,14 @@ export const VideoSubtitlesDrawer: React.FC<VideoSubtitlesDrawerProps> = ({
               >
                 <div className="flex items-center justify-between gap-1.5 mb-1">
                   <span
-                    className={`font-mono text-[11px] px-1.5 py-0.5 rounded ${
+                    className={`font-mono text-micro px-1.5 py-0.5 rounded ${
                       isActive ? 'bg-sky-500/30 text-sky-200 font-semibold' : 'bg-white/10 text-white/60'
                     }`}
                   >
                     {cue.startSeconds >= 3600 ? cue.startTimeVtt.slice(0, 8) : cue.startTimeVtt.slice(3, 8)}
                   </span>
                   {cue.speaker && (
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
+                    <span className="text-nano font-mono px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300">
                       {cue.speaker}
                     </span>
                   )}

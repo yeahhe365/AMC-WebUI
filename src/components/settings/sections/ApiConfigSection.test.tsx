@@ -212,7 +212,7 @@ describe('ApiConfigSection', () => {
     generateContentMock.mockRejectedValueOnce(Object.assign(new Error(response), { status: 401 }));
     await renderApiConfigSection({ apiKey, language: 'zh' });
     const keyField = renderer.container.querySelector('[data-settings-item="api-key"]');
-    expect(keyField?.querySelector('svg')).toBeNull();
+    expect(keyField?.querySelector('button[aria-label="显示密码"]')).not.toBeNull();
     expect(renderer.container.querySelector('[role="status"]')).toBeNull();
 
     const testButton = () =>

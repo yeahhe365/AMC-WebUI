@@ -234,7 +234,7 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
   const fixedHeaderContent = useCallback(() => {
     return (
       <>
-        <tr className="border-b border-[var(--theme-border-secondary)] text-[var(--theme-text-tertiary)] font-mono text-[11px]">
+        <tr className="border-b border-[var(--theme-border-secondary)] text-[var(--theme-text-tertiary)] font-mono text-micro">
           <th className="w-12 min-w-12 px-2 py-1 text-center bg-[var(--theme-bg-tertiary)]/50 border-r border-[var(--theme-border-secondary)] font-normal select-none">
             #
           </th>
@@ -266,7 +266,7 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
 
         {headerRow.length > 0 && (
           <tr className="border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)]/90 font-semibold text-[var(--theme-text-primary)]">
-            <th className="w-12 min-w-12 px-2 py-2 text-center bg-[var(--theme-bg-tertiary)]/40 border-r border-[var(--theme-border-secondary)] font-mono select-none text-[var(--theme-text-tertiary)] text-[11px]">
+            <th className="w-12 min-w-12 px-2 py-2 text-center bg-[var(--theme-bg-tertiary)]/40 border-r border-[var(--theme-border-secondary)] font-mono select-none text-[var(--theme-text-tertiary)] text-micro">
               1
             </th>
             {Array.from({ length: maxCols }).map((_, colIdx) => (
@@ -289,7 +289,7 @@ export const SpreadsheetViewer: React.FC<SpreadsheetViewerProps> = ({ file }) =>
       const actualRowNumber = rowIdx + 2;
       return (
         <>
-          <td className="w-12 min-w-12 px-2 py-1.5 text-center bg-[var(--theme-bg-secondary)]/30 border-r border-[var(--theme-border-secondary)] font-mono text-[11px] text-[var(--theme-text-tertiary)] select-none">
+          <td className="w-12 min-w-12 px-2 py-1.5 text-center bg-[var(--theme-bg-secondary)]/30 border-r border-[var(--theme-border-secondary)] font-mono text-micro text-[var(--theme-text-tertiary)] select-none">
             {actualRowNumber}
           </td>
 

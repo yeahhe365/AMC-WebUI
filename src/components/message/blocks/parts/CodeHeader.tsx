@@ -87,7 +87,7 @@ export const CodeHeader: React.FC<CodeHeaderProps> = ({
         <LanguageIcon language={language} />
         {filename && (
           <span
-            className="text-[11px] font-normal text-[var(--theme-text-tertiary)] truncate max-w-[200px]"
+            className="text-micro font-normal text-[var(--theme-text-tertiary)] truncate max-w-[200px]"
             title={filename}
           >
             {filename}
@@ -96,7 +96,7 @@ export const CodeHeader: React.FC<CodeHeaderProps> = ({
         {lineCount !== undefined && lineCount > 0 && (
           <span
             data-code-line-count
-            className="shrink-0 whitespace-nowrap text-[11px] font-normal text-[var(--theme-text-secondary)]"
+            className="shrink-0 whitespace-nowrap text-micro font-normal text-[var(--theme-text-secondary)]"
           >
             {interpolate(t('codeLineCount'), { count: lineCount })}
           </span>

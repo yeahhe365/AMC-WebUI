@@ -203,14 +203,16 @@ export const McpToolCallBlock: React.FC<{
               : call.name}
           </span>
           <span className="flex shrink-0 items-center gap-2">
-            {autoApproved && <ShieldCheck data-testid="mcp-shield" className="h-3.5 w-3.5 text-emerald-600" />}
+            {autoApproved && (
+              <ShieldCheck data-testid="mcp-shield" className="h-3.5 w-3.5 text-[var(--theme-text-success)]" />
+            )}
             <span
               data-testid="mcp-tool-status"
-              className={`flex items-center gap-1.5 text-[11px] ${
+              className={`flex items-center gap-1.5 text-micro ${
                 status === 'error' ? 'text-[var(--theme-text-danger)]' : 'text-[var(--theme-text-secondary)]'
               }`}
             >
-              {awaitingApproval && <Hourglass className="h-3 w-3 animate-pulse text-amber-500" />}
+              {awaitingApproval && <Hourglass className="h-3 w-3 animate-pulse text-[var(--theme-text-warning)]" />}
               {statusLabel}
               {status === 'invoking' && !awaitingApproval && (
                 <span className="tabular-nums">{formatElapsed(liveMs ?? 0)}</span>
@@ -222,27 +224,27 @@ export const McpToolCallBlock: React.FC<{
                 <Loader2 className="h-4 w-4 animate-spin" />
               )
             ) : status === 'success' ? (
-              <Check className="h-4 w-4 text-emerald-600" />
+              <Check className="h-4 w-4 text-[var(--theme-text-success)]" />
             ) : status === 'cancelled' ? (
               <Ban data-testid="mcp-tool-cancelled" className="h-4 w-4 text-[var(--theme-text-tertiary)]" />
             ) : (
-              <AlertTriangle className="h-4 w-4 text-red-600" />
+              <AlertTriangle className="h-4 w-4 text-[var(--theme-text-danger)]" />
             )}
           </span>
         </div>
         {showCurrentStep && (
           <div
             data-testid="mcp-tool-current-step"
-            className="mt-1 flex w-full items-center gap-1.5 text-[11px] text-[var(--theme-text-secondary)]"
+            className="mt-1 flex w-full items-center gap-1.5 text-micro text-[var(--theme-text-secondary)]"
           >
-            <span className="h-1 w-1 shrink-0 animate-pulse rounded-full bg-emerald-500" />
+            <span className="h-1 w-1 shrink-0 animate-pulse rounded-full bg-[var(--theme-text-success)]" />
             <span className="truncate font-mono">{formatProgressLine(latestEvent as McpToolRunEvent)}</span>
           </div>
         )}
         {status === 'error' && errorMessage && (
           <div
             data-testid="mcp-tool-error-summary"
-            className="mt-1.5 flex w-full items-center gap-1.5 rounded bg-red-500/10 px-2 py-1 text-[11px] text-[var(--theme-text-danger)] font-mono"
+            className="mt-1.5 flex w-full items-center gap-1.5 rounded bg-[var(--theme-bg-error-message)] px-2 py-1 text-micro text-[var(--theme-text-danger)] font-mono"
           >
             <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[var(--theme-text-danger)]" />
             <span className="truncate">{errorMessage}</span>
@@ -253,13 +255,13 @@ export const McpToolCallBlock: React.FC<{
             {percent !== null ? (
               <div
                 data-testid="mcp-tool-progress-fill"
-                className="h-full bg-emerald-500 transition-all"
+                className="h-full bg-[var(--theme-text-success)] transition-all"
                 style={{ width: `${percent}%` }}
               />
             ) : (
               <div
                 data-testid="mcp-tool-progress-shimmer"
-                className="mcp-indeterminate-bar h-full w-1/4 rounded-full bg-emerald-500/60"
+                className="mcp-indeterminate-bar h-full w-1/4 rounded-full bg-[var(--theme-text-success)]/60"
               />
             )}
           </div>
@@ -269,18 +271,18 @@ export const McpToolCallBlock: React.FC<{
         <div className="border-t px-3 py-2 text-xs">
           <pre className="overflow-auto max-h-[300px] whitespace-pre-wrap">{truncated}</pre>
           {argsStr.length > MAX_ARG_VALUE_LENGTH && (
-            <div className="text-[11px] text-muted">{t('mcpToolTruncated')}</div>
+            <div className="text-micro text-muted">{t('mcpToolTruncated')}</div>
           )}
           {status === 'error' && errorMessage && (
             <div
               data-testid="mcp-tool-error-details"
-              className="mt-2 rounded-md border border-red-500/30 bg-red-500/5 p-2.5 text-xs text-[var(--theme-text-danger)]"
+              className="mt-2 rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-error-message)] p-2.5 text-xs text-[var(--theme-text-danger)]"
             >
-              <div className="flex items-center gap-1.5 font-semibold text-[11px] mb-1">
+              <div className="flex items-center gap-1.5 font-semibold text-micro mb-1">
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
                 <span>{t('mcpToolExecutionFailed')}</span>
               </div>
-              <pre className="whitespace-pre-wrap font-mono text-[11px] break-all leading-relaxed max-h-[200px] overflow-auto select-text">
+              <pre className="whitespace-pre-wrap font-mono text-micro break-all leading-relaxed max-h-[200px] overflow-auto select-text">
                 {errorMessage}
               </pre>
             </div>
@@ -290,7 +292,7 @@ export const McpToolCallBlock: React.FC<{
               <button
                 onClick={() => setLogOverride(!logOpen)}
                 data-testid="mcp-tool-log-toggle"
-                className="mt-2 flex items-center gap-1 text-[11px] text-[var(--theme-text-secondary)]"
+                className="mt-2 flex items-center gap-1 text-micro text-[var(--theme-text-secondary)]"
               >
                 <ChevronDown className={`h-3 w-3 transition-transform ${logOpen ? '' : '-rotate-90'}`} />
                 {t('mcpToolProgressTitle')} · {events.length}
@@ -299,7 +301,7 @@ export const McpToolCallBlock: React.FC<{
                 <div
                   ref={logContainerRef}
                   data-testid="mcp-tool-progress-log"
-                  className="mt-1 overflow-auto max-h-[200px] rounded border border-[var(--theme-bg-tertiary)] bg-[var(--theme-bg-primary)] p-2 font-mono text-[11px] leading-relaxed"
+                  className="mt-1 overflow-auto max-h-[200px] rounded border border-[var(--theme-bg-tertiary)] bg-[var(--theme-bg-primary)] p-2 font-mono text-micro leading-relaxed"
                 >
                   {events.map((event, index) => (
                     <div
@@ -335,7 +337,7 @@ export const McpToolCallBlock: React.FC<{
                 JSON.stringify({ params: call.args, response: responsePart?.functionResponse?.response }, null, 2),
               );
             }}
-            className="mt-2 flex items-center gap-1 text-[11px]"
+            className="mt-2 flex items-center gap-1 text-micro"
           >
             <Copy className="h-3 w-3" />
             {copied ? t('mcpToolCopied') : t('mcpToolCopy')}

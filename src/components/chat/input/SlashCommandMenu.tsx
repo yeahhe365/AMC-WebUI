@@ -180,11 +180,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
   const assistiveKey = getModifierKeySymbol();
 
   return (
-    <div
-      ref={menuRef}
-      className={finalClassName}
-      style={{ animation: 'fadeInUp 0.15s cubic-bezier(0.16, 1, 0.3, 1) both' }}
-    >
+    <div ref={menuRef} className={finalClassName} style={{ animation: 'fadeInUp 0.15s var(--ease-out-expo) both' }}>
       <div
         data-slash-command-frame="true"
         className="flex max-h-[min(20rem,var(--slash-menu-height,20rem))] flex-col overflow-hidden rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] shadow-premium"
@@ -199,7 +195,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
           onMouseLeave={() => setIsMouseOver(false)}
         >
           {collapsed ? (
-            <div className="p-4 text-center text-[13px] text-[var(--theme-text-tertiary)]">
+            <div className="p-4 text-center text-body-sm text-[var(--theme-text-tertiary)]">
               {t('quickPanelNoResult' as never)}
             </div>
           ) : (
@@ -207,7 +203,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
               {groupedCommands.map((group) => (
                 <li key={group.key} className="space-y-0.5">
                   {!isModelPanel ? (
-                    <div className="px-3 pt-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">
+                    <div className="px-3 pt-2 pb-1 text-nano font-semibold uppercase tracking-wide text-[var(--theme-text-secondary)]">
                       {t(GROUP_LABEL_KEY[group.key as 'session' | 'tools' | 'system'] as never)}
                     </div>
                   ) : null}
@@ -229,14 +225,14 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
                             data-active={isSelected ? 'true' : undefined}
                           >
                             <span className="flex min-w-0 flex-1 items-center gap-1.5">
-                              <span className="flex items-center justify-center text-[13px] text-[var(--theme-text-tertiary)] [&>svg]:size-[1em]">
+                              <span className="flex items-center justify-center text-body-sm text-[var(--theme-text-tertiary)] [&>svg]:size-[1em]">
                                 <CommandIcon icon={command.icon} />
                               </span>
-                              <span className="min-w-0 flex-1 truncate text-[13px] leading-4 text-[var(--theme-text-primary)]">
+                              <span className="min-w-0 flex-1 truncate text-body-sm leading-4 text-[var(--theme-text-primary)]">
                                 /{command.name}
                               </span>
                             </span>
-                            <span className="flex min-w-[20%] items-center justify-end gap-1 text-[12px] leading-4 text-[var(--theme-text-tertiary)]">
+                            <span className="flex min-w-[20%] items-center justify-end gap-1 text-caption leading-4 text-[var(--theme-text-tertiary)]">
                               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                                 {command.description}
                               </span>
@@ -264,10 +260,10 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
           data-testid="quick-panel-footer"
           className="hidden w-full shrink-0 items-center justify-between gap-4 border-t border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 pt-2 pb-[5px] sm:[@media(hover:hover)_and_(min-height:480px)]:flex"
         >
-          <div className="overflow-hidden text-ellipsis whitespace-nowrap text-[12px] text-[var(--theme-text-tertiary)]">
+          <div className="overflow-hidden text-ellipsis whitespace-nowrap text-caption text-[var(--theme-text-tertiary)]">
             {t('quickPanelTitle' as never)}
           </div>
-          <div className="flex shrink-0 items-center justify-end gap-4 text-[12px] text-[var(--theme-text-tertiary)]">
+          <div className="flex shrink-0 items-center justify-end gap-4 text-caption text-[var(--theme-text-tertiary)]">
             <span className="inline-flex items-center gap-1">
               <kbd className={SETTINGS_KBD_KEY_CLASS}>Esc</kbd>
               <span>{t('quickPanelClose' as never)}</span>

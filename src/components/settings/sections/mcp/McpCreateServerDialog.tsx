@@ -56,6 +56,7 @@ export function McpCreateServerDialog({ initialTransport, onCreate }: McpCreateS
   return (
     <DialogContent
       showCloseButton={false}
+      closeLabel={t('close')}
       className="max-h-[calc(100dvh-2rem)] max-w-md overflow-y-auto p-4 sm:p-5"
       onCloseAutoFocus={(event) => {
         if (saved.current) event.preventDefault();

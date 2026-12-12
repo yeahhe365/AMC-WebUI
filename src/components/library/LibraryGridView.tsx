@@ -1,4 +1,5 @@
 import React from 'react';
+import { VirtuosoGrid } from 'react-virtuoso';
 import { Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { interpolate } from '@/i18n/interpolate';
@@ -10,10 +11,18 @@ import { FileNameLabel } from '@/components/shared/FileNameLabel';
 import { LibraryItemActions, type LibraryItemActionHandlers } from './LibraryItemActions';
 import { LibraryItemThumbnail } from './LibraryItemThumbnail';
 
+/** Cards rendered before DOM measurement kicks in; keeps short grids fully visible on first paint and in tests. */
+const INITIAL_ITEM_COUNT = 60;
+
+const libraryGridListClassName =
+  'grid grid-cols-1 gap-3 p-3 @min-[22.5rem]/library:grid-cols-2 @min-[42rem]/library:grid-cols-3 @min-[46rem]/library:gap-5 @min-[46rem]/library:p-6 @min-[64rem]/library:grid-cols-4';
+
 interface LibraryGridViewProps extends LibraryItemActionHandlers {
   items: LibraryItem[];
   onJumpToSession?: (sessionId: string) => void;
   onToggleSelect?: (id: string, event?: React.MouseEvent | React.KeyboardEvent) => void;
+  /** When set, the virtual scroller reuses this scroll parent instead of owning its scroll. */
+  scrollParent?: HTMLElement | null;
 }
 
 interface LibraryGridCardProps extends LibraryItemActionHandlers {
@@ -107,7 +116,7 @@ const LibraryGridCard = React.memo<LibraryGridCardProps>(
               <span className="whitespace-nowrap">{formatFileSize(item.size)}</span>
               {item.fileApiName && (
                 <span
-                  className="hidden shrink-0 font-mono text-[10px] text-[var(--theme-text-link)] @min-[46rem]/library:inline"
+                  className="hidden shrink-0 font-mono text-nano text-[var(--theme-text-link)] @min-[46rem]/library:inline"
                   title={`Files API: ${item.fileApiName}`}
                 >
                   Files API
@@ -128,24 +137,48 @@ export const LibraryGridView: React.FC<LibraryGridViewProps> = ({
   items,
   onJumpToSession,
   onToggleSelect,
+  scrollParent,
   ...actions
 }) => {
   const selectedFileIds = useLibraryStore((state) => state.selectedFileIds);
   const storeToggleSelect = useLibraryStore((state) => state.toggleSelectFile);
 
+  const itemContent = React.useCallback(
+    (_index: number, item: LibraryItem) => (
+      <LibraryGridCard
+        item={item}
+        isSelected={selectedFileIds.has(item.id)}
+        hasSelection={selectedFileIds.size > 0}
+        onJumpToSession={onJumpToSession}
+        onToggleSelect={onToggleSelect ?? storeToggleSelect}
+        {...actions}
+      />
+    ),
+    [actions, onJumpToSession, onToggleSelect, selectedFileIds, storeToggleSelect],
+  );
+
+  if (scrollParent) {
+    return (
+      <VirtuosoGrid
+        customScrollParent={scrollParent}
+        data={items}
+        initialItemCount={Math.min(INITIAL_ITEM_COUNT, items.length)}
+        computeItemKey={(_index, item) => item.id}
+        listClassName={libraryGridListClassName}
+        itemContent={itemContent}
+      />
+    );
+  }
+
   return (
-    <div className="grid grid-cols-1 gap-3 p-3 @min-[22.5rem]/library:grid-cols-2 @min-[42rem]/library:grid-cols-3 @min-[46rem]/library:gap-5 @min-[46rem]/library:p-6 @min-[64rem]/library:grid-cols-4">
-      {items.map((item) => (
-        <LibraryGridCard
-          key={item.id}
-          item={item}
-          isSelected={selectedFileIds.has(item.id)}
-          hasSelection={selectedFileIds.size > 0}
-          onJumpToSession={onJumpToSession}
-          onToggleSelect={onToggleSelect ?? storeToggleSelect}
-          {...actions}
-        />
-      ))}
-    </div>
+    <VirtuosoGrid
+      className="custom-scrollbar min-h-0 flex-1"
+      style={{ height: '100%' }}
+      data={items}
+      initialItemCount={Math.min(INITIAL_ITEM_COUNT, items.length)}
+      computeItemKey={(_index, item) => item.id}
+      listClassName={libraryGridListClassName}
+      itemContent={itemContent}
+    />
   );
 };

@@ -70,7 +70,7 @@ export const MultimodalSearchResultsView: React.FC<MultimodalSearchResultsViewPr
       {error && (
         <div
           role="alert"
-          className="mx-4 my-3 flex items-start gap-2 rounded-xl border border-[var(--theme-border-danger)]/30 bg-[var(--theme-bg-danger)]/10 p-3 text-sm text-[var(--theme-text-danger)] sm:mx-6"
+          className="mx-4 my-3 flex items-start gap-2 rounded-xl border border-[var(--theme-text-danger)]/30 bg-[var(--theme-bg-danger)]/10 p-3 text-sm text-[var(--theme-text-danger)] sm:mx-6"
         >
           <AlertCircle size={15} className="shrink-0" />
           <span className="min-w-0 wrap-break-word">{t(error)}</span>

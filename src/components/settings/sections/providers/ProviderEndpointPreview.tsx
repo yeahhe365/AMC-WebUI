@@ -63,7 +63,7 @@ interface EndpointRowProps {
 }
 
 const EndpointRow: React.FC<EndpointRowProps> = ({ label, url }) => (
-  <div className="flex items-baseline gap-1.5 text-[10px] leading-relaxed">
+  <div className="flex items-baseline gap-1.5 text-nano leading-relaxed">
     <span className="uppercase tracking-wide text-[var(--theme-text-secondary)] flex-shrink-0">{label}</span>
     <code className="font-mono break-all text-[var(--theme-text-secondary)]/90">{url}</code>
   </div>

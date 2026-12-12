@@ -2,6 +2,7 @@ import React, { useRef, useLayoutEffect, type CSSProperties, type RefObject } fr
 import TextareaAutosize from 'react-textarea-autosize';
 import { useI18n } from '@/contexts/I18nContext';
 import { INITIAL_TEXTAREA_HEIGHT_PX } from '@/components/chat/input/chatInputTextAreaMetrics';
+import { COMPOSER_SHELL_RADIUS_CLASS } from '@/constants/designTokens';
 
 type ComposerCustomCssProps = CSSProperties & {
   '--composer-editor-overflow-y'?: 'auto' | 'hidden';
@@ -112,7 +113,8 @@ const ChatTextAreaComponent: React.FC<ChatTextAreaProps> = ({
 
   return (
     <div
-      className={`relative w-full flex flex-col min-h-0 cursor-text ${isExpandedMode ? 'h-full' : 'flex-grow'} ${isCompact ? 'compact' : ''}`}
+      data-chat-input-focus-ring="true"
+      className={`relative w-full flex flex-col min-h-0 cursor-text ${COMPOSER_SHELL_RADIUS_CLASS} ${isExpandedMode ? 'h-full' : 'flex-grow'} ${isCompact ? 'compact' : ''}`}
       onClick={handleShellClick}
       style={contentStyle as React.CSSProperties}
     >

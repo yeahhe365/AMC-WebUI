@@ -231,7 +231,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <Layers size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('librarySourceAll')}</span>
               </span>
-              {sourceFilter === 'all' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {sourceFilter === 'all' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               onClick={() => {
@@ -244,7 +244,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <Upload size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('librarySourceUploaded')}</span>
               </span>
-              {sourceFilter === 'uploaded' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {sourceFilter === 'uploaded' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               onClick={() => {
@@ -257,7 +257,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <Sparkles size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('librarySourceGenerated')}</span>
               </span>
-              {sourceFilter === 'generated' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {sourceFilter === 'generated' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
 
             <div className="my-1.5 border-t border-[var(--theme-border-secondary)]" />
@@ -273,7 +273,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <FileText size={14} className="text-[var(--theme-text-secondary)]" />
                 <span>{t('libraryDocFormatAll')}</span>
               </span>
-              {fileTypeFilter === 'all' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'all' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               onClick={() => handleSelectSubtype('pdf')}
@@ -283,7 +283,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <FileText size={14} className="text-red-500" />
                 <span>PDF</span>
               </span>
-              {fileTypeFilter === 'pdf' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'pdf' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               onClick={() => handleSelectSubtype('spreadsheet')}
@@ -293,7 +293,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <FileSpreadsheet size={14} className="text-emerald-500" />
                 <span>{t('libraryFileTypeSpreadsheet')}</span>
               </span>
-              {fileTypeFilter === 'spreadsheet' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'spreadsheet' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
             <button
               onClick={() => handleSelectSubtype('presentation')}
@@ -303,7 +303,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 <Presentation size={14} className="text-amber-500" />
                 <span>{t('libraryFileTypePresentation')}</span>
               </span>
-              {fileTypeFilter === 'presentation' && <Check size={14} className="text-[var(--theme-accent)]" />}
+              {fileTypeFilter === 'presentation' && <Check size={14} className="text-[var(--theme-text-link)]" />}
             </button>
 
             <div className="my-1.5 border-t border-[var(--theme-border-secondary)]" />
@@ -331,7 +331,7 @@ export const LibraryToolbar: React.FC<LibraryToolbarProps> = ({
                 className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-left text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
               >
                 <span>{t(sort.labelKey)}</span>
-                {sortOption === sort.key && <Check size={14} className="text-[var(--theme-accent)]" />}
+                {sortOption === sort.key && <Check size={14} className="text-[var(--theme-text-link)]" />}
               </button>
             ))}
 

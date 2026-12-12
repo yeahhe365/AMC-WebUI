@@ -123,7 +123,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
               <div className="flex items-center justify-between text-xs text-[var(--theme-text-secondary)] font-medium">
                 <span>{interpolate(t('urlContextValidCount'), { count: validUrls.length })}</span>
                 {items.length !== validUrls.length && (
-                  <span className="text-[var(--theme-text-danger)] text-[11px]">
+                  <span className="text-[var(--theme-text-danger)] text-micro">
                     {interpolate(t('urlContextInvalidCount'), { count: items.length - validUrls.length })}
                   </span>
                 )}
@@ -149,7 +149,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
                       className={`flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-lg border text-xs transition-colors ${
                         item.isValid
                           ? 'bg-[var(--theme-bg-tertiary)]/20 border-[var(--theme-border-secondary)]/30'
-                          : 'bg-[var(--theme-bg-danger)]/5 border-[var(--theme-border-danger)]/20'
+                          : 'bg-[var(--theme-bg-danger)]/5 border-[var(--theme-text-danger)]/20'
                       }`}
                       title={warningLabel || item.normalizedUrl || item.raw}
                     >
@@ -174,7 +174,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
                         {item.isValid ? (
                           <CheckCircle size={13} className="text-[var(--theme-text-success)]" />
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-medium text-[var(--theme-text-danger)]">
+                          <span className="inline-flex items-center gap-1 text-nano font-medium text-[var(--theme-text-danger)]">
                             <AlertTriangle size={12} />
                             {item.warningType === 'localhost' && 'Localhost'}
                             {item.warningType === 'youtube' && 'YouTube'}
@@ -203,7 +203,7 @@ export const UrlContextModal: React.FC<UrlContextModalProps> = ({
               <Info size={13} className="text-[var(--theme-text-tertiary)] shrink-0" />
               <span>{t('urlContextTipsTitle')}</span>
             </div>
-            <ul className="text-[11px] text-[var(--theme-text-tertiary)] space-y-1 pl-4 list-disc marker:text-[var(--theme-text-secondary)]/60">
+            <ul className="text-micro text-[var(--theme-text-tertiary)] space-y-1 pl-4 list-disc marker:text-[var(--theme-text-secondary)]/60">
               <li>{t('urlContextTipMaxUrls')}</li>
               <li>{t('urlContextTipMaxSize')}</li>
               <li>{t('urlContextTipSupportedTypes')}</li>

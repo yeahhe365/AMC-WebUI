@@ -74,7 +74,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
       style={style}
     >
       <div className="relative w-full flex items-center group/timeline py-1.5 cursor-pointer">
-        <div className="absolute inset-x-0 h-1 group-hover/timeline:h-1.5 bg-white/25 rounded-full overflow-hidden transition-all pointer-events-none">
+        <div className="absolute inset-x-0 h-1 group-hover/timeline:h-1.5 bg-white/25 rounded-full overflow-hidden transition-[height] pointer-events-none">
           <div className="h-full bg-white transition-[width] duration-75" style={{ width: `${progressPercent}%` }} />
         </div>
 
@@ -128,7 +128,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
                       event.stopPropagation();
                       onSeek(marker.time);
                     }}
-                    className={`w-2.5 h-2.5 rounded-full border border-white/90 shadow-[0_0_6px_rgba(251,191,36,0.9)] cursor-pointer transition-all hover:scale-150 active:scale-110 flex items-center justify-center ${
+                    className={`w-2.5 h-2.5 rounded-full border border-white/90 shadow-[0_0_6px_rgba(251,191,36,0.9)] cursor-pointer transition-[transform,background-color,box-shadow] hover:scale-150 active:scale-110 flex items-center justify-center ${
                       isMarkerActive
                         ? 'bg-amber-400 scale-125 ring-2 ring-amber-300 ring-offset-1 ring-offset-black'
                         : 'bg-amber-400/90 hover:bg-amber-300'
@@ -156,7 +156,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
           onChange={(event) => {
             onSeek(Number.parseFloat(event.target.value));
           }}
-          className="relative z-20 w-full h-1 group-hover/timeline:h-1.5 appearance-none bg-transparent outline-none cursor-pointer accent-white transition-all"
+          className="relative z-20 w-full h-1 group-hover/timeline:h-1.5 appearance-none bg-transparent outline-none cursor-pointer accent-white transition-[height]"
           aria-label={t('videoSeekTimeline')}
           title={`${t('videoSeekTimeline')} (← / →)`}
         />
@@ -168,7 +168,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
             <button
               type="button"
               onClick={onTogglePlay}
-              className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-all active:scale-95 cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-[background-color,color,transform] active:scale-95 cursor-pointer"
               aria-label={isPlaying ? t('videoPause') : t('videoPlay')}
             >
               {isPlaying ? (
@@ -183,7 +183,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
             <button
               type="button"
               onClick={() => onStepFrame('back')}
-              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 active:bg-white/25 transition-all active:scale-95 cursor-pointer"
+              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 active:bg-white/25 transition-[background-color,color,transform] active:scale-95 cursor-pointer"
               aria-label={t('videoStepBack')}
             >
               <StepBack size={14} />
@@ -194,7 +194,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
             <button
               type="button"
               onClick={() => onStepFrame('forward')}
-              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 active:bg-white/25 transition-all active:scale-95 cursor-pointer"
+              className="p-1.5 rounded-lg text-white/80 hover:text-white hover:bg-white/15 active:bg-white/25 transition-[background-color,color,transform] active:scale-95 cursor-pointer"
               aria-label={t('videoStepForward')}
             >
               <StepForward size={14} />
@@ -213,7 +213,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
             <button
               type="button"
               onClick={onCyclePlaybackRate}
-              className="px-2 py-0.5 rounded font-mono text-xs font-medium bg-white/10 hover:bg-white/20 active:bg-white/30 text-white transition-all active:scale-95 cursor-pointer shadow-sm"
+              className="px-2 py-0.5 rounded font-mono text-xs font-medium bg-white/10 hover:bg-white/20 active:bg-white/30 text-white transition-[background-color,color,transform] active:scale-95 cursor-pointer shadow-sm"
               aria-label={t('videoSpeed')}
             >
               {playbackRate}x
@@ -225,7 +225,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
               <button
                 type="button"
                 onClick={onToggleMute}
-                className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-all active:scale-95 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-[background-color,color,transform] active:scale-95 cursor-pointer"
                 aria-label={isMuted ? t('videoUnmute') : t('videoMute')}
               >
                 {isMuted || volume === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />}
@@ -249,7 +249,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
               <button
                 type="button"
                 onClick={onTogglePictureInPicture}
-                className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-all active:scale-95 cursor-pointer"
+                className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-[background-color,color,transform] active:scale-95 cursor-pointer"
                 aria-label={t('videoPictureInPicture')}
               >
                 <PictureInPicture size={16} />
@@ -265,7 +265,7 @@ export const VideoControls: React.FC<VideoControlsProps> = ({
             <button
               type="button"
               onClick={onToggleFullscreen}
-              className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-all active:scale-95 cursor-pointer"
+              className="p-1.5 rounded-lg hover:bg-white/20 active:bg-white/30 text-white transition-[background-color,color,transform] active:scale-95 cursor-pointer"
               aria-label={isFullscreen ? t('videoExitFullscreen') : t('videoFullscreen')}
             >
               {isFullscreen ? <Minimize size={16} /> : <Maximize size={16} />}

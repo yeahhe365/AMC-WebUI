@@ -265,7 +265,12 @@ const MessageListComponent: React.FC = () => {
   return (
     <>
       {visibleMessages.length > 0 && (
-        <div ref={transcriptRef} className={`relative flex-1 min-h-0 bg-[var(--theme-bg-primary)] ${css.transcript}`}>
+        <div
+          ref={transcriptRef}
+          role="group"
+          aria-label={sessionTitle || t('messageJumpToLatest')}
+          className={`relative flex-1 min-h-0 bg-[var(--theme-bg-primary)] ${css.transcript}`}
+        >
           <Virtuoso
             key={`transcript:${activeSessionId}`}
             ref={virtuosoRef}

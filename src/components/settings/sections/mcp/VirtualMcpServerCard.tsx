@@ -102,9 +102,9 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
           className="flex min-w-0 flex-1 items-start gap-2 rounded-md text-left focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
         >
           {isExpanded ? (
-            <ChevronDown size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]" />
+            <ChevronDown size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]" />
           ) : (
-            <ChevronRight size={16} strokeWidth={1.8} className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]" />
+            <ChevronRight size={16} strokeWidth={2} className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]" />
           )}
           <div className="min-w-0 space-y-0.5">
             <span className="block wrap-anywhere text-sm font-medium text-[var(--theme-text-primary)]">
@@ -145,7 +145,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                 {copiedId ? (
                   <Check size={14} strokeWidth={2} className="text-emerald-600" />
                 ) : (
-                  <Copy size={14} strokeWidth={1.7} />
+                  <Copy size={14} strokeWidth={2} />
                 )}
               </button>
               <button
@@ -156,14 +156,14 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                 onClick={handleTest}
                 className={SMALL_ICON_BUTTON_CLASS}
               >
-                <RefreshCw size={14} strokeWidth={1.7} className={loadingTools ? 'animate-spin' : ''} />
+                <RefreshCw size={14} strokeWidth={2} className={loadingTools ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
+              <span className="text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
                 {t('settingsMcpCapabilityTools')} ({filteredTools.length})
               </span>
               <input
@@ -203,7 +203,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                               {tool.name}
                             </span>
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[9px] font-semibold ${
+                              className={`rounded px-1.5 py-0.5 text-nano font-semibold ${
                                 isAutoApproved
                                   ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
                                   : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
@@ -215,7 +215,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                             </span>
                           </div>
                           {tool.description && (
-                            <p className="text-[11px] leading-relaxed text-[var(--theme-text-secondary)]">
+                            <p className="text-micro leading-relaxed text-[var(--theme-text-secondary)]">
                               {tool.description}
                             </p>
                           )}
@@ -226,7 +226,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                             onClick={() => toggleSchemaTool(tool.name)}
                             aria-expanded={showSchema}
                             title={t('settingsMcpToggleSchema')}
-                            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} text-[11px] px-2 py-1 shrink-0`}
+                            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} text-micro px-2 py-1 shrink-0`}
                           >
                             {showSchema ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
                             <span>JSON Schema</span>

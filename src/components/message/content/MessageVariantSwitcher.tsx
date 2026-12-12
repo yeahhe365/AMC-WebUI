@@ -31,7 +31,7 @@ export const MessageVariantSwitcher: React.FC<MessageVariantSwitcherProps> = ({ 
         title={t('messageVariantPrevious') || 'Previous version'}
         className="p-1 rounded-md hover:bg-[var(--theme-bg-tertiary)]/70 hover:text-[var(--theme-text-primary)] disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
       >
-        <ChevronLeft size={15} strokeWidth={1.75} />
+        <ChevronLeft size={15} strokeWidth={2} />
       </button>
       <span className="font-mono text-xs tabular-nums px-1.5 leading-none font-normal text-[var(--theme-text-secondary)]">
         {currentIndex + 1} / {totalVariants}
@@ -44,7 +44,7 @@ export const MessageVariantSwitcher: React.FC<MessageVariantSwitcherProps> = ({ 
         title={t('messageVariantNext') || 'Next version'}
         className="p-1 rounded-md hover:bg-[var(--theme-bg-tertiary)]/70 hover:text-[var(--theme-text-primary)] disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
       >
-        <ChevronRight size={15} strokeWidth={1.75} />
+        <ChevronRight size={15} strokeWidth={2} />
       </button>
     </div>
   );

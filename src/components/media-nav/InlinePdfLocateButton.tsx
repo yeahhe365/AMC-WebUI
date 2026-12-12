@@ -96,11 +96,11 @@ export const InlinePdfLocateButton: React.FC<InlinePdfLocateButtonProps> = ({
         <span className="w-1.5 h-1.5 rounded-full bg-red-500 flex-shrink-0" />
         <span>{interpolate(t('pdfNavPageLabel'), { page: pageNumber })}</span>
         {docName && (
-          <span className="text-[10px] text-[var(--theme-text-tertiary)] truncate font-normal">({docName})</span>
+          <span className="text-nano text-[var(--theme-text-tertiary)] truncate font-normal">({docName})</span>
         )}
       </div>
       {snippet && (
-        <div className="text-[var(--theme-text-primary)] text-[11px] leading-tight font-normal line-clamp-2">
+        <div className="text-[var(--theme-text-primary)] text-micro leading-tight font-normal line-clamp-2">
           {snippet}
         </div>
       )}
@@ -117,11 +117,11 @@ export const InlinePdfLocateButton: React.FC<InlinePdfLocateButtonProps> = ({
               }}
             />
           </div>
-          <span className="text-[10px] text-[var(--theme-text-tertiary)] opacity-80">{t('pdfNavRegionLocate')}</span>
+          <span className="text-nano text-[var(--theme-text-tertiary)] opacity-80">{t('pdfNavRegionLocate')}</span>
         </div>
       )}
       {!box2d && (
-        <div className="text-[10px] text-[var(--theme-text-tertiary)] opacity-80 mt-0.5">{t('pdfNavClickToJump')}</div>
+        <div className="text-nano text-[var(--theme-text-tertiary)] opacity-80 mt-0.5">{t('pdfNavClickToJump')}</div>
       )}
     </div>
   );

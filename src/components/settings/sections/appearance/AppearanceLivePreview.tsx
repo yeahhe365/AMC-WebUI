@@ -108,7 +108,7 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
               </Suspense>
             </div>
             {settings.showMessageTokenStats !== false && (
-              <p className="text-[10px] text-[var(--theme-text-tertiary)] font-mono">64 tokens · 240ms · 68.2 tok/s</p>
+              <p className="text-nano text-[var(--theme-text-tertiary)] font-mono">64 tokens · 240ms · 68.2 tok/s</p>
             )}
           </div>
         </div>

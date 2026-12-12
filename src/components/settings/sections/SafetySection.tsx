@@ -4,7 +4,7 @@ import { type SafetySetting, HarmCategory, HarmBlockThreshold } from '@/types';
 import { Shield, Info } from 'lucide-react';
 import { DEFAULT_SAFETY_SETTINGS } from '@/constants/safetySettings';
 import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
-import { Slider } from '@/components/shared/Slider';
+import { SliderWithValue } from '@/components/shared/Slider';
 
 interface SafetySectionProps {
   safetySettings: SafetySetting[] | undefined;
@@ -179,7 +179,6 @@ export const SafetySection: React.FC<SafetySectionProps> = ({
         {normalizedSettings.map((setting) => {
           const category = setting.category;
           const sliderValue = sliderValues[category] ?? indexFromThreshold(setting.threshold);
-          const effectiveThreshold = THRESHOLD_STEPS[sliderValue] ?? HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE;
 
           return (
             <div
@@ -190,18 +189,23 @@ export const SafetySection: React.FC<SafetySectionProps> = ({
                 <label className="text-sm font-medium text-[var(--theme-text-primary)]">
                   {t(CATEGORY_TRANSLATION_KEYS[category])}
                 </label>
-                <span className="text-xs font-medium text-[var(--theme-text-primary)]">
-                  {t(THRESHOLD_LABEL_KEYS[effectiveThreshold])}
-                </span>
               </div>
 
-              <Slider
+              <SliderWithValue
                 min={0}
                 max={4}
                 step={1}
                 value={sliderValue}
                 onChange={(val) => handleSliderChange(category, Math.round(val))}
                 ariaLabel={t(CATEGORY_TRANSLATION_KEYS[category])}
+                formatValue={(v) =>
+                  t(THRESHOLD_LABEL_KEYS[THRESHOLD_STEPS[Math.round(v)] ?? HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE])
+                }
+                formatTick={(v) =>
+                  t(THRESHOLD_LABEL_KEYS[THRESHOLD_STEPS[Math.round(v)] ?? HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE])
+                }
+                showTicks
+                valueDisplay="text"
               />
             </div>
           );

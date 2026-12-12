@@ -87,7 +87,7 @@ export const ProviderListSearchAndFilter: React.FC<ProviderListSearchAndFilterPr
               aria-pressed={filterMode === mode}
               className={`${filterMode === mode ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS} min-w-0 px-1.5 text-center wrap-anywhere`}
             >
-              {label} <span className="text-[10px] tabular-nums text-[var(--theme-text-secondary)]">{count}</span>
+              {label} <span className="text-nano tabular-nums text-[var(--theme-text-secondary)]">{count}</span>
             </button>
           ))}
         </div>

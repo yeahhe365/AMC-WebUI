@@ -53,7 +53,7 @@ export const SidebarHeader: React.FC<SidebarHeaderProps> = ({
         aria-label={sidebarToggleLabel}
         title={sidebarToggleLabel}
       >
-        <IconSidebarToggle size={18} strokeWidth={1.8} />
+        <IconSidebarToggle size={18} strokeWidth={2} />
       </button>
     </div>
   );

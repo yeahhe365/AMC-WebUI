@@ -75,7 +75,7 @@ export const SettingsSearchResults: React.FC<SettingsSearchResultsProps> = ({
         </div>
         <ChevronRight
           size={16}
-          strokeWidth={1.75}
+          strokeWidth={2}
           className="mt-0.5 flex-shrink-0 text-[var(--theme-text-secondary)]"
           aria-hidden
         />

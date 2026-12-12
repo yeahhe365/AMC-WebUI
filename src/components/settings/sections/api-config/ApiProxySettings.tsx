@@ -59,6 +59,7 @@ export const ApiProxySettings: React.FC<ApiProxySettingsProps> = ({
           onChange={(enabled) => {
             setUseApiProxy(enabled);
           }}
+          ariaLabel={t('settingsApiProxyLabel')}
         />
       </div>
 

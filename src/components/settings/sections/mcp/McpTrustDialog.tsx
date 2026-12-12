@@ -30,6 +30,7 @@ export const McpTrustDialog: React.FC<McpTrustDialogProps> = ({ server, onCancel
     >
       <DialogContent
         showCloseButton={false}
+        closeLabel={t('close')}
         className="w-full max-w-md rounded-xl border bg-[var(--theme-bg-primary)] p-0 shadow-xl"
       >
         <div className="flex items-start gap-3 px-4 pt-4">

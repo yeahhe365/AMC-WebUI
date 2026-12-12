@@ -51,25 +51,25 @@ export const SpreadsheetThumbnail: React.FC<SpreadsheetThumbnailProps> = ({
       >
         <div className="flex items-center justify-between px-3 py-1.5 bg-[#04120c] border-b border-emerald-500/20 shrink-0">
           <div className="flex items-center gap-1.5 min-w-0">
-            <Table size={12} className="text-emerald-400 shrink-0" />
-            <span className="text-[10px] text-emerald-200/90 font-sans font-medium truncate max-w-[150px]">
+            <Table size={12} className="text-[var(--theme-text-success)] shrink-0" />
+            <span className="text-nano text-emerald-200/90 font-sans font-medium truncate max-w-[150px]">
               {item.name}
             </span>
           </div>
-          <span className="font-semibold tracking-wider text-[9px] text-emerald-400/80 uppercase shrink-0">
+          <span className="font-semibold tracking-wider text-nano text-[var(--theme-text-success)]/80 uppercase shrink-0">
             {displayExt}
           </span>
         </div>
 
-        <div className="p-2 flex-1 overflow-hidden flex flex-col relative font-mono text-[9px]">
+        <div className="p-2 flex-1 overflow-hidden flex flex-col relative font-mono text-nano">
           <div className="grid grid-cols-5 gap-0.5 mb-0.5">
-            <div className="text-center py-0.5 text-[8px] text-emerald-500/50 bg-emerald-950/70 rounded-xs font-bold">
+            <div className="text-center py-0.5 text-mini text-[var(--theme-text-success)]/50 bg-[var(--theme-bg-success)] rounded-xs font-bold">
               #
             </div>
             {colLabels.slice(0, numCols).map((col) => (
               <div
                 key={col}
-                className="text-center py-0.5 text-[8px] text-emerald-300 font-bold bg-emerald-950/70 rounded-xs uppercase"
+                className="text-center py-0.5 text-mini text-[var(--theme-text-success)] font-bold bg-[var(--theme-bg-success)] rounded-xs uppercase"
               >
                 {col}
               </div>
@@ -79,7 +79,7 @@ export const SpreadsheetThumbnail: React.FC<SpreadsheetThumbnailProps> = ({
           <div className="flex flex-col gap-0.5 flex-1 overflow-hidden">
             {rowsToDisplay.map((row, rowIndex) => (
               <div key={rowIndex} className="grid grid-cols-5 gap-0.5 items-center">
-                <div className="text-center py-0.5 text-[8px] text-emerald-500/40 bg-emerald-950/30 rounded-xs select-none">
+                <div className="text-center py-0.5 text-mini text-emerald-500/40 bg-[var(--theme-bg-success)] rounded-xs select-none">
                   {rowIndex + 1}
                 </div>
                 {Array.from({ length: numCols }).map((_, columnIndex) => {
@@ -87,7 +87,7 @@ export const SpreadsheetThumbnail: React.FC<SpreadsheetThumbnailProps> = ({
                   return (
                     <div
                       key={columnIndex}
-                      className={`truncate px-1 py-0.5 text-[8.5px] rounded-xs ${
+                      className={`truncate px-1 py-0.5 text-mini rounded-xs ${
                         rowIndex === 0 && spreadsheetRows.length > 0
                           ? 'font-bold text-emerald-200 bg-emerald-900/40'
                           : 'text-emerald-100/80 bg-emerald-950/20'
@@ -104,7 +104,7 @@ export const SpreadsheetThumbnail: React.FC<SpreadsheetThumbnailProps> = ({
           <div className="absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[#071911] to-transparent pointer-events-none" />
         </div>
 
-        <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-emerald-800/80 backdrop-blur-xs flex items-center gap-1 pointer-events-none text-white text-[10px] font-bold tracking-wider shadow-xs uppercase">
+        <div className="absolute bottom-2 left-2 px-1.5 py-0.5 rounded bg-emerald-800/80 backdrop-blur-xs flex items-center gap-1 pointer-events-none text-white text-nano font-bold tracking-wider shadow-xs uppercase">
           {displayExt}
         </div>
       </div>
@@ -117,17 +117,17 @@ export const SpreadsheetThumbnail: React.FC<SpreadsheetThumbnailProps> = ({
         ref={containerRef}
         className={`relative ${spreadsheetSizeClasses} overflow-hidden bg-[#071911] text-[#a7f3d0] flex-shrink-0 flex flex-col justify-between p-2 border border-emerald-500/30 font-mono select-none ${containerClassName}`}
       >
-        <div className="flex flex-col gap-1 overflow-hidden text-[7px] leading-tight">
+        <div className="flex flex-col gap-1 overflow-hidden text-mini leading-tight">
           {rowsToDisplay.slice(0, 3).map((row, rowIndex) => (
             <div key={rowIndex} className="flex gap-1 truncate text-emerald-200/80">
-              <span className="w-2.5 text-emerald-500/50">{rowIndex + 1}</span>
+              <span className="w-2.5 text-[var(--theme-text-success)]/50">{rowIndex + 1}</span>
               <span className="truncate">{row.filter(Boolean).slice(0, 2).join(' · ') || '...'}</span>
             </div>
           ))}
         </div>
         <div className="flex items-center justify-between pt-1 border-t border-emerald-500/20">
-          <Table size={10} className="text-emerald-400" />
-          <span className="text-[9px] font-bold text-emerald-400 tracking-wider uppercase">
+          <Table size={10} className="text-[var(--theme-text-success)]" />
+          <span className="text-nano font-bold text-[var(--theme-text-success)] tracking-wider uppercase">
             {displayExt.slice(0, 4)}
           </span>
         </div>
@@ -138,14 +138,14 @@ export const SpreadsheetThumbnail: React.FC<SpreadsheetThumbnailProps> = ({
   return (
     <div
       ref={containerRef}
-      className="w-10 h-10 rounded-lg flex flex-col items-center justify-center bg-[#071911] text-emerald-400 border border-emerald-500/30 font-semibold flex-shrink-0 font-mono shadow-xs"
+      className="w-10 h-10 rounded-lg flex flex-col items-center justify-center bg-[#071911] text-[var(--theme-text-success)] border border-emerald-500/30 font-semibold flex-shrink-0 font-mono shadow-xs"
     >
       {displayExt && displayExt.length <= 4 ? (
-        <span className="text-[10px] font-bold tracking-wider leading-none text-emerald-400 uppercase font-mono">
+        <span className="text-nano font-bold tracking-wider leading-none text-[var(--theme-text-success)] uppercase font-mono">
           {displayExt}
         </span>
       ) : (
-        <FileSpreadsheet size={18} strokeWidth={2} className="text-emerald-400" />
+        <FileSpreadsheet size={18} strokeWidth={2} className="text-[var(--theme-text-success)]" />
       )}
     </div>
   );

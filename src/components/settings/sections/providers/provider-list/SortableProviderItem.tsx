@@ -107,7 +107,7 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
       <div className="flex shrink-0 items-center gap-1">
         {healthResult ? (
           <span
-            className={`px-1.5 py-0.5 text-[10px] font-mono font-medium rounded-md flex items-center gap-1 cursor-default ${
+            className={`px-1.5 py-0.5 text-nano font-mono font-medium rounded-md flex items-center gap-1 cursor-default ${
               healthResult.status === 'success'
                 ? healthResult.latencyMs < 500
                   ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'

@@ -1,10 +1,11 @@
-import React, { type MutableRefObject } from 'react';
+import React, { useState, type MutableRefObject } from 'react';
 import { Eraser, SquarePen } from 'lucide-react';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 import { useI18n } from '@/contexts/I18nContext';
 import { TextEditorModal } from '@/components/modals/TextEditorModal';
+import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 
 const inputBaseClasses =
   'w-full p-2.5 border rounded-lg transition-all duration-200 focus:ring-2 focus:ring-offset-0 text-sm';
@@ -35,6 +36,7 @@ export const SystemPromptCard: React.FC<SystemPromptCardProps> = ({
   handleClearPrompt,
 }) => {
   const { t } = useI18n();
+  const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
 
   return (
     <>
@@ -59,7 +61,7 @@ export const SystemPromptCard: React.FC<SystemPromptCardProps> = ({
             {isSystemPromptSet && (
               <button
                 type="button"
-                onClick={handleClearPrompt}
+                onClick={() => setIsClearConfirmOpen(true)}
                 className={`${SMALL_ICON_BUTTON_CLASS} flex h-8 w-8 items-center justify-center hover:text-[var(--theme-text-danger)] hover:bg-[var(--theme-bg-danger)]/10`}
                 title={t('settingsClearSystemPrompt')}
                 aria-label={t('settingsClearSystemPrompt')}
@@ -107,6 +109,19 @@ export const SystemPromptCard: React.FC<SystemPromptCardProps> = ({
         onChange={handleSaveExpanded}
         placeholder={t('chatBehaviorSystemPromptPlaceholder')}
         confirmLabel={t('settingsSaveAndClose')}
+      />
+
+      <ConfirmationModal
+        isOpen={isClearConfirmOpen}
+        onClose={() => setIsClearConfirmOpen(false)}
+        onConfirm={() => {
+          setIsClearConfirmOpen(false);
+          handleClearPrompt();
+        }}
+        title={t('settingsClearSystemPromptConfirmTitle')}
+        message={t('settingsClearSystemPromptConfirmMessage')}
+        confirmLabel={t('clear')}
+        isDanger
       />
     </>
   );

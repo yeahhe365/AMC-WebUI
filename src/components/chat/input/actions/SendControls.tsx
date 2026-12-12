@@ -1,7 +1,7 @@
 import React from 'react';
 import { CornerDownLeft } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import { CHAT_INPUT_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { CHAT_INPUT_BUTTON_CLASS, SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS } from '@/constants/focusClasses';
 import { useChatStore } from '@/stores/chatStore';
 import {
@@ -10,7 +10,10 @@ import {
 } from '@/components/chat/input/ChatInputContext';
 import { interpolate } from '@/i18n/interpolate';
 
-const SEND_BUTTON_SIZE_CLASS = '!h-9 !w-9';
+const SEND_BUTTON_SIZE_CLASS =
+  '!h-9 !w-9 [@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!min-w-11';
+const SEND_BUTTON_TOUCH_CLASS =
+  '[@media(pointer:coarse)]:!h-11 [@media(pointer:coarse)]:!min-h-11 [@media(pointer:coarse)]:!min-w-11';
 
 export const SendControls: React.FC = () => {
   const { isLoading, isWaitingForUpload } = useChatInputActionsContext();
@@ -28,7 +31,7 @@ export const SendControls: React.FC = () => {
   const isDisabled = !isStop && !canSend;
   const backgroundClass = isStop
     ? 'bg-[var(--theme-bg-danger)] hover:bg-[var(--theme-bg-danger-hover)] text-white !rounded-full'
-    : 'bg-[#3964FE] hover:bg-[#3358e0] dark:bg-[#679EFE] dark:hover:bg-[#5a8de0] text-white !rounded-full shadow-sm';
+    : 'bg-[var(--theme-bg-accent)] hover:bg-[var(--theme-bg-accent-hover)] text-[var(--theme-text-accent)] !rounded-full shadow-sm';
 
   let label = t('sendMessageAria');
   let title = t('sendMessageTitle');
@@ -63,7 +66,7 @@ export const SendControls: React.FC = () => {
             event.stopPropagation();
             onQueueMessage?.();
           }}
-          className={`${CHAT_INPUT_BUTTON_CLASS} bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-icon-settings)] relative`}
+          className={`${CHAT_INPUT_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-icon-settings)] relative`}
           aria-label={t('queueMessageAria')}
           title={queuedCount >= 20 ? t('queuedSubmissionLimitReached') : t('queueMessageTitle')}
           disabled={!canQueueMessage}
@@ -71,7 +74,7 @@ export const SendControls: React.FC = () => {
           <CornerDownLeft size={16} strokeWidth={2} />
           {queuedCount > 0 && (
             <span
-              className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--theme-bg-accent)] px-1 text-[10px] font-semibold text-[var(--theme-text-accent)]"
+              className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--theme-bg-accent)] px-1 text-nano font-semibold text-[var(--theme-text-accent)]"
               title={interpolate(t('queuedSubmissionCountTitle'), { count: queuedCount })}
               aria-label={interpolate(t('queuedSubmissionCountTitle'), { count: queuedCount })}
             >
@@ -89,7 +92,7 @@ export const SendControls: React.FC = () => {
             event.stopPropagation();
             onCancelEdit();
           }}
-          className={`h-8 px-2.5 mr-1.5 inline-flex items-center justify-center rounded-md text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer border-0 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
+          className={`h-8 px-2.5 mr-1.5 inline-flex items-center justify-center rounded-md text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer border-0 [@media(pointer:coarse)]:min-h-11 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
           style={{ transform: 'translateY(-2px)' }}
           aria-label={t('cancelEditAria')}
           title={t('cancelEditTitle')}
@@ -102,7 +105,7 @@ export const SendControls: React.FC = () => {
         type={isStop ? 'button' : 'submit'}
         onClick={handlePrimaryClick}
         disabled={!isStop && isDisabled}
-        className={`${CHAT_INPUT_BUTTON_CLASS} ${showEditLabel ? '!h-9 !w-auto !px-3 text-xs font-medium whitespace-nowrap' : SEND_BUTTON_SIZE_CLASS} ${backgroundClass} disabled:opacity-40 grid place-items-center`}
+        className={`${CHAT_INPUT_BUTTON_CLASS} ${showEditLabel ? `!h-9 !w-auto !px-3 text-xs font-medium whitespace-nowrap ${SEND_BUTTON_TOUCH_CLASS}` : SEND_BUTTON_SIZE_CLASS} ${backgroundClass} disabled:opacity-40 grid place-items-center`}
         style={{ transform: 'translateY(-2px)', transition: 'background-color 100ms ease' }}
         aria-label={label}
         title={title}

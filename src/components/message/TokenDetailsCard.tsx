@@ -50,7 +50,7 @@ const PrimaryMetric: React.FC<PrimaryMetricProps> = ({ label, value, testId }) =
       data-testid={testId}
       className="min-w-0 rounded-lg bg-[var(--theme-bg-tertiary)]/50 px-2.5 py-2 sm:px-3 sm:py-2.5"
     >
-      <dt className="truncate text-[11px] text-[var(--theme-text-tertiary)] leading-4" title={label}>
+      <dt className="truncate text-micro text-[var(--theme-text-tertiary)] leading-4" title={label}>
         {label}
       </dt>
       <dd
@@ -73,7 +73,7 @@ interface DetailMetricProps {
 const DetailMetric: React.FC<DetailMetricProps> = ({ label, value, testId }) => {
   return (
     <div className="min-w-0" data-testid={testId}>
-      <dt className="truncate text-[11px] text-[var(--theme-text-tertiary)] leading-4">{label}</dt>
+      <dt className="truncate text-micro text-[var(--theme-text-tertiary)] leading-4">{label}</dt>
       <dd
         className="truncate text-xs font-medium text-[var(--theme-text-secondary)] tabular-nums leading-5"
         title={value}
@@ -364,7 +364,7 @@ export const TokenDetailsCard: React.FC<TokenDetailsCardProps> = React.memo(
           {createdAtLabel && (
             <time
               dateTime={message.timestamp ? new Date(message.timestamp).toISOString() : undefined}
-              className="max-w-44 shrink-0 truncate text-right text-[11px] text-[var(--theme-text-tertiary)] leading-4"
+              className="max-w-44 shrink-0 truncate text-right text-micro text-[var(--theme-text-tertiary)] leading-4"
               title={createdAtLabel}
             >
               {createdAtLabel}
@@ -386,7 +386,7 @@ export const TokenDetailsCard: React.FC<TokenDetailsCardProps> = React.memo(
             >
               <span className="truncate text-[var(--theme-text-tertiary)]">{t('metricsCost')}</span>
               <span className="flex shrink-0 items-center gap-1.5 leading-5">
-                <span className="text-[11px] text-[var(--theme-text-tertiary)] leading-5">
+                <span className="text-micro text-[var(--theme-text-tertiary)] leading-5">
                   {t('metricsCostEstimated')}
                 </span>
                 <span className="text-[var(--theme-text-primary)] font-semibold tabular-nums leading-5">
@@ -437,7 +437,7 @@ export const TokenDetailsCard: React.FC<TokenDetailsCardProps> = React.memo(
                       const durationSec = interval.durationMs / 1000;
                       return (
                         <div key={interval.id}>
-                          <div className="mb-1 flex items-center justify-between gap-3 text-[11px] leading-4">
+                          <div className="mb-1 flex items-center justify-between gap-3 text-micro leading-4">
                             <span className="truncate text-[var(--theme-text-secondary)]">{interval.label}</span>
                             <span className="shrink-0 text-[var(--theme-text-tertiary)] tabular-nums">
                               {durationSec >= 1 ? `${durationSec.toFixed(1)}s` : `${durationSec.toFixed(2)}s`}

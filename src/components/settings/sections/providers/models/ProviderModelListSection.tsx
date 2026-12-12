@@ -237,7 +237,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
                 >
                   {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
                   <span className="font-mono uppercase tracking-wider">{groupKey}</span>
-                  <span className="text-[10px] text-[var(--theme-text-secondary)]/60">({groupModels.length})</span>
+                  <span className="text-nano text-[var(--theme-text-secondary)]/60">({groupModels.length})</span>
                 </button>
                 {!isCollapsed && (
                   <div className="space-y-1 pl-1">

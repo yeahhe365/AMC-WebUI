@@ -73,7 +73,7 @@ export const TranscribeCluster: React.FC<TranscribeClusterProps> = ({
         <button
           type="button"
           onClick={() => onAttachmentAction?.('recorder')}
-          className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold text-[var(--theme-text-danger)] bg-[var(--theme-bg-danger)]/10 hover:bg-[var(--theme-bg-danger)]/20 border border-[var(--theme-border-danger)]/30 transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] cursor-pointer"
+          className="inline-flex items-center justify-center gap-1.5 h-9 px-3 rounded-lg text-xs font-semibold text-[var(--theme-text-danger)] bg-[var(--theme-bg-danger)]/10 hover:bg-[var(--theme-bg-danger)]/20 border border-[var(--theme-text-danger)]/30 transition-colors shadow-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] cursor-pointer"
           title={t('attachMenuRecordAudio')}
           data-testid="transcribe-record-button"
         >
@@ -88,7 +88,7 @@ export const TranscribeCluster: React.FC<TranscribeClusterProps> = ({
           title={t('transcribeUploadAudio')}
           data-testid="transcribe-upload-button"
         >
-          <Upload size={14} strokeWidth={1.75} />
+          <Upload size={14} strokeWidth={2} />
           <span>{t('transcribeUploadAudio')}</span>
         </button>
 
@@ -99,7 +99,7 @@ export const TranscribeCluster: React.FC<TranscribeClusterProps> = ({
           title={t('transcribeUploadVideo')}
           data-testid="transcribe-video-button"
         >
-          <Film size={14} strokeWidth={1.75} />
+          <Film size={14} strokeWidth={2} />
           <span>{t('transcribeUploadVideo')}</span>
         </button>
 
@@ -110,7 +110,7 @@ export const TranscribeCluster: React.FC<TranscribeClusterProps> = ({
           title={t('transcribeSubtitleModeHelp')}
           data-testid="transcribe-subtitles-toggle-button"
         >
-          <Subtitles size={14} strokeWidth={1.75} />
+          <Subtitles size={14} strokeWidth={2} />
           <span>{t('transcribeSubtitleMode')}</span>
         </button>
 
@@ -123,7 +123,7 @@ export const TranscribeCluster: React.FC<TranscribeClusterProps> = ({
           title={t('transcribeModalTitle')}
           data-testid="transcribe-settings-button"
         >
-          <SlidersHorizontal size={14} strokeWidth={1.75} />
+          <SlidersHorizontal size={14} strokeWidth={2} />
           <span>{t('transcribeSettings')}</span>
           {hasAdvancedConfig && <div className="w-1.5 h-1.5 rounded-full bg-[var(--theme-text-link)]" />}
         </button>

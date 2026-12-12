@@ -39,7 +39,7 @@ export const MarkdownTocSidebar: React.FC<MarkdownTocSidebarProps> = ({
           </div>
           <div className="flex items-center gap-1.5">
             {hasRepetitiveHeadings && (
-              <div className="flex items-center rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/60 p-0.5 text-[11px]">
+              <div className="flex items-center rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/60 p-0.5 text-micro">
                 <button
                   type="button"
                   onClick={() => onFilterModeChange('compact')}
