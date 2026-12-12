@@ -65,9 +65,25 @@ test('opens the message menu without jumping when it is level with the landscape
   await page.goto(`/chat/${sessionId}`);
   const rail = page.getByRole('navigation', { name: '轮次导航' });
   const turn = rail.getByRole('button', { name: '跳转到第 28 轮', exact: true });
+  // The rail is virtualized: on a cold landscape open the 28th mark enters
+  // the rendered range once initial placement lands, and the node can be
+  // recycled if Enter lands mid-placement. Wait for the mark to be visible
+  // first (same stability gate the other rail reads in this file use).
+  await expect(turn).toBeVisible();
   await turn.press('Enter');
 
   const row = messageRow(page, 'user-28');
+  // The jump scrolls the transcript; the target row can briefly exist
+  // outside the viewport while the virtual list settles. Poll until the
+  // navigation has actually landed before reading geometry below.
+  await expect
+    .poll(() =>
+      row.evaluate((node) => {
+        const rect = node.getBoundingClientRect();
+        return rect.bottom > 0 && rect.top < window.innerHeight;
+      }),
+    )
+    .toBe(true);
   const more = moreActions(row);
   await expect(row).toBeInViewport();
   await expect
