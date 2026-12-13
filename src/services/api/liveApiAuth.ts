@@ -4,7 +4,6 @@ import { getClient } from './apiClient';
 import { SERVER_MANAGED_API_KEY } from '@/utils/api/apiKeySelection';
 import { resolveLiveClientBaseUrl } from './geminiApiBaseUrl';
 import type { GeminiClientHttpOptions } from './geminiApiVersion';
-import { getServerAuthHeaders } from './apiAuthHeaders';
 
 export class LiveApiAuthConfigurationError extends Error {
   code: 'MISSING_API_KEY';
@@ -15,49 +14,6 @@ export class LiveApiAuthConfigurationError extends Error {
     this.code = code;
   }
 }
-
-export interface EphemeralTokenResponse {
-  token: string;
-  name: string;
-  expireTime?: string;
-  newSessionExpireTime?: string;
-}
-
-export const createLiveEphemeralToken = async (
-  appSettings: Pick<AppSettings, 'useCustomApiConfig' | 'useApiProxy' | 'apiProxyUrl'>,
-  options?: {
-    model?: string;
-    liveConnectConstraints?: Record<string, unknown>;
-    apiKey?: string | null;
-  },
-): Promise<EphemeralTokenResponse> => {
-  const proxyBaseUrl = resolveLiveClientBaseUrl(appSettings);
-  const endpoint = proxyBaseUrl ? `${proxyBaseUrl}/api/live/ephemeral-token` : '/api/live/ephemeral-token';
-
-  const headers: Record<string, string> = {
-    'Content-Type': 'application/json',
-    ...getServerAuthHeaders(),
-  };
-  if (options?.apiKey) {
-    headers['x-goog-api-key'] = options.apiKey;
-  }
-
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      model: options?.model,
-      liveConnectConstraints: options?.liveConnectConstraints,
-    }),
-  });
-
-  if (!response.ok) {
-    const errorData = (await response.json().catch(() => ({}))) as { error?: string };
-    throw new Error(errorData.error || `Failed to create ephemeral token: ${response.status}`);
-  }
-
-  return response.json() as Promise<EphemeralTokenResponse>;
-};
 
 export const getLiveApiClient = async (
   appSettings: Pick<AppSettings, 'useCustomApiConfig' | 'useApiProxy' | 'apiProxyUrl'>,

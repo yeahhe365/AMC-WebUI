@@ -1,4 +1,5 @@
 import crypto from 'node:crypto';
+import { timingSafePasswordEqual } from './passwordSecurity.js';
 
 /**
  * Cookie-based session for the deployment access password.
@@ -38,9 +39,7 @@ export const timingSafeCookieEqual = (provided: string | undefined, accessPasswo
   if (!provided || !expected) {
     return false;
   }
-  const providedHash = crypto.createHash('sha256').update(provided).digest();
-  const expectedHash = crypto.createHash('sha256').update(expected).digest();
-  return crypto.timingSafeEqual(providedHash, expectedHash);
+  return timingSafePasswordEqual(provided, expected);
 };
 
 export interface AccessCookieOptions {

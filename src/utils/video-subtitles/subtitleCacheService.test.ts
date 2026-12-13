@@ -1,10 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
-import {
-  getSubtitleCacheKey,
-  getCachedSubtitles,
-  saveCachedSubtitles,
-  deleteCachedSubtitles,
-} from './subtitleCacheService';
+import { getSubtitleCacheKey, getCachedSubtitles, saveCachedSubtitles } from './subtitleCacheService';
 import type { SubtitleCue } from './subtitleFormatter';
 
 let mockKvStore: Record<string, unknown> = {};
@@ -115,28 +110,6 @@ describe('subtitleCacheService', () => {
       });
 
       expect(listener).toHaveBeenCalledTimes(1);
-      window.removeEventListener('subtitles-cache-updated', listener);
-    });
-  });
-
-  describe('deleteCachedSubtitles', () => {
-    it('removes the subtitle entry from cache and dispatches event', async () => {
-      const listener = vi.fn();
-      window.addEventListener('subtitles-cache-updated', listener);
-
-      const target = { name: 'to-delete.mp4', size: 3000 };
-      await saveCachedSubtitles(target, {
-        cues: sampleCues,
-        srtContent: 'SRT',
-        vttContent: 'VTT',
-      });
-
-      expect(await getCachedSubtitles(target)).not.toBeNull();
-
-      await deleteCachedSubtitles(target);
-      expect(await getCachedSubtitles(target)).toBeNull();
-      // 1 for save, 1 for delete
-      expect(listener).toHaveBeenCalledTimes(2);
       window.removeEventListener('subtitles-cache-updated', listener);
     });
   });

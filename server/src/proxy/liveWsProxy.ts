@@ -1,6 +1,7 @@
 import type { IncomingMessage, Server } from 'node:http';
 import { WebSocket, WebSocketServer } from 'ws';
 import type { ApiServerConfig } from '../config.js';
+import { isAllowedOrigin } from '../cors.js';
 import { timingSafePasswordEqual } from '../security/passwordSecurity.js';
 import { ACCESS_COOKIE_NAME, readCookieValue, timingSafeCookieEqual } from '../security/accessCookie.js';
 import { AuthAttemptLimiter } from '../security/authAttemptLimiter.js';
@@ -300,8 +301,7 @@ const isOriginAllowed = (request: IncomingMessage, allowedOrigins: string[]): bo
   if (!allowedOrigins.length) return true;
   const origin = request.headers.origin;
   if (!origin) return true;
-  if (allowedOrigins.includes('*')) return true;
-  return allowedOrigins.includes(origin);
+  return isAllowedOrigin(origin, allowedOrigins);
 };
 
 export function attachLiveWsUpgrade(

@@ -7,7 +7,6 @@ import {
   restoreSidebarIfAutoCollapsed,
   isSidebarAutoCollapsedByMediaNav,
   resetMediaNavResponsiveState,
-  mediaNavResponsive,
 } from './mediaNavResponsive';
 import { NARROW_SCREEN_MEDIA_NAV_COLLAPSE_THRESHOLD_PX } from '@/constants/layout';
 
@@ -157,16 +156,6 @@ describe('mediaNavResponsive', () => {
 
       expect(useMediaNavStore.getState().isOpen).toBe(false);
       expect(useUIStore.getState().isHistorySidebarOpen).toBe(true);
-    });
-  });
-
-  describe('mediaNavResponsive container object', () => {
-    it('exports all utility functions on the mediaNavResponsive object', () => {
-      expect(mediaNavResponsive.isNarrowScreenForMediaNav).toBe(isNarrowScreenForMediaNav);
-      expect(mediaNavResponsive.collapseSidebarIfNarrowScreen).toBe(collapseSidebarIfNarrowScreen);
-      expect(mediaNavResponsive.restoreSidebarIfAutoCollapsed).toBe(restoreSidebarIfAutoCollapsed);
-      expect(mediaNavResponsive.isSidebarAutoCollapsedByMediaNav).toBe(isSidebarAutoCollapsedByMediaNav);
-      expect(mediaNavResponsive.resetMediaNavResponsiveState).toBe(resetMediaNavResponsiveState);
     });
   });
 });

@@ -28,9 +28,7 @@ const definedThemeVars = new Set(
 const THEME_VAR_ALLOWLIST = new Set(['--theme-accent-rgb', '--theme-media-bg']);
 
 // Literal cubic-bezier() in component code should use the shared ease tokens
-// from main.css (--ease-out-expo, --ease-spring, ...). Files listed here are
-// known pending convergence and are reported without failing the gate.
-const CUBIC_BEZIER_ALLOWLIST = new Map();
+// from main.css (--ease-out-expo, --ease-spring, ...).
 
 // CSS files that legitimately define the ease tokens or keyframe curves
 // (main.css, animations.css, TurnNavigator.module.css) are out of scope for
@@ -88,22 +86,13 @@ for (const file of sourceFiles) {
     cubicHits.push({ rel, line: lineOf(content, match.index) });
   }
 }
-const unexpectedCubicHits = cubicHits.filter((hit) => !CUBIC_BEZIER_ALLOWLIST.has(hit.rel));
-const allowlistedCubicHits = cubicHits.filter((hit) => CUBIC_BEZIER_ALLOWLIST.has(hit.rel));
-if (unexpectedCubicHits.length > 0) {
+if (cubicHits.length > 0) {
   hasError = true;
   console.error('[check-ui-tokens] Literal cubic-bezier() found in TSX (use shared ease tokens):');
-  for (const hit of unexpectedCubicHits) {
+  for (const hit of cubicHits) {
     console.error(`  ${hit.rel}:${hit.line}`);
   }
-}
-if (allowlistedCubicHits.length > 0) {
-  console.warn('[check-ui-tokens] Allowlisted cubic-bezier() literals pending convergence:');
-  for (const hit of allowlistedCubicHits) {
-    console.warn(`  ${hit.rel}:${hit.line} (${CUBIC_BEZIER_ALLOWLIST.get(hit.rel)})`);
-  }
-}
-if (unexpectedCubicHits.length === 0 && allowlistedCubicHits.length === 0) {
+} else {
   console.log('[check-ui-tokens] OK: no literal cubic-bezier() in TSX.');
 }
 
@@ -116,7 +105,6 @@ if (unexpectedCubicHits.length === 0 && allowlistedCubicHits.length === 0) {
 // files fail the gate.
 const textPxPattern = /text-\[\d+(?:\.\d+)?px\]/g;
 const bgHexPattern = /bg-\[#([0-9a-fA-F]{3,8})\]/g;
-const TEXT_PX_ALLOWLIST = new Map();
 const BG_HEX_ALLOWLIST = new Map([
   [
     'src/components/library/thumbnails/SpreadsheetThumbnail.tsx',
@@ -129,7 +117,6 @@ const BG_HEX_ALLOWLIST = new Map([
 ]);
 let textPxCount = 0;
 let bgHexCount = 0;
-let textPxAllowlisted = 0;
 let bgHexAllowlisted = 0;
 const textPxFiles = new Set();
 const bgHexFiles = new Set();
@@ -143,15 +130,14 @@ for (const file of sourceFiles) {
   if (bgHits > 0) bgHexFiles.add(rel);
   textPxCount += textHits;
   bgHexCount += bgHits;
-  if (textHits > 0 && TEXT_PX_ALLOWLIST.has(rel)) textPxAllowlisted += textHits;
   if (bgHits > 0 && BG_HEX_ALLOWLIST.has(rel)) bgHexAllowlisted += bgHits;
 }
-const unexpectedTextPx = textPxCount - textPxAllowlisted;
+const unexpectedTextPx = textPxCount;
 const unexpectedBgHex = bgHexCount - bgHexAllowlisted;
 if (unexpectedTextPx > 0) {
   hasError = true;
   console.error(`[check-ui-tokens] Arbitrary text-[Npx] must use @theme font-size tokens (x${unexpectedTextPx}):`);
-  for (const rel of [...textPxFiles].filter((rel) => !TEXT_PX_ALLOWLIST.has(rel)).sort()) {
+  for (const rel of [...textPxFiles].sort()) {
     console.error(`  ${rel}`);
   }
 }
@@ -164,7 +150,7 @@ if (unexpectedBgHex > 0) {
 }
 if (unexpectedTextPx === 0 && unexpectedBgHex === 0) {
   console.log(
-    `[check-ui-tokens] OK: text-[Npx] fully tokenized (allowlisted x${textPxAllowlisted}); ` +
+    `[check-ui-tokens] OK: text-[Npx] fully tokenized; ` +
       `bg-[#hex] within allowlist (allowlisted x${bgHexAllowlisted} in ${bgHexFiles.size} files).`,
   );
   for (const [rel, reason] of BG_HEX_ALLOWLIST) {

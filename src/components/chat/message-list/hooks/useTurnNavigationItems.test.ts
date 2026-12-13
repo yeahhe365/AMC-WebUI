@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { extractTurnNavigationItems, useTurnNavigationItems } from './useTurnNavigationItems';
+import { useTurnNavigationItems } from './useTurnNavigationItems';
 import type { ChatMessage } from '@/types';
 
 function createMessage(
@@ -11,6 +11,9 @@ function createMessage(
     ...partial,
   };
 }
+
+const extractTurnNavigationItems = (messages: ChatMessage[]) =>
+  renderHook(() => useTurnNavigationItems(messages)).result.current;
 
 describe('extractTurnNavigationItems', () => {
   it('returns empty array when there are no messages or no user messages', () => {

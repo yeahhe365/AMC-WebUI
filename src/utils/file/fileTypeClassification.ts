@@ -249,33 +249,6 @@ const isInlineDataMimeType = (mimeType?: string): boolean =>
   isVideoMimeType(mimeType) ||
   isPdfMimeType(mimeType);
 
-export const getFileTypeCategory = (mimeType: string, error?: string, filename?: string): FileCategory => {
-  if (filename) {
-    return resolveFileCategory({ type: mimeType, error, name: filename });
-  }
-
-  const normalized = normalizeMimeType(mimeType);
-
-  if (error) return 'error';
-  if (isYoutubeMimeType(normalized)) return 'youtube';
-  if (isAudioMimeType(normalized)) return 'audio';
-  if (isVideoMimeType(normalized)) return 'video';
-  if (isPdfMimeType(normalized)) return 'pdf';
-  if (isImageMimeType(normalized)) return 'image';
-  if (
-    SUPPORTED_SPREADSHEET_MIME_TYPES.includes(normalized) ||
-    normalized === 'text/csv' ||
-    normalized === 'application/vnd.ms-excel'
-  )
-    return 'spreadsheet';
-
-  if (SUPPORTED_DOC_MIME_TYPES.includes(normalized)) return 'doc';
-  if (SUPPORTED_PRESENTATION_MIME_TYPES.includes(normalized)) return 'presentation';
-  if (SUPPORTED_ARCHIVE_MIME_TYPES.includes(normalized)) return 'archive';
-
-  return 'text';
-};
-
 export const getFileKindFlags = (file: FileKindInput): FileKindFlags => {
   const category = resolveFileCategory(file);
   const isPdf = category === 'pdf' || isPdfFile(file);

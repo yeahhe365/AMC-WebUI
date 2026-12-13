@@ -123,6 +123,3 @@ export const getChatToolsForSurface = (context: ChatToolAvailabilityContext): Ch
 
     return tool.isAvailable(context);
   });
-
-export const getSlashCommandToolDefinitions = (): ChatToolDefinition[] =>
-  CHAT_TOOL_REGISTRY.filter((tool) => !!tool.slashCommand);

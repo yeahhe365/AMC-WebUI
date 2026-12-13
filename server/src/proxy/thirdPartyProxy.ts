@@ -32,7 +32,7 @@ const STRIPPED_PROXY_REQUEST_HEADERS = new Set([
   // route table entry). It is consumed by resolveRoute and must not leak
   // upstream.
   'x-third-party-base-url',
-  'x-third-party-extra-headers',
+  THIRD_PARTY_EXTRA_HEADERS_HEADER,
 ]);
 
 const THIRD_PARTY_PROVIDER_HEADER = 'x-third-party-provider';

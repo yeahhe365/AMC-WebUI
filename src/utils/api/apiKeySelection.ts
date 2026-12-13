@@ -1,7 +1,11 @@
 import { type AppSettings, type ChatSettings, type ThirdPartyConnection } from '@/types';
 import { API_KEY_LAST_USED_INDEX_BY_TARGET_KEY, API_KEY_LAST_USED_INDEX_KEY } from '@/constants/storageKeys';
 import { logService } from '@/services/logService';
-import { readPersistentStorageItem, writePersistentStorageItem } from '@/stores/persistentStorage';
+import {
+  readPersistentStorageItem,
+  removePersistentStorageItem,
+  writePersistentStorageItem,
+} from '@/stores/persistentStorage';
 import { safeJsonParse } from '@/utils/safeJsonParse';
 import { isUnavailableThirdPartyRoute, resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import {
@@ -114,20 +118,14 @@ const readRotationMap = (): Record<string, number> => {
     }
   }
 
-  const legacyIndex = readPersistentStorageItem(API_KEY_LAST_USED_INDEX_KEY);
-  if (legacyIndex !== null) {
-    const parsed = parseInt(legacyIndex, 10);
-    if (!Number.isNaN(parsed)) {
-      return { [GEMINI_API_KEY_ROTATION_TARGET]: parsed };
-    }
-  }
-
   return {};
 };
 
 const writeRotationIndex = (targetId: string, index: number) => {
   const nextMap = { ...readRotationMap(), [targetId]: index };
   writePersistentStorageItem(API_KEY_LAST_USED_INDEX_BY_TARGET_KEY, JSON.stringify(nextMap));
+  // Drop the pre-map single-index key so it does not linger in storage forever.
+  removePersistentStorageItem(API_KEY_LAST_USED_INDEX_KEY);
 };
 
 export const getKeyForRequest = (

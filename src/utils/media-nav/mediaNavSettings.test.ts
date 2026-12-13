@@ -1,29 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { applyMediaNavKindToSettings, hasActiveMediaNavSettings } from './mediaNavSettings';
+import { applyMediaNavKindToSettings } from './mediaNavSettings';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 
 describe('mediaNavSettings', () => {
-  describe('hasActiveMediaNavSettings', () => {
-    it('returns false when all media nav settings are false or undefined', () => {
-      expect(hasActiveMediaNavSettings({})).toBe(false);
-      expect(
-        hasActiveMediaNavSettings({
-          isPdfNavEnabled: false,
-          isVideoNavEnabled: false,
-          isAudioNavEnabled: false,
-          isImageNavEnabled: false,
-        }),
-      ).toBe(false);
-    });
-
-    it('returns true when any media nav mode is enabled', () => {
-      expect(hasActiveMediaNavSettings({ isPdfNavEnabled: true })).toBe(true);
-      expect(hasActiveMediaNavSettings({ isVideoNavEnabled: true })).toBe(true);
-      expect(hasActiveMediaNavSettings({ isAudioNavEnabled: true })).toBe(true);
-      expect(hasActiveMediaNavSettings({ isImageNavEnabled: true })).toBe(true);
-    });
-  });
-
   describe('applyMediaNavKindToSettings', () => {
     it('enables the requested kind and disables all other kinds', () => {
       const initial = {

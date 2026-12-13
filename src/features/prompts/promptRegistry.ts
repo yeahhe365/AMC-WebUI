@@ -15,9 +15,6 @@ export const isBboxSystemInstruction = (instruction?: string | null) =>
 export const isHdGuideSystemInstruction = (instruction?: string | null) =>
   !!instruction && instruction.includes(HD_GUIDE_PROMPT_MARKER);
 
-export const isTaskSuggestionSystemInstruction = (instruction?: string | null) =>
-  !!instruction && instruction.includes(TASK_SUGGESTION_PROMPT_MARKER);
-
 export const loadOpenUiSystemPrompt = async () => (await import('./openUi')).OPEN_UI_SYSTEM_PROMPT;
 
 export const loadDeepSearchSystemPrompt = async () => (await import('./deepSearch')).DEEP_SEARCH_SYSTEM_PROMPT;

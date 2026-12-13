@@ -1,5 +1,5 @@
 import { describe, expect, it, afterEach } from 'vitest';
-import { isMacPlatform, getModifierKeySymbol, getAltKeySymbol, getSaveShortcutHint } from './platform';
+import { isMacPlatform, getModifierKeySymbol, getSaveShortcutHint } from './platform';
 
 describe('platform utility', () => {
   const originalNavigator = globalThis.navigator;
@@ -50,14 +50,12 @@ describe('platform utility', () => {
     it('returns Mac symbols on Mac platform', () => {
       mockNavigator('MacIntel', '');
       expect(getModifierKeySymbol()).toBe('⌘');
-      expect(getAltKeySymbol()).toBe('⌥');
       expect(getSaveShortcutHint()).toBe('⌘ Enter');
     });
 
     it('returns PC symbols on Windows platform', () => {
       mockNavigator('Win32', '');
       expect(getModifierKeySymbol()).toBe('Ctrl');
-      expect(getAltKeySymbol()).toBe('Alt');
       expect(getSaveShortcutHint()).toBe('Ctrl+Enter');
     });
   });

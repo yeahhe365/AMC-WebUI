@@ -111,19 +111,6 @@ const pruneUsageStore = (store: IDBObjectStore, now: number, limits: ApiUsageRet
     expireOldRecords();
   });
 
-/** 手动裁剪一次（测试、或"清空历史"这类入口需要时调用）。返回删掉的条数。 */
-export const pruneApiUsage = (
-  now: number = Date.now(),
-  limits: ApiUsageRetentionLimits = DEFAULT_API_USAGE_RETENTION,
-): Promise<number> =>
-  withWriteLock(async () => {
-    const db = await getDb();
-    const tx = db.transaction(API_USAGE_STORE, 'readwrite');
-    const deleted = await pruneUsageStore(tx.objectStore(API_USAGE_STORE), now, limits);
-    await transactionToPromise(tx);
-    return deleted;
-  });
-
 export const addApiUsageRecord = (record: ApiUsageRecord) =>
   withWriteLock(async () => {
     const db = await getDb();

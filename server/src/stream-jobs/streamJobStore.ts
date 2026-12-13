@@ -10,7 +10,7 @@ const JOB_SECRET_HEADER = 'x-amc-job-secret';
 
 // ── Job data structures ─────────────────────────────────────────────────────
 
-export interface StreamJobChunk {
+interface StreamJobChunk {
   seq: number;
   data: string;
 }

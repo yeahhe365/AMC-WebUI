@@ -60,30 +60,6 @@ export const getConnectionDisplayTemplateId = (
   return connection.protocol === 'anthropic' ? 'custom-anthropic' : 'custom-openai';
 };
 
-type ThirdPartyConnectionStatusKind = 'disabled' | 'missing-key' | 'missing-url' | 'ready';
-
-export const getThirdPartyConnectionStatus = (
-  connection: Pick<ThirdPartyConnection, 'enabled' | 'apiKey' | 'baseUrl'> & { authOptional?: boolean },
-): ThirdPartyConnectionStatusKind => {
-  if (!connection.enabled) {
-    return 'disabled';
-  }
-  if (!connection.authOptional && !connection.apiKey?.trim()) {
-    return 'missing-key';
-  }
-  if (!connection.baseUrl?.trim()) {
-    return 'missing-url';
-  }
-  return 'ready';
-};
-
-export const isThirdPartyConnectionInUse = (
-  connectionId: string,
-  sessions: Array<{ settings?: { providerId?: string } }>,
-  defaultProviderId?: string,
-): boolean =>
-  defaultProviderId === connectionId || sessions.some((session) => session.settings?.providerId === connectionId);
-
 export const getProxyProviderHeader = (templateId: ThirdPartyTemplateId | string): string => {
   if (templateId === 'custom-openai' || templateId === 'custom-anthropic' || templateId === 'custom') {
     return 'custom';

@@ -16,12 +16,6 @@ export const isMacPlatform = (): boolean => {
 export const getModifierKeySymbol = (): string => (isMacPlatform() ? '⌘' : 'Ctrl');
 
 /**
- * Returns the Alt/Option modifier display symbol:
- * '⌥' on Mac/Apple devices, 'Alt' on Windows/Linux.
- */
-export const getAltKeySymbol = (): string => (isMacPlatform() ? '⌥' : 'Alt');
-
-/**
  * Returns the save shortcut hint string (e.g. '⌘ Enter' on Mac, 'Ctrl+Enter' on PC).
  */
 export const getSaveShortcutHint = (): string => (isMacPlatform() ? '⌘ Enter' : 'Ctrl+Enter');

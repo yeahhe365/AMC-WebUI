@@ -1,3 +1,5 @@
+import { isRecord } from '../../../shared/predicates';
+
 const DECISION_QUESTION_TYPES = ['noul', 'choice', 'score'] as const;
 type DecisionQuestionType = (typeof DECISION_QUESTION_TYPES)[number];
 
@@ -6,9 +8,6 @@ interface DecisionQuestion {
   instructions?: unknown;
   criteria?: unknown;
 }
-
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  !!value && typeof value === 'object' && !Array.isArray(value);
 
 const isDecisionQuestion = (value: unknown): value is DecisionQuestion =>
   isRecord(value) && DECISION_QUESTION_TYPES.some((type) => type === value.type);

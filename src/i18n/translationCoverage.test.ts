@@ -5,11 +5,18 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 import { SUPPORTED_LANGUAGES } from './languageRegistry';
-import { ensureAllFeatureTranslations } from './featureTranslations';
+import { ensureFeatureTranslations } from './featureTranslations';
 import { getTranslator, translations } from './translations';
 import { discoverTranslationFiles } from '../../scripts/lib/i18nFiles.mjs';
 
 const projectRoot = path.resolve(__dirname, '../..');
+
+const ensureAllFeatureTranslations = () =>
+  Promise.all([
+    ensureFeatureTranslations('settings'),
+    ensureFeatureTranslations('logViewer'),
+    ensureFeatureTranslations('scenarios'),
+  ]).then(() => undefined);
 
 const readProjectFile = (relativePath: string) => fs.readFileSync(path.join(projectRoot, relativePath), 'utf8');
 

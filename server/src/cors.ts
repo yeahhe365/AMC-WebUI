@@ -1,17 +1,24 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
+/**
+ * Whether an Origin header value matches the allowlist. A missing origin or
+ * an empty allowlist never matches here; callers that treat those cases as
+ * "allow" (the WebSocket upgrade path) must short-circuit before calling.
+ */
+export function isAllowedOrigin(origin: string | undefined, allowedOrigins: string[]): boolean {
+  if (!origin) {
+    return false;
+  }
+  return allowedOrigins.includes('*') || allowedOrigins.includes(origin);
+}
+
 export function getCorsHeaders(request: IncomingMessage, allowedOrigins: string[]): Record<string, string> {
   if (!allowedOrigins.length) {
     return {};
   }
 
   const origin = request.headers.origin;
-  if (!origin) {
-    return {};
-  }
-
-  const isAllowed = allowedOrigins.includes('*') || allowedOrigins.includes(origin);
-  if (!isAllowed) {
+  if (!origin || !isAllowedOrigin(origin, allowedOrigins)) {
     return {};
   }
 

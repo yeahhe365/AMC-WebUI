@@ -9,6 +9,7 @@ import path from 'node:path';
 import { assertMcpHttpUrlAllowed, createSafeMcpFetch, type FetchLike } from './mcpHttpSecurity.js';
 import { redactSensitiveText } from './mcpRedact.js';
 import { sanitizeMcpTimeout } from '../../../shared/mcpServerConfig.js';
+import { getErrorMessage } from '../../../shared/errorMessage.js';
 import type {
   McpClientBridge,
   McpLogEntry,
@@ -325,7 +326,6 @@ export const createMcpClientBridge = (options: McpClientBridgeOptions = {}): Mcp
 
   const logBuffers = new Map<string, McpLogEntry[]>();
   const knownServerIds = new Set<string>();
-  const getErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
   const appendLog = (serverId: string, level: McpLogLevel, rawMessage: string): void => {
     knownServerIds.add(serverId);
     const existingLogs = logBuffers.get(serverId) ?? [];
@@ -468,7 +468,7 @@ export const createMcpClientBridge = (options: McpClientBridgeOptions = {}): Mcp
         appendLog(server.id, 'info', `Listed ${tools.length} tools`);
         return tools;
       } catch (listToolsError) {
-        appendLog(server.id, 'error', getErrorMessage(listToolsError));
+        appendLog(server.id, 'error', getErrorMessage(listToolsError, 'Unknown error'));
         throw listToolsError;
       }
     },
@@ -507,7 +507,7 @@ export const createMcpClientBridge = (options: McpClientBridgeOptions = {}): Mcp
         appendLog(server.id, 'info', `Called tool ${toolName} successfully`);
         return result;
       } catch (callToolError) {
-        appendLog(server.id, 'error', getErrorMessage(callToolError));
+        appendLog(server.id, 'error', getErrorMessage(callToolError, 'Unknown error'));
         throw callToolError;
       }
     },

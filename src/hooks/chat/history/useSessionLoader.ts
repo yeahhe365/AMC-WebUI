@@ -30,10 +30,10 @@ import {
 import { loadInitialSessionData } from './sessionInitialLoad';
 import {
   createSettingsForNewChat,
-  sanitizeSessionModel,
   type SessionLoaderHistoryOptions,
   type SessionLoaderStartOptions,
 } from './sessionLoaderSettings';
+import { sanitizeSessionModel } from '@/stores/sessionModels';
 import { focusChatInput } from '@/utils/chat-input/focus';
 import { closeMediaNavPanel } from '@/stores/mediaNavStore';
 

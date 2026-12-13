@@ -1,8 +1,5 @@
 import type { McpServerAuthType, McpServerConfig, McpServerTransport } from '../../shared/mcpServerConfig';
-import {
-  APP_LANGUAGE_IDS as REGISTRY_APP_LANGUAGE_IDS,
-  type AppLanguage as RegistryAppLanguage,
-} from '@/i18n/languageRegistry';
+import { type AppLanguage as RegistryAppLanguage } from '@/i18n/languageRegistry';
 
 export interface ModelCapabilities {
   vision?: boolean;
@@ -205,8 +202,6 @@ export const TRANSLATION_TARGET_LANGUAGES = [
 ] as const;
 export type TranslationTargetLanguage = (typeof TRANSLATION_TARGET_LANGUAGES)[number];
 
-/** All valid app language identifiers — used for both type checking and runtime validation. */
-export const APP_LANGUAGE_IDS = REGISTRY_APP_LANGUAGE_IDS;
 export type AppLanguage = RegistryAppLanguage;
 
 export interface SafetySetting {

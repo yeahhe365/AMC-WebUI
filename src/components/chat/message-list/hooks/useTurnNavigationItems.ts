@@ -82,10 +82,6 @@ function buildTurnNavigationItems(messages: readonly ChatMessage[], cache: Snipp
   return items;
 }
 
-export function extractTurnNavigationItems(messages: readonly ChatMessage[]): TurnNavigationItem[] {
-  return buildTurnNavigationItems(messages, new Map());
-}
-
 export function useTurnNavigationItems(messages: readonly ChatMessage[]): TurnNavigationItem[] {
   const cache = useRef<SnippetCache>(new Map());
   return useMemo(() => buildTurnNavigationItems(messages, cache.current), [messages]);

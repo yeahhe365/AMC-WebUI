@@ -7,13 +7,11 @@ import {
   validateUrlItem,
   parseAndValidateUrlList,
   MAX_URL_CONTEXT_COUNT,
-  MAX_URL_CONTENT_SIZE_MB,
 } from './urlContext';
 
 describe('urlContext utils', () => {
   it('defines official Gemini limits as constants', () => {
     expect(MAX_URL_CONTEXT_COUNT).toBe(20);
-    expect(MAX_URL_CONTENT_SIZE_MB).toBe(34);
   });
 
   describe('isLocalOrPrivateUrl', () => {

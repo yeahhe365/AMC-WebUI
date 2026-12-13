@@ -1,5 +1,5 @@
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
-import { sanitizeSessionModel as sanitizeSessionModelWithFallback, sortSessionsInPlace } from '@/stores/sessionModels';
+import { sanitizeSessionModel, sortSessionsInPlace } from '@/stores/sessionModels';
 import type { SetActiveSessionOptions } from '@/stores/chatStore';
 import type { LastActiveSessionSnapshot } from '@/utils/chat/lastActiveSession';
 import { GEMINI_PROVIDER_ID, type AppSettings, type ChatSettings, type SavedChatSession } from '@/types';
@@ -14,9 +14,6 @@ export interface SessionLoaderStartOptions extends SessionLoaderHistoryOptions {
 }
 
 export const sortSessionsByPinnedAndTimestamp = (sessions: SavedChatSession[]) => sortSessionsInPlace([...sessions]);
-
-export const sanitizeSessionModel = (session: SavedChatSession): SavedChatSession =>
-  sanitizeSessionModelWithFallback(session, DEFAULT_CHAT_SETTINGS.modelId);
 
 const getMostRecentTemplateSession = (sessions: SavedChatSession[], excludeSessionId?: string | null) =>
   [...sessions]

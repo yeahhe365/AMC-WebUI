@@ -1,4 +1,4 @@
-import type { HLJSApi, LanguageFn } from 'highlight.js';
+import type { LanguageFn } from 'highlight.js';
 import bash from 'highlight.js/lib/languages/bash';
 import c from 'highlight.js/lib/languages/c';
 import cpp from 'highlight.js/lib/languages/cpp';
@@ -90,19 +90,3 @@ export const HIGHLIGHT_ALIASES: Record<string, string[]> = {
 };
 
 export const HIGHLIGHT_PLAINTEXT = ['text', 'txt', 'plaintext'];
-
-let isRegistered = false;
-
-export const registerHighlightLanguages = (hljs: HLJSApi) => {
-  if (isRegistered) return;
-
-  Object.entries(HIGHLIGHT_LANGUAGES).forEach(([name, language]) => {
-    hljs.registerLanguage(name, language);
-  });
-
-  Object.entries(HIGHLIGHT_ALIASES).forEach(([languageName, aliases]) => {
-    hljs.registerAliases(aliases, { languageName });
-  });
-
-  isRegistered = true;
-};

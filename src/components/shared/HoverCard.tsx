@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { copyTextToClipboard } from '@/utils/clipboard';
 
 const POINTER_GRACE_MS = 150;
 const ANCHOR_GAP = 8;
@@ -159,10 +160,7 @@ export const HoverCard: React.FC<HoverCardProps> = ({
   const handleCopy = async (e: React.MouseEvent | React.KeyboardEvent) => {
     if (!copyText || copied) return;
     e.stopPropagation();
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(copyText);
-      }
+    if (await copyTextToClipboard(copyText)) {
       setCopied(true);
       if (copyTimerRef.current !== null) {
         clearTimeout(copyTimerRef.current);
@@ -170,8 +168,6 @@ export const HoverCard: React.FC<HoverCardProps> = ({
       copyTimerRef.current = setTimeout(() => {
         setCopied(false);
       }, 1200);
-    } catch {
-      // ignore
     }
   };
 

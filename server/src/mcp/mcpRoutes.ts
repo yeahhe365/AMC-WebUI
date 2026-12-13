@@ -10,6 +10,7 @@ import {
   sanitizeStringRecord,
 } from '../../../shared/mcpServerConfig.js';
 import { isRecord } from '../../../shared/predicates.js';
+import { getErrorMessage } from '../../../shared/errorMessage.js';
 
 const MCP_TOOLS_PATH = '/api/mcp/tools';
 const MCP_CALL_PATH = '/api/mcp/call';
@@ -61,7 +62,7 @@ const streamNdjsonResponse = async (
     if (response.writableEnded) return;
     writeLine({ type: 'result', ...(result !== undefined ? { result } : {}) });
   } catch (streamError) {
-    writeLine({ type: 'error', error: getErrorMessage(streamError) });
+    writeLine({ type: 'error', error: getErrorMessage(streamError, 'Unknown error') });
   } finally {
     response.end();
   }
@@ -244,8 +245,6 @@ const parseMcpServer = (value: unknown, options: McpRouteOptions): McpServerPars
   return { ok: true, server };
 };
 
-const getErrorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
-
 type McpServerErrorEntry = {
   serverId: string;
   serverName: string;
@@ -285,7 +284,7 @@ const runPerServerConcurrently = async <T>(
           error: {
             serverId: server.id,
             serverName: server.name,
-            error: getErrorMessage(operationError),
+            error: getErrorMessage(operationError, 'Unknown error'),
           },
         };
       }
@@ -447,7 +446,7 @@ const respondToSingleServerRequest = async (
       const result = await invocation(server);
       sendJson(request, response, 200, { result: result as Record<string, unknown> }, allowedOrigins);
     } catch (invocationError) {
-      sendJson(request, response, 502, { error: getErrorMessage(invocationError) }, allowedOrigins);
+      sendJson(request, response, 502, { error: getErrorMessage(invocationError, 'Unknown error') }, allowedOrigins);
     }
   };
 

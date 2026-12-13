@@ -1,5 +1,4 @@
 import {
-  clearStore,
   countAll,
   deleteKeyValue,
   deleteMany,
@@ -129,52 +128,12 @@ export const updateStoredEmbeddingName = async (id: string, newName: string): Pr
 };
 
 /**
- * Saves a batch of embedding items in one transaction.
- */
-export const saveBatchStoredEmbeddings = async (items: MultimodalEmbeddingItem[]): Promise<void> => {
-  await putMany(EMBEDDINGS_STORE, items);
-};
-
-/**
- * Removes a single embedding item by ID.
- */
-export const removeStoredEmbedding = async (id: string): Promise<void> => {
-  if (!id) return;
-  await deleteMany(EMBEDDINGS_STORE, [id]);
-};
-
-/**
  * Removes several embedding items in one transaction.
  */
 export const removeStoredEmbeddings = async (ids: string[]): Promise<void> => {
   const keys = ids.filter(Boolean);
   if (keys.length === 0) return;
   await deleteMany(EMBEDDINGS_STORE, keys);
-};
-
-/**
- * Removes all embeddings associated with a specific session ID.
- */
-export const removeStoredEmbeddingsBySessionId = async (sessionId: string): Promise<void> => {
-  if (!sessionId) return;
-  await ensureLegacyEmbeddingsMigrated();
-  const allItems = await getAll<MultimodalEmbeddingItem>(EMBEDDINGS_STORE);
-  const idsToDelete = allItems.filter((item) => item.sessionId === sessionId).map((item) => item.id);
-  if (idsToDelete.length > 0) {
-    await deleteMany(EMBEDDINGS_STORE, idsToDelete);
-  }
-};
-
-/**
- * Clears all multimodal embeddings, including any un-migrated legacy record.
- */
-export const clearAllStoredEmbeddings = async (): Promise<void> => {
-  await clearStore(EMBEDDINGS_STORE);
-  try {
-    await deleteKeyValue(MULTIMODAL_EMBEDDING_KEY);
-  } catch {
-    // The legacy record is best-effort cleanup at this point.
-  }
 };
 
 /**
