@@ -147,6 +147,16 @@ describe('createConnectionFromTemplate', () => {
     expect(conn.modelId).toBe('deepseek-ai/deepseek-v4-pro');
   });
 
+  it('creates an Atlara connection on the OpenAI-compatible endpoint', () => {
+    const conn = createConnectionFromTemplate('atlara', [], 'conn-atlara');
+
+    expect(conn.name).toBe('Atlara');
+    expect(conn.templateId).toBe('atlara');
+    expect(conn.protocol).toBe('openai-compatible');
+    expect(conn.baseUrl).toBe('https://api.atlara.ai/v1');
+    expect(conn.modelId).toBe('DeepSeek-V4.1-Flash');
+  });
+
   it('provides valid defaults and non-empty models for all template IDs', () => {
     THIRD_PARTY_TEMPLATE_IDS.forEach((templateId) => {
       const conn = createConnectionFromTemplate(templateId, [], `test-${templateId}`);
