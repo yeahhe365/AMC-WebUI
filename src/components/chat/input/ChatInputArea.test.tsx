@@ -47,7 +47,7 @@ describe('ChatInputArea default spacing', () => {
     const source = fs.readFileSync(chatInputAreaPath, 'utf8');
     const layoutSource = fs.readFileSync(path.resolve(__dirname, '../../../constants/layout.ts'), 'utf8');
 
-    // ponytail: selector extracted to FOCUS_BLOCKING_SELECTOR in constants/layout.ts
+    // selector lives in constants/layout.ts as FOCUS_BLOCKING_SELECTOR
     expect(layoutSource).toContain('export const FOCUS_BLOCKING_SELECTOR =');
     expect(source).toContain('FOCUS_BLOCKING_SELECTOR');
     expect(source).toContain('onClick={handleInputShellClick}');
@@ -94,7 +94,7 @@ describe('ChatInputArea default spacing', () => {
     const source = fs.readFileSync(chatInputAreaPath, 'utf8');
     const layoutSource = fs.readFileSync(chatInputAreaLayoutPath, 'utf8');
 
-    // ponytail: shell className became a template literal (expanded modifier), onClick on its own line
+    // shell className is a template literal, onClick is on its own line
     const queuedStripIndex = source.indexOf('className={queuedSubmissionContainerClass}');
     const inputShellIndex = source.indexOf('className={`${inputContainerClass}');
     const inputShellEndIndex = source.indexOf('<ChatTextArea', inputShellIndex);

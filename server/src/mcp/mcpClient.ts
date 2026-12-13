@@ -40,8 +40,7 @@ const callToolTimeoutMs = (server: McpServerConfig): number => {
 const connectTimeoutMs = (server: McpServerConfig): number =>
   Math.max(MCP_REQUEST_TIMEOUT_MS, (sanitizeMcpTimeout(server.timeout) ?? 0) * 1000);
 
-// ponytail: synced from package.json so clientInfo stays current; clientInfo is
-// informational only, so degrade to 0.0.0 instead of crashing on a missing file
+// shortcut: read version from package.json at startup, degrade to 0.0.0 if missing, upgrade when clientInfo version must be exact
 const APP_VERSION = (() => {
   try {
     const { version } = JSON.parse(readFileSync(path.join(process.cwd(), 'package.json'), 'utf8'));

@@ -26,6 +26,7 @@ jobs:
       - run: pnpm run lint
       - run: pnpm run knip
       - run: pnpm run i18n:check
+      - run: pnpm run check:ui-tokens
 
   dependency-security:
     name: Dependency security / pnpm audit
