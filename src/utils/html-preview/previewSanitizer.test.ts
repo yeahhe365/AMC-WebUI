@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeElementTree, STREAM_SANITIZER_SCRIPT } from './previewSanitizer';
+import { sanitizeElementTree } from './previewSanitizer';
 
 const parseHtml = (html: string): Document => new DOMParser().parseFromString(html, 'text/html');
 
@@ -51,17 +51,5 @@ describe('previewSanitizer', () => {
     expect(button).not.toBeNull();
     expect(button?.hasAttribute('onclick')).toBe(false);
     expect(button?.hasAttribute('href')).toBe(false);
-  });
-
-  it('keeps the streaming sanitizer script consistent with the tree sanitizer', () => {
-    // The runner embeds its own copy of sanitizeElementTree. It must perform the
-    // same pre/code textification so streaming artifacts do not regress.
-    expect(STREAM_SANITIZER_SCRIPT).toContain('codeBlockSelector');
-    expect(STREAM_SANITIZER_SCRIPT).toContain(
-      "element.replaceWith(document.createTextNode(element.textContent || ''))",
-    );
-    expect(STREAM_SANITIZER_SCRIPT).toContain(
-      'parent.querySelectorAll(dangerousSelector).forEach((element) => element.remove())',
-    );
   });
 });

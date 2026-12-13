@@ -23,11 +23,6 @@ export interface SubtitleCue {
 export type SubtitleDisplayMode = 'original' | 'bilingual' | 'translation';
 
 /**
- * Parses offset string (e.g. "1.250s", "12s") to float seconds, defaulting to 0.
- */
-export const parseOffsetSeconds = parseTimeOffsetSecondsOrZero;
-
-/**
  * Formats seconds into SRT timestamp format: HH:MM:SS,mmm
  */
 export function formatTimestampSrt(seconds: number): string {
@@ -74,8 +69,8 @@ export function groupWordsIntoCues(words: WordAnnotation[]): SubtitleCue[] {
     const firstWord = currentWords[0];
     const lastWord = currentWords[currentWords.length - 1];
 
-    const startSeconds = parseOffsetSeconds(firstWord.start_offset);
-    const endSeconds = Math.max(startSeconds, parseOffsetSeconds(lastWord.end_offset));
+    const startSeconds = parseTimeOffsetSecondsOrZero(firstWord.start_offset);
+    const endSeconds = Math.max(startSeconds, parseTimeOffsetSecondsOrZero(lastWord.end_offset));
 
     // Combine words cleanly (avoid spaces between adjacent CJK characters)
     let combinedText = '';
@@ -113,15 +108,15 @@ export function groupWordsIntoCues(words: WordAnnotation[]): SubtitleCue[] {
 
     if (currentWords.length > 0) {
       const previousWord = currentWords[currentWords.length - 1];
-      const previousEnd = parseOffsetSeconds(previousWord.end_offset);
-      const currentStart = parseOffsetSeconds(word.start_offset);
+      const previousEnd = parseTimeOffsetSecondsOrZero(previousWord.end_offset);
+      const currentStart = parseTimeOffsetSecondsOrZero(word.start_offset);
 
       const silenceGap = currentStart - previousEnd;
       const isPauseBreak = silenceGap > 0.45;
       const isPunctuationBreak = TERMINAL_PUNCTUATION_REGEX.test(previousWord.text.trim());
       const isSpeakerChange = Boolean(word.speaker && previousWord.speaker && word.speaker !== previousWord.speaker);
 
-      const firstStart = parseOffsetSeconds(currentWords[0].start_offset);
+      const firstStart = parseTimeOffsetSecondsOrZero(currentWords[0].start_offset);
       const isDurationLimit = currentStart - firstStart >= 5.5;
       const textLength = currentWords.reduce((totalLength, currentWord) => totalLength + currentWord.text.length, 0);
       const isLengthLimit = textLength >= 60;

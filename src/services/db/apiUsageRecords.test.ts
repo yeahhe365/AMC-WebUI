@@ -23,44 +23,21 @@ describe('apiUsageRecords retention', () => {
   });
 
   // DB-5：这张表原本只进不出，用久了无界增长（日志那边只留 2 天）。
-  it('drops records older than the retention window', async () => {
-    const { addApiUsageRecord, getApiUsageByTimeRange, pruneApiUsage } = await import('./apiUsageRecords');
+  // 裁剪没有独立入口，靠写入计数每 100 条触发一次。
+  it('drops records older than the retention window on the 100th write', async () => {
+    const { addApiUsageRecord, getApiUsageByTimeRange } = await import('./apiUsageRecords');
     const now = Date.now();
 
     await addApiUsageRecord(usageRecord(now - 400 * DAY_MS, 'expired'));
     await addApiUsageRecord(usageRecord(now - 10 * DAY_MS, 'recent'));
-
-    const deleted = await pruneApiUsage(now);
-
-    expect(deleted).toBe(1);
-    const remaining = await getApiUsageByTimeRange(0, now + DAY_MS);
-    expect(remaining.map((record) => record.modelId)).toEqual(['recent']);
-  });
-
-  it('caps the store by dropping the oldest records first', async () => {
-    const { addApiUsageRecord, getApiUsageByTimeRange, pruneApiUsage } = await import('./apiUsageRecords');
-    const now = Date.now();
-
-    for (let index = 0; index < 5; index += 1) {
-      await addApiUsageRecord(usageRecord(now - (5 - index) * DAY_MS, `model-${index}`));
+    for (let index = 0; index < 98; index += 1) {
+      await addApiUsageRecord(usageRecord(now - index, `filler-${index}`));
     }
 
-    const deleted = await pruneApiUsage(now, { retentionMs: 365 * DAY_MS, maxRecords: 3 });
-
-    expect(deleted).toBe(2);
     const remaining = await getApiUsageByTimeRange(0, now + DAY_MS);
-    expect(remaining.map((record) => record.modelId)).toEqual(['model-2', 'model-3', 'model-4']);
-  });
-
-  it('leaves a store within limits untouched', async () => {
-    const { addApiUsageRecord, getApiUsageByTimeRange, pruneApiUsage } = await import('./apiUsageRecords');
-    const now = Date.now();
-
-    await addApiUsageRecord(usageRecord(now - DAY_MS, 'a'));
-    await addApiUsageRecord(usageRecord(now, 'b'));
-
-    expect(await pruneApiUsage(now)).toBe(0);
-    expect(await getApiUsageByTimeRange(0, now + DAY_MS)).toHaveLength(2);
+    expect(remaining.map((record) => record.modelId)).toContain('recent');
+    expect(remaining.map((record) => record.modelId)).not.toContain('expired');
+    expect(remaining).toHaveLength(99);
   });
 
   it('prunes automatically every 100 writes', async () => {

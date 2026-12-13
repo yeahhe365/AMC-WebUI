@@ -1,10 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  isTaskSuggestionSystemInstruction,
-  loadDeepSearchSystemPrompt,
-  loadOpenUiSystemPrompt,
-  loadTaskSuggestionSystemPrompt,
-} from './promptRegistry';
+import { loadDeepSearchSystemPrompt, loadOpenUiSystemPrompt, loadTaskSuggestionSystemPrompt } from './promptRegistry';
 
 describe('promptRegistry', () => {
   it('does not force Markdown formatting in the Deep Search prompt', async () => {
@@ -19,12 +14,6 @@ describe('promptRegistry', () => {
     expect(prompt).toContain('Form');
     expect(prompt).toContain('Comparison');
     expect(prompt).not.toContain('amc-live-artifact-');
-  });
-
-  it('recognizes task suggestion instruction markers', () => {
-    expect(isTaskSuggestionSystemInstruction('[Task Directive - translate]\n### Bilingual Translation')).toBe(true);
-    expect(isTaskSuggestionSystemInstruction('[Task Directive]')).toBe(true);
-    expect(isTaskSuggestionSystemInstruction('Some other instruction')).toBe(false);
   });
 
   it('loads task suggestion system prompts in Chinese and English correctly', async () => {

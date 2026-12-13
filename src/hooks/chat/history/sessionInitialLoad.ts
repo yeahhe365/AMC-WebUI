@@ -19,10 +19,10 @@ import { rehydrateSessionFiles } from '@/utils/chat/session';
 import {
   createSettingsForNewChat,
   resolveNewTabTemplate,
-  sanitizeSessionModel,
   sortSessionsByPinnedAndTimestamp,
   type SessionLoaderStartOptions,
 } from './sessionLoaderSettings';
+import { sanitizeSessionModel } from '@/stores/sessionModels';
 import { TAB_ID } from '@/stores/sync/tabIdentity';
 import { assignAllBucketsOrder } from '@/stores/sessionOrder';
 
@@ -185,7 +185,7 @@ export const loadInitialSessionData = async ({
     }));
     setSavedGroups(normalizedGroups);
 
-    const sortedList = sortSessionsByPinnedAndTimestamp(metadataList.map(sanitizeSessionModel));
+    const sortedList = sortSessionsByPinnedAndTimestamp(metadataList.map((session) => sanitizeSessionModel(session)));
 
     setSavedSessions((prev) => mergeLoadedSessionMetadata(prev, sortedList));
     // 旧数据一次性回填手动顺序：桶内按 (pinned, timestamp) 编号，升级后视觉零突变。

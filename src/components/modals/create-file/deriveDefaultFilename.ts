@@ -14,14 +14,3 @@ export const formatTimestampFilename = (date: Date = new Date()): string => {
 
   return `${year}-${month}-${day}_${hours}-${minutes}-${seconds}`;
 };
-
-/**
- * Standard default filename generator. Content-based title guessing is disabled
- * in favor of consistent, conflict-free timestamp naming.
- */
-export const deriveDefaultFilename = (dateOrContent?: Date | string): string => {
-  if (dateOrContent instanceof Date) {
-    return formatTimestampFilename(dateOrContent);
-  }
-  return formatTimestampFilename();
-};

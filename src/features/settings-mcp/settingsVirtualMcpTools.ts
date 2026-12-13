@@ -1,5 +1,6 @@
 import type { McpToolDefinition } from '@/services/api/mcpApi';
 import { THINKING_LEVELS, TRANSLATION_TARGET_LANGUAGES } from '@/types';
+import { APP_LANGUAGE_IDS } from '@/i18n/languageRegistry';
 
 export const SETTINGS_TOOLS: McpToolDefinition[] = [
   {
@@ -178,7 +179,7 @@ export const SETTINGS_TOOLS: McpToolDefinition[] = [
       properties: {
         language: {
           type: 'string',
-          enum: ['system', 'en', 'zh', 'ja', 'ko', 'es', 'fr', 'de'],
+          enum: [...APP_LANGUAGE_IDS],
           description: 'App interface language code',
         },
         ttsVoice: {

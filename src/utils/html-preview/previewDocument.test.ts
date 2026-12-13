@@ -2,7 +2,6 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import { SEMANTIC_SURFACE_MIN_ALPHA } from '@/constants/themeRegistry';
 import {
   buildHtmlPreviewSrcDoc,
-  buildUnrestrictedHtmlPreviewSrcDoc,
   buildStandaloneHtmlArtifact,
   createStaticPreviewSnapshotContainer,
   balanceFourItemGrids,
@@ -574,7 +573,7 @@ describe('htmlPreview utilities', () => {
   });
 
   it('builds unrestricted code-block previews without CSP, sanitization, or theme height clamps', () => {
-    const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc(
+    const srcDoc = buildHtmlPreviewSrcDoc(
       [
         '<html><head><script src="https://cdn.example/app.js"></script></head>',
         '<body style="min-height:100vh">',
@@ -584,6 +583,7 @@ describe('htmlPreview utilities', () => {
         '<p>Budget $20</p>',
         '</body></html>',
       ].join(''),
+      { privilege: 'unrestricted' },
     );
 
     expect(srcDoc).toContain('cdn.example/app.js');
@@ -599,7 +599,7 @@ describe('htmlPreview utilities', () => {
   });
 
   it('wraps unrestricted HTML fragments without rewriting their markup', () => {
-    const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc('<section onclick="x()">Hi</section>');
+    const srcDoc = buildHtmlPreviewSrcDoc('<section onclick="x()">Hi</section>', { privilege: 'unrestricted' });
 
     expect(srcDoc).toContain('<section onclick="x()">Hi</section>');
     expect(srcDoc).toContain('<html>');
@@ -609,7 +609,7 @@ describe('htmlPreview utilities', () => {
   it('uses the same unrestricted engine when privilege is passed to the shared builder', () => {
     const html = '<section onclick="x()">Hi</section>';
 
-    expect(buildHtmlPreviewSrcDoc(html, { privilege: 'unrestricted' })).toBe(buildUnrestrictedHtmlPreviewSrcDoc(html));
+    expect(buildHtmlPreviewSrcDoc(html, { privilege: 'unrestricted' })).toContain('onclick="x()"');
     expect(buildHtmlPreviewSrcDoc(html)).not.toContain('onclick=');
   });
 
@@ -654,8 +654,9 @@ describe('htmlPreview utilities', () => {
     });
 
     it('does not inject the bridge into a script string containing </body> (unrestricted preview)', () => {
-      const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc(
+      const srcDoc = buildHtmlPreviewSrcDoc(
         `<html><head></head><body><script>const tpl = '<div></body></div>';</script><p>Hello</p></body></html>`,
+        { privilege: 'unrestricted' },
       );
 
       const bridgeIndex = srcDoc.indexOf(HTML_PREVIEW_MESSAGE_CHANNEL);
@@ -664,8 +665,9 @@ describe('htmlPreview utilities', () => {
     });
 
     it('does not inject the bridge before a comment containing </body> (unrestricted preview)', () => {
-      const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc(
+      const srcDoc = buildHtmlPreviewSrcDoc(
         '<html><head></head><body><!-- literal </body> here --><p>Hello</p></body></html>',
+        { privilege: 'unrestricted' },
       );
 
       const bridgeIndex = srcDoc.indexOf(HTML_PREVIEW_MESSAGE_CHANNEL);
@@ -674,7 +676,7 @@ describe('htmlPreview utilities', () => {
     });
 
     it('wraps a fragment with no <html> root and appends the bridge last (unrestricted preview)', () => {
-      const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc('<p>fragment</p>');
+      const srcDoc = buildHtmlPreviewSrcDoc('<p>fragment</p>', { privilege: 'unrestricted' });
 
       const bridgeIndex = srcDoc.indexOf(HTML_PREVIEW_MESSAGE_CHANNEL);
       expect(bridgeIndex).toBeGreaterThan(srcDoc.indexOf('fragment'));
@@ -685,7 +687,7 @@ describe('htmlPreview utilities', () => {
     it('still treats content whose string contains <html as a fragment needing a wrapper', () => {
       // A fragment whose text merely mentions "<html" must not be mistaken for
       // a complete document (the old sniffing regex matched the first "<html ").
-      const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc('<p>show me &lt;html lang="en"&gt;</p>');
+      const srcDoc = buildHtmlPreviewSrcDoc('<p>show me &lt;html lang="en"&gt;</p>', { privilege: 'unrestricted' });
 
       expect(srcDoc).toMatch(/^<!DOCTYPE html><html>/);
       const bridgeIndex = srcDoc.indexOf(HTML_PREVIEW_MESSAGE_CHANNEL);
@@ -744,7 +746,9 @@ describe('htmlPreview utilities', () => {
     });
 
     it('injects echarts vendor script into unrestricted preview documents with charts', () => {
-      const srcDoc = buildUnrestrictedHtmlPreviewSrcDoc('<div><div data-amc-chart=\'{"type":"bar"}\'></div></div>');
+      const srcDoc = buildHtmlPreviewSrcDoc('<div><div data-amc-chart=\'{"type":"bar"}\'></div></div>', {
+        privilege: 'unrestricted',
+      });
 
       expect(srcDoc).toContain('/vendor/echarts.min.js');
     });

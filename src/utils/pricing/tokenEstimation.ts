@@ -24,9 +24,6 @@ const VIDEO_TOKENS_PER_SECOND_LEGACY = 263;
 
 const DEFAULT_VIDEO_FPS = 1;
 
-/** "10s" / "10.5s" → 10 / 10.5. Returns null for anything else. */
-export const parseOffsetSeconds = parseTimeOffsetSeconds;
-
 /** ultra_high is invalid for video (API returns N/A) — fall back to high. */
 const normalizeResolutionForVideo = (resolution: MediaResolution): MediaResolution =>
   resolution === MediaResolution.MEDIA_RESOLUTION_ULTRA_HIGH ? MediaResolution.MEDIA_RESOLUTION_HIGH : resolution;
@@ -61,8 +58,8 @@ interface VideoDurationSource {
  * (e.g. YouTube links, already-uploaded fileUri-only records).
  */
 const getVideoDurationSeconds = async (file: VideoDurationSource): Promise<number | null> => {
-  const start = parseOffsetSeconds(file.videoMetadata?.startOffset);
-  const end = parseOffsetSeconds(file.videoMetadata?.endOffset);
+  const start = parseTimeOffsetSeconds(file.videoMetadata?.startOffset);
+  const end = parseTimeOffsetSeconds(file.videoMetadata?.endOffset);
   if (start !== null && end !== null) return Math.max(0, end - start);
 
   let blob: Blob | null = file.rawFile ?? null;

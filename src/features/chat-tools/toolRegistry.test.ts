@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { getModelCapabilities } from '@/utils/model/modelCapabilities';
-import { getChatToolsForSurface, getSlashCommandToolDefinitions } from './toolRegistry';
+import { getChatToolsForSurface } from './toolRegistry';
 
 describe('chat tool registry', () => {
+  const slashCommandTools = () =>
+    getChatToolsForSurface({
+      surface: 'slash-command',
+      capabilities: getModelCapabilities('gemini-2.5-flash'),
+      hasLocalPythonHandler: true,
+    });
+
   it('keeps toggleable tool ids, labels, slash commands, and settings keys in one registry', () => {
-    expect(getSlashCommandToolDefinitions()).toEqual(
+    expect(slashCommandTools()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
           id: 'googleSearch',
@@ -23,7 +30,7 @@ describe('chat tool registry', () => {
   });
 
   it('drives slash-command tool definitions from the same registry as the toolbar menu', () => {
-    expect(getSlashCommandToolDefinitions().map((tool) => tool.slashCommand?.name)).toEqual([
+    expect(slashCommandTools().map((tool) => tool.slashCommand?.name)).toEqual([
       'deep',
       'online',
       'maps',

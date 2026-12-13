@@ -8,6 +8,7 @@ import {
   generateVttContent,
   downloadTextFile,
 } from '@/utils/video-subtitles/subtitleFormatter';
+import { copyTextToClipboard } from '@/utils/clipboard';
 
 export interface VideoSubtitlesDrawerProps {
   cues: SubtitleCue[];
@@ -132,12 +133,9 @@ export const VideoSubtitlesDrawer: React.FC<VideoSubtitlesDrawerProps> = ({
       plainText = cues.map((cue) => (cue.speaker ? `[${cue.speaker}] ${cue.text}` : cue.text)).join('\n');
     }
 
-    try {
-      await navigator.clipboard.writeText(plainText);
+    if (await copyTextToClipboard(plainText)) {
       setIsCopied(true);
       setTimeout(() => setIsCopied(false), 2000);
-    } catch {
-      // Fallback if clipboard API is unavailable
     }
   };
 

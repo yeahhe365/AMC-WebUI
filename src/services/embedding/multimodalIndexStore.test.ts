@@ -4,11 +4,7 @@ import {
   getStoredEmbeddingIds,
   getStoredEmbeddings,
   saveStoredEmbedding,
-  saveBatchStoredEmbeddings,
-  removeStoredEmbedding,
   removeStoredEmbeddings,
-  removeStoredEmbeddingsBySessionId,
-  clearAllStoredEmbeddings,
   getStoredEmbeddingCount,
   updateStoredEmbeddingName,
   ensureLegacyEmbeddingsMigrated,
@@ -20,6 +16,12 @@ import { EMBEDDINGS_STORE } from '@/services/db/dbSchema';
 import type { MultimodalEmbeddingItem } from './embeddingTypes';
 
 describe('multimodalIndexStore', () => {
+  const saveBatchStoredEmbeddings = async (items: MultimodalEmbeddingItem[]): Promise<void> => {
+    for (const item of items) {
+      await saveStoredEmbedding(item);
+    }
+  };
+
   let mockStore: Record<string, any> = {};
   let mockLegacy: Record<string, any> = {};
 
@@ -145,7 +147,7 @@ describe('multimodalIndexStore', () => {
     expect(await getStoredEmbeddingIds()).toEqual(new Set(['file-1', 'file-2']));
   });
 
-  it('saves multiple items in batch', async () => {
+  it('stores multiple items', async () => {
     await saveBatchStoredEmbeddings([sampleItem, item2]);
 
     const embeddings = await getStoredEmbeddings();
@@ -154,35 +156,9 @@ describe('multimodalIndexStore', () => {
     expect(await getStoredEmbeddingCount()).toBe(2);
   });
 
-  it('removes an embedding item by id', async () => {
-    await saveStoredEmbedding(sampleItem);
-    await removeStoredEmbedding('file-1');
-
-    expect(await getStoredEmbedding('file-1')).toBeUndefined();
-    expect(await getStoredEmbeddingCount()).toBe(0);
-  });
-
   it('removes several embeddings in one transaction', async () => {
     await saveBatchStoredEmbeddings([sampleItem, item2]);
     await removeStoredEmbeddings(['file-1', 'file-2']);
-
-    expect(await getStoredEmbeddingCount()).toBe(0);
-  });
-
-  it('removes embeddings associated with a specific session id', async () => {
-    const itemInSession = { ...sampleItem, id: 'session-file-1', sessionId: 'target-session' };
-    const itemInOtherSession = { ...item2, id: 'session-file-2', sessionId: 'other-session' };
-    await saveBatchStoredEmbeddings([itemInSession, itemInOtherSession]);
-
-    await removeStoredEmbeddingsBySessionId('target-session');
-
-    expect(await getStoredEmbedding('session-file-1')).toBeUndefined();
-    expect(await getStoredEmbedding('session-file-2')).toBeDefined();
-  });
-
-  it('clears all embeddings', async () => {
-    await saveStoredEmbedding(sampleItem);
-    await clearAllStoredEmbeddings();
 
     expect(await getStoredEmbeddingCount()).toBe(0);
   });

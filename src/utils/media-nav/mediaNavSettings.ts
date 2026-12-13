@@ -1,14 +1,6 @@
 import type { ChatSettings } from '@/types';
 import type { MediaNavKind } from '@/stores/mediaNavStore';
 
-/**
- * Returns true if any media navigation mode is currently enabled in settings.
- */
-export const hasActiveMediaNavSettings = (settings: Partial<ChatSettings>): boolean =>
-  Boolean(
-    settings.isPdfNavEnabled || settings.isVideoNavEnabled || settings.isAudioNavEnabled || settings.isImageNavEnabled,
-  );
-
 export interface ApplyMediaNavOptions {
   /** If true, keep other already-enabled media navigation flags active (for multi-media sessions). Default is false. */
   preserveOtherMediaKinds?: boolean;

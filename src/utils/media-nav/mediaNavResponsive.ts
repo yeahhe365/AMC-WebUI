@@ -110,11 +110,3 @@ export const resetMediaNavResponsiveState = (): void => {
   isProgrammaticSidebarChange = false;
   lastSidebarOpenState = typeof useUIStore !== 'undefined' ? useUIStore.getState().isHistorySidebarOpen : false;
 };
-
-export const mediaNavResponsive = {
-  isNarrowScreenForMediaNav,
-  collapseSidebarIfNarrowScreen,
-  restoreSidebarIfAutoCollapsed,
-  isSidebarAutoCollapsedByMediaNav,
-  resetMediaNavResponsiveState,
-};

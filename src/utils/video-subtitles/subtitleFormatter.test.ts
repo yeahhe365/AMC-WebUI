@@ -6,18 +6,18 @@ import {
   generateSrtContent,
   generateVttContent,
   groupWordsIntoCues,
-  parseOffsetSeconds,
   type WordAnnotation,
 } from './subtitleFormatter';
+import { parseTimeOffsetSecondsOrZero } from '@/utils/media/timeOffset';
 
 describe('subtitleFormatter', () => {
-  describe('parseOffsetSeconds', () => {
+  describe('parseTimeOffsetSecondsOrZero', () => {
     it('parses offset strings like "1.250s" into float seconds', () => {
-      expect(parseOffsetSeconds('1.250s')).toBe(1.25);
-      expect(parseOffsetSeconds('0.100s')).toBe(0.1);
-      expect(parseOffsetSeconds('15s')).toBe(15);
-      expect(parseOffsetSeconds('0s')).toBe(0);
-      expect(parseOffsetSeconds('invalid')).toBe(0);
+      expect(parseTimeOffsetSecondsOrZero('1.250s')).toBe(1.25);
+      expect(parseTimeOffsetSecondsOrZero('0.100s')).toBe(0.1);
+      expect(parseTimeOffsetSecondsOrZero('15s')).toBe(15);
+      expect(parseTimeOffsetSecondsOrZero('0s')).toBe(0);
+      expect(parseTimeOffsetSecondsOrZero('invalid')).toBe(0);
     });
   });
 

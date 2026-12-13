@@ -65,20 +65,3 @@ export const verifyServerAccessPassword = async (
     return { ok: false, message: `Connection failed: ${connectionErrorMessage}` };
   }
 };
-
-export const checkServerAuthRequired = async (
-  customBaseUrl?: string,
-): Promise<{ authRequired: boolean; ok: boolean }> => {
-  const base = customBaseUrl?.replace(/\/+$/, '') || '';
-  const url = `${base}/health`;
-  try {
-    const response = await fetch(url);
-    if (!response.ok) {
-      return { authRequired: false, ok: false };
-    }
-    const data = (await response.json()) as { authRequired?: boolean };
-    return { authRequired: Boolean(data.authRequired), ok: true };
-  } catch {
-    return { authRequired: false, ok: false };
-  }
-};

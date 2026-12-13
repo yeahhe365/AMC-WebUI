@@ -596,17 +596,6 @@ export const buildHtmlPreviewSrcDoc = (htmlContent: string, options: HtmlPreview
   return buildSanitizedHtmlPreviewSrcDoc(htmlContent, options);
 };
 
-/**
- * Code-block demo player. Same runtime as `buildHtmlPreviewSrcDoc` with
- * `privilege: 'unrestricted'`.
- */
-export const buildUnrestrictedHtmlPreviewSrcDoc = (
-  htmlContent: string,
-  options: { baseFontSize?: number; themeId?: string; readingFontFamily?: ReadingFontFamily } = {},
-): string => {
-  return buildHtmlPreviewSrcDoc(htmlContent, { ...options, privilege: 'unrestricted' });
-};
-
 export const createStaticPreviewSnapshotContainer = async (
   htmlContent: string,
   targetDocument: Document,

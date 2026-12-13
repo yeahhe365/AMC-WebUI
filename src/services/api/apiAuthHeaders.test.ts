@@ -1,11 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { useSettingsStore } from '@/stores/settingsStore';
-import {
-  getServerAccessPassword,
-  getServerAuthHeaders,
-  verifyServerAccessPassword,
-  checkServerAuthRequired,
-} from './apiAuthHeaders';
+import { getServerAccessPassword, getServerAuthHeaders, verifyServerAccessPassword } from './apiAuthHeaders';
 
 describe('apiAuthHeaders', () => {
   beforeEach(() => {
@@ -66,14 +61,5 @@ describe('apiAuthHeaders', () => {
 
     await expect(verifyServerAccessPassword('fixture')).resolves.toEqual({ ok: true, authRequired: false });
     await expect(verifyServerAccessPassword('fixture')).resolves.toMatchObject({ ok: false });
-  });
-
-  it('checks if server requires auth via /health', async () => {
-    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
-      new Response(JSON.stringify({ status: 'ok', authRequired: true }), { status: 200 }),
-    );
-
-    const result = await checkServerAuthRequired();
-    expect(result).toEqual({ authRequired: true, ok: true });
   });
 });

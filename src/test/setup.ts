@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup } from '@testing-library/react';
 import 'fake-indexeddb/auto';
 import { afterEach, vi } from 'vitest';
-import { ensureAllFeatureTranslations } from '@/i18n/featureTranslations';
+import { ensureFeatureTranslations } from '@/i18n/featureTranslations';
 
 import { installBrowserTestEnvironment, resetBrowserTestEnvironment } from './browser/environment';
 
@@ -57,7 +57,11 @@ vi.mock('react-pdf', () => ({
 // installBrowserTestEnvironment centralizes IS_REACT_ACT_ENVIRONMENT and browser API shims.
 installBrowserTestEnvironment();
 
-await ensureAllFeatureTranslations();
+await Promise.all([
+  ensureFeatureTranslations('settings'),
+  ensureFeatureTranslations('logViewer'),
+  ensureFeatureTranslations('scenarios'),
+]);
 
 afterEach(() => {
   cleanup();

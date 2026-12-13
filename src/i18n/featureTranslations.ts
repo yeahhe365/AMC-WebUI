@@ -68,10 +68,3 @@ export const ensureFeatureTranslations = (feature: TranslationFeature) => {
   loadingFeatures.set(feature, load);
   return load;
 };
-
-export const ensureAllFeatureTranslations = () =>
-  Promise.all([
-    ensureFeatureTranslations('settings'),
-    ensureFeatureTranslations('logViewer'),
-    ensureFeatureTranslations('scenarios'),
-  ]).then(() => undefined);

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   getFileKindFlags,
-  getFileTypeCategory,
   isAudioMimeType,
   isImageMimeType,
   isMarkdownFile,
@@ -50,15 +49,17 @@ describe('fileTypeClassification', () => {
     expect(emptyMimeSvgFlags.isImage).toBe(true);
   });
 
-  it('keeps getFileTypeCategory compatible with existing UI categories', () => {
-    expect(getFileTypeCategory('video/youtube-link')).toBe('youtube');
-    expect(getFileTypeCategory('application/pdf')).toBe('pdf');
-    expect(getFileTypeCategory('text/plain')).toBe('text');
-    expect(getFileTypeCategory('application/vnd.openxmlformats-officedocument.wordprocessingml.document')).toBe('doc');
-    expect(getFileTypeCategory('application/vnd.ms-powerpoint')).toBe('presentation');
-    expect(getFileTypeCategory('application/zip')).toBe('archive');
-    expect(getFileTypeCategory('application/x-unknown')).toBe('text');
-    expect(getFileTypeCategory('image/png', 'upload failed')).toBe('error');
+  it('keeps resolveFileCategory compatible with existing UI categories', () => {
+    expect(resolveFileCategory({ type: 'video/youtube-link' })).toBe('youtube');
+    expect(resolveFileCategory({ type: 'application/pdf' })).toBe('pdf');
+    expect(resolveFileCategory({ type: 'text/plain' })).toBe('text');
+    expect(
+      resolveFileCategory({ type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }),
+    ).toBe('doc');
+    expect(resolveFileCategory({ type: 'application/vnd.ms-powerpoint' })).toBe('presentation');
+    expect(resolveFileCategory({ type: 'application/zip' })).toBe('archive');
+    expect(resolveFileCategory({ type: 'application/x-unknown' })).toBe('text');
+    expect(resolveFileCategory({ type: 'image/png', error: 'upload failed' })).toBe('error');
   });
 
   it('classifies text and Markdown files from the same helper surface', () => {

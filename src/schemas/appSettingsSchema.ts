@@ -6,7 +6,6 @@ import {
   type LiveArtifactsSystemPrompts,
   type McpServerConfig,
   type SafetySetting,
-  APP_LANGUAGE_IDS,
   HarmBlockThreshold,
   HarmCategory,
   LIVE_ARTIFACTS_PROMPT_MODES,
@@ -16,6 +15,7 @@ import {
   TRANSLATION_TARGET_LANGUAGES,
   type VisionPromptMode,
 } from '@/types';
+import { APP_LANGUAGE_IDS } from '@/i18n/languageRegistry';
 import { createEmptyLiveArtifactsSystemPrompts } from '@/utils/live-ui/liveUiPromptSettings';
 import { sanitizeThirdPartyApiSettings } from '@/utils/third-party/thirdPartyApiProviders';
 import {

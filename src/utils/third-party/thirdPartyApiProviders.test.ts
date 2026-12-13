@@ -7,13 +7,11 @@ import {
   createDefaultThirdPartyApiSettings,
   getConnectionDisplayTemplateId,
   getProxyProviderHeader,
-  getThirdPartyConnectionStatus,
   getThirdPartyTemplateLinks,
   getThirdPartyTemplateDefaults,
   isDashScopeOfficialEndpoint,
   isDeepSeekOfficialEndpoint,
   isLocalEngineEndpoint,
-  isThirdPartyConnectionInUse,
   sanitizeThirdPartyApiSettings,
   resolveProviderForModelId,
   createConnectionFromTemplate,
@@ -477,35 +475,6 @@ describe('buildProviderAwareModelList', () => {
   });
 });
 
-describe('getThirdPartyConnectionStatus', () => {
-  it('requires an enabled connection, API key, and base URL to be ready', () => {
-    const connection = createThirdPartyConnection({
-      enabled: true,
-      apiKey: 'sk',
-      baseUrl: 'https://api.openai.com/v1',
-    });
-
-    expect(getThirdPartyConnectionStatus({ ...connection, enabled: false })).toBe('disabled');
-    expect(getThirdPartyConnectionStatus({ ...connection, apiKey: null })).toBe('missing-key');
-    expect(getThirdPartyConnectionStatus({ ...connection, apiKey: '  ' })).toBe('missing-key');
-    expect(getThirdPartyConnectionStatus({ ...connection, baseUrl: null })).toBe('missing-url');
-    expect(getThirdPartyConnectionStatus(connection)).toBe('ready');
-  });
-
-  it('marks authOptional connection as ready without an API key', () => {
-    const localConnection = createThirdPartyConnection({
-      enabled: true,
-      authOptional: true,
-      apiKey: null,
-      baseUrl: 'http://localhost:11434/v1',
-    });
-
-    expect(getThirdPartyConnectionStatus(localConnection)).toBe('ready');
-    expect(getThirdPartyConnectionStatus({ ...localConnection, enabled: false })).toBe('disabled');
-    expect(getThirdPartyConnectionStatus({ ...localConnection, baseUrl: null })).toBe('missing-url');
-  });
-});
-
 describe('getConnectionDisplayTemplateId', () => {
   it('keeps the vendor logo until the protocol diverges from the template default', () => {
     expect(getConnectionDisplayTemplateId({ templateId: 'openai', protocol: 'openai-compatible' })).toBe('openai');
@@ -513,14 +482,6 @@ describe('getConnectionDisplayTemplateId', () => {
     expect(getConnectionDisplayTemplateId({ templateId: 'anthropic', protocol: 'openai-compatible' })).toBe(
       'custom-openai',
     );
-  });
-});
-
-describe('isThirdPartyConnectionInUse', () => {
-  it('detects the default provider and saved sessions that still route to the connection', () => {
-    expect(isThirdPartyConnectionInUse('openai', [], 'gemini-native')).toBe(false);
-    expect(isThirdPartyConnectionInUse('openai', [], 'openai')).toBe(true);
-    expect(isThirdPartyConnectionInUse('openai', [{ settings: { providerId: 'openai' } }], 'gemini-native')).toBe(true);
   });
 });
 

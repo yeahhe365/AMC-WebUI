@@ -1,5 +1,5 @@
 import type { SubtitleCue } from './subtitleFormatter';
-import { getKeyValue, setKeyValue, deleteKeyValue } from '@/services/db/indexedDbAccess';
+import { getKeyValue, setKeyValue } from '@/services/db/indexedDbAccess';
 import { logService } from '@/services/logService';
 
 export interface CachedSubtitles {
@@ -87,22 +87,5 @@ export async function saveCachedSubtitles(
     }
   } catch (saveError) {
     logService.warn('[SubtitleCache] Failed to save cached subtitles:', saveError);
-  }
-}
-
-/**
- * Deletes cached subtitles from IndexedDB.
- */
-export async function deleteCachedSubtitles(target: SubtitleCacheTarget): Promise<void> {
-  const key = getSubtitleCacheKey(target);
-  if (!key) return;
-
-  try {
-    await deleteKeyValue(key);
-    if (typeof window !== 'undefined') {
-      window.dispatchEvent(new CustomEvent('subtitles-cache-updated', { detail: { target } }));
-    }
-  } catch (deleteError) {
-    logService.warn('[SubtitleCache] Failed to delete cached subtitles:', deleteError);
   }
 }

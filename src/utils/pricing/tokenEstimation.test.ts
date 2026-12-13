@@ -1,17 +1,18 @@
 import { describe, it, expect } from 'vitest';
 import { MediaResolution } from '@/types';
-import { estimateVideoTokens, parseOffsetSeconds, estimateVideoTokensForFiles } from './tokenEstimation';
+import { estimateVideoTokens, estimateVideoTokensForFiles } from './tokenEstimation';
+import { parseTimeOffsetSeconds } from '@/utils/media/timeOffset';
 
-describe('parseOffsetSeconds', () => {
+describe('parseTimeOffsetSeconds', () => {
   it('parses "10s" form', () => {
-    expect(parseOffsetSeconds('10s')).toBe(10);
-    expect(parseOffsetSeconds('10.5s')).toBe(10.5);
+    expect(parseTimeOffsetSeconds('10s')).toBe(10);
+    expect(parseTimeOffsetSeconds('10.5s')).toBe(10.5);
   });
 
   it('returns null for other forms', () => {
-    expect(parseOffsetSeconds(undefined)).toBeNull();
-    expect(parseOffsetSeconds('')).toBeNull();
-    expect(parseOffsetSeconds('00:10')).toBeNull();
+    expect(parseTimeOffsetSeconds(undefined)).toBeNull();
+    expect(parseTimeOffsetSeconds('')).toBeNull();
+    expect(parseTimeOffsetSeconds('00:10')).toBeNull();
   });
 });
 
