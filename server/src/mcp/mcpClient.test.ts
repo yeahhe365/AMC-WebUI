@@ -66,7 +66,7 @@ vi.mock('@modelcontextprotocol/sdk/client/sse.js', () => ({
   SSEClientTransport: sdkMocks.sseTransportConstructor,
 }));
 
-// ponytail: decouple version assertion from the real package.json
+// shortcut: stub package.json version for the assertion, upgrade when the real file contract needs coverage
 vi.mock('node:fs', () => ({
   readFileSync: () => JSON.stringify({ version: '9.9.9-test' }),
 }));

@@ -43,4 +43,4 @@ jobs:
         continue-on-error: true
         env:
           CLOUDFLARE_ACCOUNT_ID: 25d40b22b5649c845becf90509bd98be
-        run: npx wrangler pages deploy docs-site/dist --project-name=all-model-chat-docs --branch=main --commit-dirty=true
+        run: npx wrangler@4.173.1 pages deploy docs-site/dist --project-name=all-model-chat-docs --branch=main --commit-dirty=true
