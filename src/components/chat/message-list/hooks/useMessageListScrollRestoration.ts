@@ -137,12 +137,14 @@ export const useMessageListScrollRestoration = ({
     if (!container || !activeSessionId || lastRestoredSessionIdRef.current !== activeSessionId || !messages.length)
       return;
 
-    const snapshot = createScrollSnapshot(container) ?? { scrollTop: Math.max(0, Math.round(container.scrollTop)) };
+    let snapshot = createScrollSnapshot(container) ?? { scrollTop: Math.max(0, Math.round(container.scrollTop)) };
     if ('messageId' in snapshot) {
       userAnchorRef.current = { sessionId: activeSessionId, json: JSON.stringify(snapshot) };
-    } else if (userAnchorRef.current?.sessionId === activeSessionId) {
-      // A programmatic return to the bottom must not erase the reading anchor.
-      return;
+    } else if ('atBottom' in snapshot && userAnchorRef.current?.sessionId === activeSessionId) {
+      // Programmatic bottom-lock scrolls must not overwrite the reading anchor
+      // recorded moments earlier; the wheel that moved away is what matters.
+      const anchor = parseStoredScrollSnapshot(userAnchorRef.current.json);
+      if (anchor && typeof anchor === 'object' && 'messageId' in anchor) snapshot = anchor;
     }
     const pending = pendingWriteRef.current;
     if (pending?.sessionId === activeSessionId) targetWindow.clearTimeout(pending.timer);

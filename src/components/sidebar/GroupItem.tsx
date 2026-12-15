@@ -278,6 +278,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
               : 'hover:bg-[var(--theme-bg-tertiary)]'
           }`}
           onClick={(event) => {
+            if (isEditing) return;
             if (event.detail > 1) {
               // 双击由 onDoubleClick 处理，跳过展开切换
               return;
