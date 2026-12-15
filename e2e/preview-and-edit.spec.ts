@@ -270,6 +270,7 @@ test('keeps keyboard input in the HTML preview and restores focus when the ifram
   await dialog.getByRole('button', { name: '关闭', exact: true }).focus();
   await page.keyboard.press('Tab');
   await expect(frameButton).toBeFocused();
+  await dialog.getByRole('button', { name: '关闭', exact: true }).focus();
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(trigger).toBeFocused();

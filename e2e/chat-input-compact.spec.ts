@@ -277,20 +277,26 @@ test('selects reasoning effort with the keyboard and wheel while keeping the cha
 });
 
 test('shows the desktop shortcut arrow on hover and keyboard focus', async ({ page }) => {
-  await page.setViewportSize({ width: 720, height: 800 });
+  await page.setViewportSize({ width: 1280, height: 800 });
   await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
   await page.goto('/');
 
   const strip = page.getByTestId('organize-info-chip').locator('..');
   const next = page.getByRole('button', { name: '向右滚动' });
-  // The arrow only exists while the strip overflows; narrow the window until it can scroll.
+  // Font metrics differ across machines, so force the strip to overflow
+  // instead of depending on the label widths at this window size.
+  await strip.evaluate((row) => {
+    row.style.maxWidth = '320px';
+  });
   await expect.poll(() => strip.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
   await expect(next).toBeAttached();
+  await page.mouse.move(10, 10);
   await expect(next).toHaveCSS('opacity', '0');
   await page.getByTestId('organize-info-chip').hover();
   await expect(next).toHaveCSS('opacity', '1');
 
   await page.getByRole('textbox', { name: '聊天消息输入框' }).click();
+  await page.mouse.move(10, 10);
   await expect(next).toHaveCSS('opacity', '0');
   await page.keyboard.press('Shift+Tab');
   await expect(next).toBeFocused();

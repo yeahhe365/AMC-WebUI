@@ -150,6 +150,11 @@ for (const width of [320, 390]) {
     const readingOffset = -700;
     await page.mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + 60);
     await page.mouse.wheel(0, Math.round((await offset()) - readingOffset));
+    // The saved anchor may briefly name the row above while Virtuoso settles;
+    // poll the live offset until it converges on the wheel target.
+    await expect
+      .poll(async () => Math.abs((await offset()) - readingOffset))
+      .toBeLessThanOrEqual(2);
     await expect
       .poll(() => page.evaluate((key) => JSON.parse(localStorage.getItem(key) ?? '{}'), scrollKey))
       .toMatchObject({ messageId, topOffset: readingOffset });
