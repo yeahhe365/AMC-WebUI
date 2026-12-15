@@ -119,17 +119,33 @@ export const useMessageListScrollRestoration = ({
   );
   const restoreAtBottom = savedSnapshot === null || (typeof savedSnapshot !== 'number' && 'atBottom' in savedSnapshot);
 
-  const flushScrollSnapshot = useCallback(() => {
-    const pending = pendingWriteRef.current;
-    if (!pending) return;
-    pendingWriteRef.current = null;
-    targetWindow.clearTimeout(pending.timer);
-    const last = lastWrittenRef.current;
-    if (last?.sessionId === pending.sessionId && last.json === pending.json) return;
-    if (writePersistentStorageItem(getScrollStorageKey(pending.sessionId), pending.json)) {
-      lastWrittenRef.current = { sessionId: pending.sessionId, json: pending.json };
-    }
-  }, [targetWindow]);
+  const flushScrollSnapshot = useCallback(
+    (fresh = false) => {
+      const pending = pendingWriteRef.current;
+      if (!pending) return;
+      pendingWriteRef.current = null;
+      targetWindow.clearTimeout(pending.timer);
+      let json = pending.json;
+      // Debounce 定时写入时按当前布局重新捕获锚点：滚动期间虚拟列表的占位行会升级为
+      // 真实高度，事件时刻捕获的锚点可能指向错误的可见行。
+      if (fresh && lastRestoredSessionIdRef.current === pending.sessionId && !targetDocument.hidden) {
+        const container = scrollerRef.current;
+        const snapshot = container ? createScrollSnapshot(container) : null;
+        if (snapshot && 'messageId' in snapshot) {
+          json = JSON.stringify(snapshot);
+          userAnchorRef.current = { sessionId: pending.sessionId, json };
+        } else if (snapshot && 'atBottom' in snapshot && userAnchorRef.current?.sessionId === pending.sessionId) {
+          json = userAnchorRef.current.json;
+        }
+      }
+      const last = lastWrittenRef.current;
+      if (last?.sessionId === pending.sessionId && last.json === json) return;
+      if (writePersistentStorageItem(getScrollStorageKey(pending.sessionId), json)) {
+        lastWrittenRef.current = { sessionId: pending.sessionId, json };
+      }
+    },
+    [scrollerRef, targetDocument, targetWindow],
+  );
 
   const handleScroll = useCallback(() => {
     if (targetDocument.hidden) return;
@@ -152,7 +168,7 @@ export const useMessageListScrollRestoration = ({
     pendingWriteRef.current = {
       sessionId: activeSessionId,
       json: JSON.stringify(snapshot),
-      timer: targetWindow.setTimeout(flushScrollSnapshot, SAVE_DELAY_MS),
+      timer: targetWindow.setTimeout(() => flushScrollSnapshot(true), SAVE_DELAY_MS),
     };
   }, [activeSessionId, flushScrollSnapshot, messages.length, scrollerRef, targetDocument, targetWindow]);
 
@@ -160,10 +176,11 @@ export const useMessageListScrollRestoration = ({
     const handleVisibilityChange = () => {
       if (targetDocument.hidden) flushScrollSnapshot();
     };
-    targetWindow.addEventListener('pagehide', flushScrollSnapshot);
+    const handlePageHide = () => flushScrollSnapshot();
+    targetWindow.addEventListener('pagehide', handlePageHide);
     targetDocument.addEventListener('visibilitychange', handleVisibilityChange);
     return () => {
-      targetWindow.removeEventListener('pagehide', flushScrollSnapshot);
+      targetWindow.removeEventListener('pagehide', handlePageHide);
       targetDocument.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [flushScrollSnapshot, targetDocument, targetWindow]);

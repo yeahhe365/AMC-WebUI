@@ -278,11 +278,17 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
               : 'hover:bg-[var(--theme-bg-tertiary)]'
           }`}
           onClick={(event) => {
-            if (isEditing) return;
+            if (isEditing) {
+              // 编辑态下点击输入框等子元素不应触发原生的展开切换
+              event.preventDefault();
+              return;
+            }
             if (event.detail > 1) {
               // 双击由 onDoubleClick 处理，跳过展开切换
               return;
             }
+            // 选项按钮等交互子元素的点击不切换展开（子元素 handler 已阻止冒泡，这里兜底）
+            if ((event.target as Element).closest('button, a, input, select, textarea, label')) return;
             event.preventDefault();
             onToggleGroupExpansion(group.id);
           }}

@@ -33,8 +33,8 @@ export const GroupItemMenu: React.FC<GroupItemMenuProps> = ({
       onClick={(event) => event.stopPropagation()}
       onCloseAutoFocus={(event) => {
         if (isStartingEdit.current) {
+          // 菜单实例随关闭卸载，不重置标记：重复的关闭回调也不能把焦点抢回触发按钮
           event.preventDefault();
-          isStartingEdit.current = false;
         }
       }}
     >
