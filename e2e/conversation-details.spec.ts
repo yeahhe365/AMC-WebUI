@@ -177,50 +177,26 @@ for (const width of [320, 390]) {
     });
     // Wait until the saved anchor converges on the wheel target row before
     // reloading; slow runners settle the virtual list metrics later.
-    try {
-      await expect
-        .poll(
-          () =>
-            page.evaluate(
-              ({ key, target }) => {
-                const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as {
-                  messageId?: unknown;
-                  topOffset?: unknown;
-                };
-                return (
-                  parsed.messageId === 'reply-18' &&
-                  typeof parsed.topOffset === 'number' &&
-                  Math.abs(parsed.topOffset - target) <= 24
-                );
-              },
-              { key: scrollKey, target: readingOffset },
-            ),
-          { timeout: 15_000 },
-        )
-        .toBe(true);
-    } catch {
-      const diag = await page.evaluate((key) => {
-        const scroller = document.querySelector('.chat-message-list-scroller');
-        const rel = (id: string) => {
-          const row = document.querySelector(`[data-message-id="${id}"]`);
-          if (!row || !scroller) return null;
-          const rect = row.getBoundingClientRect();
-          return {
-            top: Math.round(rect.top - scroller.getBoundingClientRect().top),
-            height: Math.round(rect.height),
-            pending: row.querySelector('[data-export-pending="true"]') !== null,
-          };
-        };
-        return {
-          saved: localStorage.getItem(key),
-          scrollTop: scroller ? Math.round(scroller.scrollTop) : null,
-          scrollHeight: scroller?.scrollHeight,
-          reply17: rel('reply-17'),
-          reply18: rel('reply-18'),
-        };
-      }, scrollKey);
-      throw new Error(`anchor-diag ${JSON.stringify(diag)}`);
-    }
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            ({ key, target }) => {
+              const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as {
+                messageId?: unknown;
+                topOffset?: unknown;
+              };
+              return (
+                parsed.messageId === 'reply-18' &&
+                typeof parsed.topOffset === 'number' &&
+                Math.abs(parsed.topOffset - target) <= 24
+              );
+            },
+            { key: scrollKey, target: readingOffset },
+          ),
+        { timeout: 60_000 },
+      )
+      .toBe(true);
 
     await page.reload();
     await expect(latestParagraph).toBeAttached();

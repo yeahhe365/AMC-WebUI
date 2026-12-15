@@ -109,6 +109,9 @@ export const useMessageListScrollRestoration = ({
   const pendingRestoreRef = useRef<{ sessionId: string; dispose: () => void } | null>(null);
   const stopLayoutRestoreRef = useRef<(() => void) | null>(null);
   const lastRestoredSessionIdRef = useRef<string | null>(null);
+  // 程序化定位（初始回到底部、Virtuoso 测量修正）途中的滚动事件不算阅读位置，
+  // 只有真实用户滚动意图之后的捕获才能成为可恢复的阅读锚点。
+  const userScrollIntentRef = useRef(false);
   const [restoredSessionId, setRestoredSessionId] = useState<string | null>(null);
   const savedSnapshot = useMemo(
     () =>
@@ -143,7 +146,7 @@ export const useMessageListScrollRestoration = ({
       const snapshot = container ? createScrollSnapshot(container) : null;
       if (snapshot && 'messageId' in snapshot) {
         json = JSON.stringify(snapshot);
-        userAnchorRef.current = { sessionId, json };
+        if (userScrollIntentRef.current) userAnchorRef.current = { sessionId, json };
       } else if (snapshot && 'atBottom' in snapshot && userAnchorRef.current?.sessionId === sessionId) {
         json = userAnchorRef.current.json;
       }
@@ -181,7 +184,7 @@ export const useMessageListScrollRestoration = ({
       return;
 
     let snapshot = createScrollSnapshot(container) ?? { scrollTop: Math.max(0, Math.round(container.scrollTop)) };
-    if ('messageId' in snapshot) {
+    if ('messageId' in snapshot && userScrollIntentRef.current) {
       userAnchorRef.current = { sessionId: activeSessionId, json: JSON.stringify(snapshot) };
     } else if ('atBottom' in snapshot && userAnchorRef.current?.sessionId === activeSessionId) {
       // Programmatic bottom-lock scrolls must not overwrite the reading anchor
@@ -213,6 +216,15 @@ export const useMessageListScrollRestoration = ({
   }, [flushScrollSnapshot, targetDocument, targetWindow]);
 
   useEffect(() => {
+    userScrollIntentRef.current = false;
+    const scroller = scrollerRef.current;
+    if (!scroller) return;
+    return listenForScrollIntent(scroller, () => {
+      userScrollIntentRef.current = true;
+    });
+  }, [activeSessionId, messages.length, restoredSessionId, scrollerRef]);
+
+  useEffect(() => {
     setRestoredSessionId(null);
     return () => {
       stopLayoutRestoreRef.current?.();
@@ -221,6 +233,7 @@ export const useMessageListScrollRestoration = ({
       lastRestoredSessionIdRef.current = null;
       lastWrittenRef.current = null;
       userAnchorRef.current = null;
+      userScrollIntentRef.current = false;
       flushScrollSnapshot();
     };
   }, [activeSessionId, flushScrollSnapshot]);
