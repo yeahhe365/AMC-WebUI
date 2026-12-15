@@ -14,7 +14,7 @@ import {
 
 const SAVE_DELAY_MS = 300;
 const RESTORE_SETTLE_MS = 200;
-const RESTORE_TIMEOUT_MS = 2800;
+const RESTORE_TIMEOUT_MS = 10000;
 const INITIAL_BOTTOM_INDEX = { index: 'LAST', align: 'end' } as const;
 
 type ScrollTarget = {
@@ -38,13 +38,19 @@ export const restoreMeasuredPosition = (
   let frame = 0;
 
   const align = (now: number) => {
-    const anchor = getRenderedMessageRows(scroller).find((row) => row.dataset.messageId === target.messageId);
+    const renderedRows = getRenderedMessageRows(scroller);
+    const anchor = renderedRows.find((row) => row.dataset.messageId === target.messageId);
     const bounds = anchor?.getBoundingClientRect();
     const viewportTop = scroller.getBoundingClientRect().top;
     const viewportHeight = scroller.clientHeight;
     const maxScrollTop = Math.max(0, scroller.scrollHeight - viewportHeight);
     const listResized = previousMaxScrollTop !== maxScrollTop;
     previousMaxScrollTop = maxScrollTop;
+    // 锚点上方的占位行升级为真实高度会推移锚点位置，完成前必须等它们渲染完
+    const anchorRowIndex = anchor ? renderedRows.indexOf(anchor) : -1;
+    const hasPendingAbove =
+      anchorRowIndex >= 0 &&
+      renderedRows.slice(0, anchorRowIndex + 1).some((row) => row.querySelector('[data-export-pending="true"]'));
     // Virtuoso may move a long row just outside the viewport after it measures
     // adjacent messages. Keep adjusting from the range instead of restarting at the row top.
     const visible = bounds && bounds.bottom > viewportTop && bounds.top < viewportTop + viewportHeight;
@@ -58,7 +64,7 @@ export const restoreMeasuredPosition = (
       if (Math.abs(scroller.scrollTop - desiredTop) > 1) {
         scroller.scrollTop = desiredTop;
         alignedSince = undefined;
-      } else if (listResized || anchor?.querySelector('[data-export-pending="true"]')) {
+      } else if (listResized || hasPendingAbove) {
         alignedSince = undefined;
       } else {
         alignedSince ??= now;
