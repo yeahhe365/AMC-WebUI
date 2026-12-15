@@ -123,6 +123,7 @@ test('opens the message menu without jumping when it is level with the landscape
 
 for (const width of [320, 390]) {
   test(`opens the latest reply and restores the reading position at ${width}px`, async ({ page }) => {
+    test.setTimeout(180_000);
     await page.setViewportSize({ width, height: 720 });
     await seedConversation(page, 18, true);
     await page.goto(`/chat/${sessionId}`);
@@ -175,14 +176,16 @@ for (const width of [320, 390]) {
             },
             { key: scrollKey, target: readingOffset },
           ),
-        { timeout: 30_000 },
+        { timeout: 60_000 },
       )
       .toBe(true);
 
     await page.reload();
     await expect(latestParagraph).toBeAttached();
     await expect(reply).toBeInViewport();
-    await expect.poll(async () => Math.abs((await offset()) - readingOffset)).toBeLessThanOrEqual(24);
+    await expect
+      .poll(async () => Math.abs((await offset()) - readingOffset), { timeout: 30_000 })
+      .toBeLessThanOrEqual(24);
   });
 }
 

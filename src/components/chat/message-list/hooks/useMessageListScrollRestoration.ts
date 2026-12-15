@@ -161,7 +161,7 @@ export const useMessageListScrollRestoration = ({
     if (
       pending &&
       json !== pending.json &&
-      chases < 20 &&
+      chases < 120 &&
       lastRestoredSessionIdRef.current === sessionId &&
       !targetDocument.hidden
     ) {
