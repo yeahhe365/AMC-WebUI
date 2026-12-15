@@ -156,25 +156,33 @@ for (const width of [320, 390]) {
     // The saved anchor may briefly name the row above while Virtuoso settles;
     // poll the live offset until it converges on the wheel target.
     await expect.poll(async () => Math.abs((await offset()) - readingOffset)).toBeLessThanOrEqual(24);
-    // The stored anchor row depends on when the virtual list settles after the
-    // wheel; the contract is the restored offset after reload below.
+    // Wait until the saved anchor converges on the wheel target row before
+    // reloading; slow runners settle the virtual list metrics later.
     await expect
-      .poll(() =>
-        page.evaluate((key) => {
-          const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as { messageId?: unknown };
-          return typeof parsed.messageId === 'string';
-        }, scrollKey),
+      .poll(
+        () =>
+          page.evaluate(
+            ({ key, target }) => {
+              const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as {
+                messageId?: unknown;
+                topOffset?: unknown;
+              };
+              return (
+                parsed.messageId === 'reply-18' &&
+                typeof parsed.topOffset === 'number' &&
+                Math.abs(parsed.topOffset - target) <= 24
+              );
+            },
+            { key: scrollKey, target: readingOffset },
+          ),
+        { timeout: 30_000 },
       )
       .toBe(true);
 
     await page.reload();
     await expect(latestParagraph).toBeAttached();
     await expect(reply).toBeInViewport();
-    // Slow runners need longer for the virtual list to finish measuring rows
-    // above the anchor and converge on the restored offset.
-    await expect
-      .poll(async () => Math.abs((await offset()) - readingOffset), { timeout: 30_000 })
-      .toBeLessThanOrEqual(24);
+    await expect.poll(async () => Math.abs((await offset()) - readingOffset)).toBeLessThanOrEqual(24);
   });
 }
 

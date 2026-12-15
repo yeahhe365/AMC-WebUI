@@ -13,8 +13,8 @@ import {
 } from './messageScrollSnapshot';
 
 const SAVE_DELAY_MS = 300;
-const RESTORE_SETTLE_MS = 600;
-const RESTORE_TIMEOUT_MS = 30000;
+const RESTORE_SETTLE_MS = 200;
+const RESTORE_TIMEOUT_MS = 10000;
 const INITIAL_BOTTOM_INDEX = { index: 'LAST', align: 'end' } as const;
 
 type ScrollTarget = {
@@ -55,11 +55,7 @@ export const restoreMeasuredPosition = (
     // adjacent messages. Keep adjusting from the range instead of restarting at the row top.
     const visible = bounds && bounds.bottom > viewportTop && bounds.top < viewportTop + viewportHeight;
     if (visible && target.getMatchPosition) measuredSearchRow = anchor;
-    // 普通阅读位置恢复不依赖 Virtuoso 的估算高度：锚点行只要已渲染就按真实边界对齐，
-    // 不必等它进入视口；搜索定位保留原有的可见后测量逻辑。
-    const canAlign =
-      bounds && bounds.height > 0 && (visible || anchor === measuredSearchRow || !target.getMatchPosition);
-    if (canAlign) {
+    if (bounds && bounds.height > 0 && (visible || anchor === measuredSearchRow)) {
       const match = target.getMatchPosition?.();
       const matchTop = match?.top ?? bounds.top;
       const offset = match ? Math.max(target.topOffset, match.minOffset) : target.topOffset;
@@ -129,33 +125,30 @@ export const useMessageListScrollRestoration = ({
   );
   const restoreAtBottom = savedSnapshot === null || (typeof savedSnapshot !== 'number' && 'atBottom' in savedSnapshot);
 
-  const flushScrollSnapshot = useCallback(
-    (fresh = false) => {
-      const pending = pendingWriteRef.current;
-      if (!pending) return;
-      pendingWriteRef.current = null;
-      targetWindow.clearTimeout(pending.timer);
-      let json = pending.json;
-      // Debounce 定时写入时按当前布局重新捕获锚点：滚动期间虚拟列表的占位行会升级为
-      // 真实高度，事件时刻捕获的锚点可能指向错误的可见行。
-      if (fresh && lastRestoredSessionIdRef.current === pending.sessionId && !targetDocument.hidden) {
-        const container = scrollerRef.current;
-        const snapshot = container ? createScrollSnapshot(container) : null;
-        if (snapshot && 'messageId' in snapshot) {
-          json = JSON.stringify(snapshot);
-          userAnchorRef.current = { sessionId: pending.sessionId, json };
-        } else if (snapshot && 'atBottom' in snapshot && userAnchorRef.current?.sessionId === pending.sessionId) {
-          json = userAnchorRef.current.json;
-        }
+  const flushScrollSnapshot = useCallback(() => {
+    const pending = pendingWriteRef.current;
+    if (!pending) return;
+    pendingWriteRef.current = null;
+    targetWindow.clearTimeout(pending.timer);
+    let json = pending.json;
+    // 写入时按当前布局重新捕获锚点：滚动期间虚拟列表的占位行会升级为真实高度，
+    // 事件时刻捕获的锚点可能指向错误的可见行；定时、隐藏、卸载各路径都应写最新位置。
+    if (lastRestoredSessionIdRef.current === pending.sessionId) {
+      const container = scrollerRef.current;
+      const snapshot = container ? createScrollSnapshot(container) : null;
+      if (snapshot && 'messageId' in snapshot) {
+        json = JSON.stringify(snapshot);
+        userAnchorRef.current = { sessionId: pending.sessionId, json };
+      } else if (snapshot && 'atBottom' in snapshot && userAnchorRef.current?.sessionId === pending.sessionId) {
+        json = userAnchorRef.current.json;
       }
-      const last = lastWrittenRef.current;
-      if (last?.sessionId === pending.sessionId && last.json === json) return;
-      if (writePersistentStorageItem(getScrollStorageKey(pending.sessionId), json)) {
-        lastWrittenRef.current = { sessionId: pending.sessionId, json };
-      }
-    },
-    [scrollerRef, targetDocument, targetWindow],
-  );
+    }
+    const last = lastWrittenRef.current;
+    if (last?.sessionId === pending.sessionId && last.json === json) return;
+    if (writePersistentStorageItem(getScrollStorageKey(pending.sessionId), json)) {
+      lastWrittenRef.current = { sessionId: pending.sessionId, json };
+    }
+  }, [scrollerRef, targetWindow]);
 
   const handleScroll = useCallback(() => {
     if (targetDocument.hidden) return;
@@ -178,7 +171,7 @@ export const useMessageListScrollRestoration = ({
     pendingWriteRef.current = {
       sessionId: activeSessionId,
       json: JSON.stringify(snapshot),
-      timer: targetWindow.setTimeout(() => flushScrollSnapshot(true), SAVE_DELAY_MS),
+      timer: targetWindow.setTimeout(flushScrollSnapshot, SAVE_DELAY_MS),
     };
   }, [activeSessionId, flushScrollSnapshot, messages.length, scrollerRef, targetDocument, targetWindow]);
 
