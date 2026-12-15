@@ -127,26 +127,32 @@ export const useMessageListScrollRestoration = ({
 
   const flushScrollSnapshot = useCallback(() => {
     const pending = pendingWriteRef.current;
-    if (!pending) return;
-    pendingWriteRef.current = null;
-    targetWindow.clearTimeout(pending.timer);
-    let json = pending.json;
+    if (pending) {
+      pendingWriteRef.current = null;
+      targetWindow.clearTimeout(pending.timer);
+    }
+    // 无 pending 时仅页隐/隐藏路径在会话已恢复后调用：布局可能在最后一次定时写入后
+    // 才沉降（如占位行升级完成），仍需按当前布局补写最新锚点。
+    const sessionId = pending?.sessionId ?? lastRestoredSessionIdRef.current;
+    if (!sessionId) return;
+    let json = pending?.json;
     // 写入时按当前布局重新捕获锚点：滚动期间虚拟列表的占位行会升级为真实高度，
-    // 事件时刻捕获的锚点可能指向错误的可见行；定时、隐藏、卸载各路径都应写最新位置。
-    if (lastRestoredSessionIdRef.current === pending.sessionId) {
+    // 事件时刻捕获的锚点可能指向错误的可见行；跨会话的旧 pending 不重新捕获。
+    if (lastRestoredSessionIdRef.current === sessionId && (!pending || pending.sessionId === sessionId)) {
       const container = scrollerRef.current;
       const snapshot = container ? createScrollSnapshot(container) : null;
       if (snapshot && 'messageId' in snapshot) {
         json = JSON.stringify(snapshot);
-        userAnchorRef.current = { sessionId: pending.sessionId, json };
-      } else if (snapshot && 'atBottom' in snapshot && userAnchorRef.current?.sessionId === pending.sessionId) {
+        userAnchorRef.current = { sessionId, json };
+      } else if (snapshot && 'atBottom' in snapshot && userAnchorRef.current?.sessionId === sessionId) {
         json = userAnchorRef.current.json;
       }
     }
+    if (!json) return;
     const last = lastWrittenRef.current;
-    if (last?.sessionId === pending.sessionId && last.json === json) return;
-    if (writePersistentStorageItem(getScrollStorageKey(pending.sessionId), json)) {
-      lastWrittenRef.current = { sessionId: pending.sessionId, json };
+    if (last?.sessionId === sessionId && last.json === json) return;
+    if (writePersistentStorageItem(getScrollStorageKey(sessionId), json)) {
+      lastWrittenRef.current = { sessionId, json };
     }
   }, [scrollerRef, targetWindow]);
 
