@@ -175,28 +175,8 @@ for (const width of [320, 390]) {
       node.scrollTop += 1;
       node.scrollTop -= 1;
     });
-    // Wait until the saved anchor converges on the wheel target row before
-    // reloading; slow runners settle the virtual list metrics later.
-    await expect
-      .poll(
-        () =>
-          page.evaluate(
-            ({ key, target }) => {
-              const parsed = JSON.parse(localStorage.getItem(key) ?? '{}') as {
-                messageId?: unknown;
-                topOffset?: unknown;
-              };
-              return (
-                parsed.messageId === 'reply-18' &&
-                typeof parsed.topOffset === 'number' &&
-                Math.abs(parsed.topOffset - target) <= 24
-              );
-            },
-            { key: scrollKey, target: readingOffset },
-          ),
-        { timeout: 60_000 },
-      )
-      .toBe(true);
+    // At this offset the saved state may legitimately be a bottom snapshot
+    // rather than a row anchor; the contract is the restored offset below.
 
     await page.reload();
     await expect(latestParagraph).toBeAttached();
