@@ -71,10 +71,13 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
   }, []);
 
   useLayoutEffect(() => {
-    // Clear the pending focus target without moving focus: focusing a
-    // <summary> here makes the browser treat the confirming Enter as a
-    // click on the summary, toggling the group open again.
-    if (!editingItem) returnFocusRow.current = null;
+    const row = returnFocusRow.current;
+    if (!row || editingItem) return;
+    returnFocusRow.current = null;
+    // Session rows restore focus to their link. Group rows are <summary>
+    // elements: focusing one right after the confirming Enter turns that
+    // Enter into a summary activation and expands the group again.
+    if (!row.matches('summary')) row.querySelector('a')?.focus({ preventScroll: true });
   }, [editingItem]);
 
   const handleRenameKeyDown = useCallback(
@@ -82,7 +85,7 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
       if (event.key !== 'Enter' && event.key !== 'Escape') return;
       if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
       event.preventDefault();
-      returnFocusRow.current = event.currentTarget.closest('[data-row-key]');
+      returnFocusRow.current = event.currentTarget.closest('summary, [data-row-key]');
       if (event.key === 'Enter') handleRenameConfirm();
       else handleRenameCancel();
     },
