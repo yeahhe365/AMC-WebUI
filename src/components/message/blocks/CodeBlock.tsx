@@ -43,6 +43,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = (props) => {
     handleOpenPreview,
     handleDownload,
     codeElement,
+    resolvedCodeText,
     COLLAPSE_THRESHOLD_PX,
   } = useCodeBlock(props);
 
@@ -59,8 +60,7 @@ export const CodeBlock: React.FC<CodeBlockProps> = (props) => {
     resetState,
   } = useCodeBlockPyodide({
     finalLanguage,
-    codeElement,
-    children: props.children,
+    rawCode: resolvedCodeText,
     cacheKey: props.cacheKey,
     messageId: props.messageId,
     files: props.files,

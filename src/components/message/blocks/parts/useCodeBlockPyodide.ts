@@ -1,7 +1,6 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { UploadedFile } from '@/types';
 import { usePyodide } from '@/features/local-python/usePyodide';
-import { extractTextFromNode, type CodeElementProps } from '@/utils/format/reactNodeText';
 import { isImageMimeType } from '@/utils/file/fileTypeClassification';
 import { createManagedObjectUrl, releaseManagedObjectUrl } from '@/services/objectUrlManager';
 import { useChatStore } from '@/stores/chatStore';
@@ -18,8 +17,7 @@ export type GeneratedFileEntry = {
 
 interface UseCodeBlockPyodideOptions {
   finalLanguage: string;
-  codeElement?: React.ReactElement<CodeElementProps> | null;
-  children: React.ReactNode;
+  rawCode: string;
   cacheKey?: string;
   messageId?: string;
   files?: UploadedFile[];
@@ -28,8 +26,7 @@ interface UseCodeBlockPyodideOptions {
 
 export const useCodeBlockPyodide = ({
   finalLanguage,
-  codeElement,
-  children,
+  rawCode,
   cacheKey,
   messageId,
   files: inputFiles,
@@ -37,18 +34,10 @@ export const useCodeBlockPyodide = ({
 }: UseCodeBlockPyodideOptions) => {
   const isPython = finalLanguage.toLowerCase() === 'python' || finalLanguage.toLowerCase() === 'py';
 
-  const rawCode = useMemo(() => {
-    if (!isPython) return '';
-    if (codeElement) {
-      return extractTextFromNode(codeElement.props.children);
-    }
-    return extractTextFromNode(children);
-  }, [codeElement, children, isPython]);
-
   const { isRunning, output, image, files, error, hasRun, runCode, clearOutput, resetState } = usePyodide(cacheKey);
 
   const handleRun = useCallback(() => {
-    if (!rawCode) return;
+    if (!isPython || !rawCode) return;
 
     let executionFiles: UploadedFile[] = [];
     if (messageId) {
@@ -68,7 +57,7 @@ export const useCodeBlockPyodide = ({
     }
 
     runCode(rawCode, { files: executionFiles });
-  }, [rawCode, messageId, inputFiles, runCode]);
+  }, [isPython, rawCode, messageId, inputFiles, runCode]);
 
   const [generatedFiles, setGeneratedFiles] = useState<GeneratedFileEntry[]>([]);
   const [imageUrl, setImageUrl] = useState<string | null>(null);

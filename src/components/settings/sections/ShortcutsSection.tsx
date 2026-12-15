@@ -1,11 +1,11 @@
-import React, { useCallback, useId, useMemo, useState } from 'react';
+import React, { useCallback, useId, useMemo, useRef, useState } from 'react';
 import { Search, MoreHorizontal } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SHORTCUT_REGISTRY, DEFAULT_SHORTCUTS, type ShortcutDefinition } from '@/constants/shortcuts';
-import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
+import { SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
 import { FOCUS_VISIBLE_RING_BASE_CLASS } from '@/constants/focusClasses';
 import { type AppSettings, type ModelOption } from '@/types';
-import { formatShortcut, getShortcutBinding } from '@/utils/platform/keyboardShortcuts';
+import { findShortcutConflict, formatShortcut, getShortcutBinding } from '@/utils/platform/keyboardShortcuts';
 import { ShortcutRecorder } from './shortcuts/ShortcutRecorder';
 import { TabCycleModelsCard } from './TabCycleModelsCard';
 import { Select } from '@/components/shared/Select';
@@ -27,22 +27,6 @@ interface ShortcutsSectionProps {
 
 type CategoryFilter = 'all' | 'general' | 'input' | 'global';
 
-const findShortcutConflict = (
-  shortcut: ShortcutDefinition,
-  key: string,
-  settings: AppSettings,
-  disabledIds: ReadonlySet<string>,
-) =>
-  key
-    ? SHORTCUT_REGISTRY.find(
-        (item) =>
-          item.id !== shortcut.id &&
-          !disabledIds.has(item.id) &&
-          (shortcut.category === 'general' || item.category === 'general' || shortcut.context === item.context) &&
-          getShortcutBinding(item.id, settings) === key,
-      )
-    : undefined;
-
 export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   currentSettings,
   availableModels = [],
@@ -53,6 +37,7 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
   const [activeCategory, setActiveCategory] = useState<CategoryFilter>('all');
   const [rejectedBindings, setRejectedBindings] = useState<Record<string, string>>({});
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const actionsRef = useRef<HTMLButtonElement>(null);
   const conflictIdPrefix = useId();
 
   const updateRejectedBindings = useCallback((ids: string[], rejected: Record<string, string> = {}) => {
@@ -152,8 +137,8 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
 
   return (
     <div className="@container/shortcuts space-y-3">
-      <div className={`${SETTINGS_SECTION_CARD_CLASS} flex flex-wrap items-center gap-2 p-3`}>
-        <div className="relative min-w-[min(100%,10rem)] flex-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative min-w-0 flex-1">
           <Search
             size={16}
             className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]"
@@ -162,23 +147,30 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
             type="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && searchQuery && !event.nativeEvent.isComposing) {
+                event.preventDefault();
+                setSearchQuery('');
+              }
+            }}
             placeholder={t('shortcutsSearchPlaceholder')}
             aria-label={t('shortcutsSearchPlaceholder')}
             autoComplete="off"
             spellCheck={false}
-            className={SETTINGS_SEARCH_INPUT_CLASS}
+            className={`${SETTINGS_SEARCH_INPUT_CLASS} pointer-coarse:min-h-11`}
           />
         </div>
-        <div className="ml-auto flex min-w-0 items-center gap-1">
+        <div className="flex min-w-0 items-center gap-1 @max-[27rem]/shortcuts:w-full">
           <Select
             label={t('settingsShortcutCategory')}
             hideLabel
             value={activeCategory}
             onChange={(event) => setActiveCategory(event.target.value as CategoryFilter)}
             size="compact"
-            triggerClassName="h-10"
-            wrapperClassName="relative w-28 @min-[32rem]/shortcuts:w-40"
-            dropdownClassName="max-h-[320px]"
+            className="min-w-0 flex-1"
+            triggerClassName="h-10 pointer-coarse:min-h-11"
+            wrapperClassName="relative @min-[27rem]/shortcuts:w-40"
+            dropdownClassName="min-w-[min(16rem,calc(100vw-1rem))]"
           >
             <option value="all">{t('shortcutsFilterAll')}</option>
             <option value="general">{t('shortcutsGeneralTitle')}</option>
@@ -188,22 +180,28 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button
+                ref={actionsRef}
                 type="button"
-                className={`inline-flex h-10 w-8 items-center justify-center rounded-lg border border-transparent text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_BASE_CLASS}`}
+                className={`inline-flex h-10 w-8 pointer-coarse:size-11 items-center justify-center rounded-lg border border-transparent text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_BASE_CLASS}`}
                 aria-label={t('shortcutsMoreActionsAria')}
               >
                 <MoreHorizontal size={16} />
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="min-w-40 py-1.5 shadow-premium">
+            <DropdownMenuContent
+              align="end"
+              className="max-w-[calc(100vw-1rem)] py-1.5 pointer-coarse:[&>[role=menuitem]]:min-h-11"
+            >
               <DropdownMenuItem
                 onClick={() => handleToggleShortcuts(filteredItems, true)}
+                disabled={!filteredItems.length}
                 className="w-full px-3 py-2 text-sm text-[var(--theme-text-primary)] cursor-pointer"
               >
                 {t('shortcutsEnableAllVisible')}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => handleToggleShortcuts(filteredItems, false)}
+                disabled={!filteredItems.length}
                 className="w-full px-3 py-2 text-sm text-[var(--theme-text-primary)] cursor-pointer"
               >
                 {t('shortcutsDisableAllVisible')}
@@ -221,7 +219,7 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
         </div>
       </div>
 
-      <div className={`${SETTINGS_SECTION_CARD_CLASS} p-0 overflow-hidden`}>
+      <div className="rounded-xl border border-[var(--theme-border-secondary)]/60">
         {filteredItems.length === 0 ? (
           <div className="py-10 text-center text-sm text-[var(--theme-text-secondary)]">{t('shortcutsEmpty')}</div>
         ) : (
@@ -236,21 +234,20 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
                 <React.Fragment key={item.id}>
                   <div
                     data-settings-item={`shortcut-${item.id}`}
-                    className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-0.5 px-4 py-2.5 @min-[32rem]/shortcuts:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] `}
+                    className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-2 px-3 pt-2.5 pb-1 @min-[32rem]/shortcuts:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] @min-[32rem]/shortcuts:gap-x-3 @min-[32rem]/shortcuts:px-4 @min-[32rem]/shortcuts:py-2"
                   >
                     <div className="min-w-0 text-sm font-medium wrap-anywhere text-[var(--theme-text-primary)]">
                       {t(item.labelKey)}
                     </div>
-                    <div className="col-span-2 row-start-2 min-w-0 @min-[32rem]/shortcuts:col-span-1 @min-[32rem]/shortcuts:col-start-2 @min-[32rem]/shortcuts:row-start-1">
-                      <ShortcutRecorder
-                        value={binding}
-                        isPaused={isPaused}
-                        defaultValue={item.defaultKey}
-                        descriptionId={conflictId}
-                        onChange={(shortcut) => handleShortcutChange(item, shortcut)}
-                      />
-                    </div>
-                    <div className="col-start-2 row-start-1 flex justify-end @min-[32rem]/shortcuts:col-start-3">
+                    <ShortcutRecorder
+                      actionLabel={t(item.labelKey)}
+                      value={binding}
+                      isPaused={isPaused}
+                      defaultValue={item.defaultKey}
+                      descriptionId={conflictId}
+                      onChange={(shortcut) => handleShortcutChange(item, shortcut)}
+                    />
+                    <div className="col-start-3 row-start-1 flex justify-end @max-[32rem]/shortcuts:row-span-2">
                       <Toggle
                         checked={Boolean(binding) && !isPaused}
                         disabled={!binding && !item.defaultKey}
@@ -293,13 +290,11 @@ export const ShortcutsSection: React.FC<ShortcutsSectionProps> = ({
       <ConfirmationModal
         isOpen={isResetConfirmOpen}
         onClose={() => setIsResetConfirmOpen(false)}
-        onConfirm={() => {
-          setIsResetConfirmOpen(false);
-          handleResetAll();
-        }}
+        onConfirm={handleResetAll}
+        getReturnFocusTarget={() => actionsRef.current}
         title={t('shortcutsResetAllDefaultsConfirmTitle')}
         message={t('shortcutsResetAllDefaultsConfirmMessage')}
-        confirmLabel={t('shortcutsResetAllDefaultsConfirmTitle')}
+        confirmLabel={t('settingsResetAction')}
         cancelLabel={t('cancel')}
         isDanger
       />

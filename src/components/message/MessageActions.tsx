@@ -1,7 +1,7 @@
 import { isRetiredHtmlReply } from '@/utils/live-ui/openUiProtocol';
 import React, { useRef, useState } from 'react';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
-import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { User, AlertTriangle, Download, Trash2, RefreshCw, Pencil, CirclePlay, MoreHorizontal } from 'lucide-react';
 import { type ChatMessage } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
@@ -26,22 +26,19 @@ import css from './Message.module.css';
 const AvatarWrapper: React.FC<{
   children: React.ReactNode;
   onClick: () => void;
-  showEditOverlay: boolean;
   label: string;
-}> = ({ children, onClick, showEditOverlay, label }) => (
+}> = ({ children, onClick, label }) => (
   <button
     type="button"
-    className={`relative group/avatar inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 border-0 sm:pointer-fine:size-8 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+    className={`relative inline-flex size-9 cursor-pointer items-center justify-center rounded-full bg-transparent p-0 border-0 sm:pointer-fine:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
     onClick={onClick}
     aria-label={label}
     title={label}
   >
     {children}
-    {showEditOverlay && (
-      <div className="absolute inset-0 bg-black/60 dark:bg-black/50 rounded-full hidden group-hover/avatar:flex items-center justify-center backdrop-blur-[1px] transition-all animate-in fade-in duration-200">
-        <Pencil size={12} className="text-white" strokeWidth={2.5} />
-      </div>
-    )}
+    <span className={css.editIcon}>
+      <Pencil size={16} aria-hidden="true" />
+    </span>
   </button>
 );
 
@@ -93,8 +90,8 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
   const isOpeningDialogRef = useRef(false);
   const [isExportOpen, setIsExportOpen] = useState(false);
   const [isRetrying, setIsRetrying] = useState(false);
-  const hasRetry = message.role === 'model' || message.role === 'error';
-  const showRetryButton = hasRetry && (message.isLoading || message.role === 'error');
+  const hasRetry = message.role === 'model';
+  const showRetryButton = hasRetry && message.isLoading;
   const textToCopy = message.content ? stripLocateMarkers(message.content) : '';
   const canExport = Boolean(message.content && message.role === 'model' && !message.audioSrc);
   const activeModelId = useChatStore((state) => {
@@ -127,38 +124,28 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
     }
   };
 
-  const actionButtonClass =
-    'inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] data-[state=open]:bg-[var(--theme-bg-tertiary)] sm:pointer-fine:size-8';
+  const actionButtonClass = `inline-flex size-10 cursor-pointer items-center justify-center rounded-lg text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_INSET_CLASS} data-[state=open]:bg-[var(--theme-bg-tertiary)] sm:pointer-fine:size-8`;
   const retryLabel = message.isLoading ? t('retryAndStopButtonTitle') : t('retryButtonTitle');
 
   return (
     <div
       className={`${css.actionRail} sticky top-2 z-20 flex w-10 shrink-0 flex-col items-center self-start sm:top-4 ${message.role !== 'user' ? 'order-first' : ''}`}
     >
-      <div className={`${css.avatar} h-7 sm:h-8 flex items-center justify-center`}>
-        {!isGrouped && (
-          <>
-            {message.role === 'user' && (
-              <AvatarWrapper
-                onClick={() => onEditMessage(message.id, 'update')}
-                showEditOverlay={true}
-                label={t('editMessageSaveOnly')}
-              >
-                <UserIcon />
-              </AvatarWrapper>
-            )}
-            {message.role === 'model' && (
-              <AvatarWrapper
-                onClick={() => onEditMessage(message.id, 'update')}
-                showEditOverlay={true}
-                label={t('edit')}
-              >
-                <BotIcon alt={t('assistantAvatarAlt')} />
-              </AvatarWrapper>
-            )}
-            {message.role === 'error' && <ErrorMsgIcon />}
-          </>
+      <div
+        className={`${css.avatar} h-7 sm:h-8 flex items-center justify-center`}
+        data-menu-edit={(message.role === 'model' && !message.isLoading) || undefined}
+      >
+        {message.role === 'user' && (
+          <AvatarWrapper onClick={() => onEditMessage(message.id, 'update')} label={t('editMessageSaveOnly')}>
+            {!isGrouped && <UserIcon />}
+          </AvatarWrapper>
         )}
+        {!isGrouped && message.role === 'model' && (
+          <AvatarWrapper onClick={() => onEditMessage(message.id, 'update')} label={t('edit')}>
+            <BotIcon alt={t('assistantAvatarAlt')} />
+          </AvatarWrapper>
+        )}
+        {!isGrouped && message.role === 'error' && <ErrorMsgIcon />}
       </div>
 
       <div className={`${css.quickActions} message-actions mt-1 flex flex-col items-center empty:hidden`}>
@@ -176,7 +163,12 @@ export const MessageActions: React.FC<MessageActionsProps> = ({
         )}
 
         {textToCopy && !message.isLoading && (
-          <MessageCopyButton textToCopy={textToCopy} className={actionButtonClass} iconSize={17} />
+          <MessageCopyButton
+            textToCopy={textToCopy}
+            isOpenUi={message.role === 'model' && message.responseFormat === 'live-ui'}
+            className={actionButtonClass}
+            iconSize={17}
+          />
         )}
 
         {!message.isLoading && (

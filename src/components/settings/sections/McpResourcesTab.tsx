@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { ChevronDown, ChevronRight, Copy } from 'lucide-react';
 import {
   fetchMcpResource,
@@ -45,7 +45,8 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
     })),
   ];
   const [expandedKey, setExpandedKey] = useState<string | null>(null);
-  const [loadingUri, setLoadingUri] = useState<string | null>(null);
+  const previewRequest = useRef(0);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [previewText, setPreviewText] = useState<string | null>(null);
   const { isCopied: copied, copyToClipboard } = useCopyToClipboard(2000);
@@ -56,11 +57,13 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
 
   const readResource = async (row: Row) => {
     if (!row.uri) return;
-    setLoadingUri(row.uri);
+    const request = ++previewRequest.current;
+    setLoading(true);
     setError(null);
     setPreviewText(null);
     try {
       const body = await fetchMcpResource(server, row.uri);
+      if (request !== previewRequest.current) return;
       const contents = body.result?.contents ?? [];
       const first = contents.find((entry) => typeof entry.text === 'string');
       if (!first || typeof first.text !== 'string') {
@@ -70,14 +73,14 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
         setPreviewText(text.length > MAX_PREVIEW_LENGTH ? `${text.slice(0, MAX_PREVIEW_LENGTH)}…` : text);
       }
     } catch (resourceFetchError) {
-      setError(getErrorMessage(resourceFetchError));
+      if (request === previewRequest.current) setError(getErrorMessage(resourceFetchError));
     } finally {
-      setLoadingUri(null);
+      if (request === previewRequest.current) setLoading(false);
     }
   };
 
   return (
-    <div className="divide-y">
+    <div className="divide-y wrap-anywhere">
       {all.map((row) => {
         const expanded = expandedKey === row.key;
         return (
@@ -85,23 +88,29 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
             <button
               type="button"
               data-testid={`mcp-resource-row-${row.key}`}
+              aria-expanded={expanded}
               onClick={() => {
+                ++previewRequest.current;
                 setExpandedKey(expanded ? null : row.key);
+                setLoading(false);
                 setPreviewText(null);
                 setError(null);
               }}
-              className="flex w-full items-center gap-2 text-left"
+              className="flex w-full items-center gap-2 text-left pointer-coarse:min-h-11"
             >
               {expanded ? (
                 <ChevronDown size={14} className="shrink-0" />
               ) : (
                 <ChevronRight size={14} className="shrink-0" />
               )}
-              <span className="min-w-0 flex-1 truncate font-mono text-sm">
+              <span className={`min-w-0 flex-1 font-mono text-sm ${expanded ? '' : 'truncate'}`}>
                 {row.uri ?? row.uriTemplate ?? row.name}
               </span>
               {row.mimeType ? (
-                <span className="shrink-0 rounded bg-[var(--theme-bg-tertiary)] px-1.5 py-0.5 text-nano">
+                <span
+                  className="max-w-[45%] truncate rounded bg-[var(--theme-bg-tertiary)] px-1.5 py-0.5 text-nano"
+                  title={row.mimeType}
+                >
                   {row.mimeType}
                 </span>
               ) : null}
@@ -114,11 +123,11 @@ export const McpResourcesTab: React.FC<McpResourcesTabProps> = ({ server, resour
                   <div className="mt-2 flex items-center gap-2">
                     <button
                       type="button"
-                      disabled={loadingUri === row.uri}
+                      disabled={loading}
                       onClick={() => void readResource(row)}
                       className="rounded-md border px-2 py-1 text-xs hover:bg-[var(--theme-bg-tertiary)] disabled:opacity-50"
                     >
-                      {loadingUri === row.uri ? t('settingsMcpLoading') : t('settingsMcpResourcesRead')}
+                      {loading ? t('settingsMcpLoading') : t('settingsMcpResourcesRead')}
                     </button>
                   </div>
                 )}

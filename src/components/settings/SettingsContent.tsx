@@ -1,7 +1,13 @@
 import React from 'react';
-import { GEMINI_PROVIDER_ID, type ApiMode, type AppSettings, type ModelOption } from '@/types';
-import { type SettingsTab } from '@/stores/settingsUiStore';
-import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
+import { GEMINI_PROVIDER_ID, type AppSettings, type ModelOption } from '@/types';
+import { Blocks, Keyboard } from 'lucide-react';
+import { useI18n } from '@/contexts/I18nContext';
+import { useHistoryPrivacyStore } from '@/stores/historyPrivacyStore';
+import { useSettingsUiStore, type SettingsTab } from '@/stores/settingsUiStore';
+import { GeneralSection } from './GeneralSection';
+import { SettingsRow } from './SettingsRow';
+import { ToggleItem } from '@/components/shared/ToggleItem';
+import { InterfaceToggles } from './sections/appearance/InterfaceToggles';
 import { getCatalogModelId } from '@/utils/model/modelSorting';
 import { getGeminiTranslationModels } from '@/utils/model/modelTranslation';
 import { AppearanceSection } from './sections/AppearanceSection';
@@ -18,26 +24,26 @@ import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { buildProviderAwareModelList } from '@/utils/third-party/thirdPartyApiProviders';
 interface SettingsContentProps extends SettingsTransferProps {
   activeTab: SettingsTab;
+  onNavigate?: (tab: SettingsTab) => void;
   initialShowProviderDetails?: boolean;
   currentSettings: AppSettings;
-  currentThemeId: string;
   availableModels: ModelOption[];
   updateSetting: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
   updateSettings: (updates: Partial<AppSettings>) => void;
-  handleModelChange: (modelId: string) => void;
+  handleModelChange: (modelId: string, providerId?: string) => void;
   setAvailableModels: (models: ModelOption[]) => void;
   onClearHistory: () => void;
   onClearCache: () => void;
   onOpenLogViewer: (state?: Pick<LogViewerProps, 'initialTab' | 'initialUsageTab'>) => void;
   onClearLogs: () => void;
   onReset: () => void;
+  onImportScenarios: (file: File) => void;
+  onExportScenarios: () => void;
   onImportSettings: (file: File) => void;
   onExportSettings: () => void;
   onImportHistory: (file: File) => void;
   onExportHistory: () => void;
   onCloseModal?: () => void;
-  /** Badge text for the selected model in the Models tab; see ModelCatalogList.activeBadgeLabel. */
-  activeModelBadgeLabel?: string;
 }
 
 const stripApiMode = (model: ModelOption): ModelOption => {
@@ -46,23 +52,14 @@ const stripApiMode = (model: ModelOption): ModelOption => {
   return nextModel;
 };
 
-const tagModelsWithApiMode = (models: ModelOption[], apiMode: ApiMode): ModelOption[] =>
-  models.map((model) => ({
-    ...stripApiMode(model),
-    apiMode,
-  }));
-
-const buildGeminiModelList = (geminiModels: ModelOption[]): ModelOption[] =>
-  tagModelsWithApiMode(geminiModels, 'gemini-native');
-
 const getGeminiModelsFromEditedList = (models: ModelOption[]): ModelOption[] =>
   models.filter((model) => model.apiMode !== 'third-party').map(stripApiMode);
 
 export const SettingsContent: React.FC<SettingsContentProps> = ({
   activeTab,
+  onNavigate = useSettingsUiStore.getState().setActiveTab,
   initialShowProviderDetails,
   currentSettings,
-  currentThemeId,
   availableModels,
   updateSetting,
   updateSettings,
@@ -82,24 +79,21 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
   onImportScenarios,
   onExportScenarios,
   onCloseModal,
-  activeModelBadgeLabel,
 }) => {
   const animClass = 'animate-in fade-in duration-200 ease-out';
-  const isThirdPartyMode = resolveChatApiRoute(currentSettings, currentSettings).apiMode === 'third-party';
-  const effectiveModelId = currentSettings.modelId;
-  const effectiveAvailableModels = React.useMemo(() => buildGeminiModelList(availableModels), [availableModels]);
-  const effectiveDefaultModels = React.useMemo(() => buildGeminiModelList(getDefaultModelOptions()), []);
-  const shortcutAvailableModels = React.useMemo(
-    () => buildProviderAwareModelList(currentSettings, effectiveAvailableModels),
-    [currentSettings, effectiveAvailableModels],
+  const { t } = useI18n();
+  const { modelId, providerId, apiMode } = resolveChatApiRoute(currentSettings, currentSettings);
+  const isThirdPartyMode = apiMode === 'third-party';
+  const { thirdPartyApi } = currentSettings;
+  const nativeModels = React.useMemo<ModelOption[]>(
+    () => availableModels.map((model) => ({ ...model, apiMode: 'gemini-native' })),
+    [availableModels],
   );
-
-  const handleEffectiveModelChange = (modelId: string) => {
-    // The Models tab only manages the Gemini list, so picking a model here is a
-    // Gemini choice — the scoped providerId follows, never a global mode flip.
-    updateSetting('providerId', GEMINI_PROVIDER_ID);
-    handleModelChange(modelId);
-  };
+  const pickerModels = React.useMemo(() => {
+    if (activeTab !== 'general' && activeTab !== 'shortcuts') return [];
+    const selection = activeTab === 'general' ? { modelId, providerId } : undefined;
+    return buildProviderAwareModelList({ thirdPartyApi }, nativeModels, selection);
+  }, [activeTab, thirdPartyApi, nativeModels, modelId, providerId]);
 
   const handleAvailableModelsChange = (models: ModelOption[]) => {
     const geminiModels = getGeminiModelsFromEditedList(models);
@@ -122,7 +116,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
     if (!isThirdPartyMode) {
       const nextModelId = getCatalogModelId(geminiModels, currentSettings.modelId) ?? '';
       if (nextModelId !== currentSettings.modelId) {
-        handleEffectiveModelChange(nextModelId);
+        handleModelChange(nextModelId, GEMINI_PROVIDER_ID);
       }
     }
   };
@@ -135,32 +129,57 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
           : 'max-w-3xl mx-auto w-full'
       }
     >
-      {(activeTab === 'gemini' || activeTab === 'api') && (
-        <div className="w-full">
-          <GeminiProviderDetail
-            settings={currentSettings}
-            models={availableModels}
-            onUpdateModels={handleAvailableModelsChange}
-            onUpdateSettings={updateSettings}
-            onCloseModal={onCloseModal}
-          />
-        </div>
+      {activeTab === 'general' && (
+        <GeneralSection
+          settings={currentSettings}
+          models={pickerModels}
+          modelId={modelId}
+          providerId={providerId ?? GEMINI_PROVIDER_ID}
+          onSelectModel={handleModelChange}
+          onUpdate={updateSetting}
+          onNavigate={onNavigate}
+        />
       )}
-
-      {activeTab === 'models' && (
-        <div className={animClass}>
+      {(activeTab === 'gemini' || activeTab === 'api' || activeTab === 'geminiModels') && (
+        <GeminiProviderDetail
+          settings={currentSettings}
+          models={availableModels}
+          onUpdateModels={handleAvailableModelsChange}
+          onUpdateSettings={updateSettings}
+          onCloseModal={onCloseModal}
+          onNavigate={onNavigate}
+          modelManagement={activeTab === 'geminiModels'}
+        />
+      )}
+      {(activeTab === 'models' || activeTab === 'translation' || activeTab === 'liveUi' || activeTab === 'voice') && (
+        <div className={`${animClass} space-y-5`}>
           <ModelsSection
-            modelId={effectiveModelId}
-            setModelId={handleEffectiveModelChange}
-            availableModels={effectiveAvailableModels}
-            setAvailableModels={handleAvailableModelsChange}
-            defaultModels={effectiveDefaultModels}
-            defaultApiMode="gemini-native"
+            modelId={modelId}
+            page={activeTab}
+            onNavigate={onNavigate}
+            availableModels={nativeModels}
             isThirdPartyMode={isThirdPartyMode}
             currentSettings={currentSettings}
-            currentThemeId={currentThemeId}
             onUpdateSettings={updateSettings}
-            activeModelBadgeLabel={activeModelBadgeLabel}
+          />
+          {activeTab === 'models' && (
+            <InterfaceToggles settings={currentSettings} onUpdate={updateSetting} section="chat" />
+          )}
+        </div>
+      )}
+      {activeTab === 'tools' && (
+        <div className="divide-y divide-[var(--theme-border-secondary)]/50">
+          <SettingsRow
+            icon={Blocks}
+            data-settings-page="mcp"
+            label={t('settingsTabMcp')}
+            onClick={() => onNavigate('mcp')}
+          />
+          <SettingsRow
+            icon={Keyboard}
+            data-settings-page="shortcuts"
+            label={t('settingsTabShortcuts')}
+            onClick={() => onNavigate('shortcuts')}
           />
         </div>
       )}
@@ -189,6 +208,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
 
       {activeTab === 'data' && (
         <div className={animClass}>
+          <HistoryPrivacy />
           <DataManagementSection
             onClearHistory={onClearHistory}
             onClearCache={onClearCache}
@@ -213,7 +233,7 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
         <div className={animClass}>
           <ShortcutsSection
             currentSettings={currentSettings}
-            availableModels={shortcutAvailableModels}
+            availableModels={pickerModels}
             onUpdateSettings={updateSettings}
           />
         </div>
@@ -227,3 +247,14 @@ export const SettingsContent: React.FC<SettingsContentProps> = ({
     </div>
   );
 };
+
+function HistoryPrivacy() {
+  const { t } = useI18n();
+  const enabled = useHistoryPrivacyStore((state) => state.isEnabled);
+  const setEnabled = useHistoryPrivacyStore((state) => state.setIsEnabled);
+  return (
+    <div data-settings-item="data-history-privacy" className="mb-4 px-1">
+      <ToggleItem label={t('historyPrivacyMode')} checked={enabled} onChange={setEnabled} />
+    </div>
+  );
+}

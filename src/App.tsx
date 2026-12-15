@@ -1,6 +1,11 @@
 import React, { Suspense } from 'react';
+import { useChatStore, type ChatSearchTarget } from '@/stores/chatStore';
+import { AnswerDraftContext, useAnswerDrafts } from '@/features/open-ui/answerDrafts';
+import { useUIStore } from '@/stores/uiStore';
+import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
 import { createPortal } from 'react-dom';
 import { useApp } from './hooks/app/useApp';
+import { useHasOpened } from './hooks/ui/useHasOpened';
 import { WindowProvider } from './contexts/WindowContext';
 import { I18nProvider } from './contexts/I18nContext';
 import { MainContent } from './components/layout/MainContent';
@@ -24,10 +29,14 @@ const LazyMultimodalSearchModal = lazyNamedComponent(
 );
 
 const App: React.FC = () => {
+  const activeSessionId = useChatStore((state) => state.activeSessionId);
+  const answerDrafts = useAnswerDrafts(activeSessionId);
   return (
     <ErrorBoundary>
       <I18nProvider>
-        <AppContent />
+        <AnswerDraftContext.Provider value={answerDrafts}>
+          <AppContent />
+        </AnswerDraftContext.Provider>
       </I18nProvider>
     </ErrorBoundary>
   );
@@ -52,10 +61,14 @@ const SkipToInputLink: React.FC = () => {
 
 const AppContent: React.FC = () => {
   const app = useApp();
+  const commandPaletteOpen = useUIStore((state) => state.isCommandPaletteOpen);
+  const hasOpenedCommandPalette = useHasOpened(commandPaletteOpen);
+  const searchOpen = useMultimodalSearchStore((state) => state.isOpen);
   const { currentTheme, eventsState, pipState, uiState, chatState } = app;
   const { handleAppDragEnter, handleAppDragOver, handleAppDragLeave, handleAppDrop, loadChatSession } = chatState;
   const selectSession = React.useCallback(
-    (sessionId: string) => loadChatSession(sessionId, { openChatView: true }),
+    (sessionId: string, searchTarget?: ChatSearchTarget) =>
+      loadChatSession(sessionId, { openChatView: true, searchTarget }),
     [loadChatSession],
   );
 
@@ -121,17 +134,25 @@ const AppContent: React.FC = () => {
         />
       ) : null}
       <ServerAccessPasswordPrompt />
-      <Suspense fallback={null}>
-        <LazyGlobalCommandPalette
-          onNewChat={chatState.startNewChat}
-          onSelectSession={selectSession}
-          onOpenExportModal={() => app.setIsExportModalOpen(true)}
-          onClearCurrentChat={chatState.handleClearCurrentChat}
-        />
-      </Suspense>
-      <Suspense fallback={null}>
-        <LazyMultimodalSearchModal onSelectSession={selectSession} />
-      </Suspense>
+      {hasOpenedCommandPalette && (
+        <Suspense fallback={null}>
+          <LazyGlobalCommandPalette
+            availableModels={app.providerAwareModels}
+            currentChatSettings={chatState.currentChatSettings}
+            modelSwitchDisabled={chatState.isLoading || chatState.isSwitchingModel}
+            onSelectModel={chatState.handleSelectModelInHeader}
+            onNewChat={chatState.startNewChat}
+            onSelectSession={selectSession}
+            onOpenExportModal={() => app.setIsExportModalOpen(true)}
+            onClearCurrentChat={chatState.handleClearCurrentChat}
+          />
+        </Suspense>
+      )}
+      {searchOpen && (
+        <Suspense fallback={null}>
+          <LazyMultimodalSearchModal onSelectSession={selectSession} />
+        </Suspense>
+      )}
     </div>
   );
 };

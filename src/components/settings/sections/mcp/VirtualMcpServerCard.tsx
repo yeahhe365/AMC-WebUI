@@ -1,11 +1,16 @@
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, RefreshCw, Wrench } from 'lucide-react';
 import { Toggle } from '@/components/shared/Toggle';
-import { SETTINGS_OUTLINE_BUTTON_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
+import {
+  SETTINGS_OUTLINE_BUTTON_CLASS,
+  SETTINGS_TOUCH_ICON_TARGET_CLASS,
+  SMALL_ICON_BUTTON_CLASS,
+} from '@/constants/buttonClasses';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import type { VirtualMcpServer } from '@/features/mcp/virtualMcpRegistry';
 import type { McpToolDefinition } from '@/services/api/mcpApi';
-import { copyTextToClipboard } from '@/utils/clipboard';
+import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
+import { toastError } from '@/stores/toastStore';
 import {
   getVirtualMcpServerDisplayName,
   getVirtualMcpServerDisplayDescription,
@@ -34,7 +39,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
   const [loadingTools, setLoadingTools] = useState(false);
   const [schemaToolNames, setSchemaToolNames] = useState<Set<string>>(new Set());
   const [toolQuery, setToolQuery] = useState('');
-  const [copiedId, setCopiedId] = useState(false);
+  const { isCopied: copiedId, copyToClipboard } = useCopyToClipboard(1500);
   const [testSuccess, setTestSuccess] = useState(false);
 
   useEffect(() => {
@@ -79,9 +84,7 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
 
   const handleCopyId = async (event: React.MouseEvent) => {
     event.stopPropagation();
-    await copyTextToClipboard(server.id);
-    setCopiedId(true);
-    setTimeout(() => setCopiedId(false), 1500);
+    if (!(await copyToClipboard(server.id))) toastError(t('filePreviewCopyFailed'));
   };
 
   const filteredTools = tools.filter((tool) => {
@@ -124,8 +127,8 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
 
       {isExpanded && (
         <div className="mt-3 space-y-3 border-t border-[var(--theme-border-secondary)]/50 pt-3">
-          <div className="flex items-start justify-between gap-3">
-            <div className="space-y-1 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div className="min-w-[min(100%,12rem)] flex-1 space-y-1 wrap-anywhere text-xs leading-relaxed text-[var(--theme-text-secondary)]">
               <p>{getVirtualMcpServerDisplayDescription(server, t)}</p>
               {testSuccess && (
                 <span role="status" className="flex items-center gap-1 font-medium text-[var(--theme-text-success)]">
@@ -140,10 +143,10 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                 data-testid={`virtual-mcp-copy-id-${server.id}`}
                 title={copiedId ? t('settingsMcpIdCopied') : t('settingsMcpCopyId')}
                 onClick={handleCopyId}
-                className={SMALL_ICON_BUTTON_CLASS}
+                className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`}
               >
                 {copiedId ? (
-                  <Check size={14} strokeWidth={2} className="text-emerald-600" />
+                  <Check size={14} strokeWidth={2} className="text-[var(--theme-text-success)]" />
                 ) : (
                   <Copy size={14} strokeWidth={2} />
                 )}
@@ -154,31 +157,31 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                 title={t('settingsMcpTestServer')}
                 disabled={loadingTools}
                 onClick={handleTest}
-                className={SMALL_ICON_BUTTON_CLASS}
+                className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`}
               >
                 <RefreshCw size={14} strokeWidth={2} className={loadingTools ? 'animate-spin' : ''} />
               </button>
             </div>
           </div>
 
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
+          <div className="@container/mcp-tools space-y-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="shrink-0 whitespace-nowrap text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-secondary)]">
                 {t('settingsMcpCapabilityTools')} ({filteredTools.length})
               </span>
               <input
-                type="text"
+                type="search"
                 aria-label={t('settingsMcpToolSearchPlaceholder')}
                 placeholder={t('settingsMcpToolSearchPlaceholder')}
                 value={toolQuery}
                 onChange={(event) => setToolQuery(event.target.value)}
-                className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} max-w-xs text-xs py-1 px-2`}
+                className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-w-[min(100%,11rem)] max-w-xs flex-1 px-2 py-1 text-xs pointer-coarse:min-h-11`}
               />
             </div>
 
             {filteredTools.length === 0 ? (
               <div className="rounded-md border border-dashed py-4 text-center text-xs text-[var(--theme-text-secondary)]">
-                {t('settingsMcpEmptyTools')}
+                {tools.length === 0 ? t('settingsMcpEmptyTools') : t('commandPaletteEmpty')}
               </div>
             ) : (
               <div className="space-y-2">
@@ -195,49 +198,45 @@ export const VirtualMcpServerCard: React.FC<VirtualMcpServerCardProps> = ({
                       data-testid={`virtual-mcp-tool-${tool.name}`}
                       className="rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/60 p-3 text-xs transition-colors"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <Wrench size={13} className="text-[var(--theme-text-secondary)] shrink-0" />
-                            <span className="font-mono font-medium wrap-anywhere text-[var(--theme-text-primary)]">
-                              {tool.name}
-                            </span>
-                            <span
-                              className={`rounded px-1.5 py-0.5 text-nano font-semibold ${
-                                isAutoApproved
-                                  ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                  : 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20'
-                              }`}
+                      <div className="flex flex-col gap-x-2 gap-y-1.5 @min-[30rem]/mcp-tools:flex-row @min-[30rem]/mcp-tools:flex-wrap @min-[30rem]/mcp-tools:items-center @min-[30rem]/mcp-tools:gap-y-0.5">
+                        <div className="flex min-w-0 items-start gap-1.5 font-mono font-medium wrap-anywhere text-[var(--theme-text-primary)]">
+                          <Wrench
+                            size={13}
+                            aria-hidden="true"
+                            className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]"
+                          />
+                          {tool.name}
+                        </div>
+                        {tool.description && (
+                          <p className="w-full wrap-anywhere leading-relaxed text-[var(--theme-text-secondary)] @min-[30rem]/mcp-tools:order-last @min-[30rem]/mcp-tools:text-micro">
+                            {tool.description}
+                          </p>
+                        )}
+                        <div className="flex items-center gap-2 @min-[30rem]/mcp-tools:contents">
+                          <span
+                            className={`rounded px-1.5 py-0.5 text-nano font-semibold wrap-anywhere ${
+                              isAutoApproved
+                                ? 'bg-[var(--theme-text-success)]/10 text-[var(--theme-text-success)]'
+                                : 'bg-[var(--theme-text-warning)]/10 text-[var(--theme-text-warning)]'
+                            }`}
+                          >
+                            {isAutoApproved ? t('settingsMcpAutoApproveEnabled') : t('settingsMcpAutoApproveDisabled')}
+                          </span>
+                          {tool.inputSchema && (
+                            <button
+                              type="button"
+                              onClick={() => toggleSchemaTool(tool.name)}
+                              aria-expanded={showSchema}
+                              title={t('settingsMcpToggleSchema')}
+                              className={`${SETTINGS_OUTLINE_BUTTON_CLASS} ml-auto shrink-0 pointer-coarse:min-h-11`}
                             >
-                              {isAutoApproved
-                                ? t('settingsMcpAutoApproveEnabled')
-                                : t('settingsMcpAutoApproveDisabled')}
-                            </span>
-                          </div>
-                          {tool.description && (
-                            <p className="text-micro leading-relaxed text-[var(--theme-text-secondary)]">
-                              {tool.description}
-                            </p>
+                              {showSchema ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+                              <span>JSON Schema</span>
+                            </button>
                           )}
                         </div>
-                        {tool.inputSchema && (
-                          <button
-                            type="button"
-                            onClick={() => toggleSchemaTool(tool.name)}
-                            aria-expanded={showSchema}
-                            title={t('settingsMcpToggleSchema')}
-                            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} text-micro px-2 py-1 shrink-0`}
-                          >
-                            {showSchema ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-                            <span>JSON Schema</span>
-                          </button>
-                        )}
                       </div>
-                      {showSchema && tool.inputSchema && (
-                        <div className="mt-2 pt-2 border-t border-[var(--theme-border-secondary)]/30">
-                          <McpToolSchemaView inputSchema={tool.inputSchema as Record<string, unknown>} />
-                        </div>
-                      )}
+                      {showSchema && tool.inputSchema && <McpToolSchemaView inputSchema={tool.inputSchema} />}
                     </div>
                   );
                 })}

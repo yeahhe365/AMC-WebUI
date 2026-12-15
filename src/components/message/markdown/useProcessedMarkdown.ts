@@ -26,7 +26,11 @@ export const useProcessedMarkdown = ({
       : normalizePreviewableMarkdownContent(content, {
           isStreaming: isLoading,
         });
-    const contentWithNormalizedMath = transformMarkdownTextSegments(normalizedContent, normalizeEscapedMathDelimiters);
+    const contentWithNormalizedMath = normalizedContent.includes('\\$')
+      ? transformMarkdownTextSegments(normalizedContent, normalizeEscapedMathDelimiters)
+      : normalizedContent;
+
+    if (!contentWithNormalizedMath.includes('<')) return contentWithNormalizedMath;
 
     if (hideThinkingInContext) {
       return wrapReasoningMarkup(contentWithNormalizedMath, isLoading, thinkingRawProcessLabel);

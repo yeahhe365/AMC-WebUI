@@ -1,5 +1,5 @@
 import React, { Suspense, useMemo, useState } from 'react';
-import { Eye, Code, FileText } from 'lucide-react';
+import { Code, FileText } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { AppSettings } from '@/types';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
@@ -37,17 +37,11 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
       : `${t('settingsLivePreviewTextSample')}\n\n> ${t('settingsLivePreviewQuoteSample')}\n\n${t('settingsLivePreviewTableSample')}`;
 
   return (
-    <section
-      aria-label={t('settingsLivePreviewTitle')}
-      className="rounded-2xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/30 p-3 sm:p-5 space-y-4 overflow-hidden"
-    >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <Eye size={16} className="text-[var(--theme-text-secondary)] shrink-0" />
-          <h3 className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('settingsLivePreviewTitle')}</h3>
-        </div>
+    <section aria-label={t('settingsLivePreviewTitle')} className="min-w-0 space-y-3">
+      <div className="flex items-center justify-center">
+        <h3 className="sr-only">{t('settingsLivePreviewTitle')}</h3>
         <div
-          className="flex flex-wrap gap-1 p-1 bg-[var(--theme-bg-tertiary)] rounded-lg"
+          className="grid grid-cols-2 gap-1 p-1 bg-[var(--theme-bg-tertiary)] rounded-lg"
           role="group"
           aria-label={t('settingsLivePreviewTitle')}
         >
@@ -57,7 +51,7 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
               type="button"
               onClick={() => setActiveTab(tab)}
               aria-pressed={activeTab === tab}
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-md flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${activeTab === tab ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-xs' : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'}`}
+              className={`px-2.5 py-1.5 text-xs font-medium rounded-md flex items-center justify-center gap-1.5 wrap-anywhere [@media(pointer:coarse)]:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${activeTab === tab ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-xs' : 'text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)]'}`}
             >
               {tab === 'code' ? <Code size={14} /> : <FileText size={14} />}
               {t(tab === 'code' ? 'settingsLivePreviewTabCode' : 'settingsLivePreviewTabText')}
@@ -65,7 +59,7 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
           ))}
         </div>
       </div>
-      <div className="rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-3 sm:p-5 space-y-5">
+      <div className="rounded-xl bg-[var(--theme-bg-primary)] p-2.5 @min-[34rem]/appearance:p-5 space-y-5">
         <div className="flex justify-end">
           <div
             style={{ fontSize }}
@@ -74,16 +68,18 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
             {t(activeTab === 'code' ? 'settingsLivePreviewUserSample' : 'settingsLivePreviewTextUserSample')}
           </div>
         </div>
-        <div className="flex items-start gap-2.5">
+        <div className="flex flex-wrap items-start gap-2.5 @min-[22rem]/appearance:flex-nowrap">
           <img
             src={APP_ASSISTANT_AVATAR_URL}
             alt={t('assistantAvatarAlt')}
             className="w-6 h-6 object-contain shrink-0 rounded-md mt-1"
           />
-          <div className="min-w-0 flex-1 space-y-2 text-[var(--theme-text-primary)]">
-            <p className="text-xs font-semibold text-[var(--theme-text-secondary)] break-words">{modelDisplayName}</p>
+          <div className="contents text-[var(--theme-text-primary)] @min-[22rem]/appearance:block @min-[22rem]/appearance:min-w-0 @min-[22rem]/appearance:flex-1 @min-[22rem]/appearance:space-y-2">
+            <p className="min-w-0 flex-1 self-center text-xs font-semibold text-[var(--theme-text-secondary)] wrap-anywhere">
+              {modelDisplayName}
+            </p>
             <div
-              className="markdown-body break-words"
+              className="markdown-body min-w-0 w-full break-words"
               style={
                 {
                   fontSize,

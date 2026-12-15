@@ -2,6 +2,7 @@ import React, { type RefObject } from 'react';
 import { type ChatGroup, type SavedChatSession } from '@/types';
 import { DropdownMenuContent } from '@/components/shared/DropdownMenu';
 import { SessionMenuItems } from './SessionMenuItems';
+import { SIDEBAR_MENU_CLASS } from './sidebarStyles';
 
 export interface SessionItemMenuProps {
   session: SavedChatSession;
@@ -44,7 +45,7 @@ export const SessionItemMenu: React.FC<SessionItemMenuProps> = ({
       ref={menuRef}
       align="end"
       sideOffset={4}
-      className="w-52 p-1.5"
+      className={`${SIDEBAR_MENU_CLASS} w-52 p-1.5`}
       onClick={(event) => event.stopPropagation()}
       onCloseAutoFocus={(event) => {
         if (isStartingEditRef.current) {

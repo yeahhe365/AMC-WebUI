@@ -114,6 +114,21 @@ describe('MarkdownRendererCore CodeBlock remount regression', () => {
     expect(collapseButton()).toBeNull();
   });
 
+  it('keeps separate expansion keys for streamed sections when reopened as history', () => {
+    const content = `${LONG_CODE_BLOCK}\n\n${'a'.repeat(600)}\n\n${LONG_CODE_BLOCK}`;
+    const props = { ...baseProps, content, messageId: 'stream' };
+    renderBlock({ ...props, isLoading: true });
+    const overlays = () => renderer.container.querySelectorAll<HTMLElement>('.code-block-expand-overlay');
+    expect(overlays()).toHaveLength(2);
+    act(() => overlays()[1].click());
+    renderBlock({ ...props, content: `${content}\n\nMore`, isLoading: true });
+    renderBlock(props);
+    act(() => renderer.render(null));
+    renderBlock(props);
+    expect(overlays()[0].querySelector('button')).toBeNull();
+    expect(overlays()[1].querySelector('button')).not.toBeNull();
+  });
+
   it('persists expanded state across unmount and remount (virtual list scrolling simulation)', () => {
     renderBlock({ ...baseProps, messageId: 'test-message-1' });
 

@@ -30,7 +30,6 @@ const GROUP_LABEL_KEY: Record<'session' | 'tools' | 'system', string> = {
   system: 'slashGroupSystem',
 };
 
-const QUICK_PANEL_ROW_HEIGHT = 28;
 const MENU_GUTTER = 8;
 const MIN_ANCHORED_HEIGHT = 96;
 
@@ -71,9 +70,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
       { key: 'system' as const, items: groups.system },
     ].filter((group) => group.items.length > 0) as Array<{ key: string; items: typeof commands }>;
   })();
-  const flatGrouped = groupedCommands.flatMap((group) => group.items);
   const selectedCommand = commands[selectedIndex];
-  const displaySelectedIndex = selectedCommand ? flatGrouped.findIndex((cmd) => cmd.name === selectedCommand.name) : -1;
 
   const hasResults = commands.length > 0;
   const collapsed = !hasResults;
@@ -133,11 +130,10 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
     };
   }, [isOpen]);
 
-  const selectedCommandName = selectedCommand?.name;
-  useLayoutEffect(() => {
+  const revealSelection = React.useCallback(() => {
     const item = selectedItemRef.current;
     const list = scrollContainerRef.current;
-    if (!isOpen || !item || !list) return;
+    if (!item || !list) return;
 
     // Scroll the choices without moving the composer or the welcome page.
     const itemBounds = item.getBoundingClientRect();
@@ -148,7 +144,20 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
     } else if (itemBounds.bottom > listBottom) {
       list.scrollTop += itemBounds.bottom - listBottom;
     }
-  }, [selectedCommandName, isOpen]);
+  }, []);
+
+  useLayoutEffect(revealSelection, [revealSelection, selectedCommand]);
+
+  useLayoutEffect(() => {
+    const list = scrollContainerRef.current;
+    const Observer = list?.ownerDocument.defaultView?.ResizeObserver;
+    if (!isOpen || !list || !Observer) return;
+
+    // Rotation or the on-screen keyboard can shrink the list without changing the selection.
+    const observer = new Observer(revealSelection);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [isOpen, revealSelection]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -190,7 +199,7 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
           data-slash-command-scroll="true"
           role="listbox"
           aria-label={t('quickPanelTitle' as never)}
-          className="custom-scrollbar flex min-h-0 flex-col overflow-y-auto overscroll-contain"
+          className="@container/slash custom-scrollbar flex min-h-0 flex-col overflow-y-auto overscroll-contain"
           onMouseMove={() => setIsMouseOver(true)}
           onMouseLeave={() => setIsMouseOver(false)}
         >
@@ -208,16 +217,21 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
                     </div>
                   ) : null}
                   <ul className="space-y-0.5">
-                    {group.items.map((command) => {
-                      const displayIndex = flatGrouped.findIndex((cmd) => cmd.name === command.name);
-                      const isSelected = displayIndex === displaySelectedIndex;
+                    {group.items.map((command, index) => {
+                      const isSelected = command === selectedCommand;
                       return (
-                        <li key={command.name} ref={isSelected ? selectedItemRef : null}>
+                        <li
+                          key={isModelPanel ? `${command.name}-${index}` : command.name}
+                          ref={isSelected ? selectedItemRef : null}
+                        >
                           <button
                             type="button"
                             onClick={() => onSelect(command)}
-                            style={{ height: QUICK_PANEL_ROW_HEIGHT }}
-                            className={`mx-[5px] flex w-[calc(100%-10px)] items-center justify-between gap-3 rounded-md px-2 py-1 text-left transition-colors duration-100 ${
+                            className={`mx-[5px] flex min-h-7 w-[calc(100%-10px)] items-center justify-between gap-3 rounded-md px-2 py-1 text-left transition-colors duration-100 pointer-coarse:min-h-10 ${
+                              isModelPanel
+                                ? '@max-[28rem]/slash:flex-col @max-[28rem]/slash:items-stretch @max-[28rem]/slash:gap-0.5'
+                                : ''
+                            } ${
                               isSelected ? SETTINGS_NAV_ACTIVE_CLASS : ''
                             } ${!isSelected && isMouseOver ? 'hover:bg-[var(--theme-bg-accent)]' : ''} ${isSelected && isMouseOver ? 'hover:bg-[var(--theme-bg-accent)]' : ''}`}
                             aria-selected={isSelected}
@@ -232,7 +246,13 @@ const SlashCommandMenuComponent: React.FC<SlashCommandMenuProps> = ({
                                 /{command.name}
                               </span>
                             </span>
-                            <span className="flex min-w-[20%] items-center justify-end gap-1 text-caption leading-4 text-[var(--theme-text-tertiary)]">
+                            <span
+                              className={`flex min-w-0 max-w-[60%] items-center justify-end gap-1 text-caption leading-4 text-[var(--theme-text-tertiary)] ${
+                                isModelPanel
+                                  ? '@max-[28rem]/slash:max-w-full @max-[28rem]/slash:justify-start @max-[28rem]/slash:pl-5'
+                                  : ''
+                              }`}
+                            >
                               <span className="overflow-hidden text-ellipsis whitespace-nowrap">
                                 {command.description}
                               </span>

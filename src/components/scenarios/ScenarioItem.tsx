@@ -1,8 +1,10 @@
 import React, { useId } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type SavedScenario } from '@/types';
-import { Download, Edit3, Trash2, Eye, Copy, MoreHorizontal } from 'lucide-react';
+import { Download, Edit3, Trash2, Eye, Copy, MoreHorizontal, type LucideIcon } from 'lucide-react';
 import { SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
+import { CATEGORY_META, getCategory } from '@/features/scenarios/scenarioCategories';
 import { interpolate } from '@/i18n/interpolate';
 import {
   DropdownMenu,
@@ -13,6 +15,7 @@ import {
 
 interface ScenarioItemProps {
   scenario: SavedScenario;
+  icon?: LucideIcon;
   isSystem: boolean;
   isBuiltin?: boolean;
   onLoad: (scenario: SavedScenario) => void;
@@ -25,6 +28,7 @@ interface ScenarioItemProps {
 
 export const ScenarioItem: React.FC<ScenarioItemProps> = ({
   scenario,
+  icon,
   isSystem,
   isBuiltin = false,
   onLoad,
@@ -36,6 +40,7 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
 }) => {
   const { t } = useI18n();
   const descriptionId = useId();
+  const Icon = icon ?? CATEGORY_META[getCategory(scenario.category)]?.icon ?? CATEGORY_META.custom.icon;
   const messageCount = scenario.messages.length;
   const hasSystemPrompt = !!scenario.systemInstruction;
 
@@ -94,34 +99,42 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
   const editAction = !isSystem && onEdit ? () => onEdit(scenario) : null;
 
   return (
-    <li className="group relative flex items-start gap-1 rounded-lg px-2.5 py-2.5 hover:bg-[var(--theme-bg-tertiary)]/70">
+    <li className="group relative flex min-w-0 items-center gap-1 rounded-lg pl-2 pr-1 transition-colors hover:bg-[var(--theme-bg-tertiary)]/70 focus-within:bg-[var(--theme-bg-tertiary)]/70 sm:pl-3 sm:pr-2">
       <button
         type="button"
         onClick={() => onLoad(scenario)}
-        className="min-w-0 flex-1 rounded-md text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)]"
+        className={`flex min-h-11 min-w-0 flex-1 items-start gap-2.5 rounded-md py-2.5 text-left sm:gap-3 [@media(max-height:480px)]:py-1 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
         aria-label={`${scenario.title}. ${t('scenariosUseButtonTitle')}`}
         aria-describedby={descriptionId}
         title={t('scenariosUseButtonTitle')}
       >
-        <span className="line-clamp-2 wrap-anywhere text-sm font-medium text-[var(--theme-text-primary)]">
-          {scenario.title}
-        </span>
-        <span
-          id={descriptionId}
-          className="mt-0.5 line-clamp-2 wrap-anywhere text-xs leading-relaxed text-[var(--theme-text-secondary)]"
-        >
-          {previewText}
-        </span>
-        {!isBuiltin && (messageCount > 0 || hasSystemPrompt) && (
-          <span className="mt-1 flex flex-wrap gap-x-2 text-xs text-[var(--theme-text-tertiary)]">
-            {messageCount > 0 && (
-              <span className="tabular-nums">
-                {interpolate(t('scenariosMessageCount'), { count: String(messageCount) })}
-              </span>
-            )}
-            {hasSystemPrompt && <span>{t('scenariosSystemPromptLabel')}</span>}
+        <Icon
+          size={18}
+          strokeWidth={1.75}
+          aria-hidden
+          className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)] group-hover:text-[var(--theme-text-link)]"
+        />
+        <span className="min-w-0">
+          <span className="line-clamp-2 wrap-anywhere text-sm font-semibold text-[var(--theme-text-primary)]">
+            {scenario.title}
           </span>
-        )}
+          <span
+            id={descriptionId}
+            className="mt-0.5 line-clamp-2 wrap-anywhere text-pretty text-xs leading-relaxed text-[var(--theme-text-secondary)] [@media(max-height:480px)]:leading-4"
+          >
+            {previewText}
+          </span>
+          {!isBuiltin && (messageCount > 0 || hasSystemPrompt) && (
+            <span className="mt-1 flex flex-wrap gap-x-2 text-xs text-[var(--theme-text-tertiary)]">
+              {messageCount > 0 && (
+                <span className="tabular-nums">
+                  {interpolate(t('scenariosMessageCount'), { count: String(messageCount) })}
+                </span>
+              )}
+              {hasSystemPrompt && <span>{t('scenariosSystemPromptLabel')}</span>}
+            </span>
+          )}
+        </span>
       </button>
 
       {editAction && (
@@ -144,11 +157,11 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className={`${SMALL_ICON_BUTTON_CLASS} inline-flex size-9 items-center justify-center sm:size-8 data-[state=open]:bg-[var(--theme-bg-secondary)] data-[state=open]:text-[var(--theme-text-primary)]`}
+              className={`${SMALL_ICON_BUTTON_CLASS} inline-flex size-8 items-center justify-center [@media(pointer:coarse)]:size-11 data-[state=open]:bg-[var(--theme-bg-secondary)] data-[state=open]:text-[var(--theme-text-primary)]`}
               title={t('scenariosMoreActions')}
               aria-label={t('scenariosActionsAria')}
             >
-              <MoreHorizontal size={15} />
+              <MoreHorizontal size={17} />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent className="w-44 py-1" side="bottom" align="end">
@@ -162,7 +175,7 @@ export const ScenarioItem: React.FC<ScenarioItemProps> = ({
                     action.onSelect();
                   }}
                   variant={action.danger ? 'danger' : 'default'}
-                  className="gap-2.5 px-3 py-1.5 cursor-pointer text-xs"
+                  className="gap-2.5 px-3 py-1.5 cursor-pointer text-xs [@media(pointer:coarse)]:min-h-11"
                 >
                   <ActionIcon size={14} />
                   <span>{action.label}</span>

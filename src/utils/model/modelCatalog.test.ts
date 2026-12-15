@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getTranslator } from '@/i18n/coreTranslations';
 import type { ModelOption } from '@/types';
 import {
   buildModelCatalog,
@@ -67,6 +68,18 @@ describe('filterModelCatalog', () => {
     expect(filterModelCatalog(entries, 'tts').map((entry) => entry.id)).toEqual(['gemini-3.8-flash-tts']);
     expect(filterModelCatalog(entries, 'live').map((entry) => entry.id)).toEqual(['gemini-3.8-live']);
     expect(filterModelCatalog(entries, 'nano').map((entry) => entry.id)).toEqual(['gemini-3.1-flash-image']);
+  });
+
+  it('matches every search term across localized categories and names in any order', () => {
+    const localized = buildModelCatalog(
+      [
+        { id: 'lyria-3-clip-preview', name: 'Lyria 3 Clip' },
+        { id: 'lyria-3-pro-preview', name: 'Lyria 3 Pro' },
+        { id: 'gemini-3-pro-image', name: 'Gemini 3 Pro Image' },
+      ],
+      getTranslator('zh'),
+    );
+    expect(filterModelCatalog(localized, '  音乐   PRO  ').map((entry) => entry.id)).toEqual(['lyria-3-pro-preview']);
   });
 });
 

@@ -1,7 +1,7 @@
 import type { FunctionCall, Part, UsageMetadata } from '@google/genai';
 import type { ChatHistoryItem, ModelOption, NonStreamMessageSender, StreamMessageSender } from '@/types';
 import type { TurnStreamCallbacks } from '@/features/standard-chat/standardToolLoop';
-import { readResponseErrorMessage } from '@/utils/errorMessage';
+import { readResponseError } from '@/utils/errorMessage';
 import { buildAnthropicRequestBody } from './anthropicMessages';
 import { extractAnthropicMessageText, extractAnthropicMessageThoughts } from './anthropicResponses';
 import { readAnthropicStreamEvents } from './anthropicStream';
@@ -204,7 +204,7 @@ export const generateAnthropicTurnApi = async (
 
   const response = await fetch(url, requestInit);
   if (!response.ok) {
-    throw new Error(await readResponseErrorMessage(response, 'Anthropic'));
+    throw await readResponseError(response, 'Anthropic');
   }
 
   if (abortSignal.aborted) {
@@ -282,7 +282,7 @@ export const generateAnthropicTurnStreamApi = async (
 
   const response = await fetch(url, requestInit);
   if (!response.ok) {
-    throw new Error(await readResponseErrorMessage(response, 'Anthropic'));
+    throw await readResponseError(response, 'Anthropic');
   }
 
   if (abortSignal.aborted) {

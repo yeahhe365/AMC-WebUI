@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import type { AppSettings } from '@/types';
 import { useSettingsUiStore } from '@/stores/settingsUiStore';
 
@@ -16,18 +16,16 @@ export const useGenerationSectionLogic = ({
   const isAdvancedModeEnabled = useSettingsUiStore((state) => state.isAdvancedModeEnabled);
   const [isSystemPromptExpanded, setIsSystemPromptExpanded] = useState(false);
   const [localPrompt, setLocalPrompt] = useState(systemInstruction);
-  const [localStopSequences, setLocalStopSequences] = useState(() =>
-    Array.isArray(stopSequences) ? stopSequences.join(', ') : '',
-  );
-  const skipNextPromptBlurCommitRef = useRef(false);
+  const savedStopSequences = Array.isArray(stopSequences) ? stopSequences.join(', ') : '';
+  const [localStopSequences, setLocalStopSequences] = useState(savedStopSequences);
 
   useEffect(() => {
     setLocalPrompt(systemInstruction);
   }, [systemInstruction]);
 
   useEffect(() => {
-    setLocalStopSequences(Array.isArray(stopSequences) ? stopSequences.join(', ') : '');
-  }, [stopSequences]);
+    setLocalStopSequences(savedStopSequences);
+  }, [savedStopSequences]);
 
   const commitPromptIfNeeded = useCallback(() => {
     if (localPrompt !== systemInstruction) {
@@ -59,12 +57,15 @@ export const useGenerationSectionLogic = ({
   }, [localPrompt, systemInstruction, onUpdateSetting]);
 
   const handleStopSequencesBlur = useCallback(() => {
+    if (localStopSequences === savedStopSequences) return;
     const parsed = localStopSequences
       .split(',')
       .map((seq) => seq.trim())
       .filter(Boolean);
+    setLocalStopSequences(parsed.join(', '));
+    if (parsed.length === (stopSequences?.length ?? 0) && parsed.every((seq, i) => seq === stopSequences?.[i])) return;
     onUpdateSetting('stopSequences', parsed.length > 0 ? parsed : undefined);
-  }, [localStopSequences, onUpdateSetting]);
+  }, [localStopSequences, savedStopSequences, stopSequences, onUpdateSetting]);
 
   const isSystemPromptSet = localPrompt.trim() !== '';
 
@@ -75,7 +76,6 @@ export const useGenerationSectionLogic = ({
     setLocalPrompt,
     localStopSequences,
     setLocalStopSequences,
-    skipNextPromptBlurCommitRef,
     commitPromptIfNeeded,
     handleOpenExpand,
     handleCloseExpand,

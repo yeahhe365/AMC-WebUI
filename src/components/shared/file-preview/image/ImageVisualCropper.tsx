@@ -1,11 +1,12 @@
 import React, { useState, useRef, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, X, Sparkles } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { copyTextToClipboard } from '@/utils/clipboard';
 
 export interface ImageVisualCropperProps {
   fileName: string;
-  imageDimensions: { width: number; height: number };
+  controlsHost?: HTMLElement | null;
   rotation?: number;
   onConfirmSelection: (box2d: [number, number, number, number]) => void;
   onCancel: () => void;
@@ -24,7 +25,7 @@ interface DragRect {
  */
 export const ImageVisualCropper: React.FC<ImageVisualCropperProps> = ({
   fileName,
-  imageDimensions,
+  controlsHost,
   rotation = 0,
   onConfirmSelection,
   onCancel,
@@ -43,13 +44,10 @@ export const ImageVisualCropper: React.FC<ImageVisualCropperProps> = ({
       const rect = surfaceElement.getBoundingClientRect();
       if (!rect || rect.width <= 0 || rect.height <= 0) return { x: 0, y: 0 };
 
-      // The unrotated dimensions of the element in local coordinates
-      const unrotatedWidth =
-        surfaceElement.offsetWidth > 0 ? surfaceElement.offsetWidth : (imageDimensions?.width ?? rect.width);
-      const unrotatedHeight =
-        surfaceElement.offsetHeight > 0 ? surfaceElement.offsetHeight : (imageDimensions?.height ?? rect.height);
-
-      if (unrotatedWidth <= 0 || unrotatedHeight <= 0) return { x: 0, y: 0 };
+      // The rendered bounds include Panzoom's scale and the image's quarter turns.
+      const quarterTurn = rotation % 180 !== 0;
+      const unrotatedWidth = quarterTurn ? rect.height : rect.width;
+      const unrotatedHeight = quarterTurn ? rect.width : rect.height;
 
       // Invariant center of rotation
       const centerX = rect.left + rect.width / 2;
@@ -73,7 +71,7 @@ export const ImageVisualCropper: React.FC<ImageVisualCropperProps> = ({
         y: (localY / unrotatedHeight) * 1000,
       };
     },
-    [imageDimensions?.height, imageDimensions?.width, rotation],
+    [rotation],
   );
 
   const handleStart = (clientX: number, clientY: number, pointerId?: number, target?: HTMLElement) => {
@@ -210,99 +208,77 @@ export const ImageVisualCropper: React.FC<ImageVisualCropperProps> = ({
     }
   };
 
-  return (
-    <div
-      ref={surfaceRef}
-      data-testid="visual-cropper-surface"
-      onPointerDown={handlePointerDown}
-      onPointerMove={handlePointerMove}
-      onPointerUp={handlePointerUp}
-      onPointerCancel={handlePointerCancel}
-      onMouseDown={handleMouseDown}
-      onMouseMove={handleMouseMove}
-      onMouseUp={handleMouseUp}
-      className="absolute inset-0 z-30 cursor-crosshair select-none touch-none bg-black/30 panzoom-exclude"
-    >
-      <div
-        className="absolute top-4 left-1/2 z-40 pointer-events-auto flex items-center gap-2 panzoom-exclude"
-        style={{
-          transform: rotation ? `translate(-50%, 0) rotate(${-rotation}deg)` : 'translate(-50%, 0)',
-        }}
-      >
-        <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-950/85 backdrop-blur-md border border-red-500/40 text-zinc-100 text-xs shadow-2xl">
-          <Sparkles size={13} className="text-amber-400 animate-pulse" />
-          <span>{t('filePreviewVisualSelectHint')}</span>
-        </div>
-        <button
-          type="button"
-          onClick={(event) => {
-            event.stopPropagation();
-            onCancel();
-          }}
-          className="p-1 rounded-full bg-zinc-950/85 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/20 transition-all cursor-pointer shadow-lg"
-          title={t('filePreviewVisualSelectExit')}
-          aria-label={t('filePreviewVisualSelectExit')}
-        >
-          <X size={14} />
-        </button>
-      </div>
-
-      {boxStyle && (
-        <div
-          data-testid="visual-crop-box"
-          className="absolute border-2 border-red-500 bg-red-500/15 rounded shadow-[0_0_12px_rgba(239,68,68,0.5)] transition-none"
-          style={boxStyle}
-        >
-          <div className="absolute -top-1 -left-1 w-2.5 h-2.5 border-t-2 border-l-2 border-white" />
-          <div className="absolute -top-1 -right-1 w-2.5 h-2.5 border-t-2 border-r-2 border-white" />
-          <div className="absolute -bottom-1 -left-1 w-2.5 h-2.5 border-b-2 border-l-2 border-white" />
-          <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 border-b-2 border-r-2 border-white" />
-
-          {confirmedBox && !isDragging && (
-            <div
-              className="absolute left-1/2 z-50 pointer-events-auto flex items-center gap-1.5 p-1 rounded-lg bg-zinc-900/95 backdrop-blur-xl border border-white/20 shadow-2xl whitespace-nowrap panzoom-exclude"
-              style={{
-                top: confirmedBox[0] > 120 ? '-48px' : 'calc(100% + 10px)',
-                transform: rotation ? `translateX(-50%) rotate(${-rotation}deg)` : 'translateX(-50%)',
-              }}
-            >
-              <button
-                type="button"
-                data-testid="visual-crop-insert-btn"
-                onClick={handleInsert}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-red-600 hover:bg-red-500 active:scale-95 text-white text-xs font-semibold shadow transition-all cursor-pointer"
-                title={t('filePreviewInsertQuestion')}
-              >
-                <Sparkles size={12} />
-                <span>{t('filePreviewInsertQuestion')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleCopyTag}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded bg-white/10 hover:bg-white/20 active:scale-95 text-zinc-200 text-xs transition-all cursor-pointer"
-                title={t('filePreviewCopyLocateTag')}
-              >
-                {copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
-                <span>{copied ? t('copied') : t('filePreviewCopyLocateTag')}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={(event) => {
-                  event.stopPropagation();
-                  setConfirmedBox(null);
-                  setDragState(null);
-                }}
-                className="p-1 rounded text-zinc-400 hover:text-white hover:bg-white/15 transition-all cursor-pointer"
-                title={t('filePreviewReselect')}
-              >
-                <X size={13} />
-              </button>
-            </div>
-          )}
-        </div>
+  const controls = (
+    <div className="flex max-w-full items-center gap-1 rounded-xl border border-white/20 bg-zinc-950/90 p-1 text-xs text-white shadow-lg panzoom-exclude">
+      {confirmedBox ? (
+        <>
+          <button
+            type="button"
+            data-testid="visual-crop-insert-btn"
+            onClick={handleInsert}
+            className="flex min-w-0 items-center gap-1.5 rounded-lg bg-red-600 px-2 py-2 font-semibold hover:bg-red-500 pointer-coarse:min-h-11"
+            title={t('filePreviewInsertQuestion')}
+          >
+            <Sparkles size={14} className="shrink-0" />
+            <span className="truncate">{t('filePreviewInsertQuestion')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleCopyTag}
+            className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/15 pointer-coarse:size-11"
+            title={copied ? t('copied') : t('filePreviewCopyLocateTag')}
+            aria-label={copied ? t('copied') : t('filePreviewCopyLocateTag')}
+          >
+            {copied ? <Check size={15} className="text-emerald-400" /> : <Copy size={15} />}
+          </button>
+        </>
+      ) : (
+        <span className="pl-2 leading-snug">{t('filePreviewVisualSelectHint')}</span>
       )}
+      <button
+        type="button"
+        onClick={() => {
+          if (!confirmedBox) return onCancel();
+          setConfirmedBox(null);
+          setDragState(null);
+        }}
+        className="flex size-8 shrink-0 items-center justify-center rounded-lg hover:bg-white/15 pointer-coarse:size-11"
+        title={confirmedBox ? t('filePreviewReselect') : t('filePreviewVisualSelectExit')}
+        aria-label={confirmedBox ? t('filePreviewReselect') : t('filePreviewVisualSelectExit')}
+      >
+        <X size={16} />
+      </button>
     </div>
+  );
+
+  return (
+    <>
+      <div
+        ref={surfaceRef}
+        data-testid="visual-cropper-surface"
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
+        onPointerCancel={handlePointerCancel}
+        onMouseDown={handleMouseDown}
+        onMouseMove={handleMouseMove}
+        onMouseUp={handleMouseUp}
+        className="absolute inset-0 z-30 cursor-crosshair select-none touch-none bg-black/30 panzoom-exclude"
+      >
+        {boxStyle && (
+          <div
+            data-testid="visual-crop-box"
+            className="absolute border-2 border-red-500 bg-red-500/15 rounded shadow-[0_0_12px_rgba(239,68,68,0.5)] transition-none"
+            style={boxStyle}
+          >
+            <div className="absolute -top-1 -left-1 w-2.5 h-2.5 border-t-2 border-l-2 border-white" />
+            <div className="absolute -top-1 -right-1 w-2.5 h-2.5 border-t-2 border-r-2 border-white" />
+            <div className="absolute -bottom-1 -left-1 w-2.5 h-2.5 border-b-2 border-l-2 border-white" />
+            <div className="absolute -bottom-1 -right-1 w-2.5 h-2.5 border-b-2 border-r-2 border-white" />
+          </div>
+        )}
+      </div>
+      {controlsHost ? createPortal(controls, controlsHost) : controls}
+    </>
   );
 };

@@ -1,4 +1,4 @@
-import React, { useMemo, useRef } from 'react';
+import React, { type RefObject, useMemo, useRef } from 'react';
 import { Header } from '@/components/header/Header';
 import { LegacyGeminiMigration } from '@/components/header/LegacyGeminiMigration';
 import { MessageList } from '@/components/chat/message-list/MessageList';
@@ -21,7 +21,11 @@ import {
   CHAT_INPUT_MAX_WIDTH_CLASS,
 } from '@/constants/layout';
 
-export const ChatArea: React.FC = () => {
+interface ChatAreaProps {
+  scenarioTriggerRef?: RefObject<HTMLButtonElement | null>;
+}
+
+export const ChatArea: React.FC<ChatAreaProps> = ({ scenarioTriggerRef }) => {
   const appSettings = useSettingsStore((state) => state.appSettings);
   const themeId = useSettingsStore((state) => state.currentTheme.id);
   const { isLoading } = useChatState(appSettings);
@@ -74,6 +78,7 @@ export const ChatArea: React.FC = () => {
         onNewChat={onNewChat}
         newChatHref={newChatHref}
         onOpenScenariosModal={onOpenScenariosModal}
+        scenarioTriggerRef={scenarioTriggerRef}
         onToggleHistorySidebar={onToggleHistorySidebar}
         isLoading={isLoading}
         currentModelName={currentModelName}
@@ -121,7 +126,7 @@ export const ChatArea: React.FC = () => {
               ? isPipActive
                 ? ''
                 : CHAT_CONVERSATION_INPUT_WIDTH_CLASS
-              : `my-auto shrink-0 pt-6 pb-8 sm:pt-8 sm:pb-16 ${CHAT_INPUT_MAX_WIDTH_CLASS}`
+              : `my-auto shrink-0 pt-6 pb-8 sm:pt-8 sm:pb-16 [@media(max-height:480px)]:py-0 ${CHAT_INPUT_MAX_WIDTH_CLASS}`
           }`}
         >
           {!hasActiveMessages && <WelcomeScreen />}

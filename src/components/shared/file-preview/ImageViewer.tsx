@@ -30,7 +30,9 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
   const [rotation, setRotation] = useState(0);
   const [bgMode, setBgMode] = useState<ImageBgMode>('default');
   const [isVisualCropActive, setIsVisualCropActive] = useState(false);
+  const [cropControls, setCropControls] = useState<HTMLDivElement | null>(null);
   const [dimensions, setDimensions] = useState({
+    naturalWidth: 0,
     imgW: 0,
     imgH: 0,
     vpW: 0,
@@ -176,32 +178,23 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
     }
   }, []);
 
-  const calculateActualScale = useCallback(() => {
-    const img = imageRef.current;
-    if (!img || img.offsetWidth <= 0 || img.naturalWidth <= 0) return 1;
-    const target = img.naturalWidth / img.offsetWidth;
-    return Math.min(MAX_SCALE, Math.max(MIN_SCALE, target));
-  }, []);
-
-  const isActualSize = useMemo(() => {
-    const actualScale = calculateActualScale();
-    return Math.abs(scale - actualScale) < 0.05;
-  }, [calculateActualScale, scale]);
+  const actualScale = dimensions.imgW && dimensions.naturalWidth ? dimensions.naturalWidth / dimensions.imgW : 1;
+  const isActualSize = Math.abs(scale - actualScale) < 0.05;
 
   const handleToggleActualSize = useCallback(() => {
     const pz = panzoomRef.current;
     if (!pz) return;
-    const actualScale = calculateActualScale();
-    if (Math.abs(pz.getScale() - actualScale) < 0.05) {
+    const target = Math.min(MAX_SCALE, Math.max(MIN_SCALE, actualScale));
+    if (Math.abs(pz.getScale() - target) < 0.05) {
       pz.reset({ animate: true });
       setScale(1);
       setRotation(0);
     } else {
-      pz.zoom(actualScale, { animate: true });
+      pz.zoom(target, { animate: true });
       pz.pan(0, 0, { animate: true });
-      setScale(actualScale);
+      setScale(target);
     }
-  }, [calculateActualScale]);
+  }, [actualScale]);
 
   const handleCycleBackground = useCallback(() => {
     setBgMode((previousMode) => {
@@ -302,6 +295,7 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
     const vp = viewportRef.current;
     if (img && vp) {
       setDimensions({
+        naturalWidth: img.naturalWidth,
         imgW: img.offsetWidth,
         imgH: img.offsetHeight,
         vpW: vp.clientWidth,
@@ -312,9 +306,14 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
 
   useEffect(() => {
     updateDimensions();
-    window.addEventListener('resize', updateDimensions);
-    return () => window.removeEventListener('resize', updateDimensions);
-  }, [updateDimensions, scale]);
+    const viewport = viewportRef.current;
+    const image = imageRef.current;
+    if (!viewport || !image || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateDimensions);
+    observer.observe(viewport);
+    observer.observe(image);
+    return () => observer.disconnect();
+  }, [updateDimensions]);
 
   const handlePanTo = useCallback((panX: number, panY: number) => {
     panzoomRef.current?.pan(panX, panY, { animate: true });
@@ -417,16 +416,15 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
   }, [bgMode, isMermaidDiagram]);
 
   return (
-    <div
-      ref={viewportRef}
-      className="w-full h-full relative flex flex-col select-none overflow-hidden"
-      onDoubleClick={handleDoubleClick}
-    >
-      <div className="w-full h-full flex items-center justify-center overflow-hidden">
+    <div ref={viewportRef} className="w-full h-full relative flex flex-col select-none overflow-hidden">
+      <div
+        className="w-full h-full flex items-center justify-center overflow-hidden"
+        onDoubleClick={isVisualCropActive ? undefined : handleDoubleClick}
+      >
         <div
           ref={panzoomElementRef}
           className="flex items-center justify-center cursor-grab active:cursor-grabbing"
-          style={{ width: '100%', height: '100%' }}
+          style={{ width: '100%', height: '100%', containerType: 'size' }}
         >
           <div
             style={{
@@ -434,11 +432,6 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
               transformOrigin: 'center center',
               transition: 'transform 0.3s var(--ease-out-expo)',
               position: 'relative',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              maxWidth: '100%',
-              maxHeight: '100%',
             }}
           >
             <img
@@ -447,8 +440,8 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
               alt={`Zoomed view of ${file.name}`}
               style={{
                 display: 'block',
-                maxWidth: '100%',
-                maxHeight: '100%',
+                maxWidth: '100cqw',
+                maxHeight: '100cqh',
                 objectFit: 'contain',
                 userSelect: 'none',
                 pointerEvents: 'none',
@@ -463,7 +456,7 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
             {isVisualCropActive && (
               <ImageVisualCropper
                 fileName={file.name}
-                imageDimensions={{ width: dimensions.imgW, height: dimensions.imgH }}
+                controlsHost={cropControls}
                 rotation={rotation}
                 onConfirmSelection={handleConfirmVisualSelection}
                 onCancel={() => setIsVisualCropActive(false)}
@@ -472,6 +465,8 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
           </div>
         </div>
       </div>
+
+      <div ref={setCropControls} className="absolute inset-x-2 top-2 z-40 flex justify-center" />
 
       {!isVisualCropActive && file.dataUrl && dimensions.imgW > 0 && dimensions.vpW > 0 && (
         <ImageMinimap
@@ -486,99 +481,104 @@ const ImageViewerContent: React.FC<ImageViewerProps> = ({ file, highlight }) => 
         />
       )}
 
-      <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-auto panzoom-exclude">
-        <FloatingToolbar className="p-1.5">
-          <ToolbarButton
-            onClick={handleZoomOut}
-            disabled={scale <= MIN_SCALE}
-            title={t('filePreviewZoomOut')}
-            aria-label={t('filePreviewZoomOut')}
-          >
-            <ZoomOut size={16} strokeWidth={1.5} />
-          </ToolbarButton>
+      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100%-1rem)] pointer-events-auto panzoom-exclude">
+        <FloatingToolbar className="flex-wrap justify-center gap-x-4 rounded-3xl! pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_button]:min-w-11">
+          <div className="flex items-center gap-1">
+            <ToolbarButton
+              onClick={handleZoomOut}
+              disabled={scale <= MIN_SCALE}
+              title={t('filePreviewZoomOut')}
+              aria-label={t('filePreviewZoomOut')}
+            >
+              <ZoomOut size={16} strokeWidth={1.5} />
+            </ToolbarButton>
 
-          <button
-            type="button"
-            onClick={handleReset}
-            title={t('filePreviewResetView')}
-            aria-label={t('filePreviewResetView')}
-            className="min-w-[52px] px-1.5 py-0.5 rounded-full font-mono text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 transition-colors select-none text-center"
-          >
-            {Math.round(scale * 100)}%
-          </button>
+            <button
+              type="button"
+              onClick={handleReset}
+              title={t('filePreviewResetView')}
+              aria-label={t('filePreviewResetView')}
+              className="w-[52px] shrink-0 px-1.5 py-0.5 rounded-full font-mono text-xs font-medium text-white/90 hover:text-white hover:bg-white/10 transition-colors select-none text-center"
+            >
+              {Math.round(scale * 100)}%
+            </button>
 
-          <ToolbarButton
-            active={isActualSize}
-            onClick={handleToggleActualSize}
-            title={isActualSize ? t('filePreviewFitToScreen') : t('filePreviewActualSize')}
-            aria-label={isActualSize ? t('filePreviewFitToScreen') : t('filePreviewActualSize')}
-            data-testid="image-actual-size-btn"
-            className="px-1.5 text-micro font-mono font-semibold"
-          >
-            1:1
-          </ToolbarButton>
+            <ToolbarButton
+              active={isActualSize}
+              onClick={handleToggleActualSize}
+              title={isActualSize ? t('filePreviewFitToScreen') : t('filePreviewActualSize')}
+              aria-label={isActualSize ? t('filePreviewFitToScreen') : t('filePreviewActualSize')}
+              data-testid="image-actual-size-btn"
+              className="px-1.5 text-micro font-mono font-semibold"
+            >
+              1:1
+            </ToolbarButton>
 
-          <ToolbarButton
-            onClick={handleZoomIn}
-            disabled={scale >= MAX_SCALE}
-            title={t('filePreviewZoomIn')}
-            aria-label={t('filePreviewZoomIn')}
-          >
-            <ZoomIn size={16} strokeWidth={1.5} />
-          </ToolbarButton>
+            <ToolbarButton
+              onClick={handleZoomIn}
+              disabled={scale >= MAX_SCALE}
+              title={t('filePreviewZoomIn')}
+              aria-label={t('filePreviewZoomIn')}
+            >
+              <ZoomIn size={16} strokeWidth={1.5} />
+            </ToolbarButton>
+          </div>
+          <div className="flex items-center gap-1">
+            <ToolbarButton
+              onClick={handleRotateLeft}
+              title={t('filePreviewRotateLeft')}
+              aria-label={t('filePreviewRotateLeft')}
+            >
+              <RotateCcw size={16} strokeWidth={1.5} />
+            </ToolbarButton>
 
-          <ToolbarDivider />
+            <ToolbarButton
+              onClick={handleRotateRight}
+              title={t('filePreviewRotate')}
+              aria-label={t('filePreviewRotate')}
+            >
+              <RotateCw size={16} strokeWidth={1.5} />
+            </ToolbarButton>
 
-          <ToolbarButton
-            onClick={handleRotateLeft}
-            title={t('filePreviewRotateLeft')}
-            aria-label={t('filePreviewRotateLeft')}
-          >
-            <RotateCcw size={16} strokeWidth={1.5} />
-          </ToolbarButton>
+            <ToolbarButton
+              active={bgMode !== 'default'}
+              onClick={handleCycleBackground}
+              title={
+                bgMode === 'default'
+                  ? t('filePreviewBgDefault')
+                  : bgMode === 'grid'
+                    ? t('filePreviewBgGrid')
+                    : bgMode === 'white'
+                      ? t('filePreviewBgWhite')
+                      : t('filePreviewBgBlack')
+              }
+              aria-label={t('filePreviewBgToggle')}
+              data-testid="image-bg-toggle-btn"
+            >
+              <Grid2x2 size={16} strokeWidth={1.5} />
+            </ToolbarButton>
 
-          <ToolbarButton onClick={handleRotateRight} title={t('filePreviewRotate')} aria-label={t('filePreviewRotate')}>
-            <RotateCw size={16} strokeWidth={1.5} />
-          </ToolbarButton>
+            <ToolbarDivider />
 
-          <ToolbarButton
-            active={bgMode !== 'default'}
-            onClick={handleCycleBackground}
-            title={
-              bgMode === 'default'
-                ? t('filePreviewBgDefault')
-                : bgMode === 'grid'
-                  ? t('filePreviewBgGrid')
-                  : bgMode === 'white'
-                    ? t('filePreviewBgWhite')
-                    : t('filePreviewBgBlack')
-            }
-            aria-label={t('filePreviewBgToggle')}
-            data-testid="image-bg-toggle-btn"
-          >
-            <Grid2x2 size={16} strokeWidth={1.5} />
-          </ToolbarButton>
+            <ToolbarButton
+              active={isVisualCropActive}
+              onClick={() => setIsVisualCropActive((prev) => !prev)}
+              title={isVisualCropActive ? t('filePreviewVisualSelectExit') : t('filePreviewVisualSelect')}
+              aria-label={t('filePreviewVisualSelect')}
+              data-testid="image-visual-select-btn"
+            >
+              <Crosshair size={16} strokeWidth={1.5} className={isVisualCropActive ? 'text-red-400' : ''} />
+            </ToolbarButton>
 
-          <ToolbarDivider />
-
-          <ToolbarButton
-            active={isVisualCropActive}
-            onClick={() => setIsVisualCropActive((prev) => !prev)}
-            title={isVisualCropActive ? t('filePreviewVisualSelectExit') : t('filePreviewVisualSelect')}
-            aria-label={t('filePreviewVisualSelect')}
-            data-testid="image-visual-select-btn"
-          >
-            <Crosshair size={16} strokeWidth={1.5} className={isVisualCropActive ? 'text-red-400' : ''} />
-          </ToolbarButton>
-
-          <ToolbarButton
-            onClick={handleExportAnnotated}
-            title={t('filePreviewExportAnnotated')}
-            aria-label={t('filePreviewExportAnnotated')}
-            data-testid="image-export-annotated-btn"
-          >
-            <Camera size={16} strokeWidth={1.5} />
-          </ToolbarButton>
+            <ToolbarButton
+              onClick={handleExportAnnotated}
+              title={t('filePreviewExportAnnotated')}
+              aria-label={t('filePreviewExportAnnotated')}
+              data-testid="image-export-annotated-btn"
+            >
+              <Camera size={16} strokeWidth={1.5} />
+            </ToolbarButton>
+          </div>
         </FloatingToolbar>
       </div>
     </div>

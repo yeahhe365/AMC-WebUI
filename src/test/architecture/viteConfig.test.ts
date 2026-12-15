@@ -7,7 +7,9 @@ const viteConfigPath = path.join(projectRoot, 'vite.config.ts');
 const viteChunksPath = path.join(projectRoot, 'vite/chunks.ts');
 const viteStaticAssetsPath = path.join(projectRoot, 'vite/staticAssets.ts');
 const lazyMarkdownRendererPath = path.join(projectRoot, 'src/components/message/LazyMarkdownRenderer.tsx');
-const mathMarkdownRendererPath = path.join(projectRoot, 'src/components/message/MathMarkdownRenderer.tsx');
+const mathMarkdownRendererLoaderPath = path.join(projectRoot, 'src/components/message/mathMarkdownRendererLoader.ts');
+const messageListPath = path.join(projectRoot, 'src/components/chat/message-list/MessageList.tsx');
+const markdownRendererCorePath = path.join(projectRoot, 'src/components/message/MarkdownRendererCore.tsx');
 const standardMarkdownRendererPath = path.join(projectRoot, 'src/components/message/StandardMarkdownRenderer.tsx');
 const i18nContextPath = path.join(projectRoot, 'src/contexts/I18nContext.tsx');
 const i18nTranslationsPath = path.join(projectRoot, 'src/i18n/translations.ts');
@@ -141,7 +143,8 @@ describe('vite.config runtime ownership', () => {
     expect(config).toMatch(/globIgnores:\s*\[[\s\S]*pyodide/i);
     expect(config).toContain("'**/bundle-stats.html'");
     expect(config).toContain("'**/assets/markdownPdf-*.js'");
-    expect(config).toContain("'**/assets/markdown-vendor-*.js'");
+    expect(config).not.toContain("'**/assets/markdown-vendor-*.js'");
+    expect(config).toContain("'**/assets/DocxViewer-*.js'");
     expect(config).toContain("'**/assets/math-vendor-*'");
     expect(config).toContain("'**/assets/genai-vendor-*.js'");
     expect(config).toContain("'**/assets/highlight-vendor-*.js'");
@@ -319,22 +322,28 @@ describe('Runtime loading boundaries', () => {
     expect(appModalsSource).toContain("ensureFeatureTranslations('scenarios')");
   });
 
-  it('loads both base markdown and math markdown renderers lazily', () => {
+  it('loads the markdown renderer and its optional math plugins lazily', () => {
     const lazyMarkdownSource = fs.readFileSync(lazyMarkdownRendererPath, 'utf8');
+    const markdownCoreSource = fs.readFileSync(markdownRendererCorePath, 'utf8');
+    const messageListSource = fs.readFileSync(messageListPath, 'utf8');
 
     expect(fs.existsSync(standardMarkdownRendererPath)).toBe(true);
-    expect(fs.existsSync(mathMarkdownRendererPath)).toBe(true);
+    expect(fs.existsSync(mathMarkdownRendererLoaderPath)).toBe(true);
     expect(fs.existsSync(path.join(projectRoot, 'src/components/message/BaseMarkdownRendererEntry.tsx'))).toBe(false);
     expect(fs.existsSync(path.join(projectRoot, 'src/components/message/MarkdownRenderer.tsx'))).toBe(false);
     expect(lazyMarkdownSource).toContain("import('./StandardMarkdownRenderer')");
-    expect(lazyMarkdownSource).toContain("import('./MathMarkdownRenderer')");
+    expect(markdownCoreSource).toContain("import('./mathMarkdownRendererLoader')");
+    expect(markdownCoreSource).toContain("import('@/utils/markdown/highlightConfig')");
+    expect(messageListSource).not.toContain('mathMarkdownRendererLoader');
+    expect(messageListSource).not.toContain("import('@/components/message/blocks/MermaidBlock')");
+    expect(messageListSource).not.toContain("import('@/components/message/blocks/GraphvizBlock')");
     expect(lazyMarkdownSource).not.toContain("import('./BaseMarkdownRendererEntry')");
     expect(lazyMarkdownSource).not.toContain("import('./MarkdownRenderer')");
   });
 
   it('moves KaTeX and PDF viewer CSS ownership out of the global app entry', () => {
     const indexSource = fs.readFileSync(indexEntryPath, 'utf8');
-    const markdownRendererSource = fs.readFileSync(mathMarkdownRendererPath, 'utf8');
+    const markdownRendererSource = fs.readFileSync(mathMarkdownRendererLoaderPath, 'utf8');
 
     expect(indexSource).not.toContain("import 'katex/dist/katex.min.css'");
     expect(indexSource).not.toContain("import 'react-pdf/dist/Page/AnnotationLayer.css'");

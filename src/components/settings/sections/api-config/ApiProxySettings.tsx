@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertCircle, ArrowRight, RotateCcw } from 'lucide-react';
 import { Toggle } from '@/components/shared/Toggle';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { DEFAULT_MODEL_ID } from '@/constants/modelConfiguration';
 import { useI18n } from '@/contexts/I18nContext';
@@ -45,7 +46,7 @@ export const ApiProxySettings: React.FC<ApiProxySettingsProps> = ({
             <button
               type="button"
               onClick={handleResetProxy}
-              className="flex items-center gap-1 px-2 py-0.5 rounded text-xs font-medium transition-colors border text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] border-transparent hover:border-[var(--theme-border-secondary)]"
+              className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} gap-1 px-2 py-0.5 rounded-md text-xs font-medium transition-colors border text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] border-transparent hover:border-[var(--theme-border-secondary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]`}
               title={t('settingsApiProxyReset')}
             >
               <RotateCcw size={10} strokeWidth={1.5} />

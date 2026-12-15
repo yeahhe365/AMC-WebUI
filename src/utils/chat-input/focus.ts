@@ -20,21 +20,23 @@ export const placeCaretAtEnd = (textarea: HTMLTextAreaElement) => {
 };
 
 export const focusChatInput = (delayMs = 50, options?: FocusChatInputOptions) => {
+  const originalFocus = typeof document !== 'undefined' ? document.activeElement : null;
   const doFocus = () => {
     if (typeof document === 'undefined') {
       return;
     }
 
-    // 聊天输入框由“选中/新建会话”的异步流程延迟聚焦。仅当焦点位于侧边栏的
-    // 可编辑控件（如双击标题重命名会话）时才跳过，避免打断正在进行的键盘输入；
-    // 侧边栏中的按钮/链接（如「新聊天」）不应阻止聚焦。
+    // 延迟聚焦和重试期间，用户可能已经开始搜索模型或在侧栏重命名会话。
     const active = document.activeElement;
-    if (active instanceof HTMLElement && active.closest(HISTORY_SIDEBAR_ROOT_SELECTOR) && isEditableElement(active)) {
-      return;
-    }
-
     const textarea = document.querySelector<HTMLTextAreaElement>(CHAT_INPUT_TEXTAREA_SELECTOR);
     if (!textarea) {
+      return;
+    }
+    if (
+      active !== textarea &&
+      isEditableElement(active) &&
+      (active !== originalFocus || active?.closest(HISTORY_SIDEBAR_ROOT_SELECTOR))
+    ) {
       return;
     }
 

@@ -3,6 +3,8 @@ import { Copy, RefreshCw } from 'lucide-react';
 import { fetchMcpLogs, type McpLogEntry } from '@/services/api/mcpApi';
 import type { McpServerConfig } from '@/types';
 import { copyTextToClipboard } from '@/utils/clipboard';
+import { toastError, toastSuccess } from '@/stores/toastStore';
+import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
 
 interface McpLogsTabProps {
   server: McpServerConfig;
@@ -51,10 +53,11 @@ export const McpLogsTab: React.FC<McpLogsTabProps> = ({ server, t }) => {
     };
   }, [load]);
 
-  const handleCopy = useCallback(() => {
+  const handleCopy = async () => {
     const text = logs.map((entry) => `[${entry.level}] ${entry.message}`).join('\n');
-    void copyTextToClipboard(text);
-  }, [logs]);
+    if (await copyTextToClipboard(text)) toastSuccess(t('thirdPartyToastCopied'));
+    else toastError(t('filePreviewCopyFailed'));
+  };
 
   const levelBadgeClass = (level: string) => {
     if (level === 'error') return 'bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-danger)]';
@@ -65,12 +68,12 @@ export const McpLogsTab: React.FC<McpLogsTabProps> = ({ server, t }) => {
 
   return (
     <div className="space-y-2">
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => void load()}
           disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+          className={`${SETTINGS_OUTLINE_BUTTON_CLASS} pointer-coarse:min-h-11`}
         >
           <RefreshCw size={12} className={loading ? 'animate-spin' : undefined} />
           {t('settingsMcpLogsRefresh') === 'settingsMcpLogsRefresh' ? 'Refresh' : t('settingsMcpLogsRefresh')}
@@ -78,13 +81,14 @@ export const McpLogsTab: React.FC<McpLogsTabProps> = ({ server, t }) => {
         <button
           type="button"
           onClick={handleCopy}
-          className="inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
+          disabled={!logs.length}
+          className={`${SETTINGS_OUTLINE_BUTTON_CLASS} pointer-coarse:min-h-11`}
         >
           <Copy size={12} />
           {t('settingsMcpLogsCopy') === 'settingsMcpLogsCopy' ? 'Copy' : t('settingsMcpLogsCopy')}
         </button>
       </div>
-      <div className="max-h-[200px] overflow-auto font-mono text-xs divide-y rounded border">
+      <div className="custom-scrollbar max-h-[200px] overflow-auto font-mono text-xs divide-y rounded-lg border border-[var(--theme-border-secondary)] divide-[var(--theme-border-secondary)]">
         {logs.length === 0 ? (
           <div className="px-2 py-6 text-center text-[var(--theme-text-tertiary)]">
             {t('settingsMcpLogsEmpty') === 'settingsMcpLogsEmpty' ? 'No logs' : t('settingsMcpLogsEmpty')}

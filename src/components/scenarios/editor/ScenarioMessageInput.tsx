@@ -30,9 +30,10 @@ export const ScenarioMessageInput: React.FC<ScenarioMessageInputProps> = ({
   if (readOnly) return null;
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.nativeEvent.isComposing) return;
     if (isShortcutPressed(event, 'global.saveConfirm', appSettings)) {
       event.preventDefault();
-      onAdd();
+      if (content.trim()) onAdd();
     }
   };
 
@@ -45,12 +46,14 @@ export const ScenarioMessageInput: React.FC<ScenarioMessageInputProps> = ({
         <div className="flex bg-[var(--theme-bg-input)] p-0.5 rounded-lg border border-[var(--theme-border-secondary)]">
           <button
             onClick={() => setRole('user')}
+            aria-pressed={role === 'user'}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center gap-1.5 ${role === 'user' ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-sm' : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)]'}`}
           >
             <User size={12} /> {t('scenariosEditorRoleUser')}
           </button>
           <button
             onClick={() => setRole('model')}
+            aria-pressed={role === 'model'}
             className={`px-3 py-1.5 text-xs font-semibold rounded-md transition-all flex items-center gap-1.5 ${role === 'model' ? 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] shadow-sm' : 'text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)]'}`}
           >
             <Bot size={12} /> {t('scenariosEditorRoleModel')}
@@ -78,9 +81,11 @@ export const ScenarioMessageInput: React.FC<ScenarioMessageInputProps> = ({
           <Send size={18} strokeWidth={2.5} />
         </button>
       </div>
-      <div className="mt-2 text-center text-xs font-medium text-[var(--theme-text-tertiary)] [@media(max-height:480px)]:hidden">
-        {saveConfirmShortcut} {t('add')}
-      </div>
+      {saveConfirmShortcut && (
+        <div className="mt-2 text-center text-xs font-medium text-[var(--theme-text-tertiary)] [@media(max-height:480px)]:hidden">
+          {saveConfirmShortcut} {t('add')}
+        </div>
+      )}
     </div>
   );
 };

@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type SafetySetting, HarmCategory, HarmBlockThreshold } from '@/types';
 import { Shield, Info } from 'lucide-react';
-import { DEFAULT_SAFETY_SETTINGS } from '@/constants/safetySettings';
+import { CATEGORY_TRANSLATION_KEYS, DEFAULT_SAFETY_SETTINGS } from '@/constants/safetySettings';
 import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { SliderWithValue } from '@/components/shared/Slider';
 
@@ -19,14 +19,6 @@ const ALL_CATEGORIES: HarmCategory[] = [
   HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT,
   HarmCategory.HARM_CATEGORY_JAILBREAK,
 ];
-
-const CATEGORY_TRANSLATION_KEYS: Record<HarmCategory, string> = {
-  [HarmCategory.HARM_CATEGORY_HARASSMENT]: 'safetyCategoryHarassment',
-  [HarmCategory.HARM_CATEGORY_HATE_SPEECH]: 'safetyCategoryHateSpeech',
-  [HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT]: 'safetyCategorySexuallyExplicit',
-  [HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT]: 'safetyCategoryDangerousContent',
-  [HarmCategory.HARM_CATEGORY_JAILBREAK]: 'safetyCategoryJailbreak',
-};
 
 const DEFAULT_THRESHOLD_INDEX = 3;
 const THRESHOLD_STEPS: HarmBlockThreshold[] = [
@@ -183,6 +175,7 @@ export const SafetySection: React.FC<SafetySectionProps> = ({
           return (
             <div
               key={category}
+              data-settings-item={`gemini-safety-${category}`}
               className="space-y-3 pb-4 border-b border-[var(--theme-border-secondary)]/50 last:border-0"
             >
               <div className="flex justify-between items-center">

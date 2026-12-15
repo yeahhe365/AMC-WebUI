@@ -12,6 +12,7 @@ import {
   DropdownMenuSeparator,
 } from '@/components/shared/DropdownMenu';
 import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
+import { SETTINGS_NAV_ACTIVE_CLASS, SETTINGS_NAV_IDLE_CLASS } from '@/constants/designTokens';
 import { formatLatency, type ConnectionHealthProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
 
 interface SortableProviderItemProps {
@@ -50,17 +51,15 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`relative flex items-center gap-1 rounded-xl px-1 py-1 select-none transition-colors ${
-        isSelected
-          ? 'bg-[var(--theme-bg-secondary)] shadow-xs ring-1 ring-[var(--theme-border-focus)]/40 font-medium'
-          : 'hover:bg-[var(--theme-bg-secondary)]/50'
+      className={`relative flex items-center gap-1 rounded-lg px-1 py-1 select-none transition-colors ${
+        isSelected ? SETTINGS_NAV_ACTIVE_CLASS : SETTINGS_NAV_IDLE_CLASS
       } ${isDragging ? 'opacity-50 shadow-lg' : ''}`}
     >
       <button
         type="button"
         {...attributes}
         {...listeners}
-        className={`grid h-9 w-6 shrink-0 cursor-grab touch-none place-items-center rounded-md text-[var(--theme-text-tertiary)] active:cursor-grabbing ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+        className={`grid h-9 w-6 pointer-coarse:size-11 shrink-0 cursor-grab touch-none place-items-center rounded-md text-[var(--theme-text-tertiary)] active:cursor-grabbing ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
         aria-label={t('dragToReorder')}
       >
         <GripVertical size={14} aria-hidden="true" />
@@ -82,7 +81,7 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
 
         <div className="min-w-0 flex-1">
           <span
-            className={`block wrap-anywhere text-sm leading-snug ${
+            className={`line-clamp-3 wrap-anywhere text-sm leading-snug ${
               isSelected
                 ? 'text-[var(--theme-text-primary)] font-semibold'
                 : connection.enabled
@@ -140,7 +139,7 @@ export const SortableProviderItem: React.FC<SortableProviderItemProps> = ({
         <DropdownMenu modal={false}>
           <DropdownMenuTrigger
             type="button"
-            className={`grid size-10 cursor-pointer place-items-center rounded-lg text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] [@media(pointer:fine)]:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+            className={`grid size-11 cursor-pointer place-items-center rounded-lg text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] [@media(pointer:fine)]:size-8 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             aria-label={t('thirdPartyProviderActions', { name: connection.name })}
             title={t('thirdPartyProviderActions', { name: connection.name })}
           >

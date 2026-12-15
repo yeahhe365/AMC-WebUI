@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import type { AppSettings, SavedChatSession, SideViewContent, UploadedFile } from '@/types';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { I18nProvider } from '@/contexts/I18nContext';
+import { AnswerDraftContext, type AnswerDrafts } from '@/features/open-ui/answerDrafts';
 import { MessageContent } from '@/components/message/MessageContent';
 import { getVisibleChatMessages } from '@/utils/chat/visibility';
 import { normalizeThemeId } from '@/utils/theme/themeMode';
@@ -57,7 +58,7 @@ const ChatExportRenderer: React.FC<ChatExportRendererProps> = ({ session, themeI
             style={{
               display: 'flex',
               flexDirection: 'column',
-              alignItems: message.role === 'user' ? 'flex-end' : 'flex-start',
+              alignItems: message.role === 'user' ? 'flex-end' : 'stretch',
               breakInside: 'avoid',
             }}
           >
@@ -99,6 +100,7 @@ const ChatExportRenderer: React.FC<ChatExportRendererProps> = ({ session, themeI
 export const createChatExportElement = async (
   session: SavedChatSession,
   themeId: string,
+  checklists?: AnswerDrafts['checklists'],
 ): Promise<{ element: HTMLElement; cleanup: () => void }> => {
   const host = document.createElement('div');
   host.style.position = 'absolute';
@@ -111,7 +113,11 @@ export const createChatExportElement = async (
   const root = createRoot(host);
 
   flushSync(() => {
-    root.render(React.createElement(ChatExportRenderer, { session, themeId }));
+    root.render(
+      <AnswerDraftContext.Provider value={checklists ? { sessionId: session.id, checklists } : null}>
+        <ChatExportRenderer session={session} themeId={themeId} />
+      </AnswerDraftContext.Provider>,
+    );
   });
 
   await waitForExportContentToSettle(host);

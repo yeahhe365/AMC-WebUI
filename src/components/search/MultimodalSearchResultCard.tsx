@@ -15,7 +15,7 @@ export interface MultimodalSearchResultCardProps {
   onToggleSelect: (id: string, event?: MouseEvent) => void;
   onInsertSingleItem: (result: MultimodalSearchResult) => void | Promise<void>;
   onDownloadItem: (result: MultimodalSearchResult) => void | Promise<void>;
-  onJumpToSession: (sessionId?: string) => void;
+  onJumpToSession: (sessionId?: string, messageId?: string) => void;
 }
 
 export const MultimodalSearchResultCard: React.FC<MultimodalSearchResultCardProps> = ({
@@ -31,6 +31,7 @@ export const MultimodalSearchResultCard: React.FC<MultimodalSearchResultCardProp
   const item = result.item;
   const libraryItem = toLibraryItemFromSearchResult(item);
   const selectLabel = interpolate(t('multimodalSearchSelectItem'), { name: item.name });
+  const sessionTitle = item.sessionTitle || t('newChat');
 
   return (
     <div
@@ -76,22 +77,16 @@ export const MultimodalSearchResultCard: React.FC<MultimodalSearchResultCardProp
           </div>
         </div>
 
-        {item.sessionTitle && (
-          <div
-            role="button"
-            tabIndex={0}
-            onClick={() => onJumpToSession(item.sessionId)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' || event.key === ' ') {
-                event.preventDefault();
-                onJumpToSession(item.sessionId);
-              }
-            }}
-            className="text-xs text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-link)] hover:underline truncate cursor-pointer transition-colors"
-            title={item.sessionTitle}
+        {(item.sessionId || item.sessionTitle) && (
+          <button
+            type="button"
+            disabled={!item.sessionId}
+            onClick={() => onJumpToSession(item.sessionId, item.messageId)}
+            className="min-w-0 cursor-pointer truncate rounded-md text-start text-xs text-[var(--theme-text-tertiary)] transition-colors enabled:hover:text-[var(--theme-text-link)] enabled:hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] disabled:cursor-default pointer-coarse:min-h-11"
+            title={sessionTitle}
           >
-            {interpolate(t('libraryFromSession'), { title: item.sessionTitle })}
-          </div>
+            {interpolate(t('libraryFromSession'), { title: sessionTitle })}
+          </button>
         )}
 
         <div className="flex items-center gap-1.5 pt-2 border-t border-[var(--theme-border-secondary)]">

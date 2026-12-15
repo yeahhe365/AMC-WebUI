@@ -106,20 +106,41 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
           : null;
 
   return (
-    <div className="flex flex-col gap-2.5">
-      <div className="flex flex-wrap items-end gap-2">
+    <div className="@container/tester flex flex-col gap-2.5">
+      <div className="flex min-h-11 flex-wrap items-center justify-between gap-x-2">
+        <button
+          type="button"
+          onClick={onTest}
+          disabled={isTestDisabled}
+          aria-describedby={disabledReason ? disabledReasonId : undefined}
+          title={t('apiConfigTestConnection')}
+          className="flex min-h-11 max-w-full items-center justify-center gap-2 rounded-lg text-sm font-medium text-[var(--theme-text-link)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          {testStatus === 'testing' ? (
+            <Loader2 size={16} className="shrink-0 animate-spin" aria-hidden />
+          ) : (
+            <Activity size={16} className="shrink-0" aria-hidden />
+          )}
+          <span>{testStatus === 'testing' ? t('apiConfigTesting') : t('settingsTestConnection')}</span>
+        </button>
+        {testStatus === 'idle' && (
+          <span className="ms-auto text-sm text-[var(--theme-text-secondary)] @sm/tester:ms-2" id={disabledReasonId}>
+            {disabledReason ?? t('settingsNotTested')}
+          </span>
+        )}
         {availableModels && availableModels.length > 0 && onModelChange && testModelId && (
-          <div className="min-w-[min(100%,13rem)] flex-1">
+          <div className="min-w-0 basis-full @sm/tester:ms-auto @sm/tester:max-w-[50%] @sm/tester:flex-1">
             <Select
               id={testModelSelectId}
               label={t('settingsApiTestModel')}
               value={testModelId}
               onChange={(event) => onModelChange(event.target.value)}
-              labelContent={
-                <span className="text-xs font-medium text-[var(--theme-text-secondary)]">
-                  {t('settingsApiTestModel')}
-                </span>
-              }
+              layout="horizontal"
+              labelContent={<span className="text-[var(--theme-text-secondary)]">{t('settingsApiTestModel')}</span>}
+              wrapperClassName="relative min-w-0 flex-1"
+              size="compact"
+              dropdownClassName="min-w-[min(18rem,calc(100vw-2rem))]"
+              triggerClassName="border-none! bg-transparent! py-0! px-0! text-[var(--theme-text-secondary)]! [&>div]:text-right! text-sm! hover:text-[var(--theme-text-link)]! [@media(pointer:coarse)]:h-11!"
             >
               {availableModels.map((model) => (
                 <option key={model.id} value={model.id}>
@@ -129,32 +150,7 @@ export const ApiConnectionTester: React.FC<ApiConnectionTesterProps> = ({
             </Select>
           </div>
         )}
-
-        <button
-          type="button"
-          onClick={onTest}
-          disabled={isTestDisabled}
-          aria-describedby={disabledReason ? disabledReasonId : undefined}
-          className={`flex min-h-[42px] max-w-full shrink-0 items-center justify-center gap-2 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
-            testStatus === 'testing'
-              ? 'bg-[var(--theme-bg-tertiary)] border-transparent cursor-wait'
-              : 'bg-transparent border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]'
-          } disabled:opacity-50 disabled:cursor-not-allowed`}
-        >
-          {testStatus === 'testing' ? (
-            <Loader2 size={16} className="animate-spin" />
-          ) : (
-            <Activity size={16} strokeWidth={1.5} />
-          )}
-          <span>{testStatus === 'testing' ? t('apiConfigTesting') : t('apiConfigTestConnection')}</span>
-        </button>
       </div>
-
-      {disabledReason && (
-        <p id={disabledReasonId} className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
-          {disabledReason}
-        </p>
-      )}
 
       {keyResults && testStatus !== 'idle' && testStatus !== 'testing' && (
         <ApiKeyTestResults status={testStatus} results={keyResults} />

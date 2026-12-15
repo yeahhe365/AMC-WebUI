@@ -23,7 +23,7 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
   className = '',
   icon,
 }) => {
-  const [imageError, setImageError] = useState(false);
+  const [failedImage, setFailedImage] = useState<string | null>(null);
 
   if (icon && icon.trim()) {
     const trimmed = icon.trim();
@@ -35,7 +35,7 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
       trimmed.startsWith('/') ||
       /\.(png|jpe?g|svg|webp|gif|ico)(\?.*)?$/i.test(trimmed);
 
-    if (isImage && !imageError) {
+    if (isImage && failedImage !== trimmed) {
       return (
         <div
           className={`flex-shrink-0 flex items-center justify-center rounded-full overflow-hidden bg-[var(--theme-bg-tertiary)]/50 border border-[var(--theme-border-secondary)]/40 ${className}`}
@@ -47,27 +47,29 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
             width={size}
             height={size}
             draggable={false}
-            onError={() => setImageError(true)}
+            onError={() => setFailedImage(trimmed)}
             className="w-full h-full object-cover"
           />
         </div>
       );
     }
 
-    const fontSize = Math.max(12, Math.round(size * 0.55));
-    return (
-      <div
-        className={`flex-shrink-0 flex items-center justify-center rounded-full bg-[var(--theme-bg-tertiary)] select-none shadow-xs border border-[var(--theme-border-secondary)]/40 ${className}`}
-        style={{
-          width: size,
-          height: size,
-          fontSize: `${fontSize}px`,
-        }}
-        aria-hidden="true"
-      >
-        {trimmed}
-      </div>
-    );
+    if (!isImage) {
+      const fontSize = Math.max(12, Math.round(size * 0.55));
+      return (
+        <div
+          className={`flex-shrink-0 flex items-center justify-center rounded-full bg-[var(--theme-bg-tertiary)] select-none shadow-xs border border-[var(--theme-border-secondary)]/40 ${className}`}
+          style={{
+            width: size,
+            height: size,
+            fontSize: `${fontSize}px`,
+          }}
+          aria-hidden="true"
+        >
+          {trimmed}
+        </div>
+      );
+    }
   }
 
   const {
@@ -85,7 +87,7 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
     );
   }
 
-  if (logoUrl && !isCustomOrGeneric && !imageError) {
+  if (logoUrl && !isCustomOrGeneric && failedImage !== logoUrl && failedImage !== icon?.trim()) {
     return (
       <div
         className={`flex-shrink-0 flex items-center justify-center rounded-full overflow-hidden bg-[var(--theme-bg-tertiary)]/50 ${className}`}
@@ -99,7 +101,7 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
               width={size * 0.75}
               height={size * 0.75}
               draggable={false}
-              onError={() => setImageError(true)}
+              onError={() => setFailedImage(logoUrl)}
               className="object-contain dark:hidden"
               style={{ width: size * 0.75, height: size * 0.75 }}
             />
@@ -109,7 +111,7 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
               width={size * 0.75}
               height={size * 0.75}
               draggable={false}
-              onError={() => setImageError(true)}
+              onError={() => setFailedImage(logoUrl)}
               className="object-contain hidden dark:block"
               style={{ width: size * 0.75, height: size * 0.75 }}
             />
@@ -121,7 +123,7 @@ export const ProviderAvatar: React.FC<ProviderAvatarProps> = ({
             width={size * 0.75}
             height={size * 0.75}
             draggable={false}
-            onError={() => setImageError(true)}
+            onError={() => setFailedImage(logoUrl)}
             className="object-contain"
             style={{ width: size * 0.75, height: size * 0.75 }}
           />

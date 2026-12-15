@@ -237,7 +237,7 @@ describe('FilePreviewModal', () => {
     mockSaveCachedSubtitles.mockResolvedValue(undefined);
   });
 
-  it('renders extracted docx text in the text preview surface', async () => {
+  it('extracts docx text only when switching to plain text', async () => {
     mockExtractDocxText.mockResolvedValue({
       text: 'Quarterly document preview',
       messages: [],
@@ -247,11 +247,16 @@ describe('FilePreviewModal', () => {
       renderer.root.render(<FilePreviewModal file={createDocxFile()} onClose={() => {}} />);
     });
 
-    expect(document.querySelector('[data-testid="docx-viewer"]')).not.toBeNull();
+    await vi.waitFor(() => expect(document.querySelector('[data-testid="docx-viewer"]')).not.toBeNull());
+    expect(mockExtractDocxText).not.toHaveBeenCalled();
 
-    const toggleBtn = Array.from(document.querySelectorAll('button')).find(
-      (b) => b.textContent?.includes('切换至纯文本模式') || b.textContent?.includes('Switch to plain text mode'),
-    );
+    const toggleBtn = await vi.waitFor(() => {
+      const button = Array.from(document.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Switch to plain text mode'),
+      );
+      expect(button).toBeDefined();
+      return button;
+    });
     await act(async () => {
       toggleBtn?.click();
     });
@@ -271,9 +276,13 @@ describe('FilePreviewModal', () => {
       renderer.root.render(<FilePreviewModal file={createDocxFile()} onClose={() => {}} />);
     });
 
-    const toggleBtn = Array.from(document.querySelectorAll('button')).find(
-      (b) => b.textContent?.includes('切换至纯文本模式') || b.textContent?.includes('Switch to plain text mode'),
-    );
+    const toggleBtn = await vi.waitFor(() => {
+      const button = Array.from(document.querySelectorAll('button')).find((b) =>
+        b.textContent?.includes('Switch to plain text mode'),
+      );
+      expect(button).toBeDefined();
+      return button;
+    });
     await act(async () => {
       toggleBtn?.click();
     });
@@ -415,6 +424,7 @@ describe('FilePreviewModal', () => {
       renderer.root.render(<FilePreviewModal file={createAudioFile()} onClose={() => {}} />);
     });
 
+    await vi.waitFor(() => expect(document.querySelector('audio')).not.toBeNull());
     const audio = document.querySelector('audio');
     const shell = audio?.parentElement;
 

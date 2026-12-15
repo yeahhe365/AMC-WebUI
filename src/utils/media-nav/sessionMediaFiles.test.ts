@@ -4,6 +4,7 @@ import {
   collectSessionAudioFiles,
   collectSessionImageFiles,
   collectSessionMediaFiles,
+  selectSessionMediaFiles,
   isAudioFile,
   isImageFile,
   isPdfFile,
@@ -56,6 +57,18 @@ describe('file kind detection', () => {
 });
 
 describe('collectSessionMediaFiles', () => {
+  it('shares the store index until the draft or active message list changes', () => {
+    const history = makeFile();
+    const draft = makeFile({ name: 'draft.pdf' });
+    const state = { activeMessages: [makeMessage([history])], selectedFiles: [draft] };
+    const media = selectSessionMediaFiles(state);
+    expect(selectSessionMediaFiles({ ...state })).toBe(media);
+    expect(media.pdfs).toEqual([draft]);
+    expect(selectSessionMediaFiles({ ...state, selectedFiles: [] }).pdfs).toEqual([history]);
+    const audio = makeFile({ id: 'a', type: 'audio/mpeg', name: 'new.mp3' });
+    expect(selectSessionMediaFiles({ ...state, activeMessages: [makeMessage([audio])] }).audios).toEqual([audio]);
+  });
+
   it('dedupes by id with selected files first, split by kind', () => {
     const draftPdf = makeFile({ id: 'a', name: 'draft.pdf' });
     const historyPdf = makeFile({ id: 'b', name: 'history.pdf' });

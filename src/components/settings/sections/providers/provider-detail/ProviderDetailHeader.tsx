@@ -23,11 +23,15 @@ export const ProviderDetailHeader: React.FC<ProviderDetailHeaderProps> = ({
   const actionClassName = `${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} cursor-pointer`;
 
   return (
-    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--theme-border-secondary)]/30 bg-[var(--theme-bg-primary)] px-4 py-3.5 min-[440px]:flex-nowrap sm:px-6">
-      <div className="flex min-w-0 basis-full items-center gap-2 min-[440px]:flex-1 sm:gap-3">
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-[var(--theme-border-secondary)]/30 bg-[var(--theme-bg-primary)] px-4 py-2 sm:px-6 sm:py-3 [@media(max-height:480px)]:flex-nowrap [@media(max-height:480px)]:py-1">
+      <div className="flex min-w-0 max-w-full flex-auto items-center gap-2 sm:gap-3">
         <ProviderAvatar name={connection.name} templateId={connection.templateId} size={28} icon={connection.icon} />
         <div className="min-w-0">
-          <h2 className="wrap-anywhere text-xl font-bold leading-tight text-[var(--theme-text-primary)]">
+          <h2
+            tabIndex={-1}
+            title={connection.name}
+            className="line-clamp-2 wrap-anywhere text-base font-semibold leading-snug text-[var(--theme-text-primary)] rounded-sm focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] [@media(max-height:480px)]:line-clamp-1"
+          >
             {connection.name}
           </h2>
           {connection.notes && (
@@ -61,7 +65,7 @@ export const ProviderDetailHeader: React.FC<ProviderDetailHeaderProps> = ({
         <Toggle
           checked={connection.enabled}
           onChange={(checked) => onUpdateConnection({ enabled: checked })}
-          ariaLabel={connection.enabled ? t('enabled') : t('disabled')}
+          ariaLabel={connection.name}
         />
       </div>
     </div>

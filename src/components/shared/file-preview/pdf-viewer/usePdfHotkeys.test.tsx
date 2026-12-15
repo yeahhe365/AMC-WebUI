@@ -177,19 +177,22 @@ describe('usePdfHotkeys', () => {
     container.remove();
   });
 
-  it('accepts shortcuts when focus starts on the surrounding preview dock', () => {
-    const { container, onRotate, unmount } = setup();
-    const dock = document.createElement('aside');
-    dock.setAttribute('data-chat-preview', 'file');
-    dock.tabIndex = -1;
-    container.replaceWith(dock);
-    dock.appendChild(container);
-    dock.focus();
+  it.each(['data-chat-preview', 'data-file-preview-shell'])(
+    'accepts shortcuts when focus starts on %s',
+    (attribute) => {
+      const { container, onRotate, unmount } = setup();
+      const dock = document.createElement('aside');
+      dock.setAttribute(attribute, 'file');
+      dock.tabIndex = -1;
+      container.replaceWith(dock);
+      dock.appendChild(container);
+      dock.focus();
 
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'r' }));
 
-    expect(onRotate).toHaveBeenCalledTimes(1);
-    unmount();
-    dock.remove();
-  });
+      expect(onRotate).toHaveBeenCalledTimes(1);
+      unmount();
+      dock.remove();
+    },
+  );
 });

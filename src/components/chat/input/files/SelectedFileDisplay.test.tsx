@@ -4,13 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SelectedFileDisplay } from './SelectedFileDisplay';
 import type { UploadedFile } from '@/types';
 import { createUploadedFile } from '@/test/data/factories';
+import { copyTextToClipboard } from '@/utils/clipboard';
+import { toastError, toastSuccess } from '@/stores/toastStore';
 
-vi.mock('@/hooks/ui/useCopyToClipboard', () => ({
-  useCopyToClipboard: () => ({
-    isCopied: false,
-    copyToClipboard: vi.fn(),
-  }),
-}));
+vi.mock('@/utils/clipboard', () => ({ copyTextToClipboard: vi.fn() }));
+vi.mock('@/stores/toastStore', () => ({ toastSuccess: vi.fn(), toastError: vi.fn() }));
 
 const ensurePdfWorkerConfiguredMock = vi.fn();
 
@@ -132,7 +130,7 @@ describe('SelectedFileDisplay', () => {
     expect(removeButton?.querySelector('.lucide-trash2')).not.toBeNull();
   });
 
-  it('renders move-to-input as a direct text file action and keeps copy id in overflow', () => {
+  it('renders move-to-input directly and opens copy ID outside the attachment scroller', async () => {
     const onMoveTextToInput = vi.fn();
 
     act(() => {
@@ -160,15 +158,33 @@ describe('SelectedFileDisplay', () => {
     expect(onMoveTextToInput).toHaveBeenCalledWith(expect.objectContaining({ id: 'file-1' }));
     expect(renderer.container.querySelector('[role="menu"]')).toBeNull();
 
-    act(() => {
-      moreButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await act(async () => {
+      moreButton?.click();
     });
 
-    const menu = renderer.container.querySelector('[role="menu"]');
+    const menu = document.body.querySelector('[role="menu"]');
 
     expect(menu).not.toBeNull();
+    expect(renderer.container.contains(menu)).toBe(false);
     expect(menu?.textContent).not.toContain('Move text to input');
     expect(menu?.textContent).toContain('Copy File ID');
+    vi.mocked(copyTextToClipboard).mockResolvedValueOnce(true);
+    await act(async () => {
+      menu?.querySelector<HTMLElement>('[role="menuitem"]')?.click();
+    });
+    expect(copyTextToClipboard).toHaveBeenCalledWith('files/abc123');
+    expect(toastSuccess).toHaveBeenCalledWith('ID Copied');
+    expect(document.body.querySelector('[role="menu"]')).toBeNull();
+    // Radix restores focus asynchronously. Reopening sooner can dismiss the second menu.
+    await vi.waitFor(() => expect(document.activeElement).toBe(moreButton));
+
+    vi.mocked(copyTextToClipboard).mockResolvedValueOnce(false);
+    await act(async () => moreButton?.click());
+    const copyAgain = document.body.querySelector<HTMLElement>('[role="menuitem"]');
+    expect(copyAgain).toHaveTextContent('Copy File ID');
+    await act(async () => copyAgain?.click());
+    expect(toastError).toHaveBeenCalledWith(expect.stringContaining('Failed to copy'));
+    expect(toastSuccess).toHaveBeenCalledOnce();
   });
 
   it('does not show the move-to-input action for non-text files', () => {

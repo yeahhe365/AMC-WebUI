@@ -24,6 +24,7 @@ export const resetSettingsStoreState = () => {
     currentTheme: initialSettingsState.currentTheme,
     language: initialSettingsState.language,
     isSettingsLoaded: initialSettingsState.isSettingsLoaded,
+    saveStatus: initialSettingsState.saveStatus,
     pendingPreloadSettingsOverrides: initialSettingsState.pendingPreloadSettingsOverrides,
   });
 };
@@ -40,6 +41,8 @@ export const resetChatStoreState = () => {
     savedGroups: [...initialChatState.savedGroups],
     activeSessionId: initialChatState.activeSessionId,
     activeMessages: [...initialChatState.activeMessages],
+    searchTarget: null,
+    pendingScrollToLatestId: null,
     editingMessageId: initialChatState.editingMessageId,
     editMode: initialChatState.editMode,
     commandedInput: initialChatState.commandedInput,
@@ -64,6 +67,7 @@ export const resetAllStoreState = () => {
   useChatDraftStore.setState({ drafts: { ...initialChatDraftState.drafts } });
   useSettingsUiStore.setState({
     activeTab: initialSettingsUiState.activeTab,
+    requestedFocusId: initialSettingsUiState.requestedFocusId,
     scrollPositions: { ...initialSettingsUiState.scrollPositions },
     legacySettingsUiHydrated: initialSettingsUiState.legacySettingsUiHydrated,
   });

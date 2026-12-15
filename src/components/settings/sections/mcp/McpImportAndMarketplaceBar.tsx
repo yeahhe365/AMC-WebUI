@@ -6,7 +6,7 @@ import {
   SETTINGS_PRIMARY_ACTION_BUTTON_CLASS,
   SETTINGS_SECONDARY_ACTION_BUTTON_CLASS,
 } from '@/constants/buttonClasses';
-import { SETTINGS_ERROR_NOTICE_CLASS, SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
+import { SETTINGS_ERROR_NOTICE_CLASS } from '@/constants/designTokens';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { DialogTrigger } from '@/components/shared/Dialog';
 import { MCP_INPUT_BASE_CLASSES } from './mcpSectionShared';
@@ -40,11 +40,14 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
   const { t } = useI18n();
 
   return (
-    <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-3`}>
+    <div className="@container/mcp-actions space-y-3">
       <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">{t('settingsMcpDescription')}</p>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="grid grid-cols-2 gap-2 @min-[32rem]/mcp-actions:flex @min-[32rem]/mcp-actions:flex-wrap [&>button]:min-h-9 [&>button]:wrap-anywhere pointer-coarse:[&>button]:min-h-11">
         <DialogTrigger asChild>
-          <button type="button" className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} shrink-0 whitespace-nowrap`}>
+          <button
+            type="button"
+            className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} col-span-2 shrink-0 whitespace-nowrap`}
+          >
             <Plus size={15} aria-hidden="true" />
             {t('settingsMcpAddServer')}
           </button>
@@ -111,7 +114,7 @@ export const McpImportAndMarketplaceBar: React.FC<McpImportAndMarketplaceBarProp
         </div>
       )}
       {showMarketplaces && <McpMarketplaceGrid />}
-      <div className="border-t border-[var(--theme-border-secondary)]/50 pt-3">{children}</div>
+      <div className="pt-1">{children}</div>
     </div>
   );
 };

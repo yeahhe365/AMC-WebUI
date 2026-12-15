@@ -1,9 +1,10 @@
 import { createContext, type RefObject } from 'react';
 import type { UploadedFile } from '@/types';
-import type { MarkdownHandlers } from './markdownTypes';
+import type { MarkdownHandlers, MarkdownRendererProps } from './markdownTypes';
 
 export interface MarkdownComponentsContextValue {
   handlersRef: RefObject<MarkdownHandlers>;
+  onLiveArtifactFollowUp?: MarkdownRendererProps['onLiveArtifactFollowUp'];
   isInteractive: boolean;
   messageId?: string;
   files?: UploadedFile[];
@@ -19,5 +20,8 @@ export interface MarkdownComponentsContextValue {
   hasPendingCodeExecution?: boolean;
   previewLabel: string;
 }
+
+export const MarkdownSourceOffset = createContext(0);
+export const MarkdownCodeTail = createContext<{ offset: number; text: string } | null>(null);
 
 export const MarkdownComponentsContext = createContext<MarkdownComponentsContextValue | null>(null);

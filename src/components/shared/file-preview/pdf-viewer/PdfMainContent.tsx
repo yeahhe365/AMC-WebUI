@@ -137,7 +137,7 @@ export const PdfMainContent: React.FC<PdfMainContentProps> = ({
             onLoadError={onLoadError}
             loading={null}
             error={null}
-            className="flex flex-col items-center gap-6 w-full"
+            className="flex flex-col items-center-safe gap-6 w-full"
           >
             {numPages &&
               Array.from(new Array(numPages), (_, index) => {

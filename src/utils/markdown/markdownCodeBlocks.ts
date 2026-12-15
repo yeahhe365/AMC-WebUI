@@ -4,7 +4,13 @@ import { unified } from 'unified';
 
 const createParser = () => unified().use(remarkParse).use(remarkGfm);
 let parser: ReturnType<typeof createParser> | undefined;
-const codeBlockPattern = /`{3}|~{3}|^(?: {4}| {0,3}\t)/m;
+
+export const parseMarkdownBlocks = (markdown: string) => {
+  parser ??= createParser();
+  return parser.parse(markdown).children;
+};
+
+export const codeBlockPattern = /`{3}|~{3}|^(?: {4}| {0,3}\t)/m;
 const openingFencePattern = /^(`{3,}|~{3,})/;
 
 interface MarkdownNode {
@@ -46,7 +52,6 @@ export const getMarkdownCodeBlocks = (markdown: string): MarkdownCodeBlock[] => 
     blocks.push({ start, end, language: node.lang ?? '', code, fenced, closed, topLevel });
   };
 
-  parser ??= createParser();
-  parser.parse(markdown).children.forEach((node) => collect(node, true));
+  parseMarkdownBlocks(markdown).forEach((node) => collect(node, true));
   return blocks;
 };

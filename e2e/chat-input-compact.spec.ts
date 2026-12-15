@@ -140,16 +140,16 @@ test.describe('touch composer', () => {
     await expect.poll(actionRowOffset).toBe(0);
 
     const shortcuts = page.getByTestId('organize-info-chip').locator('..');
-    const next = page.getByRole('button', { name: '向右滚动' });
-    const previous = page.getByRole('button', { name: '向左滚动' });
-    const scrollPosition = () => shortcuts.evaluate((row) => row.scrollLeft);
-
-    await expect(next).toHaveCSS('opacity', '1');
-    await next.tap();
-    await expect.poll(scrollPosition).toBeGreaterThan(0);
-    await expect(previous).toHaveCSS('opacity', '1');
-    await previous.tap();
-    await expect.poll(scrollPosition).toBe(0);
+    await expect(page.getByRole('button', { name: '向右滚动' })).toBeHidden();
+    await expect(page.locator('[data-testid$="-nav-chip"]')).toHaveCount(0);
+    await expect(shortcuts).toHaveClass(/fade-mask-x-r/);
+    await expect(page.getByTestId('suggestion-chip-ocr')).toBeInViewport({ ratio: 0.99 });
+    const summarize = page.getByTestId('suggestion-chip-summarize');
+    await summarize.scrollIntoViewIfNeeded();
+    // At the far right edge only the left fade remains; short strips may keep both fades.
+    await expect(shortcuts).not.toHaveClass(/fade-mask-x-r$/);
+    await summarize.tap();
+    await expect(summarize).toHaveAttribute('aria-pressed', 'true');
 
     await page.setViewportSize({ width: 320, height: 795 });
     await expect.poll(actionRowOffset).toBe(0);
@@ -281,12 +281,22 @@ test('shows the desktop shortcut arrow on hover and keyboard focus', async ({ pa
   await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
   await page.goto('/');
 
+  const strip = page.getByTestId('organize-info-chip').locator('..');
   const next = page.getByRole('button', { name: '向右滚动' });
+  // Font metrics differ across machines, so force the strip to overflow
+  // instead of depending on the label widths at this window size.
+  await strip.evaluate((row) => {
+    row.style.maxWidth = '320px';
+  });
+  await expect.poll(() => strip.evaluate((row) => row.scrollWidth > row.clientWidth)).toBe(true);
+  await expect(next).toBeAttached();
+  await page.mouse.move(10, 10);
   await expect(next).toHaveCSS('opacity', '0');
   await page.getByTestId('organize-info-chip').hover();
   await expect(next).toHaveCSS('opacity', '1');
 
   await page.getByRole('textbox', { name: '聊天消息输入框' }).click();
+  await page.mouse.move(10, 10);
   await expect(next).toHaveCSS('opacity', '0');
   await page.keyboard.press('Shift+Tab');
   await expect(next).toBeFocused();

@@ -89,7 +89,7 @@ export const SendControls: React.FC = () => {
             event.stopPropagation();
             onCancelEdit();
           }}
-          className={`h-8 px-2.5 mr-1.5 inline-flex items-center justify-center rounded-md text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer border-0 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
+          className={`h-9 px-2.5 mr-1.5 @max-[20rem]/composer:px-1 inline-flex items-center justify-center rounded-md text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer border-0 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
           style={{ transform: 'translateY(-2px)' }}
           aria-label={t('cancelEditAria')}
           title={t('cancelEditTitle')}

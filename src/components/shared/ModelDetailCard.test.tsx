@@ -10,6 +10,18 @@ describe('ModelDetailCard', () => {
     useSettingsStore.setState({ language: 'en' });
   });
 
+  it('shows Lyria image input and music output without generic text token estimates', () => {
+    render(
+      <I18nProvider>
+        <ModelDetailCard model={{ id: 'lyria-3-clip-preview', name: 'Lyria 3 Clip' }} />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByText('Vision')).toBeInTheDocument();
+    expect(screen.getByText('Music generation')).toBeInTheDocument();
+    expect(screen.getByTestId('model-detail-card').querySelector('dl')).toBeNull();
+  });
+
   it('renders model details, specs, and capabilities for Gemini 3.1 Pro in English', () => {
     const model: ModelOption = {
       id: 'gemini-3.1-pro-preview',

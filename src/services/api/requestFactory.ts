@@ -9,7 +9,7 @@
 
 import type { Part, UsageMetadata } from '@google/genai';
 import type { ModelOption, NonStreamMessageCompleteHandler, StreamMessageCompleteHandler } from '@/types';
-import { readResponseErrorMessage, toError } from '@/utils/errorMessage';
+import { readResponseError, readResponseErrorMessage, toError } from '@/utils/errorMessage';
 import { deduplicateModelsById } from '@/utils/model/modelSorting';
 import { logService } from '@/services/logService';
 import { buildThirdPartyForwardHeaders } from './thirdPartyRequestHeaders';
@@ -158,7 +158,7 @@ export const executeNonStreamChatRequest = async <TPayload>(
 
     const response = await fetch(params.requestUrl(), params.requestInit());
     if (!response.ok) {
-      throw new Error(await readResponseErrorMessage(response, params.errorContextLabel));
+      throw await readResponseError(response, params.errorContextLabel);
     }
 
     const payload = (await response.json()) as TPayload;
@@ -205,7 +205,7 @@ export const executeStreamChatRequest = async (params: StreamChatRequestParams):
 
     const response = await fetch(params.requestUrl(), params.requestInit());
     if (!response.ok) {
-      throw new Error(await readResponseErrorMessage(response, params.errorContextLabel));
+      throw await readResponseError(response, params.errorContextLabel);
     }
 
     const finalUsage = await params.readStream(response);

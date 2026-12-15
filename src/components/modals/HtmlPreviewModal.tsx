@@ -1,10 +1,11 @@
-import React, { useRef, useState, useCallback } from 'react';
+import React, { Suspense, useRef, useState, useCallback } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
 import { useHtmlPreviewModal } from '@/hooks/ui/useHtmlPreviewModal';
 import { HtmlPreviewHeader } from './html-preview/HtmlPreviewHeader';
 import { HtmlPreviewContent } from './html-preview/HtmlPreviewContent';
-import { CodeEditor } from '@/components/shared/CodeEditor';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { Copy, Check, AlertTriangle, X } from 'lucide-react';
 import { interpolate } from '@/i18n/interpolate';
 import type { LiveArtifactFollowupPayload } from '@/utils/live-ui/liveUiFollowup';
@@ -12,6 +13,8 @@ import { DEFAULT_HTML_PREVIEW_PRIVILEGE, type HtmlPreviewPrivilege } from '@/uti
 import { copyTextToClipboard } from '@/utils/clipboard';
 
 import { type ReadingFontFamily, type UploadedFile } from '@/types';
+
+const LazyCodeEditor = lazyNamedComponent(() => import('@/components/shared/CodeEditor'), 'CodeEditor');
 
 interface HtmlPreviewModalProps {
   isOpen: boolean;
@@ -150,7 +153,17 @@ export const HtmlPreviewModal: React.FC<HtmlPreviewModalProps> = ({
             </button>
           </div>
           <div className="flex-1 min-h-0 overflow-auto">
-            <CodeEditor value={htmlContent} onChange={() => {}} language="html" readOnly={true} />
+            <ErrorBoundary fallback={<pre className="p-4 text-sm">{htmlContent}</pre>}>
+              <Suspense
+                fallback={
+                  <div role="status" className="p-4 text-sm">
+                    {t('loading')}
+                  </div>
+                }
+              >
+                <LazyCodeEditor value={htmlContent} onChange={() => {}} language="html" readOnly />
+              </Suspense>
+            </ErrorBoundary>
           </div>
         </div>
       ) : (

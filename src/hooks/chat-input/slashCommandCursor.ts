@@ -1,5 +1,5 @@
 import type { Dispatch, SetStateAction } from 'react';
-import type { ModelOption } from '@/types';
+import { GEMINI_PROVIDER_ID, type ChatProviderId, type ModelOption } from '@/types';
 import type { SlashCommand as Command } from '@/types/slashCommands';
 import type { ToggleableChatToolId } from '@/types/chatTools';
 import { isImageGenerationModel } from '@/utils/model/modelCapabilities';
@@ -68,16 +68,16 @@ export const findSlashAnchor = (text: string, cursor: number): number => {
 
 export const buildModelCommands = (
   models: ModelOption[],
-  onSelectModel: (modelId: string) => void,
+  onSelectModel: (modelId: string, providerId?: ChatProviderId) => void,
   setInputText: Dispatch<SetStateAction<string>>,
   onMessageSent: () => void,
 ): Command[] =>
   models.map((model) => ({
     name: model.name,
-    description: model.isPinned ? 'Pinned Model' : `ID: ${model.id}`,
+    description: model.connectionName ? `${model.connectionName} · ${model.id}` : model.id,
     icon: isImageGenerationModel(model.id) ? 'image' : model.isPinned ? 'pin' : 'bot',
     action: () => {
-      onSelectModel(model.id);
+      onSelectModel(model.id, model.providerId ?? GEMINI_PROVIDER_ID);
       setInputText('');
       onMessageSent();
     },

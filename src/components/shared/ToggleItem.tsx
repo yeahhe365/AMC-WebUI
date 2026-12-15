@@ -1,6 +1,5 @@
 import React, { useId } from 'react';
-import { Info } from 'lucide-react';
-import { Tooltip } from './Tooltip';
+import { InfoTooltip } from './Tooltip';
 import { Toggle } from './Toggle';
 
 interface ToggleItemProps {
@@ -52,14 +51,7 @@ export const ToggleItem: React.FC<ToggleItemProps> = ({
             <span id={descriptionId} className="sr-only">
               {tooltip}
             </span>
-            <Tooltip text={tooltip}>
-              <Info
-                size={14}
-                aria-hidden="true"
-                className="text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-secondary)] cursor-help transition-colors"
-                strokeWidth={1.5}
-              />
-            </Tooltip>
+            <InfoTooltip label={label} text={tooltip} />
           </div>
         )}
         {labelTrailing && <div className="pointer-events-auto flex shrink-0 items-center">{labelTrailing}</div>}

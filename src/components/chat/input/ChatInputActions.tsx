@@ -25,7 +25,7 @@ import {
 } from '@/utils/model/modelCapabilities';
 import { GEMINI_PROVIDER_ID } from '@/types';
 
-const ChatInputActionsComponent: React.FC = () => {
+const ChatInputActionsComponent: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { t } = useI18n();
   const {
     disabled,
@@ -118,7 +118,7 @@ const ChatInputActionsComponent: React.FC = () => {
     () => auxiliaryActions.map((action) => `${action.id}:${action.disabled}`).join('|'),
     [auxiliaryActions],
   );
-  const hasComposerMoreActions = auxiliaryActions.length > 0;
+  const hasComposerMoreActions = auxiliaryActions.length > 1;
   const measurementSignature = useMemo(
     () =>
       [
@@ -154,7 +154,7 @@ const ChatInputActionsComponent: React.FC = () => {
     <div
       ref={rootRef}
       data-testid="chat-input-actions-root"
-      className={`@container/composer flex w-full flex-wrap items-center justify-between ${COMPOSER_CLUSTER_SEPARATION_CLASS} overflow-visible`}
+      className={`@container/composer flex grow min-w-0 flex-wrap items-center ${COMPOSER_CLUSTER_SEPARATION_CLASS} overflow-visible ${showVoiceInputButton ? 'max-[360px]:-mx-1.5 max-[360px]:gap-x-0' : ''}`}
     >
       <div
         ref={leftActionsRef}
@@ -200,6 +200,8 @@ const ChatInputActionsComponent: React.FC = () => {
         />
       </div>
 
+      {children}
+
       <div
         ref={rightActionsRef}
         data-testid="chat-input-actions-right"
@@ -232,10 +234,17 @@ const ChatInputActionsComponent: React.FC = () => {
           <ThinkingSpeedControl />
         )}
 
-        <div className="ml-0.5 flex items-center">
+        {!isEditing && (
+          <div className="ml-0.5 flex items-center">
+            <SendControls />
+          </div>
+        )}
+      </div>
+      {isEditing && (
+        <div className="ml-auto flex max-w-full justify-end">
           <SendControls />
         </div>
-      </div>
+      )}
     </div>
   );
 };

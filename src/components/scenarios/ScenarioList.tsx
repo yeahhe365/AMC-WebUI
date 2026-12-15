@@ -4,6 +4,9 @@ import { type SavedScenario, type ScenarioCategory } from '@/types';
 import { Search, User, Library, Inbox } from 'lucide-react';
 import { ScenarioItem } from './ScenarioItem';
 import { CATEGORY_META, CATEGORY_ORDER, getCategory } from '@/features/scenarios/scenarioCategories';
+import { getScenarioPresentation } from '@/features/scenarios/scenarioPresentation';
+import { useHorizontalScroll } from '@/hooks/ui/useHorizontalScroll';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { useScenarioUiStore, type ScenarioOwnerScope } from '@/stores/scenarioUiStore';
 import {
   SETTINGS_NAV_ACTIVE_CLASS,
@@ -93,14 +96,6 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
     setScrollPosition(ownerScope, 0);
   };
 
-  const handleClearSearch = () => {
-    setSearchQuery('');
-    if (scrollContainerRef.current) {
-      scrollContainerRef.current.scrollTop = 0;
-    }
-    setScrollPosition(ownerScope, 0);
-  };
-
   const builtInSet = useMemo(() => new Set(builtInScenarioIds), [builtInScenarioIds]);
   const isBuiltinScope = ownerScope === 'builtin';
 
@@ -119,6 +114,13 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
 
   const effectiveCategory =
     activeCategory === 'all' || availableCategories.includes(activeCategory) ? activeCategory : 'all';
+  const { scrollRef: categoriesRef, checkScroll, fadeClass } = useHorizontalScroll(availableCategories.length > 0);
+
+  useLayoutEffect(() => {
+    categoriesRef.current
+      ?.querySelector('[aria-pressed="true"]')
+      ?.scrollIntoView?.({ inline: 'nearest', block: 'nearest' });
+  }, [categoriesRef, effectiveCategory, ownerScope]);
 
   const filteredScenarios = useMemo(() => {
     let list = scopedScenarios;
@@ -127,19 +129,21 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
       list = list.filter((scenario) => getCategory(scenario.category) === effectiveCategory);
     }
 
-    if (searchQuery.trim()) {
-      const lowerQuery = searchQuery.toLowerCase();
-      list = list.filter(
-        (scenario) =>
-          scenario.title.toLowerCase().includes(lowerQuery) ||
-          (scenario.description && scenario.description.toLowerCase().includes(lowerQuery)) ||
-          scenario.messages.some((message) => message.content.toLowerCase().includes(lowerQuery)) ||
-          (scenario.systemInstruction && scenario.systemInstruction.toLowerCase().includes(lowerQuery)),
+    const query = searchQuery.trim().toLowerCase();
+    const matches = (value?: string) => value?.toLowerCase().includes(query);
+    return list
+      .map((original) => ({ original, ...getScenarioPresentation(original, t) }))
+      .filter(
+        ({ scenario, original }) =>
+          !query ||
+          matches(scenario.title) ||
+          matches(scenario.description) ||
+          matches(original.title) ||
+          matches(original.description) ||
+          scenario.messages.some((message) => matches(message.content)) ||
+          matches(scenario.systemInstruction),
       );
-    }
-
-    return list;
-  }, [scopedScenarios, searchQuery, effectiveCategory]);
+  }, [scopedScenarios, searchQuery, effectiveCategory, t]);
 
   const ownerTabs: { id: OwnerScope; labelKey: string; icon: React.ElementType }[] = [
     { id: 'mine', labelKey: 'scenariosTabMine', icon: User },
@@ -147,7 +151,7 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
   ];
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 [@media(max-height:480px)]:gap-1.5">
       <div className="relative group flex-shrink-0">
         <Search
           size={16}
@@ -161,14 +165,19 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
           aria-label={t('scenariosSearchPlaceholder')}
           value={searchQuery}
           onChange={(event) => handleSearchChange(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || event.nativeEvent.isComposing || !searchQuery) return;
+            event.preventDefault();
+            handleSearchChange('');
+          }}
           autoComplete="off"
           spellCheck={false}
           className={SETTINGS_SEARCH_INPUT_CLASS}
         />
       </div>
 
-      <div className="flex flex-shrink-0 flex-col gap-2 sm:flex-row sm:items-center">
-        <div className={`${SETTINGS_SEGMENTED_TRACK_CLASS} w-full sm:w-auto`}>
+      <div className="flex flex-shrink-0 flex-col gap-2 min-[520px]:flex-row min-[520px]:items-center">
+        <div className={`${SETTINGS_SEGMENTED_TRACK_CLASS} w-full shrink-0 min-[520px]:w-auto`}>
           {ownerTabs.map((tab) => {
             const isActive = ownerScope === tab.id;
             const Icon = tab.icon;
@@ -176,8 +185,9 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
               <button
                 key={tab.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => handleOwnerScopeChange(tab.id)}
-                className={`flex flex-1 items-center justify-center gap-1.5 sm:flex-none ${
+                className={`flex flex-1 items-center justify-center gap-1.5 whitespace-nowrap min-[520px]:flex-none ${
                   isActive ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS
                 }`}
               >
@@ -190,7 +200,9 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
 
         {availableCategories.length > 0 && (
           <div
-            className="flex items-center gap-1 overflow-x-auto no-scrollbar"
+            ref={categoriesRef}
+            onScroll={checkScroll}
+            className={`flex min-w-0 items-center gap-1 overflow-x-auto no-scrollbar scroll-px-6 ${fadeClass}`}
             role="group"
             aria-label={t('scenariosCategoryAria')}
           >
@@ -217,13 +229,13 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
         className="min-h-0 flex-grow overflow-y-auto custom-scrollbar"
       >
         {filteredScenarios.length === 0 ? (
-          <div className="flex h-56 flex-col items-center justify-center text-[var(--theme-text-tertiary)]">
+          <div className="flex h-full max-h-56 flex-col items-center justify-center text-[var(--theme-text-tertiary)]">
             <Inbox size={28} className="mb-3 opacity-40" strokeWidth={1.5} />
             <p className="text-sm text-[var(--theme-text-secondary)]">{t('scenariosEmptySearch')}</p>
             {searchQuery && (
               <button
                 type="button"
-                onClick={handleClearSearch}
+                onClick={() => handleSearchChange('')}
                 className="mt-2 text-sm text-[var(--theme-text-link)] hover:underline"
               >
                 {t('scenariosClearSearch')}
@@ -231,20 +243,21 @@ export const ScenarioList: React.FC<ScenarioListProps> = ({
             )}
           </div>
         ) : (
-          <ul className="flex flex-col">
-            {filteredScenarios.map((scenario) => {
+          <ul className="grid grid-cols-1 gap-x-5 lg:grid-cols-2">
+            {filteredScenarios.map(({ scenario, original, icon }) => {
               const isSystem = systemScenarioIds.includes(scenario.id);
               return (
                 <ScenarioItem
                   key={scenario.id}
                   scenario={scenario}
+                  icon={icon}
                   isSystem={isSystem}
                   isBuiltin={isBuiltinScope}
                   onLoad={onLoad}
                   onEdit={isSystem ? undefined : onEdit}
                   onDelete={isSystem ? undefined : onDelete}
                   onDuplicate={onDuplicate}
-                  onExport={onExport}
+                  onExport={() => onExport(original)}
                   onView={isSystem ? onView : undefined}
                 />
               );
@@ -264,7 +277,8 @@ const CategoryChip: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className={`flex-shrink-0 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${
+    aria-pressed={active}
+    className={`flex-shrink-0 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors ${FOCUS_VISIBLE_RING_INSET_CLASS} ${
       active ? SETTINGS_NAV_ACTIVE_CLASS : SETTINGS_NAV_IDLE_CLASS
     }`}
   >

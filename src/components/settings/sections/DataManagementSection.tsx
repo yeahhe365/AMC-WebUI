@@ -17,13 +17,9 @@ import { IconScenarios } from '@/components/icons';
 import type { LogViewerProps } from '@/components/log-viewer/LogViewer';
 import type { PwaInstallState } from '@/pwa/install';
 import { useAppDataSize } from '@/hooks/data-management/useAppDataSize';
+import { Button } from '@/components/shared/Button';
 import { Toggle } from '@/components/shared/Toggle';
 import type { AppSettings } from '@/types';
-import {
-  SETTINGS_DANGER_OUTLINE_BUTTON_CLASS,
-  SETTINGS_DANGER_SOLID_BUTTON_CLASS,
-  SETTINGS_OUTLINE_BUTTON_CLASS,
-} from '@/constants/buttonClasses';
 import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
 import {
   applyImportedProviders,
@@ -42,7 +38,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/shared/DropdownMenu';
 
-const TRANSFER_BUTTON_CLASS = `${SETTINGS_OUTLINE_BUTTON_CLASS} min-h-10 min-w-0 gap-1 px-2.5 pointer-fine:min-h-9`;
+const ACTION_BUTTON_CLASS = 'max-w-full wrap-anywhere pointer-fine:min-h-9 [&>svg]:shrink-0';
 
 interface DataManagementSectionProps {
   onClearHistory: () => void;
@@ -68,20 +64,24 @@ const ActionRow: React.FC<{
   label: string;
   children: React.ReactNode;
   description?: string;
-  icon?: React.ReactNode;
-  className?: string;
-}> = ({ label, children, description, icon, className }) => (
-  <div className={`flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3 ${className || ''}`}>
-    <div className="flex min-w-[min(100%,8rem)] flex-1 items-start gap-2.5">
-      {icon && <div className="flex-shrink-0 text-[var(--theme-text-secondary)]">{icon}</div>}
-      <div className="flex min-w-0 flex-col">
-        <span className="text-sm font-medium text-[var(--theme-text-primary)]">{label}</span>
-        {description && (
-          <p className="mt-0.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">{description}</p>
+  labelFor?: string;
+}> = ({ label, children, description, labelFor }) => (
+  <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 py-3">
+    <div className={`max-w-full wrap-anywhere ${description ? 'min-w-[min(100%,10rem)] flex-1' : 'grow'}`}>
+      <div className="text-sm font-medium text-[var(--theme-text-primary)]">
+        {labelFor ? (
+          <label htmlFor={labelFor} className="cursor-pointer">
+            {label}
+          </label>
+        ) : (
+          label
         )}
       </div>
+      {description && (
+        <p className="mt-0.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">{description}</p>
+      )}
     </div>
-    <div className="ml-auto flex max-w-full shrink-0 flex-wrap items-center justify-end gap-2">{children}</div>
+    <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1.5">{children}</div>
   </div>
 );
 
@@ -122,6 +122,7 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
   const { t } = useI18n();
   const [isFullExportConfirmOpen, setIsFullExportConfirmOpen] = useState(false);
   const [pendingSettingsImportFile, setPendingSettingsImportFile] = useState<File | null>(null);
+  const providersExportRef = useRef<HTMLButtonElement>(null);
   const settingsImportRef = useRef<HTMLInputElement>(null);
   const historyImportRef = useRef<HTMLInputElement>(null);
   const scenariosImportRef = useRef<HTMLInputElement>(null);
@@ -227,8 +228,8 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
         <DataCard title={t('settingsDataImportsExports')} icon={<Database size={14} strokeWidth={1.5} />}>
           {importExportRows.map(({ key, label, description, icon, importRef, onImport, onExport }) => (
             <div key={key} data-settings-item={`data-${key}`}>
-              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1.5 py-2.5">
-                <div className="flex min-w-0 items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1.5 py-2.5">
+                <div className="flex max-w-full grow items-center gap-2.5">
                   <span aria-hidden="true" className="shrink-0 text-[var(--theme-text-secondary)]">
                     {icon}
                   </span>
@@ -236,55 +237,59 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
                     {label}
                   </span>
                 </div>
-                <div className="flex items-stretch gap-1.5">
+                <div className="ml-auto grid max-w-full grid-cols-2 items-stretch gap-1.5">
                   {key === 'providers' ? (
                     <DropdownMenu modal={false}>
                       <DropdownMenuTrigger asChild>
-                        <button
-                          type="button"
+                        <Button
+                          ref={providersExportRef}
                           aria-label={t('settingsDataExportAction', { target: label })}
-                          className={TRANSFER_BUTTON_CLASS}
+                          variant="outline"
+                          size="sm"
+                          className={ACTION_BUTTON_CLASS}
                         >
                           <span>{t('export')}</span>
                           <ChevronDown size={12} aria-hidden="true" />
-                        </button>
+                        </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="max-w-[calc(100vw-1rem)]">
-                        <DropdownMenuItem onSelect={onExport} className="min-h-10">
-                          <Download size={14} aria-hidden="true" />
+                        <DropdownMenuItem onSelect={onExport} className="min-h-10 pointer-coarse:min-h-11">
+                          <Download size={14} aria-hidden="true" className="shrink-0" />
                           {t('settingsExportSafeProviders')}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onSelect={() => setIsFullExportConfirmOpen(true)}
                           variant="danger"
-                          className="min-h-10 text-[var(--theme-text-danger)]"
+                          className="min-h-10 pointer-coarse:min-h-11"
                         >
-                          <KeyRound size={14} aria-hidden="true" className="text-[var(--theme-text-danger)]" />
+                          <KeyRound size={14} aria-hidden="true" className="shrink-0" />
                           {t('settingsExportFullProviders')}
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
                   ) : (
-                    <button
-                      type="button"
+                    <Button
                       onClick={onExport}
                       aria-label={t('settingsDataExportAction', { target: label })}
-                      className={TRANSFER_BUTTON_CLASS}
+                      variant="outline"
+                      size="sm"
+                      className={ACTION_BUTTON_CLASS}
                     >
                       <Download size={12} strokeWidth={1.5} aria-hidden="true" /> {t('export')}
-                    </button>
+                    </Button>
                   )}
-                  <button
-                    type="button"
+                  <Button
                     onClick={() => importRef.current?.click()}
                     aria-label={t('settingsDataImportAction', { target: label })}
-                    className={TRANSFER_BUTTON_CLASS}
+                    variant="outline"
+                    size="sm"
+                    className={ACTION_BUTTON_CLASS}
                   >
                     <Upload size={12} strokeWidth={1.5} aria-hidden="true" /> {t('import')}
-                  </button>
+                  </Button>
                 </div>
                 {description && (
-                  <p className="col-span-full pl-[26px] text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+                  <p className="basis-full pl-[26px] text-xs leading-relaxed text-[var(--theme-text-secondary)]">
                     {description}
                   </p>
                 )}
@@ -306,18 +311,24 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
       <div data-settings-item="data-system-tools">
         <DataCard title={t('settingsSystemTools')} icon={<Settings size={14} strokeWidth={1.5} />}>
           <ActionRow label={t('settingsLocalAppData')} description={localAppDataDescription}>
-            <button
-              type="button"
+            <Button
               onClick={() => void refreshAppDataSize()}
               disabled={isAppDataSizeLoading}
-              className={SETTINGS_OUTLINE_BUTTON_CLASS}
+              variant="outline"
+              size="sm"
+              className={ACTION_BUTTON_CLASS}
             >
               <RefreshCw size={12} strokeWidth={1.5} /> {t('refresh')}
-            </button>
+            </Button>
           </ActionRow>
           <div data-settings-item="data-enable-logging">
-            <ActionRow label={t('settingsEnableLogging')} description={t('settingsEnableLoggingDescription')}>
+            <ActionRow
+              label={t('settingsEnableLogging')}
+              labelFor="settings-enable-logging"
+              description={t('settingsEnableLoggingDescription')}
+            >
               <Toggle
+                id="settings-enable-logging"
                 checked={settings.isLoggingEnabled ?? false}
                 onChange={(enabled) => onUpdate('isLoggingEnabled', enabled)}
                 ariaLabel={t('settingsEnableLogging')}
@@ -326,38 +337,49 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
           </div>
           <div data-settings-item="data-logs">
             <ActionRow label={t('settingsViewLogsAndUsage')}>
-              <button
-                type="button"
-                onClick={() => onOpenLogViewer({ initialTab: 'usage', initialUsageTab: 'overview' })}
-                className={SETTINGS_OUTLINE_BUTTON_CLASS}
+              <Button
+                variant="outline"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
+                onClick={() => onOpenLogViewer({ initialTab: 'console' })}
               >
                 {t('settingsViewLogs')}
-              </button>
+              </Button>
+              <Button
+                onClick={() => onOpenLogViewer({ initialTab: 'usage', initialUsageTab: 'overview' })}
+                variant="outline"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
+              >
+                {t('settingsViewUsage')}
+              </Button>
             </ActionRow>
           </div>
           <div data-settings-item="data-clear-logs">
             <ActionRow label={t('settingsClearLogs')} description={t('settingsClearLogsScope')}>
-              <button
-                type="button"
+              <Button
                 onClick={onClearLogs}
-                className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}
+                variant="danger"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
                 aria-label={t('settingsClearLogs')}
               >
                 <Trash2 size={12} strokeWidth={1.5} aria-hidden="true" /> {t('clear')}
-              </button>
+              </Button>
             </ActionRow>
           </div>
           <div data-settings-item="data-install-app">
             <ActionRow label={t('settingsInstallApp')} description={installDescription}>
-              <button
-                type="button"
+              <Button
                 onClick={onInstallPwa}
                 disabled={isInstallDisabled}
-                aria-label={t('settingsInstallAppAria')}
-                className={SETTINGS_OUTLINE_BUTTON_CLASS}
+                aria-label={t(isInstallDisabled ? 'settingsInstalled' : 'settingsInstallAppAria')}
+                variant="outline"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
               >
-                {t('settingsInstallApp')}
-              </button>
+                {t(isInstallDisabled ? 'settingsInstalled' : 'settingsInstallAction')}
+              </Button>
             </ActionRow>
           </div>
         </DataCard>
@@ -376,40 +398,43 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
         <div className="divide-y divide-[var(--theme-border-secondary)]/40">
           <div data-settings-item="data-reset">
             <ActionRow label={t('settingsReset')} description={t('settingsResetScope')}>
-              <button
-                type="button"
+              <Button
                 onClick={onReset}
                 aria-label={t('settingsReset')}
-                className={SETTINGS_OUTLINE_BUTTON_CLASS}
+                variant="outline"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
               >
                 <RefreshCw size={12} strokeWidth={1.5} /> {t('settingsResetAction')}
-              </button>
+              </Button>
             </ActionRow>
           </div>
 
           <div data-settings-item="data-clear-history">
             <ActionRow label={t('settingsClearHistory')} description={t('settingsClearHistoryScope')}>
-              <button
-                type="button"
+              <Button
                 onClick={onClearHistory}
                 aria-label={t('settingsClearHistory')}
-                className={SETTINGS_DANGER_OUTLINE_BUTTON_CLASS}
+                variant="danger"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
               >
-                <Trash2 size={12} strokeWidth={1.5} /> {t('settingsDeleteChatRecords')}
-              </button>
+                <Trash2 size={12} strokeWidth={1.5} /> {t('delete')}
+              </Button>
             </ActionRow>
           </div>
 
           <div data-settings-item="data-clear-cache">
             <ActionRow label={t('settingsClearCache')} description={t('settingsClearCacheScope')}>
-              <button
-                type="button"
+              <Button
                 onClick={onClearCache}
                 aria-label={t('settingsClearCache')}
-                className={SETTINGS_DANGER_SOLID_BUTTON_CLASS}
+                variant="dangerSolid"
+                size="sm"
+                className={ACTION_BUTTON_CLASS}
               >
-                <Database size={12} strokeWidth={1.5} /> {t('delete')}
-              </button>
+                <Database size={12} strokeWidth={1.5} /> {t('clear')}
+              </Button>
             </ActionRow>
           </div>
         </div>
@@ -418,13 +443,11 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
       <ConfirmationModal
         isOpen={isFullExportConfirmOpen}
         onClose={() => setIsFullExportConfirmOpen(false)}
-        onConfirm={() => {
-          setIsFullExportConfirmOpen(false);
-          handleExportProviders(true);
-        }}
+        onConfirm={() => handleExportProviders(true)}
         title={t('settingsExportFullProvidersConfirmTitle')}
         message={t('settingsExportFullProvidersConfirmMessage')}
-        confirmLabel={t('settingsExportFullProvidersConfirmTitle')}
+        confirmLabel={t('export')}
+        getReturnFocusTarget={() => providersExportRef.current}
         cancelLabel={t('cancel')}
         isDanger
       />
@@ -433,7 +456,6 @@ export const DataManagementSection: React.FC<DataManagementSectionProps> = ({
         onClose={() => setPendingSettingsImportFile(null)}
         onConfirm={() => {
           const file = pendingSettingsImportFile;
-          setPendingSettingsImportFile(null);
           if (file) onImportSettings(file);
         }}
         title={t('settingsImportSettingsConfirmTitle')}

@@ -2,11 +2,13 @@ import React, { useState, useCallback } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { ModelOption, ThirdPartyApiProtocol, ThirdPartyTemplateId } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
+import { useLatestCallback } from '@/hooks/ui/useLatestCallback';
 import { interpolate } from '@/i18n/interpolate';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { toastSuccess, toastWarning } from '@/stores/toastStore';
 import { enrichModelMetadata } from '@/utils/model/knownModelsCatalog';
-import type { ModelProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
+import type { StoredModelProbeResult } from '@/stores/providerUiStore';
 import { ProviderModelToolbar } from './ProviderModelToolbar';
 import { ProviderBatchActionBar } from './ProviderBatchActionBar';
 import { ProviderModelRow } from './ProviderModelRow';
@@ -16,7 +18,7 @@ import { ModelConfigModal } from '@/components/settings/sections/providers/Model
 import { useProviderModelFilter } from './useProviderModelFilter';
 import { useProviderBatchActions } from './useProviderBatchActions';
 
-const EMPTY_PROBE_RESULTS: Record<string, ModelProbeResult> = {};
+const EMPTY_PROBE_RESULTS: Record<string, StoredModelProbeResult> = {};
 
 export interface ProviderModelListSectionProps {
   providerId: string;
@@ -29,7 +31,7 @@ export interface ProviderModelListSectionProps {
   onProbeBatchModels: (models: ModelOption[]) => Promise<void>;
   isProbingBatch?: boolean;
   probingModelIds?: Set<string>;
-  modelProbeResults?: Record<string, ModelProbeResult>;
+  modelProbeResults?: Record<string, StoredModelProbeResult>;
   onStopProbe?: () => void;
   batchProgress?: { completed: number; total: number } | null;
   onSyncRemoteModels?: () => void;
@@ -106,13 +108,11 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
   const [modelPendingDelete, setModelPendingDelete] = useState<ModelOption | null>(null);
   const [isBatchDeleteConfirmOpen, setIsBatchDeleteConfirmOpen] = useState(false);
 
-  const updateSingleModel = useCallback(
-    (modelId: string, updates: Partial<ModelOption>) => {
-      const updated = models.map((model) => (model.id === modelId ? { ...model, ...updates } : model));
-      onUpdateModels(updated);
-    },
-    [models, onUpdateModels],
-  );
+  const probeSingleModel = useLatestCallback(onProbeSingleModel);
+  const updateSingleModel = useLatestCallback((modelId: string, updates: Partial<ModelOption>) => {
+    const updated = models.map((model) => (model.id === modelId ? { ...model, ...updates } : model));
+    onUpdateModels(updated);
+  });
 
   const deleteSingleModel = useCallback(
     (modelId: string) => {
@@ -121,16 +121,6 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
       toastSuccess(t('thirdPartyToastDeleted') || 'Model deleted');
     },
     [models, onUpdateModels, t],
-  );
-
-  const handleRequestDeleteModel = useCallback(
-    (modelId: string) => {
-      const target = models.find((model) => model.id === modelId);
-      if (target) {
-        setModelPendingDelete(target);
-      }
-    },
-    [models],
   );
 
   const handleConfirmDeleteSingle = useCallback(() => {
@@ -162,7 +152,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
 
   return (
     <div
-      className="@container/model-catalog space-y-3 pt-2"
+      className="@container/model-catalog space-y-1.5"
       data-settings-item={protocol === 'gemini' ? 'gemini-models' : 'providers-models'}
     >
       <ProviderModelToolbar
@@ -172,7 +162,10 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
         capabilityCounts={capabilityCounts}
         onToggleCollapseAll={toggleAllGroups}
         isSearchOpen={isModelSearchOpen}
-        onToggleSearchOpen={() => setIsModelSearchOpen(!isModelSearchOpen)}
+        onToggleSearchOpen={() => {
+          if (isModelSearchOpen) setModelSearch('');
+          setIsModelSearchOpen(!isModelSearchOpen);
+        }}
         searchQuery={modelSearch}
         onSearchChange={setModelSearch}
         isBatchMode={isBatchMode}
@@ -196,7 +189,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
       {(isBatchMode || selectedModelIds.size > 0) && (
         <ProviderBatchActionBar
           selectedCount={selectedModelIds.size}
-          totalFilteredCount={filteredModels.length}
+          totalCount={models.length}
           isAllSelected={isAllVisibleSelected}
           isPartialSelected={isPartialSelected}
           onToggleSelectAll={handleToggleSelectAll}
@@ -215,7 +208,7 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
         onAddModel={handleConfirmAddModel}
       />
 
-      <div className="rounded-2xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/10 p-2 space-y-3">
+      <div className="space-y-2">
         {Object.keys(groupedModels).length === 0 ? (
           <ProviderNoModelsCard
             totalModelsCount={models.length}
@@ -229,18 +222,21 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
             const isCollapsed = groupsCollapsed[groupKey] ?? false;
 
             return (
-              <div key={groupKey} className="space-y-1">
+              <div key={groupKey}>
                 <button
                   type="button"
                   onClick={() => toggleGroupCollapse(groupKey)}
-                  className="flex items-center gap-1.5 px-2 py-1 text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] cursor-pointer select-none transition-colors"
+                  aria-expanded={!isCollapsed}
+                  className={`flex w-full min-h-8 items-center gap-1.5 rounded-lg px-1 text-left text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-secondary)] hover:text-[var(--theme-text-primary)] [@media(pointer:coarse)]:min-h-11 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
                 >
-                  {isCollapsed ? <ChevronRight size={13} /> : <ChevronDown size={13} />}
-                  <span className="font-mono uppercase tracking-wider">{groupKey}</span>
-                  <span className="text-nano text-[var(--theme-text-secondary)]/60">({groupModels.length})</span>
+                  {isCollapsed ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
+                  <span className="truncate uppercase tracking-wide">{groupKey}</span>
+                  <span className="font-normal tabular-nums text-[var(--theme-text-tertiary)]">
+                    {groupModels.length}
+                  </span>
                 </button>
                 {!isCollapsed && (
-                  <div className="space-y-1 pl-1">
+                  <div className="divide-y divide-[var(--theme-border-secondary)]/40">
                     {groupModels.map((model) => (
                       <ProviderModelRow
                         key={model.id}
@@ -250,15 +246,12 @@ export const ProviderModelListSection: React.FC<ProviderModelListSectionProps> =
                         isSelected={selectedModelIds.has(model.id)}
                         isBatchMode={isBatchMode}
                         onToggleSelect={handleToggleSelectModel}
-                        onToggleVisible={(id, visible) => updateSingleModel(id, { visibleInSelector: visible })}
-                        onToggleThinking={(id, thinking) => updateSingleModel(id, { enableThinking: thinking })}
-                        onToggleTools={(id, tools) => updateSingleModel(id, { enableTools: tools })}
-                        onTogglePin={(id, pinned) => updateSingleModel(id, { isPinned: pinned })}
-                        onProbeSingle={onProbeSingleModel}
+                        onUpdate={updateSingleModel}
+                        onProbeSingle={probeSingleModel}
                         isProbing={probingModelIds.has(model.id)}
                         probeResult={modelProbeResults[model.id]}
-                        onOpenConfig={(chosenModel) => setConfigModalModel(chosenModel)}
-                        onDelete={handleRequestDeleteModel}
+                        onOpenConfig={setConfigModalModel}
+                        onDelete={setModelPendingDelete}
                       />
                     ))}
                   </div>

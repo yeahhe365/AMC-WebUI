@@ -56,16 +56,10 @@ describe('SessionItem blank draft placeholder', () => {
     const handleStartEdit = vi.fn();
     const session = makeBlankSession('active-blank');
 
+    const message = { id: 'msg-1', role: 'user' as const, content: 'Hello world', timestamp: new Date() };
     useChatStore.setState({
-      activeSessionId: 'active-blank',
-      activeMessages: [
-        {
-          id: 'msg-1',
-          role: 'user',
-          content: 'Hello world',
-          timestamp: new Date(),
-        },
-      ],
+      activeSessionId: session.id,
+      activeMessages: [{ ...message, isInternalToolMessage: true }],
     });
 
     act(() => {
@@ -73,6 +67,9 @@ describe('SessionItem blank draft placeholder', () => {
         <SessionItem session={session} handleStartEdit={handleStartEdit} activeSessionId="active-blank" />,
       );
     });
+    expect(renderer.container.querySelector('a')?.textContent).toBe('Empty chat');
+
+    act(() => useChatStore.setState({ activeMessages: [message] }));
 
     // 1. Relative time is visible
     expect(renderer.container.querySelector('[data-testid="session-relative-time"]')).not.toBeNull();

@@ -1,7 +1,15 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useMemo } from 'react';
 import { useUIStore } from '@/stores/uiStore';
 import { useChatStore } from '@/stores/chatStore';
-import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
+import { defaultFilter, useCommandState } from 'cmdk';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { useHistoryPrivacyStore } from '@/stores/historyPrivacyStore';
+import { HiddenSessionTitle } from '@/components/sidebar/HiddenSessionTitle';
+import { getModelIcon } from '@/components/shared/ModelIcon';
+import { GEMINI_PROVIDER_ID, type ChatProviderId, type ChatSettings, type ModelOption } from '@/types';
+import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
+import { sortModels } from '@/utils/model/modelSorting';
+import { getShortcutDisplay } from '@/utils/platform/keyboardShortcuts';
 import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
 import { useI18n } from '@/contexts/I18nContext';
 import { interpolate } from '@/i18n/interpolate';
@@ -23,7 +31,6 @@ import {
   Download,
   Pin,
   Trash2,
-  Cpu,
   Globe,
   Brain,
   Code2,
@@ -36,35 +43,145 @@ import {
   Sparkles,
   Library,
 } from 'lucide-react';
-import { isMacPlatform } from '@/utils/platform/platform';
 
 export interface GlobalCommandPaletteProps {
+  availableModels: ModelOption[];
+  currentChatSettings: ChatSettings;
+  modelSwitchDisabled?: boolean;
+  onSelectModel: (modelId: string, providerId: ChatProviderId) => void;
   onNewChat?: () => void;
   onSelectSession: (sessionId: string) => void;
   onOpenExportModal?: () => void;
   onClearCurrentChat?: () => void;
 }
 
-const COMMON_MODELS = [
-  { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', provider: 'Google', badge: 'Fast' },
-  { id: 'gemini-4-carbon', name: 'Gemini 4 Carbon', provider: 'Google', badge: 'Frontier' },
-  { id: 'gemini-4-neon', name: 'Gemini 4 Neon', provider: 'Google', badge: 'Frontier' },
-  { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', provider: 'Anthropic', badge: 'Fast & Smart' },
-  { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', provider: 'OpenAI', badge: 'Omni' },
-  { id: 'gemini-3.5-flash-lite', name: 'Gemini 3.5 Flash-Lite', provider: 'Google', badge: 'Lite' },
-  { id: 'gemini-3.1-pro-preview', name: 'Gemini 3.1 Pro', provider: 'Google', badge: 'Pro' },
-  { id: 'deepseek-flash', name: 'DeepSeek Flash', provider: 'DeepSeek', badge: 'Reasoning' },
-];
+// Rank the full catalog before limiting the number of mounted command rows.
+function bestMatches<T>(items: T[], query: string, score: (item: T) => number): T[] {
+  if (!query) return items.slice(0, 8);
+  return items
+    .map((item) => ({ item, score: score(item) }))
+    .filter((match) => match.score > 0)
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 8)
+    .map((match) => match.item);
+}
+
+const modelValue = (model: ModelOption) =>
+  `model ${model.providerId ?? GEMINI_PROVIDER_ID} ${model.id} ${model.name} ${model.connectionName ?? ''}`;
+
+const SessionAndModelCommands = ({
+  availableModels,
+  currentChatSettings,
+  modelSwitchDisabled,
+  onSelectModel,
+  onSelectSession,
+}: GlobalCommandPaletteProps) => {
+  const { t } = useI18n();
+  const search = useCommandState((state) => state.search);
+  const savedSessions = useChatStore((state) => state.savedSessions);
+  const activeSessionId = useChatStore((state) => state.activeSessionId);
+  const privacyEnabled = useHistoryPrivacyStore((state) => state.isEnabled);
+  const activeView = useUIStore((state) => state.activeView);
+  const appSettings = useSettingsStore((state) => state.appSettings);
+  const route = resolveChatApiRoute(appSettings, currentChatSettings);
+  const sessions = useMemo(() => sortSessionsByRecency(savedSessions), [savedSessions]);
+  const recentSessions = bestMatches(sessions, search, (session) =>
+    defaultFilter(`session ${session.id}`, search, [session.title || t('newChat')]),
+  );
+  const { models, duplicateNames } = useMemo(() => {
+    const models = sortModels(availableModels.filter((model) => !model.unavailable));
+    const names = new Set<string>();
+    const duplicateNames = new Set<string>();
+    for (const { name } of models) {
+      if (names.has(name)) duplicateNames.add(name);
+      names.add(name);
+    }
+    return { models, duplicateNames };
+  }, [availableModels]);
+  const matches = bestMatches(models, search, (model) => defaultFilter(modelValue(model), search));
+  return (
+    <>
+      {recentSessions.length > 0 && (
+        <>
+          <CommandGroup heading={t('commandGroupRecent')}>
+            {recentSessions.map((session) => {
+              const selected = session.id === activeSessionId && activeView === 'chat';
+              const title = session.title || t('newChat');
+              return (
+                <CommandItem
+                  key={session.id}
+                  value={`session ${session.id}`}
+                  keywords={[title]}
+                  onSelect={() => onSelectSession(session.id)}
+                >
+                  <MessageSquare className="text-[var(--theme-text-secondary)] shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">
+                    {privacyEnabled && !selected ? <HiddenSessionTitle /> : title}
+                  </span>
+                  {selected && <Check className="text-[var(--theme-text-link)] shrink-0" />}
+                  {session.isPinned && <Pin className="text-[var(--theme-text-link)] shrink-0" />}
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+          <CommandSeparator />
+        </>
+      )}
+      {matches.length > 0 && (
+        <>
+          <CommandGroup heading={t('commandGroupModels')}>
+            {matches.map((model) => {
+              const providerId = model.providerId ?? GEMINI_PROVIDER_ID;
+              const selected = route.modelId === model.id && (route.providerId ?? GEMINI_PROVIDER_ID) === providerId;
+              const details = [
+                model.connectionName,
+                duplicateNames.has(model.name) && model.name !== model.id && model.id,
+              ]
+                .filter(Boolean)
+                .join(' · ');
+              return (
+                <CommandItem
+                  key={`${providerId}:${model.id}`}
+                  value={modelValue(model)}
+                  disabled={modelSwitchDisabled}
+                  aria-current={selected || undefined}
+                  onSelect={() => {
+                    onSelectModel(model.id, providerId);
+                    toast.success(interpolate(t('commandSwitchedModel'), { name: model.name || model.id }));
+                  }}
+                >
+                  <span className="flex shrink-0 items-center">{getModelIcon(model)}</span>
+                  <span className="min-w-0 flex-1 wrap-anywhere text-[var(--theme-text-primary)]">
+                    <span>{model.name || model.id}</span>
+                    {details && (
+                      <span className="block text-xs font-normal text-[var(--theme-text-secondary)]">{details}</span>
+                    )}
+                  </span>
+                  {selected && <Check className="shrink-0 text-[var(--theme-text-link)]" />}
+                </CommandItem>
+              );
+            })}
+          </CommandGroup>
+          <CommandSeparator />
+        </>
+      )}
+    </>
+  );
+};
 
 export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
+  availableModels,
+  currentChatSettings,
+  modelSwitchDisabled,
+  onSelectModel,
   onNewChat,
   onSelectSession,
   onOpenExportModal,
   onClearCurrentChat,
 }) => {
   const { t } = useI18n();
-  const isMac = isMacPlatform();
-  const modKey = isMac ? '⌘' : 'Ctrl';
+  const newChatShortcut = useSettingsStore((state) => getShortcutDisplay('general.newChat', state.appSettings));
+  const logsShortcut = useSettingsStore((state) => getShortcutDisplay('general.openLogs', state.appSettings));
 
   const isOpen = useUIStore((state) => state.isCommandPaletteOpen);
   const setIsOpen = useUIStore((state) => state.setIsCommandPaletteOpen);
@@ -73,77 +190,21 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
   const setActiveView = useUIStore((state) => state.setActiveView);
   const toggleHistorySidebar = useUIStore((state) => state.toggleHistorySidebar);
 
-  const savedSessions = useChatStore((state) => state.savedSessions);
-  const activeSessionId = useChatStore((state) => state.activeSessionId);
   const setActiveSessionId = useChatStore((state) => state.setActiveSessionId);
-  const setCurrentChatSettings = useChatStore((state) => state.setCurrentChatSettings);
-  const customModels = useModelPreferencesStore((state) => state.customModels);
-
-  const availableModels = useMemo(() => {
-    if (customModels) {
-      const visibleModels = customModels.filter((model) => model.visibleInSelector !== false);
-      const pinned = visibleModels.filter((model) => model.isPinned);
-      const unpinned = visibleModels.filter((model) => !model.isPinned);
-      const combined = [...pinned, ...unpinned];
-      return combined.slice(0, 8).map((model) => ({
-        id: model.id,
-        name: model.name || model.id,
-        provider: model.connectionName || model.providerId || (model as { provider?: string }).provider || 'AI',
-        badge: model.isPinned ? 'Pinned' : model.capabilities?.thinking ? 'Reasoning' : 'Model',
-      }));
-    }
-    return COMMON_MODELS;
-  }, [customModels]);
-
-  // Global keyboard shortcuts listener
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
-      const isCmdOrCtrl = isMac ? event.metaKey : event.ctrlKey;
-      // ⌘K or ⌘⇧P or Ctrl+K or Ctrl+Shift+P
-      if (
-        (isCmdOrCtrl && event.key.toLowerCase() === 'k') ||
-        (isCmdOrCtrl && event.shiftKey && event.key.toLowerCase() === 'p')
-      ) {
-        const target = event.target as HTMLElement | null;
-        const isContentEditable = target?.isContentEditable || false;
-        const isInputOrTextarea = target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA';
-        // Allow shortcut if not inside an input, or if explicitly pressing Shift+P
-        if (!isInputOrTextarea && !isContentEditable) {
-          event.preventDefault();
-          setIsOpen((previousOpen) => !previousOpen);
-        } else if (event.shiftKey && event.key.toLowerCase() === 'p') {
-          event.preventDefault();
-          setIsOpen((previousOpen) => !previousOpen);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isMac, setIsOpen]);
 
   const runCommand = (action: () => void) => {
     setIsOpen(false);
     action();
   };
 
-  const handleSelectModel = (modelId: string, modelName: string) => {
-    runCommand(() => {
-      if (typeof setCurrentChatSettings === 'function') {
-        setCurrentChatSettings((prev) => ({ ...prev, modelId }));
-      }
-      toast.success(interpolate(t('commandSwitchedModel'), { name: modelName }));
-    });
-  };
-
-  const recentSessions = sortSessionsByRecency(savedSessions).slice(0, 8);
-  const activeSession = savedSessions.find((session) => session.id === activeSessionId);
-  const activeModelId = activeSession?.settings?.modelId || '';
-
   return (
-    <CommandDialog open={isOpen} onOpenChange={setIsOpen} closeLabel={t('close')}>
-      <CommandInput placeholder={interpolate(t('commandPalettePlaceholder'), { key: modKey })} />
+    <CommandDialog
+      open={isOpen}
+      onOpenChange={setIsOpen}
+      closeLabel={t('close')}
+      label={t('commandPalettePlaceholder')}
+    >
+      <CommandInput placeholder={t('commandPalettePlaceholder')} closeLabel={t('close')} />
       <CommandList>
         <CommandEmpty>{t('commandPaletteEmpty')}</CommandEmpty>
 
@@ -160,7 +221,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
           >
             <Plus className="text-[var(--theme-text-link)]" />
             <span>{t('commandNewChat')}</span>
-            <CommandShortcut>{modKey}⇧O</CommandShortcut>
+            {newChatShortcut && <CommandShortcut>{newChatShortcut}</CommandShortcut>}
           </CommandItem>
 
           <CommandItem
@@ -169,14 +230,12 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
           >
             <FolderKanban className="text-[var(--theme-text-secondary)]" />
             <span>{t('commandToggleSidebar')}</span>
-            <CommandShortcut>{modKey}B</CommandShortcut>
           </CommandItem>
 
           {onOpenExportModal && (
             <CommandItem value={`export chat ${t('commandExportChat')}`} onSelect={() => runCommand(onOpenExportModal)}>
               <Download className="text-[var(--theme-text-secondary)]" />
               <span>{t('commandExportChat')}</span>
-              <CommandShortcut>{modKey}E</CommandShortcut>
             </CommandItem>
           )}
 
@@ -194,51 +253,13 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
 
         <CommandSeparator />
 
-        {recentSessions.length > 0 && (
-          <>
-            <CommandGroup heading={t('commandGroupRecent')}>
-              {recentSessions.map((session) => (
-                <CommandItem
-                  key={session.id}
-                  value={`session ${session.title} ${session.id}`}
-                  onSelect={() => runCommand(() => onSelectSession(session.id))}
-                >
-                  <MessageSquare className="text-[var(--theme-text-secondary)] shrink-0" />
-                  <span className="truncate flex-1">{session.title || t('newChat')}</span>
-                  {session.id === activeSessionId && (
-                    <Check className="ml-auto h-3.5 w-3.5 text-[var(--theme-text-link)] shrink-0" />
-                  )}
-                  {session.isPinned && <Pin className="h-3 w-3 text-[var(--theme-text-link)] shrink-0 ml-1.5" />}
-                </CommandItem>
-              ))}
-            </CommandGroup>
-            <CommandSeparator />
-          </>
-        )}
-
-        <CommandGroup heading={t('commandGroupModels')}>
-          {availableModels.map((model) => {
-            const isSelected = activeModelId.includes(model.id) || activeModelId.includes(model.name.toLowerCase());
-            return (
-              <CommandItem
-                key={model.id}
-                value={`model ${model.name} ${model.provider} ${model.badge}`}
-                onSelect={() => handleSelectModel(model.id, model.name)}
-              >
-                <Cpu className="text-[var(--theme-text-secondary)] shrink-0" />
-                <span className="font-medium text-[var(--theme-text-primary)]">{model.name}</span>
-                <span className="text-micro text-[var(--theme-text-tertiary)] ml-1.5">({model.provider})</span>
-                {isSelected ? (
-                  <Check className="ml-auto h-3.5 w-3.5 text-[var(--theme-text-link)] shrink-0" />
-                ) : (
-                  <span className="ml-auto text-nano text-[var(--theme-text-tertiary)] font-mono">{model.badge}</span>
-                )}
-              </CommandItem>
-            );
-          })}
-        </CommandGroup>
-
-        <CommandSeparator />
+        <SessionAndModelCommands
+          availableModels={availableModels}
+          currentChatSettings={currentChatSettings}
+          modelSwitchDisabled={modelSwitchDisabled}
+          onSelectSession={(id) => runCommand(() => onSelectSession(id))}
+          onSelectModel={(id, providerId) => runCommand(() => onSelectModel(id, providerId))}
+        />
 
         <CommandGroup heading={t('commandGroupTools')}>
           <CommandItem
@@ -333,7 +354,6 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
           >
             <Settings className="text-[var(--theme-text-secondary)]" />
             <span>{t('commandOpenSettings')}</span>
-            <CommandShortcut>{modKey},</CommandShortcut>
           </CommandItem>
 
           <CommandItem
@@ -360,7 +380,7 @@ export const GlobalCommandPalette: React.FC<GlobalCommandPaletteProps> = ({
           >
             <BarChart2 className="text-[var(--theme-text-secondary)]" />
             <span>{t('commandOpenLogViewer')}</span>
-            <CommandShortcut>{modKey}⌥L</CommandShortcut>
+            {logsShortcut && <CommandShortcut>{logsShortcut}</CommandShortcut>}
           </CommandItem>
         </CommandGroup>
       </CommandList>

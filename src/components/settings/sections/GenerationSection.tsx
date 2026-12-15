@@ -1,9 +1,7 @@
 import React from 'react';
 import type { AppSettings } from '@/types';
-import { SlidersHorizontal } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Toggle } from '@/components/shared/Toggle';
-import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { useSettingsUiStore } from '@/stores/settingsUiStore';
 import { getGenerationSettingsVisibility } from '@/utils/model/generationSettingsVisibility';
 import { useGenerationSectionLogic } from './generation/useGenerationSectionLogic';
@@ -54,7 +52,6 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
     setLocalPrompt,
     localStopSequences,
     setLocalStopSequences,
-    skipNextPromptBlurCommitRef,
     commitPromptIfNeeded,
     handleOpenExpand,
     handleCloseExpand,
@@ -73,13 +70,12 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
   }
 
   return (
-    <div className="space-y-5">
+    <div className="divide-y divide-[var(--theme-border-secondary)]/60">
       <SystemPromptCard
         localPrompt={localPrompt}
         setLocalPrompt={setLocalPrompt}
         isSystemPromptSet={isSystemPromptSet}
         isSystemPromptExpanded={isSystemPromptExpanded}
-        skipNextPromptBlurCommitRef={skipNextPromptBlurCommitRef}
         commitPromptIfNeeded={commitPromptIfNeeded}
         handleOpenExpand={handleOpenExpand}
         handleCloseExpand={handleCloseExpand}
@@ -87,31 +83,19 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
         handleClearPrompt={handleClearPrompt}
       />
 
-      <BasicGenerationParamsCard temperature={temperature} onUpdateSetting={onUpdateSetting} />
-
-      <div
-        className={`${SETTINGS_SECTION_CARD_CLASS} flex items-start justify-between gap-4`}
-        data-settings-item="models-advanced-mode"
-      >
-        <div className="flex min-w-0 items-start gap-2.5">
-          <SlidersHorizontal
-            size={16}
-            aria-hidden="true"
-            className="mt-0.5 shrink-0 text-[var(--theme-text-secondary)]"
-          />
-          <div className="space-y-1">
-            <label
-              htmlFor="advanced-generation-toggle"
-              className="text-sm font-medium text-[var(--theme-text-primary)]"
-            >
-              {t('settingsAdvancedMode')}
-            </label>
-            <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
-              {t('settingsAdvancedGenerationHint')}
-            </p>
-          </div>
-        </div>
-        <div className="shrink-0">
+      <section className="@container/generation" aria-label={t('settingsModelParameters')}>
+        <BasicGenerationParamsCard temperature={temperature} onUpdateSetting={onUpdateSetting} />
+        <div
+          className="flex min-h-13 items-center justify-between gap-3 border-t border-[var(--theme-border-secondary)]/60 py-1"
+          data-settings-item="models-advanced-mode"
+        >
+          <label
+            htmlFor="advanced-generation-toggle"
+            className="min-w-0 flex-1 cursor-pointer py-2 text-sm font-medium text-[var(--theme-text-primary)]"
+          >
+            {t('settingsAdvancedMode')}
+            <span className="sr-only"> {t('settingsAdvancedGenerationHint')}</span>
+          </label>
           <Toggle
             id="advanced-generation-toggle"
             checked={isAdvancedModeEnabled}
@@ -119,28 +103,27 @@ export const GenerationSection: React.FC<GenerationSectionProps> = ({
             ariaLabel={t('settingsAdvancedMode')}
           />
         </div>
-      </div>
-
-      {isAdvancedModeEnabled && (
-        <AdvancedGenerationParamsCard
-          isThirdPartyMode={isThirdPartyMode}
-          topP={topP}
-          topK={topK}
-          maxOutputTokens={maxOutputTokens}
-          localStopSequences={localStopSequences}
-          setLocalStopSequences={setLocalStopSequences}
-          handleStopSequencesBlur={handleStopSequencesBlur}
-          presencePenalty={presencePenalty}
-          frequencyPenalty={frequencyPenalty}
-          seed={seed}
-          mediaResolution={mediaResolution}
-          isRawModeEnabled={isRawModeEnabled}
-          hideThinkingInContext={hideThinkingInContext}
-          alwaysKeepThinkingInContext={alwaysKeepThinkingInContext}
-          visibility={visibility}
-          onUpdateSetting={onUpdateSetting}
-        />
-      )}
+        {isAdvancedModeEnabled && (
+          <AdvancedGenerationParamsCard
+            isThirdPartyMode={isThirdPartyMode}
+            topP={topP}
+            topK={topK}
+            maxOutputTokens={maxOutputTokens}
+            localStopSequences={localStopSequences}
+            setLocalStopSequences={setLocalStopSequences}
+            handleStopSequencesBlur={handleStopSequencesBlur}
+            presencePenalty={presencePenalty}
+            frequencyPenalty={frequencyPenalty}
+            seed={seed}
+            mediaResolution={mediaResolution}
+            isRawModeEnabled={isRawModeEnabled}
+            hideThinkingInContext={hideThinkingInContext}
+            alwaysKeepThinkingInContext={alwaysKeepThinkingInContext}
+            visibility={visibility}
+            onUpdateSetting={onUpdateSetting}
+          />
+        )}
+      </section>
 
       <AutoTitleCard currentSettings={currentSettings} onUpdateSetting={onUpdateSetting} />
     </div>

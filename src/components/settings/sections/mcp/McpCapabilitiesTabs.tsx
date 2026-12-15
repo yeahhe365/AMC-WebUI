@@ -1,6 +1,7 @@
 import React from 'react';
-import { ShieldCheck } from 'lucide-react';
+import { ChevronDown, ShieldCheck } from 'lucide-react';
 import { Toggle } from '@/components/shared/Toggle';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import type { McpServerCapabilities } from '@/services/api/mcpApi';
 import type { McpServerConfig } from '@/types';
@@ -8,11 +9,16 @@ import { McpLogsTab } from '@/components/settings/sections/McpLogsTab';
 import { McpPromptsTab } from '@/components/settings/sections/McpPromptsTab';
 import { McpResourcesTab } from '@/components/settings/sections/McpResourcesTab';
 import { McpToolSchemaView } from './McpToolSchemaView';
+import { MCP_INPUT_BASE_CLASSES } from './mcpSectionShared';
 
-const inputBaseClasses =
-  'w-full rounded-lg border p-2.5 text-sm transition-all duration-200 focus:ring-2 focus:ring-offset-0';
+const CAPABILITY_TABS = [
+  { id: 'tools', label: 'settingsMcpTabTools' },
+  { id: 'prompts', label: 'settingsMcpTabPrompts' },
+  { id: 'resources', label: 'settingsMcpTabResources' },
+  { id: 'logs', label: 'settingsMcpTabLogs' },
+] as const;
 
-type CapabilityTabId = 'tools' | 'prompts' | 'resources' | 'logs';
+type CapabilityTabId = (typeof CAPABILITY_TABS)[number]['id'];
 
 interface McpCapabilitiesTabsProps {
   server: McpServerConfig;
@@ -34,7 +40,7 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
   server,
   index,
   capabilities,
-  activeTab,
+  activeTab: currentTab,
   toolQuery,
   deferredToolQuery,
   schemaToolNames,
@@ -46,10 +52,37 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
 }) => {
   const capabilityErrors = capabilities.errors ?? [];
   const resourceCount = (capabilities.resources.length ?? 0) + (capabilities.resourceTemplates.length ?? 0);
-  const currentTab = activeTab as CapabilityTabId;
+  const tabsId = React.useId();
+  const panelProps = { id: `${tabsId}-panel`, role: 'tabpanel', 'aria-labelledby': `${tabsId}-${currentTab}` };
+
+  const handleTabKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>, tabIndex: number) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const count = CAPABILITY_TABS.length;
+    let nextIndex: number;
+    switch (event.key) {
+      case 'ArrowLeft':
+        nextIndex = (tabIndex + count - 1) % count;
+        break;
+      case 'ArrowRight':
+        nextIndex = (tabIndex + 1) % count;
+        break;
+      case 'Home':
+        nextIndex = 0;
+        break;
+      case 'End':
+        nextIndex = count - 1;
+        break;
+      default:
+        return;
+    }
+    event.preventDefault();
+    const next = CAPABILITY_TABS[nextIndex].id;
+    onTabChange(next);
+    event.currentTarget.ownerDocument.getElementById(`${tabsId}-${next}`)?.focus();
+  };
 
   const tabButtonClass = (isActive: boolean) =>
-    `px-3 py-1.5 text-xs font-medium ${isActive ? 'border-b-2 border-[var(--theme-text-accent)] text-[var(--theme-text-primary)]' : 'text-[var(--theme-text-secondary)]'}`;
+    `min-w-11 border-b-2 px-1.5 py-1.5 text-xs font-medium wrap-anywhere sm:px-3 pointer-coarse:min-h-11 ${isActive ? 'border-[var(--theme-bg-accent)] text-[var(--theme-text-primary)]' : 'border-transparent text-[var(--theme-text-secondary)]'}`;
 
   return (
     <>
@@ -74,48 +107,38 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
         )}
       </div>
 
-      <div className="flex gap-1 border-b border-[var(--theme-border-secondary)]">
-        <button
-          role="tab"
-          aria-selected={currentTab === 'tools'}
-          onClick={() => onTabChange('tools')}
-          className={tabButtonClass(currentTab === 'tools')}
-        >
-          {t('settingsMcpTabTools')}
-        </button>
-        <button
-          role="tab"
-          aria-selected={currentTab === 'prompts'}
-          onClick={() => onTabChange('prompts')}
-          className={tabButtonClass(currentTab === 'prompts')}
-        >
-          {t('settingsMcpTabPrompts')}
-        </button>
-        <button
-          role="tab"
-          aria-selected={currentTab === 'resources'}
-          onClick={() => onTabChange('resources')}
-          className={tabButtonClass(currentTab === 'resources')}
-        >
-          {t('settingsMcpTabResources')}
-        </button>
-        <button
-          role="tab"
-          aria-selected={currentTab === 'logs'}
-          onClick={() => onTabChange('logs')}
-          className={tabButtonClass(currentTab === 'logs')}
-        >
-          {t('settingsMcpTabLogs')}
-        </button>
+      <div
+        role="tablist"
+        aria-label={server.name || t('settingsMcpTitle')}
+        className="flex flex-wrap gap-1 border-b border-[var(--theme-border-secondary)] max-sm:[&>button]:flex-auto"
+      >
+        {CAPABILITY_TABS.map(({ id, label }, tabIndex) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            id={`${tabsId}-${id}`}
+            aria-selected={currentTab === id}
+            aria-controls={panelProps.id}
+            tabIndex={currentTab === id ? 0 : -1}
+            onClick={() => onTabChange(id)}
+            onKeyDown={(event) => handleTabKeyDown(event, tabIndex)}
+            className={tabButtonClass(currentTab === id)}
+          >
+            {t(label)}
+          </button>
+        ))}
       </div>
 
-      {currentTab === 'tools' && (
-        <div className="space-y-2">
+      {currentTab === 'tools' ? (
+        <div {...panelProps} className="@container/mcp-tools space-y-2">
           <input
+            type="search"
+            aria-label={t('settingsMcpToolSearchPlaceholder')}
             placeholder={t('settingsMcpToolSearchPlaceholder')}
             value={toolQuery}
             onChange={(event) => onToolQueryChange(event.target.value)}
-            className={`${inputBaseClasses} ${SETTINGS_INPUT_CLASS}`}
+            className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} pointer-coarse:min-h-11`}
           />
           <div className="overflow-hidden rounded-lg border border-[var(--theme-border-secondary)]">
             {(() => {
@@ -127,7 +150,7 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
               if (filteredTools.length === 0) {
                 return (
                   <div className="px-3 py-6 text-center text-xs text-[var(--theme-text-secondary)]">
-                    {capabilities.tools.length === 0 ? t('settingsMcpEmptyTools') : t('settingsMcpEmptyFiltered')}
+                    {capabilities.tools.length === 0 ? t('settingsMcpEmptyTools') : t('commandPaletteEmpty')}
                   </div>
                 );
               }
@@ -139,6 +162,10 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
                 // Approval is the default; only an allowlisted tool skips the dialog,
                 // and a legacy deny-list entry still wins over the allowlist.
                 const isAutoApproved = autoApproved.has(tool.name) && !legacyGated.has(tool.name);
+                const approvalLabel = isAutoApproved
+                  ? t('settingsMcpAutoApproveEnabled')
+                  : t('settingsMcpAutoApproveDisabled');
+                const showSchema = schemaToolNames.has(tool.name);
                 const toggleTool = (toolName: string, enabled: boolean) => {
                   const next = enabled
                     ? (server.disabledTools ?? []).filter((name) => name !== toolName)
@@ -164,18 +191,29 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
                     key={tool.name}
                     className="border-t border-[var(--theme-border-secondary)] px-3 py-2 first:border-t-0"
                   >
-                    <div className="grid grid-cols-[1fr_80px_80px] items-center gap-2">
-                      <div className="min-w-0">
+                    <div className="grid grid-cols-[auto_1fr] items-center gap-x-2 gap-y-1 @min-[24rem]/mcp-tools:grid-cols-[1fr_auto_auto] pointer-coarse:[&>label]:min-h-11">
+                      <div className="col-span-2 min-w-0 wrap-anywhere @min-[24rem]/mcp-tools:col-span-1">
                         <button
                           type="button"
                           data-testid={`mcp-tool-schema-toggle-${tool.name}`}
+                          disabled={!tool.inputSchema}
+                          aria-expanded={tool.inputSchema ? showSchema : undefined}
                           onClick={() => onToggleSchemaTool(tool.name)}
-                          className="w-full truncate text-left text-sm text-[var(--theme-text-primary)] hover:text-[var(--theme-text-link)]"
-                          title={t('settingsMcpToggleSchema')}
+                          className="flex w-full items-center gap-1 text-left text-sm text-[var(--theme-text-primary)] enabled:hover:text-[var(--theme-text-link)] pointer-coarse:enabled:min-h-11"
+                          title={tool.inputSchema ? t('settingsMcpToggleSchema') : undefined}
                         >
+                          {tool.inputSchema && (
+                            <ChevronDown
+                              size={14}
+                              aria-hidden="true"
+                              className={`shrink-0 ${showSchema ? '' : '-rotate-90'}`}
+                            />
+                          )}
                           {tool.name}
                         </button>
-                        <div className="truncate text-xs text-[var(--theme-text-secondary)]">{tool.description}</div>
+                        <div className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+                          {tool.description}
+                        </div>
                       </div>
                       <Toggle
                         checked={isEnabled}
@@ -188,34 +226,34 @@ export const McpCapabilitiesTabs: React.FC<McpCapabilitiesTabsProps> = ({
                         aria-pressed={isAutoApproved}
                         disabled={!isEnabled}
                         onClick={() => toggleAutoApprove(tool.name, !isAutoApproved)}
-                        title={
-                          isAutoApproved ? t('settingsMcpAutoApproveEnabled') : t('settingsMcpAutoApproveDisabled')
-                        }
-                        className={`flex items-center justify-center rounded-md p-1.5 transition-colors ${!isEnabled ? 'opacity-40' : isAutoApproved ? 'text-emerald-600 hover:bg-emerald-500/10 dark:text-emerald-400' : 'text-[var(--theme-text-tertiary)] hover:bg-[var(--theme-bg-tertiary)]'}`}
+                        title={approvalLabel}
+                        className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} justify-self-end gap-1.5 rounded-md p-1.5 text-xs transition-colors hover:bg-[var(--theme-bg-tertiary)] disabled:opacity-40 ${isAutoApproved ? 'text-[var(--theme-text-success)]' : 'text-[var(--theme-text-secondary)]'}`}
                       >
-                        <ShieldCheck size={16} strokeWidth={2} />
+                        <ShieldCheck size={16} aria-hidden="true" className="shrink-0" />
+                        <span className="wrap-anywhere @min-[24rem]/mcp-tools:hidden">{approvalLabel}</span>
                       </button>
                     </div>
-                    {schemaToolNames.has(tool.name) && tool.inputSchema && (
-                      <McpToolSchemaView inputSchema={tool.inputSchema} />
-                    )}
+                    {showSchema && tool.inputSchema && <McpToolSchemaView inputSchema={tool.inputSchema} />}
                   </div>
                 );
               });
             })()}
           </div>
         </div>
+      ) : (
+        <div {...panelProps}>
+          {currentTab === 'prompts' && <McpPromptsTab server={server} prompts={capabilities.prompts ?? []} t={t} />}
+          {currentTab === 'resources' && (
+            <McpResourcesTab
+              server={server}
+              resources={capabilities.resources ?? []}
+              templates={capabilities.resourceTemplates ?? []}
+              t={t}
+            />
+          )}
+          {currentTab === 'logs' && <McpLogsTab server={server} t={t} />}
+        </div>
       )}
-      {currentTab === 'prompts' && <McpPromptsTab server={server} prompts={capabilities.prompts ?? []} t={t} />}
-      {currentTab === 'resources' && (
-        <McpResourcesTab
-          server={server}
-          resources={capabilities.resources ?? []}
-          templates={capabilities.resourceTemplates ?? []}
-          t={t}
-        />
-      )}
-      {currentTab === 'logs' && <McpLogsTab server={server} t={t} />}
     </>
   );
 };

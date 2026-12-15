@@ -126,15 +126,21 @@ function ThinkingLevelMenu({
       <DropdownMenuTrigger asChild>
         <button
           type="button"
-          className={`inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-2 text-xs font-medium whitespace-nowrap text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:border-[var(--theme-border-secondary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] max-[360px]:gap-1 max-[360px]:px-1.5 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
+          className={`inline-flex h-9 min-w-9 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent px-2 text-xs font-medium whitespace-nowrap text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] data-[state=open]:border-[var(--theme-border-secondary)] data-[state=open]:bg-[var(--theme-bg-tertiary)] data-[state=open]:text-[var(--theme-text-primary)] @max-[27rem]/composer:gap-1 @max-[27rem]/composer:px-1 ${FOCUS_VISIBLE_RING_INPUT_OFFSET_CLASS}`}
           aria-label={`${intensityLabel} · ${selectedLabel}`}
+          title={`${intensityLabel} · ${selectedLabel}`}
         >
-          <Gauge size={15} strokeWidth={2} className="shrink-0" aria-hidden="true" />
-          <span className="truncate max-[360px]:max-w-8">{selectedLabel}</span>
+          <Gauge
+            size={15}
+            strokeWidth={2}
+            className="shrink-0 @max-[24rem]/composer:size-5 @min-[24rem]/composer:@max-[27rem]/composer:hidden"
+            aria-hidden="true"
+          />
+          <span className="@max-[24rem]/composer:hidden">{selectedLabel}</span>
           <ChevronDown
             size={12}
             strokeWidth={2}
-            className="shrink-0 opacity-65 max-[360px]:hidden"
+            className="shrink-0 opacity-65 @max-[27rem]/composer:hidden"
             aria-hidden="true"
           />
         </button>

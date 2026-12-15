@@ -1,6 +1,13 @@
 import { type Dispatch, type RefObject, type SetStateAction, useState, useMemo, useCallback, useEffect } from 'react';
 import { type translations } from '@/i18n/translations';
-import type { AttachmentAction, ChatSettings, ModelOption, ThinkingLevel } from '@/types';
+import {
+  GEMINI_PROVIDER_ID,
+  type AttachmentAction,
+  type ChatProviderId,
+  type ChatSettings,
+  type ModelOption,
+  type ThinkingLevel,
+} from '@/types';
 import type { SlashCommand as Command } from '@/types/slashCommands';
 import type { ChatToolToggleStates } from '@/types/chatTools';
 import { getChatToolsForSurface } from '@/features/chat-tools/toolRegistry';
@@ -24,7 +31,7 @@ const matchesModelKeyword = (model: ModelOption, keyword: string): boolean => {
   const kw = keyword.toLowerCase();
   const nameLower = model.name.toLowerCase();
   const idLower = model.id.toLowerCase();
-  if (nameLower.includes(kw) || idLower.includes(kw)) {
+  if (nameLower.includes(kw) || idLower.includes(kw) || model.connectionName?.toLowerCase().includes(kw)) {
     return true;
   }
   const normKw = kw.replace(/[-_]/g, ' ');
@@ -44,7 +51,7 @@ interface UseSlashCommandsProps {
   onRetryLastTurn: () => void;
   onAttachmentAction: (action: AttachmentAction) => void;
   availableModels: ModelOption[];
-  onSelectModel: (modelId: string) => void;
+  onSelectModel: (modelId: string, providerId?: ChatProviderId) => void;
   onMessageSent: () => void;
   setIsHelpModalOpen: (isOpen: boolean) => void;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
@@ -70,7 +77,7 @@ export const useSlashCommands = ({
   onTogglePinCurrentSession,
   onRetryLastTurn,
   onAttachmentAction,
-  availableModels,
+  availableModels: models,
   onSelectModel,
   onMessageSent,
   setIsHelpModalOpen,
@@ -85,6 +92,7 @@ export const useSlashCommands = ({
   thinkingLevel,
   inputText,
 }: UseSlashCommandsProps) => {
+  const availableModels = useMemo(() => models.filter((model) => !model.unavailable), [models]);
   const [slashCommandState, setSlashCommandState] = useState<SlashCommandState>(CLOSED_SLASH_COMMAND_STATE);
 
   const commandDefinitions = useMemo<CommandDefinition[]>(() => {
@@ -218,7 +226,7 @@ export const useSlashCommands = ({
         return;
       }
 
-      if (searchText.slice(1).includes('/')) {
+      if (searchText.slice(1).includes('/') && !searchText.toLowerCase().startsWith('/model ')) {
         resetSlashCommandState();
         return;
       }
@@ -318,7 +326,7 @@ export const useSlashCommands = ({
         return false;
       }
 
-      onSelectModel(model.id);
+      onSelectModel(model.id, model.providerId ?? GEMINI_PROVIDER_ID);
       setInputText('');
       onMessageSent();
       resetSlashCommandState();

@@ -2,6 +2,7 @@ import React, { useRef, type RefObject } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { MessageSquarePlus, SquarePen, Trash2, Eraser } from 'lucide-react';
 import { DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator } from '@/components/shared/DropdownMenu';
+import { SIDEBAR_MENU_CLASS } from './sidebarStyles';
 
 export interface GroupItemMenuProps {
   menuRef?: RefObject<HTMLDivElement | null>;
@@ -28,12 +29,12 @@ export const GroupItemMenu: React.FC<GroupItemMenuProps> = ({
       ref={menuRef}
       align="end"
       sideOffset={4}
-      className="w-48 p-1"
+      className={`${SIDEBAR_MENU_CLASS} w-48 p-1`}
       onClick={(event) => event.stopPropagation()}
       onCloseAutoFocus={(event) => {
         if (isStartingEdit.current) {
+          // 菜单实例随关闭卸载，不重置标记：重复的关闭回调也不能把焦点抢回触发按钮
           event.preventDefault();
-          isStartingEdit.current = false;
         }
       }}
     >

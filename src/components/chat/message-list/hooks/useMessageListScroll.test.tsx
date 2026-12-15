@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import type { ChatMessage } from '@/types';
 import { useMessageListScroll } from './useMessageListScroll';
+import { restoreMeasuredPosition } from './useMessageListScrollRestoration';
 import { renderHook } from '@/test/render/renderer';
 
 const createMessages = (): ChatMessage[] => [
@@ -255,6 +256,33 @@ describe('useMessageListScroll', () => {
     });
 
     unmount();
+  });
+
+  it('corrects a search hit when list measurement shifts the mounted row above the viewport', () => {
+    const scroller = document.createElement('div');
+    Object.defineProperties(scroller, { clientHeight: { value: 600 }, scrollHeight: { value: 4000 } });
+    const row = scroller.appendChild(document.createElement('div'));
+    row.dataset.messageId = 'search-hit';
+    setElementTop(row, 300);
+    const seek = vi.fn();
+    const stop = restoreMeasuredPosition(
+      window,
+      scroller,
+      {
+        messageId: 'search-hit',
+        topOffset: 80,
+        getMatchPosition: () => ({ top: row.getBoundingClientRect().top + 10, minOffset: 0 }),
+      },
+      seek,
+      vi.fn(),
+    );
+    vi.advanceTimersToNextFrame();
+    expect(scroller.scrollTop).toBe(230);
+    setElementTop(row, -60);
+    vi.advanceTimersToNextFrame();
+    stop();
+    expect(scroller.scrollTop).toBe(100);
+    expect(seek).not.toHaveBeenCalled();
   });
 
   it('restores long history sessions to the saved message anchor instead of an approximate scrollTop', () => {
@@ -616,6 +644,132 @@ describe('useMessageListScroll', () => {
     });
 
     expect(scrollTo).not.toHaveBeenCalled();
+  });
+
+  it('follows a taller composer after the bottom lock expires only for a reader at the end', () => {
+    let chatInputHeight = 110;
+    const messages = createMessages();
+    const { result, rerender, unmount } = renderHook(() =>
+      useMessageListScroll({ messages, setScrollContainerRef: vi.fn(), activeSessionId: 'draft', chatInputHeight }),
+    );
+    const scroller = document.createElement('div');
+    Object.defineProperties(scroller, {
+      scrollHeight: { get: () => 1100 + Math.ceil(chatInputHeight) },
+      clientHeight: { value: 600 },
+    });
+    stubScrollTo(scroller);
+    act(() => {
+      result.current.handleScrollerRef(scroller);
+      vi.advanceTimersByTime(9000);
+    });
+
+    const resizeComposer = (height: number) => {
+      chatInputHeight = height;
+      act(() => rerender());
+      act(() => {
+        vi.advanceTimersToNextFrame();
+      });
+    };
+    scroller.scrollTop = 610;
+    resizeComposer(212.5);
+    expect(scroller.scrollTop).toBe(713);
+
+    // A small manual scroll still falls within Virtuoso's 40px at-bottom threshold.
+    scroller.scrollTop -= 18;
+    resizeComposer(260);
+    expect(scroller.scrollTop).toBe(695);
+    unmount();
+  });
+
+  it('waits for Virtuoso to commit the new row heights when restoring the bottom after a preview resize', () => {
+    const { result, unmount } = renderHook(() =>
+      useMessageListScroll({ messages: createMessages(), setScrollContainerRef: vi.fn(), activeSessionId: 'preview' }),
+    );
+    const scroller = document.createElement('div');
+    const row = document.createElement('div');
+    row.dataset.messageId = 'message-4';
+    scroller.append(row);
+    const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+    const disconnect = vi.spyOn(ResizeObserver.prototype, 'disconnect');
+    let height = 1600;
+    Object.defineProperties(scroller, {
+      scrollHeight: { get: () => height },
+      clientHeight: { value: 600 },
+    });
+    document.body.append(scroller);
+    const scrollToIndex = vi.fn();
+    result.current.virtuosoRef.current = { scrollToIndex } as unknown as VirtuosoHandle;
+
+    try {
+      act(() => {
+        result.current.handleScrollerRef(scroller);
+        vi.advanceTimersByTime(50);
+      });
+      scroller.scrollTop = 1000;
+      const position = result.current.captureReadingPosition();
+      scrollToIndex.mockClear();
+      act(() => {
+        position?.restore();
+        // The old rows still contribute to scrollHeight during the height callback.
+        height = 2100;
+        result.current.handleTotalListHeightChanged();
+      });
+      expect(scrollToIndex).toHaveBeenCalledWith({ index: 'LAST', align: 'end', behavior: 'auto' });
+      expect(observe).toHaveBeenCalledWith(row);
+      expect(scroller.scrollTop).toBe(1000);
+
+      height = 1640;
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+      expect(scroller.scrollTop).toBeGreaterThanOrEqual(1040);
+      expect(disconnect).toHaveBeenCalledTimes(1);
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      scroller.remove();
+    }
+  });
+
+  it('corrects a late Markdown resize without issuing another index seek and releases on user scroll', () => {
+    const { result, unmount } = renderHook(() =>
+      useMessageListScroll({
+        messages: createMessages(),
+        setScrollContainerRef: vi.fn(),
+        activeSessionId: 'session-late-markdown',
+      }),
+    );
+    const scroller = document.createElement('div');
+    Object.defineProperties(scroller, {
+      scrollHeight: { value: 1200, writable: true },
+      clientHeight: { value: 600 },
+    });
+    document.body.append(scroller);
+    const scrollToIndex = vi.fn();
+    result.current.virtuosoRef.current = { scrollToIndex } as unknown as VirtuosoHandle;
+
+    try {
+      act(() => {
+        result.current.handleScrollerRef(scroller);
+        vi.advanceTimersByTime(50);
+      });
+      scroller.scrollTop = 600;
+      Object.defineProperty(scroller, 'scrollHeight', { value: 1350 });
+      act(() => result.current.handleTotalListHeightChanged());
+      expect(scroller.scrollTop).toBeGreaterThanOrEqual(750);
+
+      act(() => {
+        scroller.dispatchEvent(new WheelEvent('wheel', { deltaY: -400 }));
+        scroller.scrollTop = 350;
+        result.current.handleTotalListHeightChanged();
+        vi.advanceTimersByTime(300);
+      });
+      expect(scroller.scrollTop).toBe(350);
+      expect(scrollToIndex).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      scroller.remove();
+    }
   });
 
   it('does not let a pending new-turn anchor pull the view upward after navigating to a turn', () => {

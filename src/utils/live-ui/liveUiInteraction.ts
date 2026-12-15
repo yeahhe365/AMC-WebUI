@@ -33,12 +33,15 @@ export const getLiveArtifactInteractionDefaultValue = (
     return [];
   }
 
-  if (property.enum && property.enum.length > 0) {
-    return property.enum[0];
+  if (property.type === 'boolean') {
+    return property.enum?.[0] ?? false;
   }
 
-  if (property.type === 'boolean') {
-    return false;
+  if (property.format === 'range') {
+    const min = property.minimum ?? 0;
+    const max = property.maximum ?? 100;
+    const midpoint = min + (max - min) / 2;
+    return property.type === 'integer' ? Math.round(midpoint) : midpoint;
   }
 
   return '';

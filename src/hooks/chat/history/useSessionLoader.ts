@@ -43,6 +43,7 @@ interface StartNewChatOptions extends SessionLoaderStartOptions {
 }
 
 interface LoadChatSessionOptions extends SessionLoaderHistoryOptions {
+  searchTarget?: SetActiveSessionOptions['searchTarget'];
   openChatView?: boolean;
 }
 
@@ -192,10 +193,10 @@ export const useSessionLoader = ({
       if (options.openChatView) {
         useUIStore.getState().setActiveView('chat', { history: 'none' });
       }
-      setActiveSessionId(rehydrated.id, { history: options.history });
+      setActiveSessionId(rehydrated.id, { history: options.history, searchTarget: options.searchTarget });
       mergeSessionMetadata(rehydrated);
       restoreDraftFiles(rehydrated.id, draftFiles);
-      focusChatInput(0);
+      if (!options.searchTarget) focusChatInput(0);
 
       // 用户打开该会话 = 已查看,清除侧边栏完成标记(并广播让其他标签页同步清除)。
       useChatStore.getState().markSessionViewed(rehydrated.id);
@@ -313,7 +314,10 @@ export const useSessionLoader = ({
   );
 
   const loadChatSession = useCallback(
-    async (sessionId: string, { history = 'push', openChatView = false }: LoadChatSessionOptions = {}) => {
+    async (
+      sessionId: string,
+      { history = 'push', openChatView = false, searchTarget }: LoadChatSessionOptions = {},
+    ) => {
       const requestId = ++sessionViewRequestIdRef.current;
       const startingView = useUIStore.getState().activeView;
       const isCurrentRequest = () =>
@@ -325,7 +329,8 @@ export const useSessionLoader = ({
           useUIStore.getState().setActiveView('chat', { history: 'none' });
           syncActiveSessionRoute(sessionId, history);
         }
-        focusChatInput(0);
+        useChatStore.setState({ searchTarget: searchTarget ?? null });
+        if (!searchTarget) focusChatInput(0);
         return;
       }
 
@@ -344,7 +349,7 @@ export const useSessionLoader = ({
         if (sessionToLoad) {
           retainOutgoingSessionDraftRef.current({ skipSessionId: sessionId });
           userScrolledUpRef.current = false;
-          applyLoadedSession(sessionToLoad, draftFiles, { history, openChatView });
+          applyLoadedSession(sessionToLoad, draftFiles, { history, openChatView, searchTarget });
           return;
         }
         logService.warn(`Session ${sessionId} not found.`);

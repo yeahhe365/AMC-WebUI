@@ -1,8 +1,7 @@
 import React, { useRef } from 'react';
-import { SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import type { ThirdPartyConnection } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
-import { useSettingsUiStore } from '@/stores/settingsUiStore';
+import { GenerationSettingsLink } from './GenerationSettingsLink';
 import { ProviderEndpointPreview } from './ProviderEndpointPreview';
 import { ModelSyncModal } from './ModelSyncModal';
 import { ProviderModelListSection } from './models/ProviderModelListSection';
@@ -55,20 +54,7 @@ export const ProviderDetail: React.FC<ProviderDetailProps> = ({
           endpointPreview={<ProviderEndpointPreview protocol={connection.protocol} baseUrl={connection.baseUrl} />}
         />
 
-        <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-1 py-1 text-xs text-[var(--theme-text-secondary)]">
-          <div className="flex items-center gap-2 min-w-0">
-            <SlidersHorizontal size={14} className="text-[var(--theme-text-link)] shrink-0" />
-            <span>{t('thirdPartyGenerationSettingsHint')}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => useSettingsUiStore.getState().setActiveTab('models')}
-            className="shrink-0 flex items-center gap-1 font-medium text-[var(--theme-text-link)] hover:underline hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer"
-          >
-            <span>{t('settingsTabModels')}</span>
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
+        <GenerationSettingsLink hint={t('thirdPartyGenerationSettingsHint')} />
 
         <ProviderProbeSummaryBanner
           batchSummary={logic.batchSummary}

@@ -1,6 +1,12 @@
 import React, { useState, useRef, useLayoutEffect, useMemo } from 'react';
 import { getErrorMessage } from '@/utils/errorMessage';
-import { ChevronDown, ChevronRight, Cloud } from 'lucide-react';
+import { Cloud, Plus } from 'lucide-react';
+import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
+import { useResponsiveValue } from '@/hooks/ui/useDevice';
+import { SettingsRow } from '@/components/settings/SettingsRow';
+import { SafetySection } from './SafetySection';
+import { ProviderAvatar } from './providers/ProviderAvatar';
+import { ConnectionDisclosure } from './api-config/ConnectionDisclosure';
 import type { AppSettings, ModelOption } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { DEFAULT_LIVE_ARTIFACTS_MODEL_ID } from '@/constants/modelConfiguration';
@@ -22,10 +28,10 @@ import { ApiKeyInput } from './api-config/ApiKeyInput';
 import { ApiProxySettings } from './api-config/ApiProxySettings';
 import { ApiConnectionTester } from './api-config/ApiConnectionTester';
 import { ServerAccessPasswordInput } from './api-config/ServerAccessPasswordInput';
-import { useSettingsUiStore } from '@/stores/settingsUiStore';
+import { useSettingsUiStore, type SettingsTab } from '@/stores/settingsUiStore';
 import { GEMINI_PROVIDER_UI_ID, useProviderUiStore } from '@/stores/providerUiStore';
 import { getLatencyGrade } from '@/utils/third-party/thirdPartyDiagnostics';
-import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { deduplicateModelsById } from '@/utils/model/modelSorting';
 import { runWithConcurrency } from '@/utils/runWithConcurrency';
@@ -75,7 +81,8 @@ interface ApiConfigSectionProps {
   settings: AppSettings;
   testModels?: ModelOption[];
   onUpdate: <K extends keyof AppSettings>(key: K, value: AppSettings[K]) => void;
-  hideProviderRedirect?: boolean;
+  modelCount: number;
+  onNavigate?: (tab: SettingsTab) => void;
 }
 
 export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
@@ -91,9 +98,11 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
   settings,
   testModels,
   onUpdate,
-  hideProviderRedirect = false,
+  modelCount,
+  onNavigate = useSettingsUiStore.getState().setActiveTab,
 }) => {
   const { t } = useI18n();
+  const isCompact = useResponsiveValue(true, false, DESKTOP_BREAKPOINT_PX - 1);
   const preferredTestModelId = useProviderUiStore((state) => state.geminiTestModelId);
   const setTestModelId = useProviderUiStore((state) => state.setGeminiTestModelId);
   const geminiTestResult = useProviderUiStore((state) => state.geminiTestResult);
@@ -104,8 +113,10 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
     () => deduplicateModelsById([...(testModels ?? []), ...CONNECTION_TEST_MODELS]),
     [testModels],
   );
-  const defaultGeminiModelId =
-    resolveChatApiRoute(settings, settings).apiMode === 'gemini-native' ? settings.modelId : '';
+  const route = resolveChatApiRoute(settings, settings);
+  const defaultGeminiModelId = route.apiMode === 'gemini-native' ? settings.modelId : '';
+  const connections = settings.thirdPartyApi?.connections ?? [];
+  const primaryConnection = route.provider ?? connections[0];
   const testModelId =
     testOptions.find(({ id }) => id === preferredTestModelId)?.id ??
     testOptions.find(({ id }) => id === defaultGeminiModelId)?.id ??
@@ -229,12 +240,57 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
     }
   };
 
-  const detailsSummaryClass =
-    'flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-lg px-2 text-sm font-medium text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]/50 focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] [&::-webkit-details-marker]:hidden';
+  const groupClass =
+    'divide-y divide-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-primary)] max-md:rounded-2xl max-md:px-4 max-md:ring-1 max-md:ring-[var(--theme-border-secondary)]/40';
+
+  const navigateProviders = () => {
+    if (route.provider) {
+      const providerUi = useProviderUiStore.getState();
+      providerUi.setListSearchQuery('');
+      providerUi.setListFilterMode('all');
+      providerUi.setSelectedConnectionId(route.provider.id);
+    }
+    onNavigate('providers');
+  };
+
+  const addProviderButton = !primaryConnection && (
+    <button
+      type="button"
+      data-settings-item="api-provider"
+      data-settings-page="providers"
+      onClick={navigateProviders}
+      className={`inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--theme-bg-accent)]/10 px-4 py-2 text-sm font-medium text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-accent)]/15 md:min-h-11 md:max-w-[45%] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+    >
+      <Plus size={17} aria-hidden />
+      {t('thirdPartyAddConnection')}
+    </button>
+  );
 
   return (
-    <div className="space-y-4">
-      <section data-settings-item="api-config" className={`${SETTINGS_SECTION_CARD_CLASS} space-y-3`}>
+    <div className="flex min-w-0 flex-col gap-6">
+      {primaryConnection && (
+        <div className={groupClass}>
+          <SettingsRow
+            data-settings-item="api-provider"
+            data-settings-page="providers"
+            label={t('settingsTabProviders')}
+            icon={Cloud}
+            value={`${primaryConnection.name}${connections.length > 1 ? ` +${connections.length - 1}` : ''}`}
+            onClick={navigateProviders}
+          />
+        </div>
+      )}
+      <section className={groupClass}>
+        <div className="flex items-center gap-3 py-4">
+          <ProviderAvatar name="Gemini" modelId="gemini" className="bg-transparent! [&_img]:size-full" size={44} />
+          <div className="min-w-0 flex-1 wrap-anywhere">
+            <h3 className="text-base font-semibold text-[var(--theme-text-primary)]">{t('settingsTabGemini')}</h3>
+            {route.apiMode === 'gemini-native' && (
+              <p className="mt-0.5 text-xs text-[var(--theme-text-secondary)]">{t('settingsDefaultProvider')}</p>
+            )}
+          </div>
+          {!isCompact && addProviderButton}
+        </div>
         <ApiConfigToggle
           useCustomApiConfig={useCustomApiConfig}
           setUseCustomApiConfig={(enabled) => {
@@ -246,25 +302,27 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
           hasCustomKey={hasCustomKey}
           requestPath={requestPath}
           upstreamPath={upstream ? getDisplayEndpoint(upstream) : null}
-        />
-
-        {useCustomApiConfig && (
-          <ApiKeyInput
-            inputId="gemini-api-key-input"
-            settingsItemId="api-key"
-            apiKey={apiKey}
-            serverManagedApi={canUseServerManagedKey}
-            setApiKey={(nextApiKey) => {
-              clearTestResult();
-              setApiKey(nextApiKey);
-            }}
-          />
-        )}
-
-        <div
-          data-settings-item="api-connection-test"
-          className="border-t border-[var(--theme-border-secondary)]/50 pt-2"
         >
+          {useCustomApiConfig && (
+            <ApiKeyInput
+              inputId="gemini-api-key-input"
+              settingsItemId="api-key"
+              apiKey={apiKey}
+              serverManagedApi={canUseServerManagedKey}
+              setApiKey={(nextApiKey) => {
+                clearTestResult();
+                setApiKey(nextApiKey);
+              }}
+            />
+          )}
+        </ApiConfigToggle>
+        <SettingsRow
+          data-settings-page="geminiModels"
+          label={t('settingsManageModels')}
+          value={t('settingsModelCount', { count: modelCount })}
+          onClick={() => onNavigate('geminiModels')}
+        />
+        <div data-settings-item="api-connection-test" className="py-1.5">
           <ApiConnectionTester
             onTest={handleTestConnection}
             testStatus={isTesting ? 'testing' : (testResult?.status ?? 'idle')}
@@ -283,113 +341,77 @@ export const ApiConfigSection: React.FC<ApiConfigSectionProps> = ({
             }}
           />
         </div>
-
-        <div className="divide-y divide-[var(--theme-border-secondary)]/50 border-t border-[var(--theme-border-secondary)]/50 pt-1">
-          <details className="group/request" data-settings-item="api-request-settings">
-            <summary className={detailsSummaryClass}>
-              <ChevronRight
-                size={15}
-                className="shrink-0 text-[var(--theme-text-secondary)] group-open/request:rotate-90"
-                aria-hidden="true"
-              />
-              {t('apiConfigRequestSettings')}
-            </summary>
-            <div className="space-y-4 px-2 pb-3 pt-1">
-              {useCustomApiConfig ? (
-                <ApiProxySettings
-                  useApiProxy={useApiProxy}
-                  setUseApiProxy={(enabled) => {
-                    clearTestResult();
-                    setUseApiProxy(enabled);
-                  }}
-                  apiProxyUrl={apiProxyUrl}
-                  setApiProxyUrl={(url) => {
-                    clearTestResult();
-                    setApiProxyUrl(url);
-                  }}
-                />
-              ) : (
-                <p data-settings-item="api-proxy" className="text-xs text-[var(--theme-text-secondary)]">
-                  {t('apiConfigEnableCustomForProxy')}
-                </p>
-              )}
-              <div data-settings-item="server-access-password">
-                <ServerAccessPasswordInput
-                  serverAccessPassword={settings.serverAccessPassword ?? null}
-                  onUpdate={(val) => {
-                    clearTestResult();
-                    onUpdate('serverAccessPassword', val);
-                  }}
-                  apiProxyUrl={useCustomApiConfig && useApiProxy ? apiProxyUrl : null}
-                />
-              </div>
-            </div>
-          </details>
-          {useCustomApiConfig && (
-            <details className="group/keys" data-settings-item="api-dedicated-keys">
-              <summary className={detailsSummaryClass}>
-                <ChevronDown
-                  size={15}
-                  className="shrink-0 -rotate-90 text-[var(--theme-text-secondary)] group-open/keys:rotate-0"
-                  aria-hidden="true"
-                />
-                {t('apiConfigDedicatedKeys')}
-              </summary>
-              <div className="space-y-4 px-2 pb-3 pt-1">
-                <ApiKeyInput
-                  inputId="live-api-key-input"
-                  settingsItemId="api-live-key"
-                  label={t('settingsLiveApiKey')}
-                  apiKey={settings.liveApiKey ?? null}
-                  setApiKey={(nextKey) => onUpdate('liveApiKey', nextKey)}
-                  placeholder={t('settingsLiveApiKeyPlaceholder')}
-                  helpText={t('settingsLiveApiKeyHelp')}
-                  clearable
-                />
-                <ApiKeyInput
-                  inputId="embedding-api-key-input"
-                  settingsItemId="api-embedding-key"
-                  label={t('settingsEmbeddingApiKey')}
-                  apiKey={settings.embeddingApiKey ?? null}
-                  setApiKey={(nextKey) => onUpdate('embeddingApiKey', nextKey)}
-                  placeholder={t('settingsEmbeddingApiKeyPlaceholder')}
-                  helpText={t('settingsEmbeddingApiKeyHelp')}
-                  clearable
-                />
-              </div>
-            </details>
-          )}
-        </div>
       </section>
 
-      <div
-        className={
-          hideProviderRedirect
-            ? 'hidden'
-            : 'rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-surface-muted)]/50 p-4 transition-all duration-200'
-        }
-        data-settings-item="api-provider"
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]">
-              <Cloud size={18} />
+      <section>
+        <h3 className="mb-2 text-sm font-medium text-[var(--theme-text-secondary)]">
+          {t('settingsConnectionOptions')}
+        </h3>
+        <div className={groupClass}>
+          <ConnectionDisclosure itemId="api-request-settings" label={t('apiConfigRequestSettings')}>
+            {useCustomApiConfig ? (
+              <ApiProxySettings
+                useApiProxy={useApiProxy}
+                setUseApiProxy={(enabled) => {
+                  clearTestResult();
+                  setUseApiProxy(enabled);
+                }}
+                apiProxyUrl={apiProxyUrl}
+                setApiProxyUrl={(url) => {
+                  clearTestResult();
+                  setApiProxyUrl(url);
+                }}
+              />
+            ) : (
+              <p data-settings-item="api-proxy" className="text-xs text-[var(--theme-text-secondary)]">
+                {t('apiConfigEnableCustomForProxy')}
+              </p>
+            )}
+            <div data-settings-item="server-access-password">
+              <ServerAccessPasswordInput
+                serverAccessPassword={settings.serverAccessPassword ?? null}
+                onUpdate={(val) => {
+                  clearTestResult();
+                  onUpdate('serverAccessPassword', val);
+                }}
+                apiProxyUrl={useCustomApiConfig && useApiProxy ? apiProxyUrl : null}
+              />
             </div>
-            <div>
-              <div className="text-sm font-medium text-[var(--theme-text-primary)]">{t('settingsTabProviders')}</div>
-              <div className="text-xs text-[var(--theme-text-secondary)] mt-0.5">{t('apiThirdPartyRedirectDesc')}</div>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => useSettingsUiStore.getState().setActiveTab('providers')}
-            className="self-start sm:self-auto inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--theme-text-link)] hover:bg-[var(--theme-bg-accent)]/10 border border-[var(--theme-bg-accent)]/30 transition-colors"
-          >
-            <span>{t('settingsGoToProviders')}</span>
-            <ChevronRight size={14} />
-          </button>
+          </ConnectionDisclosure>
+          {useCustomApiConfig && (
+            <ConnectionDisclosure itemId="api-dedicated-keys" label={t('apiConfigDedicatedKeys')}>
+              <ApiKeyInput
+                inputId="live-api-key-input"
+                settingsItemId="api-live-key"
+                label={t('settingsLiveApiKey')}
+                apiKey={settings.liveApiKey ?? null}
+                setApiKey={(nextKey) => onUpdate('liveApiKey', nextKey)}
+                placeholder={t('settingsLiveApiKeyPlaceholder')}
+                helpText={t('settingsLiveApiKeyHelp')}
+                clearable
+              />
+              <ApiKeyInput
+                inputId="embedding-api-key-input"
+                settingsItemId="api-embedding-key"
+                label={t('settingsEmbeddingApiKey')}
+                apiKey={settings.embeddingApiKey ?? null}
+                setApiKey={(nextKey) => onUpdate('embeddingApiKey', nextKey)}
+                placeholder={t('settingsEmbeddingApiKeyPlaceholder')}
+                helpText={t('settingsEmbeddingApiKeyHelp')}
+                clearable
+              />
+            </ConnectionDisclosure>
+          )}
+          <ConnectionDisclosure itemId="gemini-safety" label={t('safetyTitle')}>
+            <SafetySection
+              safetySettings={settings.safetySettings}
+              setSafetySettings={(value) => onUpdate('safetySettings', value)}
+              showIntro={false}
+            />
+          </ConnectionDisclosure>
         </div>
-      </div>
+      </section>
+      {isCompact && addProviderButton}
     </div>
   );
 };

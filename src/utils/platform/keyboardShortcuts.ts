@@ -1,6 +1,6 @@
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { type AppSettings } from '@/types';
-import { DEFAULT_SHORTCUTS } from '@/constants/shortcuts';
+import { DEFAULT_SHORTCUTS, SHORTCUT_REGISTRY, type ShortcutDefinition } from '@/constants/shortcuts';
 import { isMacPlatform } from './platform';
 
 const isMac = isMacPlatform();
@@ -93,6 +93,22 @@ export const recordKeyCombination = (event: ShortcutKeyboardEvent): string | nul
 
 export const getShortcutBinding = (actionId: string, settings?: AppSettings): string =>
   settings?.customShortcuts?.[actionId] ?? DEFAULT_SHORTCUTS[actionId] ?? '';
+
+export const findShortcutConflict = (
+  shortcut: ShortcutDefinition,
+  key: string,
+  settings: AppSettings,
+  disabledIds: ReadonlySet<string>,
+) =>
+  key
+    ? SHORTCUT_REGISTRY.find(
+        (item) =>
+          item.id !== shortcut.id &&
+          !disabledIds.has(item.id) &&
+          (shortcut.category === 'general' || item.category === 'general' || shortcut.context === item.context) &&
+          getShortcutBinding(item.id, settings) === key,
+      )
+    : undefined;
 
 const getActiveShortcut = (actionId: string, settings: AppSettings): string =>
   settings.disabledShortcutIds?.includes(actionId) ? '' : getShortcutBinding(actionId, settings);

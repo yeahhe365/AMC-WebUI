@@ -1,8 +1,9 @@
 import { act } from 'react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { SYSTEM_SCENARIO_IDS } from '@/features/scenarios/scenarioLibrary';
-import type { SavedChatSession } from '@/types';
+import { dbService } from '@/services/db/dbService';
+import type { SavedChatSession, SavedScenario } from '@/types';
 import { createNewSession } from '@/utils/chat/session';
 import { usePreloadedScenarios } from './usePreloadedScenarios';
 import { renderHook } from '@/test/render/renderer';
@@ -51,6 +52,10 @@ describe('usePreloadedScenarios', () => {
     vi.clearAllMocks();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('returns voxel as a user scenario rather than a system preset', async () => {
     const { result, unmount } = renderHook(() =>
       usePreloadedScenarios({
@@ -61,15 +66,36 @@ describe('usePreloadedScenarios', () => {
       }),
     );
 
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    const scenarioIds = result.current.savedScenarios.map((scenario) => scenario.id);
+    const scenarios = await result.current.getScenariosWhenReady();
+    const scenarioIds = scenarios.map((scenario) => scenario.id);
 
     expect(scenarioIds).toContain('voxel-designer-scenario-default');
     expect(SYSTEM_SCENARIO_IDS).not.toContain('voxel-designer-scenario-default');
+    expect(await result.current.getScenariosWhenReady()).toBe(scenarios);
+    unmount();
+  });
+
+  it('reads IndexedDB only on demand and shares the first load across callers', async () => {
+    let resolveStoredScenarios: (scenarios: SavedScenario[]) => void = () => {};
+    const storedScenariosPromise = new Promise<SavedScenario[]>((resolve) => {
+      resolveStoredScenarios = resolve;
+    });
+    const read = vi.spyOn(dbService, 'getAllScenarios').mockReturnValue(storedScenariosPromise);
+
+    const { result, unmount } = renderHook(() =>
+      usePreloadedScenarios({
+        appSettings: DEFAULT_APP_SETTINGS,
+        updateAndPersistSessions: vi.fn(),
+        setActiveSessionId: vi.fn(),
+      }),
+    );
+    expect(read).not.toHaveBeenCalled();
+    const first = result.current.getScenariosWhenReady();
+    const second = result.current.getScenariosWhenReady();
+    expect(read).toHaveBeenCalledOnce();
+    resolveStoredScenarios([]);
+    expect(await first).toBe(await second);
+    expect((await first).map((scenario) => scenario.id)).toContain('voxel-designer-scenario-default');
     unmount();
   });
 
@@ -112,11 +138,6 @@ describe('usePreloadedScenarios', () => {
       }),
     );
 
-    await act(async () => {
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
     act(() => {
       result.current.handleLoadPreloadedScenario({
         id: 'scenario-1',
@@ -129,6 +150,93 @@ describe('usePreloadedScenarios', () => {
     expect(sessions.map((session) => session.id)).toEqual(['scenario-session', 'existing-session']);
     expect(setAppSettings).not.toHaveBeenCalled();
 
+    unmount();
+  });
+
+  it('keeps stored scenarios available and leaves seed flags unset when migration writes fail', async () => {
+    const storedScenario: SavedScenario = {
+      id: 'stored-scenario',
+      title: 'Saved by the user',
+      messages: [{ id: 'saved-message', role: 'user', content: 'Keep this scenario' }],
+    };
+    vi.spyOn(dbService, 'getAllScenarios').mockResolvedValue([storedScenario]);
+    vi.spyOn(dbService, 'setAllScenarios').mockRejectedValue(new Error('storage unavailable'));
+
+    const { result, unmount } = renderHook(() =>
+      usePreloadedScenarios({
+        appSettings: DEFAULT_APP_SETTINGS,
+        updateAndPersistSessions: vi.fn(),
+        setActiveSessionId: vi.fn(),
+      }),
+    );
+
+    const scenarios = await result.current.getScenariosWhenReady();
+    expect(localStorageMock.setItem).not.toHaveBeenCalled();
+    expect(scenarios).toContainEqual(storedScenario);
+    expect(scenarios.map((scenario) => scenario.id)).toContain('voxel-designer-scenario-default');
+    unmount();
+  });
+
+  it('blocks scenario snapshots and writes after a read failure, then retries successfully', async () => {
+    vi.spyOn(dbService, 'getAllScenarios')
+      .mockRejectedValueOnce(new Error('storage unavailable'))
+      .mockResolvedValueOnce([]);
+    const saveScenarios = vi.spyOn(dbService, 'setAllScenarios').mockResolvedValue();
+
+    const { result, unmount } = renderHook(() =>
+      usePreloadedScenarios({
+        appSettings: DEFAULT_APP_SETTINGS,
+        updateAndPersistSessions: vi.fn(),
+        setActiveSessionId: vi.fn(),
+      }),
+    );
+
+    await expect(result.current.getScenariosWhenReady()).rejects.toThrow('storage unavailable');
+    await expect(result.current.handleSaveAllScenarios([])).rejects.toThrow();
+    expect(saveScenarios).not.toHaveBeenCalled();
+    expect(localStorageMock.setItem).not.toHaveBeenCalled();
+
+    const scenarios = await result.current.getScenariosWhenReady();
+    expect(scenarios.map((scenario) => scenario.id)).toEqual(expect.arrayContaining(SYSTEM_SCENARIO_IDS));
+    expect(saveScenarios).toHaveBeenCalledOnce();
+    expect(localStorageMock.setItem).toHaveBeenCalledTimes(5);
+    unmount();
+  });
+
+  it('cancels migration if the app unmounts while reading scenarios', async () => {
+    const write = vi.spyOn(dbService, 'setAllScenarios').mockResolvedValue();
+    vi.spyOn(dbService, 'getAllScenarios').mockResolvedValue([]);
+    const { result, unmount } = renderHook(() =>
+      usePreloadedScenarios({
+        appSettings: DEFAULT_APP_SETTINGS,
+        updateAndPersistSessions: vi.fn(),
+        setActiveSessionId: vi.fn(),
+      }),
+    );
+    const snapshot = result.current.getScenariosWhenReady();
+    unmount();
+    await expect(snapshot).rejects.toMatchObject({ name: 'AbortError' });
+    expect(write).not.toHaveBeenCalled();
+    expect(localStorageMock.setItem).not.toHaveBeenCalled();
+  });
+
+  it('exposes a new snapshot only after a successful save and can retry a failed write', async () => {
+    const write = vi.spyOn(dbService, 'setAllScenarios').mockResolvedValue();
+    vi.spyOn(dbService, 'getAllScenarios').mockResolvedValue([]);
+    const { result, unmount } = renderHook(() =>
+      usePreloadedScenarios({
+        appSettings: DEFAULT_APP_SETTINGS,
+        updateAndPersistSessions: vi.fn(),
+        setActiveSessionId: vi.fn(),
+      }),
+    );
+    const previous = await result.current.getScenariosWhenReady();
+    const edited = { id: 'custom', title: 'New scenario', messages: [] };
+    write.mockRejectedValueOnce(new Error('write failed'));
+    await expect(result.current.handleSaveAllScenarios([edited])).rejects.toThrow('write failed');
+    expect(await result.current.getScenariosWhenReady()).toBe(previous);
+    await result.current.handleSaveAllScenarios([edited]);
+    expect(await result.current.getScenariosWhenReady()).toContainEqual(edited);
     unmount();
   });
 });

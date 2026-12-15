@@ -54,11 +54,11 @@ export const SearchSources: React.FC<SearchSourcesProps> = ({ sources }) => {
                 <div className="text-xs font-medium text-[var(--theme-text-primary)] truncate leading-tight group-hover:text-[var(--theme-text-link)] transition-colors">
                   {source.title || t('webSourceFallback')}
                 </div>
-                <div className="text-xs text-[var(--theme-text-tertiary)] truncate opacity-70 leading-none mt-0.5">
+                <div className="mt-0.5 truncate text-xs leading-tight text-[var(--theme-text-tertiary)]">
                   {getDomain(source.uri)}
                 </div>
               </div>
-              <div className="text-xs font-mono font-medium text-[var(--theme-text-tertiary)] opacity-40 group-hover:opacity-100 transition-opacity">
+              <div className="shrink-0 font-mono text-xs font-medium text-[var(--theme-text-tertiary)]">
                 {sourceIndex + 1}
               </div>
             </a>

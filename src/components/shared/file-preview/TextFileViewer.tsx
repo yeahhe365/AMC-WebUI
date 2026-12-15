@@ -1,10 +1,12 @@
-import React, { useMemo } from 'react';
+import React, { Suspense } from 'react';
 import { Loader2 } from 'lucide-react';
 import { type UploadedFile } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { MarkdownFileViewer } from './MarkdownFileViewer';
 import { useTextFileContent } from './useTextFileContent';
-import { CodeEditor } from '@/components/shared/CodeEditor';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
+
+const LazyCodeEditor = lazyNamedComponent(() => import('@/components/shared/CodeEditor'), 'CodeEditor');
 
 export const resolveFileLanguage = (fileName?: string, mimeType?: string): string => {
   const name = (fileName || '').toLowerCase();
@@ -85,58 +87,36 @@ interface TextFileViewerProps {
   onLoad?: (content: string) => void;
 }
 
-export const TextFileViewer: React.FC<TextFileViewerProps> = ({
-  file,
-  content,
-  renderMode = 'plain',
-  themeId = 'pearl',
-  isEditable = false,
-  onChange,
-  onLoad,
-}) => {
+export const TextFileViewer: React.FC<TextFileViewerProps> = ({ renderMode = 'plain', ...props }) => {
+  if (renderMode === 'markdown') return <MarkdownFileViewer {...props} layout="contained" />;
+  return <PlainTextViewer {...props} />;
+};
+
+const PlainTextViewer: React.FC<TextFileViewerProps> = ({ file, content, isEditable = false, onChange, onLoad }) => {
   const { t } = useI18n();
-  const { localContent, hasProvidedContent, isLoading } = useTextFileContent(file, content, onLoad, {
-    isEditable,
+  const { localContent, isLoading } = useTextFileContent(file, content, onLoad, {
     errorLogLabel: 'Failed to load text content',
-    ignoreStaleResponses: false,
-    fetchTrigger: 'file',
   });
-
-  const fileLanguage = useMemo(() => {
-    return resolveFileLanguage(file.name, file.type);
-  }, [file.name, file.type]);
-
-  if (renderMode === 'markdown') {
-    return (
-      <MarkdownFileViewer
-        file={file}
-        content={content}
-        themeId={themeId}
-        isEditable={isEditable}
-        layout="contained"
-        onChange={onChange}
-        onLoad={onLoad}
-      />
-    );
-  }
-
-  const displayContent = content ?? localContent;
-  const shouldShowLoading = hasProvidedContent ? false : isLoading;
+  const loading = (
+    <div role="status" className="flex items-center justify-center h-full text-[var(--theme-text-tertiary)]">
+      <Loader2 className="animate-spin mr-2" /> {t('filePreviewLoadingTextContent')}
+    </div>
+  );
 
   return (
     <div className="w-full h-full relative group bg-[var(--theme-bg-secondary)] text-[var(--theme-text-primary)]">
-      {shouldShowLoading ? (
-        <div className="flex items-center justify-center h-full text-[var(--theme-text-tertiary)]">
-          <Loader2 className="animate-spin mr-2" /> {t('filePreviewLoadingTextContent')}
-        </div>
+      {isLoading ? (
+        loading
       ) : (
         <div className="w-full h-full flex flex-col bg-[var(--theme-bg-code-block)]">
-          <CodeEditor
-            value={displayContent || ''}
-            onChange={(val) => onChange && onChange(val)}
-            language={fileLanguage}
-            readOnly={!isEditable}
-          />
+          <Suspense fallback={loading}>
+            <LazyCodeEditor
+              value={content ?? localContent ?? ''}
+              onChange={(value) => onChange?.(value)}
+              language={resolveFileLanguage(file.name, file.type)}
+              readOnly={!isEditable}
+            />
+          </Suspense>
         </div>
       )}
     </div>

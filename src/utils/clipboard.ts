@@ -24,21 +24,23 @@ export const copyTextToClipboard = async (text: string, targetDoc?: Document): P
 
   const doc = targetDoc ?? (typeof document !== 'undefined' ? document : null);
   if (doc && typeof doc.createElement === 'function' && typeof doc.execCommand === 'function') {
+    const previousFocus = doc.activeElement as HTMLElement | null;
+    let textarea: HTMLTextAreaElement | undefined;
     try {
-      const textarea = doc.createElement('textarea');
+      textarea = doc.createElement('textarea');
       textarea.value = text;
       textarea.style.position = 'fixed';
       textarea.style.opacity = '0';
       textarea.style.pointerEvents = 'none';
       doc.body.appendChild(textarea);
       textarea.select();
-      const successful = doc.execCommand('copy');
-      textarea.remove();
-      if (successful) {
-        return true;
-      }
+      if (doc.execCommand('copy')) return true;
     } catch (execError) {
       logService.error('execCommand copy fallback failed:', execError);
+    } finally {
+      const restoreFocus = doc.activeElement === textarea;
+      textarea?.remove();
+      if (restoreFocus) previousFocus?.focus({ preventScroll: true });
     }
   }
 

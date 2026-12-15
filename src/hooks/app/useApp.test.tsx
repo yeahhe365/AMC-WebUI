@@ -50,7 +50,6 @@ const buildChatState = () => ({
   activeSessionId: 'session-1',
   apiModels: [] as ModelOption[],
   currentChatSettings: hydratedSession.settings,
-  handleSaveAllScenarios: vi.fn(),
   handleSelectModelInHeader: vi.fn(),
   handleSendMessage: vi.fn(),
   handleStopGenerating: vi.fn(),
@@ -58,7 +57,6 @@ const buildChatState = () => ({
   isSwitchingModel: false,
   messages: fullMessages,
   savedGroups: [],
-  savedScenarios: [],
   savedSessions: [metadataOnlySession],
   scrollContainerRef: { current: null },
   setCommandedInput: vi.fn(),
@@ -131,22 +129,6 @@ vi.mock('./useAppInitialization', () => ({
 
 vi.mock('./useAppTitle', () => ({
   useAppTitle: vi.fn(),
-}));
-
-vi.mock('@/hooks/data-management/useDataExport', () => ({
-  useDataExport: () => ({
-    handleExportSettings: vi.fn(),
-    handleExportHistory: vi.fn(),
-    handleExportAllScenarios: vi.fn(),
-  }),
-}));
-
-vi.mock('@/hooks/data-management/useDataImport', () => ({
-  useDataImport: () => ({
-    handleImportSettings: vi.fn(),
-    handleImportHistory: vi.fn(),
-    handleImportAllScenarios: vi.fn(),
-  }),
 }));
 
 vi.mock('@/hooks/data-management/useChatSessionExport', () => ({

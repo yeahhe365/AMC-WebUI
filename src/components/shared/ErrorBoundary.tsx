@@ -6,6 +6,7 @@ import { isStaleBuildError, recoverFromStaleBuild } from '@/utils/platform/stale
 
 interface ErrorBoundaryProps {
   children: ReactNode;
+  fallback?: ReactNode;
 }
 
 interface ErrorBoundaryState {
@@ -41,6 +42,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   render() {
     if (this.state.hasError) {
+      if (this.props.fallback !== undefined) return this.props.fallback;
       const language = resolveBrowserLanguage();
       const translator = getTranslator(language);
 

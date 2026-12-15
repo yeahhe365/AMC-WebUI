@@ -6,6 +6,7 @@ import {
   type ChatMessage,
   type UploadedFile,
   type ChatSettingsUpdater,
+  type SessionUpdateOptions,
 } from '@/types';
 import { dbService } from '@/services/db/dbService';
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
@@ -44,9 +45,10 @@ import { createChatUiSlice, type ChatUiSliceActions, type ChatUiSliceState } fro
 import { resolveUpdaterOrValue, type UpdaterOrValue } from './stateUpdaters';
 import { useChatDraftStore } from './chatDraftStore';
 
-type SessionUpdateOptions = { persist?: boolean };
 export type { SessionHistoryMode };
+export type ChatSearchTarget = { query: string } | { messageId: string };
 export interface SetActiveSessionOptions {
+  searchTarget?: ChatSearchTarget;
   history?: SessionHistoryMode;
   syncRoute?: boolean;
 }
@@ -66,6 +68,8 @@ interface ChatState extends ChatUiSliceState {
   savedGroups: ChatGroup[];
   activeSessionId: string | null;
   activeMessages: ChatMessage[];
+  searchTarget: ChatSearchTarget | null;
+  pendingScrollToLatestId: string | null;
   pendingLockedApiKey: string | null;
   pendingChatSettings: Partial<ChatSettings> | null;
 
@@ -139,6 +143,8 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
   savedGroups: [],
   activeSessionId: null,
   activeMessages: [],
+  searchTarget: null,
+  pendingScrollToLatestId: null,
   pendingLockedApiKey: null,
   pendingChatSettings: null,
 
@@ -163,6 +169,8 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
     if (nextValue !== get().activeSessionId) _sessionLoadVersion += 1;
     set({
       activeSessionId: nextValue,
+      searchTarget: options?.searchTarget ?? null,
+      pendingScrollToLatestId: null,
       ...(nextValue !== get().activeSessionId ? { pendingLockedApiKey: null, pendingChatSettings: null } : {}),
     });
     if (options?.syncRoute !== false) {
@@ -432,7 +440,12 @@ export const useChatStore = create<ChatState & ChatActions>((set, get) => ({
       const newActiveSession = newFullSessions.find((session) => session.id === activeSessionId);
       if (newActiveSession && newActiveSession.messages !== activeMessages) {
         _sessionLoadVersion += 1;
-        set({ activeMessages: newActiveSession.messages });
+        const scrollId = options.scrollToLatestId;
+        if (scrollId && newActiveSession.messages.at(-1)?.id === scrollId) {
+          set({ activeMessages: newActiveSession.messages, pendingScrollToLatestId: scrollId, searchTarget: null });
+        } else {
+          set({ activeMessages: newActiveSession.messages });
+        }
       }
     }
 

@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import type { SavedChatSession, ChatGroup } from '@/types';
 import { useWindowContext } from '@/contexts/WindowContext';
 
@@ -13,6 +13,7 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
 
   const menuRef = useRef<HTMLDivElement>(null);
   const editInputRef = useRef<HTMLInputElement>(null);
+  const returnFocusRow = useRef<HTMLElement | null>(null);
 
   const { document: targetDocument, window: targetWindow } = useWindowContext();
 
@@ -38,17 +39,13 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
   }, [activeMenu, targetDocument]);
 
   useEffect(() => {
-    if (!editingItem) return undefined;
-    const focusAndSelect = () => {
-      if (editInputRef.current) {
-        editInputRef.current.focus();
-        editInputRef.current.select();
-      }
-    };
-    focusAndSelect();
-    const frameId = targetWindow.requestAnimationFrame(focusAndSelect);
+    if (!editingItem?.id) return;
+    const focusInput = () => editInputRef.current?.focus();
+    focusInput();
+    // A closing menu may restore focus to its trigger after the input mounts.
+    const frameId = targetWindow.requestAnimationFrame(focusInput);
     return () => targetWindow.cancelAnimationFrame(frameId);
-  }, [editingItem, targetWindow]);
+  }, [editingItem?.id, editingItem?.type, targetWindow]);
 
   const handleStartEdit = useCallback((type: 'session' | 'group', item: SavedChatSession | ChatGroup) => {
     const title = 'title' in item ? item.title : '';
@@ -73,14 +70,24 @@ export const useSidebarRenameAndMenu = ({ onRenameSession, onRenameGroup }: UseS
     setEditingItem(null);
   }, []);
 
+  useLayoutEffect(() => {
+    const row = returnFocusRow.current;
+    if (!row || editingItem) return;
+    returnFocusRow.current = null;
+    // Session rows restore focus to their link. Group rows are <summary>
+    // elements: focusing one right after the confirming Enter turns that
+    // Enter into a summary activation and expands the group again.
+    if (!row.matches('summary')) row.querySelector('a')?.focus({ preventScroll: true });
+  }, [editingItem]);
+
   const handleRenameKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLInputElement>) => {
-      if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
-        handleRenameConfirm();
-      } else if (event.key === 'Escape') {
-        event.preventDefault();
-        handleRenameCancel();
-      }
+      if (event.key !== 'Enter' && event.key !== 'Escape') return;
+      if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+      event.preventDefault();
+      returnFocusRow.current = event.currentTarget.closest('summary, [data-row-key]');
+      if (event.key === 'Enter') handleRenameConfirm();
+      else handleRenameCancel();
     },
     [handleRenameCancel, handleRenameConfirm],
   );

@@ -56,7 +56,7 @@ Defaults below describe the checked-in Docker Compose configuration. A standalon
 | `VITE_STREAM_IDLE_TIMEOUT_MS`     | Frontend stream idle watchdog timeout (ms); injected at build time, so changes require a rebuild         | Build time (public)                                  | `180000`                                    |
 | `MCP_API_BASE_URL`                | Target API base URL that the Vite dev plugin forwards `/api/mcp` requests to during local development    | Dev only (server)                                    | `http://127.0.0.1:3001`                     |
 
-`RUNTIME_SERVER_MANAGED_API`, `RUNTIME_USE_CUSTOM_API_CONFIG`, `RUNTIME_USE_API_PROXY`, and `RUNTIME_API_PROXY_URL` supply app-setting defaults. Corresponding settings already saved in the browser take precedence. Check the current values in Gemini settings after changing deployment defaults.
+`RUNTIME_SERVER_MANAGED_API`, `RUNTIME_USE_CUSTOM_API_CONFIG`, `RUNTIME_USE_API_PROXY`, and `RUNTIME_API_PROXY_URL` supply app-setting defaults. Corresponding settings already saved in the browser take precedence. Check the current values under **Settings → Models & connections** after changing deployment defaults.
 
 Server-selected regular Gemini keys always use `GEMINI_API_BASE`; browser base URL overrides apply only to browser BYOK keys. `RUNTIME_SERVER_MANAGED_API` is a public flag that enables the frontend flow, while the actual key remains in the API container. The administrator's base URL is trusted and may point to a local proxy. Restricted proxies validate DNS at connection time. MCP rejects cross-origin and HTTPS downgrade redirects. The `198.18.0.0/15` Fake-IP allowance remains for Clash/Surge/Mihomo TUN compatibility.
 

@@ -97,38 +97,20 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
   const isActive = activeMenu === session.id;
   const isBeingDragged = draggingSessionId === session.id;
   const completedOutcome = useChatStore((state) => state.completedSessions[session.id]);
-  const activeMessages = useChatStore((state) => state.activeMessages);
+  const mayBeBlank = session.blank ?? (session.title === 'New Chat' || session.titleSource === 'default');
+  const hasActiveMessages = useChatStore(
+    (state) => isActiveSession && mayBeBlank && state.activeMessages.some((message) => !message.isInternalToolMessage),
+  );
   const titleRef = useRef<HTMLSpanElement>(null);
   const marquee = useTitleMarquee(titleRef);
   const isGeneratingTitle = generatingTitleSessionIds.has(session.id);
   const isLoading = loadingSessionIds.has(session.id);
 
-  const isBlank = React.useMemo(() => {
-    if (session.blank !== undefined) {
-      if (!session.blank) return false;
-      if (session.id === activeSessionId && activeMessages && activeMessages.some((m) => !m.isInternalToolMessage)) {
-        return false;
-      }
-      return true;
-    }
-    const isNewChatTitle = session.title === 'New Chat' || session.titleSource === 'default';
-    if (!isNewChatTitle) return false;
-
-    if (session.id === activeSessionId) {
-      return !activeMessages || activeMessages.length === 0 || !activeMessages.some((m) => !m.isInternalToolMessage);
-    }
-    return (
-      !session.messages || session.messages.length === 0 || !session.messages.some((m) => !m.isInternalToolMessage)
-    );
-  }, [
-    session.blank,
-    session.title,
-    session.titleSource,
-    session.id,
-    activeSessionId,
-    activeMessages,
-    session.messages,
-  ]);
+  const isBlank =
+    mayBeBlank &&
+    (isActiveSession
+      ? !hasActiveMessages
+      : (session.blank ?? !session.messages?.some((message) => !message.isInternalToolMessage)));
   const draftPreview = useSidebarDraftPreview(isBlank && !isTitleHidden ? session.id : null);
   const sessionTitle = session.title === 'New Chat' ? t(isBlank ? 'historyBlankChatTitle' : 'newChat') : session.title;
   const displayTitle = draftPreview && session.title === 'New Chat' ? draftPreview : sessionTitle;
@@ -321,14 +303,14 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
             } ${isBlockedByGroupDrag ? 'opacity-40' : ''}`}
           >
             {isEditing ? (
-              <div className="col-span-2 py-1.5 pl-2.5">
+              <div className="col-span-2 py-1 pl-1 [@media(hover:none)]:py-0.5">
                 <InlineRenameInput
                   editInputRef={editInputRef}
+                  label={`${t('edit')} ${displayTitle}`}
                   title={editingItem.title}
                   onTitleChange={(event) => setEditingItem({ ...editingItem, title: event.target.value })}
                   onBlur={handleRenameConfirm}
                   onKeyDown={handleRenameKeyDown}
-                  className="w-full rounded-md border border-[var(--theme-border-focus)] bg-transparent px-1 py-0 text-body-sm"
                 />
               </div>
             ) : (
@@ -516,6 +498,7 @@ export const SessionItem: React.FC<SessionItemProps> = (props) => {
                     >
                       <button
                         type="button"
+                        data-session-pin=""
                         title={session.isPinned ? t('historyUnpin') : t('historyPin')}
                         aria-label={session.isPinned ? t('historyUnpin') : t('historyPin')}
                         onClick={(event) => {

@@ -1,4 +1,5 @@
 import { useCallback, useMemo } from 'react';
+import type { ChatSearchTarget } from '@/stores/chatStore';
 
 import type { AppViewModel } from '@/hooks/app/useApp';
 import { useUIStore } from '@/stores/uiStore';
@@ -25,8 +26,6 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
     handleExportChat,
     handleSaveSettings,
     handleSaveCurrentChatSettings,
-    handleExportAllScenarios,
-    handleImportAllScenarios,
   } = app;
   const { setIsHistorySidebarOpen, setIsHistorySidebarOpenTransient } = uiState;
   const { loadChatSession } = chatState;
@@ -55,7 +54,10 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
   const activeView = useUIStore((state) => state.activeView);
   const setActiveView = useUIStore((state) => state.setActiveView);
 
-  const selectSession = useCallback((id: string) => loadChatSession(id, { openChatView: true }), [loadChatSession]);
+  const selectSession = useCallback(
+    (id: string, searchTarget?: ChatSearchTarget) => loadChatSession(id, { openChatView: true, searchTarget }),
+    [loadChatSession],
+  );
 
   const openExportModal = useCallback(
     async (sessionId?: string) => {
@@ -159,7 +161,6 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
       isSettingsModalOpen,
       setIsSettingsModalOpen,
       appSettings,
-      currentThemeId: currentTheme.id,
       availableModels: chatState.apiModels,
       handleSaveSettings,
       handleSaveCurrentChatSettings,
@@ -167,11 +168,9 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
       clearAllHistory: chatState.clearAllHistory,
       handleInstallPwa: eventsState.handleInstallPwa,
       installState: eventsState.installState.state,
-      handleImportAllScenarios,
-      handleExportAllScenarios,
       isPreloadedMessagesModalOpen,
       setIsPreloadedMessagesModalOpen,
-      savedScenarios: chatState.savedScenarios,
+      getScenariosWhenReady: chatState.getScenariosWhenReady,
       handleSaveAllScenarios: chatState.handleSaveAllScenarios,
       handleLoadPreloadedScenario: chatState.handleLoadPreloadedScenario,
       isExportModalOpen,
@@ -191,14 +190,12 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
       chatState.currentChatSettings,
       chatState.handleLoadPreloadedScenario,
       chatState.handleSaveAllScenarios,
-      chatState.savedScenarios,
+      chatState.getScenariosWhenReady,
       chatState.setApiModels,
       eventsState.handleInstallPwa,
       eventsState.installState.state,
       exportStatus,
-      handleExportAllScenarios,
       handleExportChat,
-      handleImportAllScenarios,
       handleSaveCurrentChatSettings,
       handleSaveSettings,
       isExportModalOpen,
@@ -211,7 +208,6 @@ export const useMainContentViewModel = ({ app }: UseMainContentViewModelOptions)
       setIsSettingsModalOpen,
       appSettings,
       chatState.activeSessionId,
-      currentTheme.id,
     ],
   );
 

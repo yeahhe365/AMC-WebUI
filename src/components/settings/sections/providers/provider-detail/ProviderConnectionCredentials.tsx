@@ -22,7 +22,7 @@ import {
 import { SETTINGS_ERROR_NOTICE_CLASS, SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { ConnectionErrorDetails } from '@/components/settings/sections/api-config/ConnectionErrorDetails';
 import { copyTextToClipboard } from '@/utils/clipboard';
-import { toastSuccess } from '@/stores/toastStore';
+import { toastError, toastSuccess } from '@/stores/toastStore';
 import {
   formatLatency,
   getLatencyBadgeStyles,
@@ -107,7 +107,7 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
         {endpointPreview}
       </div>
 
-      <div className="space-y-1.5">
+      <div className="space-y-1.5" data-settings-item="providers-api-key">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 text-xs">
           <label htmlFor="provider-api-key" className="font-medium text-[var(--theme-text-primary)]">
             {t('thirdPartyApiKeyLabel')}
@@ -150,8 +150,9 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
             disabled={!connection.apiKey}
             onClick={async () => {
               if (connection.apiKey) {
-                await copyTextToClipboard(connection.apiKey);
-                toastSuccess(t('thirdPartyToastKeyCopied'));
+                const copied = await copyTextToClipboard(connection.apiKey);
+                if (copied) toastSuccess(t('thirdPartyToastKeyCopied'));
+                else toastError(t('filePreviewCopyFailed'));
               }
             }}
             className={`${actionClassName} size-9 disabled:opacity-40`}
@@ -170,7 +171,7 @@ export const ProviderConnectionCredentials: React.FC<ProviderConnectionCredentia
             data-settings-item="providers-connection-test"
             onClick={() => void onTestConnection()}
             disabled={healthStatus === 'testing'}
-            className={SETTINGS_OUTLINE_BUTTON_CLASS}
+            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} min-h-9 pointer-coarse:min-h-11`}
           >
             {healthStatus === 'testing' ? <Loader2 size={14} className="animate-spin" /> : <Activity size={14} />}
             {t(healthStatus === 'testing' ? 'thirdPartyTestingConnection' : 'thirdPartyTestConnection')}

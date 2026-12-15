@@ -121,7 +121,10 @@ const startOptimisticMessageTurn = ({
     ...modelMessageOptions,
   });
 
-  updateAndPersistSessions((prev) => {
+  // Only an explicit new turn in this tab should move a reader away from history.
+  const followSend =
+    userMessage && activeSessionId && !editingMessageId && appSettings.isAutoScrollOnSendEnabled !== false;
+  const updateTurn = (prev: SavedChatSession[]) => {
     if (placement.type === 'continue-model') {
       return updateMessageInSession(prev, finalSessionId, placement.targetMessageId, (message) => ({
         ...message,
@@ -176,7 +179,8 @@ const startOptimisticMessageTurn = ({
       shouldLockKey,
       keyToLock,
     });
-  });
+  };
+  updateAndPersistSessions(updateTurn, followSend ? { scrollToLatestId: modelMessageId } : undefined);
 
   if (placement.type === 'append-turn' && !activeSessionId) {
     setActiveSessionId(finalSessionId);

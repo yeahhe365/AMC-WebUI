@@ -3,10 +3,12 @@ import {
   AlertDialog,
   AlertDialogCancel,
   AlertDialogContent,
+  AlertDialogFooter,
   AlertDialogTitle,
   AlertDialogDescription,
 } from '@/components/shared/AlertDialog';
-import { AlertTriangle, Info } from 'lucide-react';
+import { Button } from '@/components/shared/Button';
+import { AlertTriangle, Info, Loader2 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { cycleTabFocus } from '@/hooks/ui/useFocusTrap';
@@ -42,15 +44,25 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
   const confirmRef = useRef<HTMLButtonElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
-  const handleConfirm = () => {
-    const result = onConfirm();
-    if (result instanceof Promise) {
-      void result.then(() => {
-        onClose();
-      });
-    } else {
-      onClose();
+  const [pending, setPending] = React.useState(false);
+  const [failed, setFailed] = React.useState(false);
+
+  const handleConfirm = async () => {
+    if (pending) return;
+    setFailed(false);
+    try {
+      const result = onConfirm();
+      if (result) {
+        setPending(true);
+        await result;
+      }
+    } catch {
+      setFailed(true);
+      return;
+    } finally {
+      setPending(false);
     }
+    onClose();
   };
 
   const handleConfirmKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
@@ -80,14 +92,15 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
     <AlertDialog
       open={isOpen}
       onOpenChange={(open) => {
-        if (!open) onClose();
+        if (!open && !pending) onClose();
       }}
     >
       <AlertDialogContent
-        className="p-0 max-w-md"
+        aria-busy={pending}
         onKeyDown={handleConfirmKeyDown}
         onKeyDownCapture={handleTabKey}
         onOpenAutoFocus={(event) => {
+          setFailed(false);
           previousFocusRef.current = targetDocument.activeElement as HTMLElement | null;
           if (confirmOnEnter) {
             event.preventDefault();
@@ -103,48 +116,42 @@ export const ConfirmationModal: React.FC<ConfirmationModalProps> = ({
           }
         }}
       >
-        <div className="p-6 flex flex-col gap-4">
-          <div className="flex items-start gap-4">
-            <div
-              className={`p-3 rounded-2xl flex-shrink-0 transition-transform ${
-                isDanger
-                  ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400 ring-1 ring-rose-500/20'
-                  : 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-bg-accent)] ring-1 ring-[var(--theme-bg-accent)]/20'
-              }`}
-              data-testid={isDanger ? 'confirmation-danger-icon' : 'confirmation-info-icon'}
-            >
-              {isDanger ? (
-                <AlertTriangle size={24} strokeWidth={2.2} className="animate-pulse" />
-              ) : (
-                <Info size={24} strokeWidth={2.2} />
-              )}
-            </div>
-            <div className="flex-1 min-w-0">
-              <AlertDialogTitle className="text-lg font-bold text-[var(--theme-text-primary)] mb-2 leading-tight">
-                {title}
-              </AlertDialogTitle>
-              <AlertDialogDescription asChild>
-                <div className="text-sm text-[var(--theme-text-secondary)] leading-relaxed">{message}</div>
-              </AlertDialogDescription>
-            </div>
-          </div>
-
-          <div className="flex justify-end gap-3 mt-4">
-            <AlertDialogCancel ref={cancelRef}>{cancelLabel ?? t('cancel')}</AlertDialogCancel>
-            <button
-              ref={confirmRef}
-              type="button"
-              onClick={handleConfirm}
-              className={`px-4 py-2 text-sm font-medium text-white rounded-xl shadow-xs transition-all active:scale-[0.98] flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${
-                isDanger
-                  ? 'bg-[var(--theme-bg-danger)] hover:bg-[var(--theme-bg-danger-hover)] shadow-rose-500/20'
-                  : 'bg-[var(--theme-bg-accent)] hover:bg-[var(--theme-bg-accent-hover)] shadow-indigo-500/20'
-              }`}
-            >
-              {confirmLabel ?? t('confirm')}
-            </button>
-          </div>
-        </div>
+        <AlertDialogTitle>
+          <span
+            aria-hidden="true"
+            className={`grid size-8 shrink-0 place-items-center rounded-lg ${
+              isDanger
+                ? 'bg-[var(--theme-text-danger)]/10 text-[var(--theme-text-danger)]'
+                : 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
+            }`}
+            data-testid={isDanger ? 'confirmation-danger-icon' : 'confirmation-info-icon'}
+          >
+            {isDanger ? <AlertTriangle size={18} /> : <Info size={18} />}
+          </span>
+          {title}
+        </AlertDialogTitle>
+        <AlertDialogDescription asChild>
+          <div>{message}</div>
+        </AlertDialogDescription>
+        {failed && (
+          <p role="alert" className="mt-2 text-sm text-[var(--theme-text-danger)]">
+            {t('confirmationActionFailed')}
+          </p>
+        )}
+        <AlertDialogFooter>
+          <AlertDialogCancel ref={cancelRef} disabled={pending}>
+            {cancelLabel ?? t('cancel')}
+          </AlertDialogCancel>
+          <Button
+            ref={confirmRef}
+            variant={isDanger ? 'dangerSolid' : 'primary'}
+            aria-disabled={pending}
+            onClick={handleConfirm}
+          >
+            {pending && <Loader2 size={16} className="shrink-0 animate-spin" aria-hidden="true" />}
+            {confirmLabel ?? t('confirm')}
+          </Button>
+        </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
   );

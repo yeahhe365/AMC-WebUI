@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import nanoBananaIconUrl from '@/assets/model-icons/nanobanana.svg';
 import { getModelIcon } from '@/components/shared/ModelIcon';
@@ -93,5 +93,13 @@ describe('ProviderAvatar', () => {
     const img = screen.getByRole('img');
     expect(img).toBeDefined();
     expect(img.getAttribute('src')).toBe(dataUrl);
+  });
+
+  it('falls back to the initial for a broken image and loads a replacement', () => {
+    const { container, rerender } = render(<ProviderAvatar name="Muse" icon="/missing.png" />);
+    fireEvent.error(screen.getByRole('img'));
+    expect(container.textContent).toBe('M');
+    rerender(<ProviderAvatar name="Muse" icon="/updated.png" />);
+    expect(screen.getByRole('img')).toHaveAttribute('src', '/updated.png');
   });
 });

@@ -3,6 +3,7 @@ import * as SelectPrimitive from '@radix-ui/react-select';
 import { ChevronDown, Check } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useListboxNavigation } from '@/hooks/ui/useListboxNavigation';
+import { InfoTooltip } from './Tooltip';
 
 export interface SelectProps {
   id?: string;
@@ -10,6 +11,7 @@ export interface SelectProps {
   label: string;
   children: React.ReactNode;
   labelContent?: React.ReactNode;
+  helpText?: string;
   value?: string | number;
   placeholder?: string;
   onChange: (event: { target: { value: string } }) => void;
@@ -20,8 +22,8 @@ export interface SelectProps {
   wrapperClassName?: string;
   dropdownClassName?: string;
   direction?: 'up' | 'down';
-  /** default = form control; compact = chat-input toolbar height (h-9, text-xs). */
-  size?: 'default' | 'compact';
+  /** A form control, a compact toolbar control, or a section heading. */
+  size?: 'default' | 'compact' | 'navigation';
   /** Optional class override for the trigger button (appended after size styles). */
   triggerClassName?: string;
   triggerRef?: React.Ref<HTMLButtonElement>;
@@ -39,6 +41,7 @@ export const Select: React.FC<SelectProps> = ({
   label,
   children,
   labelContent,
+  helpText,
   value,
   placeholder,
   onChange,
@@ -127,15 +130,22 @@ export const Select: React.FC<SelectProps> = ({
   const labelClasses =
     layout === 'horizontal'
       ? 'min-w-0 max-w-full text-sm font-medium text-[var(--theme-text-primary)]'
-      : 'block text-xs font-medium text-[var(--theme-text-secondary)] mb-1.5';
+      : 'text-xs font-medium text-[var(--theme-text-secondary)] mb-1.5';
   const defaultWrapperClasses = layout === 'horizontal' ? 'relative w-full sm:w-64 sm:max-w-full' : 'relative';
 
   const finalWrapperClasses = wrapperClassName || defaultWrapperClasses;
+  const isNavigation = size === 'navigation';
 
   return (
     <div className={containerClasses}>
-      {!hideLabel && (
-        <label htmlFor={id} className={labelClasses}>
+      {!hideLabel && helpText && (
+        <div className={`${labelClasses} flex items-center`}>
+          <label htmlFor={id}>{labelContent || label}</label>
+          <InfoTooltip label={label} text={helpText} />
+        </div>
+      )}
+      {!hideLabel && !helpText && (
+        <label htmlFor={id} className={`block ${labelClasses}`}>
           {labelContent || label}
         </label>
       )}
@@ -170,12 +180,14 @@ export const Select: React.FC<SelectProps> = ({
               navigation.handleKeyDown(event);
             }}
             className={
-              size === 'compact'
-                ? `w-full h-9 px-2.5 py-0 text-left border rounded-lg flex items-center justify-between transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${disabled ? 'opacity-60 cursor-not-allowed bg-[var(--theme-bg-secondary)]' : 'cursor-pointer bg-[var(--theme-bg-input)] hover:border-[var(--theme-border-focus)]'} border-[var(--theme-border-secondary)] text-[var(--theme-text-primary)] text-xs font-medium ${triggerClassName || ''}`
-                : `w-full p-2.5 text-left border rounded-lg flex items-center justify-between transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${disabled ? 'opacity-60 cursor-not-allowed bg-[var(--theme-bg-secondary)]' : 'cursor-pointer bg-[var(--theme-bg-input)] hover:border-[var(--theme-border-focus)]'} border-[var(--theme-border-secondary)] text-[var(--theme-text-primary)] text-sm ${triggerClassName || ''}`
+              isNavigation
+                ? `flex min-h-11 max-w-full items-center gap-2 rounded-lg px-2.5 py-1 text-left text-base font-semibold text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${triggerClassName || ''}`
+                : size === 'compact'
+                  ? `w-full h-9 px-2.5 py-0 text-left border rounded-lg flex items-center justify-between transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${disabled ? 'opacity-60 cursor-not-allowed bg-[var(--theme-bg-secondary)]' : 'cursor-pointer bg-[var(--theme-bg-input)] hover:border-[var(--theme-border-focus)]'} border-[var(--theme-border-secondary)] text-[var(--theme-text-primary)] text-xs font-medium ${triggerClassName || ''}`
+                  : `w-full p-2.5 text-left border rounded-lg flex items-center justify-between transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)] ${disabled ? 'opacity-60 cursor-not-allowed bg-[var(--theme-bg-secondary)]' : 'cursor-pointer bg-[var(--theme-bg-input)] hover:border-[var(--theme-border-focus)]'} border-[var(--theme-border-secondary)] text-[var(--theme-text-primary)] text-sm ${triggerClassName || ''}`
             }
           >
-            <div className="truncate mr-2 flex-grow text-left">
+            <div className={isNavigation ? 'min-w-0 wrap-anywhere' : 'truncate mr-2 flex-grow text-left'}>
               {selectedOption ? (
                 selectedOption.label
               ) : (
@@ -194,9 +206,13 @@ export const Select: React.FC<SelectProps> = ({
           <SelectPrimitive.Content
             position="popper"
             side={direction === 'up' ? 'top' : 'bottom'}
-            style={{ maxHeight: 'min(300px, var(--radix-select-content-available-height, 300px))' }}
+            style={{
+              maxHeight: isNavigation
+                ? 'var(--radix-select-content-available-height)'
+                : 'min(300px, var(--radix-select-content-available-height, 300px))',
+            }}
             sideOffset={4}
-            className={`z-50 w-[var(--radix-select-trigger-width)] bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-primary)] rounded-xl shadow-premium overflow-hidden flex flex-col ${dropdownClassName || ''}`}
+            className={`z-50 w-[var(--radix-select-trigger-width)] bg-[var(--theme-bg-secondary)] border border-[var(--theme-border-primary)] rounded-xl shadow-premium overflow-hidden flex flex-col ${isNavigation ? 'min-w-[min(18rem,calc(100vw-1rem))]' : ''} ${dropdownClassName || ''}`}
           >
             <SelectPrimitive.Viewport className="custom-scrollbar min-h-0 max-h-[calc(var(--radix-select-content-available-height,300px)-2px)] overflow-y-auto overscroll-contain p-1">
               {options.map((option, optionIndex) => {
@@ -210,7 +226,7 @@ export const Select: React.FC<SelectProps> = ({
                     disabled={option.disabled}
                     aria-selected={isSelected}
                     data-highlighted={isActive ? '' : undefined}
-                    className={`w-full text-left px-3 py-2 text-sm rounded-lg flex items-center justify-between transition-colors outline-none select-none ${
+                    className={`w-full text-left px-3 py-2 text-sm rounded-lg flex items-center justify-between transition-colors outline-none select-none pointer-coarse:min-h-11 ${isNavigation ? 'min-h-11' : ''} ${
                       isSelected
                         ? 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)] font-medium'
                         : 'text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]/50 hover:text-[var(--theme-text-primary)]'
@@ -219,7 +235,7 @@ export const Select: React.FC<SelectProps> = ({
                     }`}
                   >
                     <SelectPrimitive.ItemText asChild>
-                      <span className="truncate w-full block">{option.label}</span>
+                      <span className="block min-w-0 flex-1 wrap-anywhere">{option.label}</span>
                     </SelectPrimitive.ItemText>
                     <SelectPrimitive.ItemIndicator>
                       <Check size={14} className="text-[var(--theme-text-link)] flex-shrink-0 ml-2" strokeWidth={1.5} />

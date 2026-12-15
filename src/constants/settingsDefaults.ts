@@ -5,10 +5,12 @@ import {
   type ReadingFontFamily,
   type ChatSettings,
   type FilesApiConfig,
+  type ModelOption,
   type ThinkingLevel,
   GEMINI_PROVIDER_ID,
 } from '@/types';
 import { createEmptyLiveArtifactsSystemPrompts } from '@/utils/live-ui/liveUiPromptSettings';
+import { LIVE_UI_DEFAULT_FONT_SIZE } from '@/utils/live-ui/liveUiFontSize';
 import { DEFAULT_THEME_ID } from './themeRegistry';
 import {
   DEFAULT_MODEL_ID,
@@ -25,13 +27,13 @@ import {
 import { DEFAULT_SAFETY_SETTINGS } from './safetySettings';
 import { DEFAULT_THOUGHT_TRANSLATION_TARGET_LANGUAGE, DEFAULT_TRANSLATION_TARGET_LANGUAGE } from './translationOptions';
 import { createDefaultThirdPartyApiSettings } from '@/utils/third-party/thirdPartyApiProviders';
+import { getCatalogModelId } from '@/utils/model/modelSorting';
 
 export const DEFAULT_SYSTEM_INSTRUCTION = '';
 
 const DEFAULT_IS_STREAMING_ENABLED = true;
 const DEFAULT_BASE_FONT_SIZE = 16;
 const DEFAULT_READING_FONT_FAMILY: ReadingFontFamily = 'sans';
-const DEFAULT_LIVE_ARTIFACTS_CUSTOM_FONT_SIZE = 16;
 const DEFAULT_IS_AUDIO_COMPRESSION_ENABLED = true;
 const DEFAULT_MEDIA_RESOLUTION = MediaResolution.MEDIA_RESOLUTION_UNSPECIFIED;
 
@@ -127,7 +129,8 @@ const BASE_DEFAULT_APP_SETTINGS: Omit<AppSettings, 'thirdPartyApi'> = {
   liveArtifactsPromptMode: 'inline',
   liveArtifactsSystemPrompt: '',
   liveArtifactsSystemPrompts: createEmptyLiveArtifactsSystemPrompts(),
-  liveArtifactsCustomFontSize: DEFAULT_LIVE_ARTIFACTS_CUSTOM_FONT_SIZE,
+  liveArtifactsCustomFontSize: LIVE_UI_DEFAULT_FONT_SIZE,
+  liveArtifactsFollowReadingSize: undefined,
   isPasteRichTextAsMarkdownEnabled: true,
   isPasteAsTextFileEnabled: true,
   showInputPasteButton: true,
@@ -160,3 +163,6 @@ export function getDefaultAppSettings(): AppSettings {
 }
 
 export const DEFAULT_APP_SETTINGS: AppSettings = getDefaultAppSettings();
+
+export const getDefaultSettingsModelId = (customModels: ModelOption[] | null) =>
+  customModels ? (getCatalogModelId(customModels, DEFAULT_MODEL_ID) ?? '') : DEFAULT_MODEL_ID;

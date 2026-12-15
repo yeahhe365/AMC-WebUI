@@ -1,4 +1,5 @@
 import { act } from 'react';
+import { fireEvent, screen } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { MultimodalSearchModal } from './MultimodalSearchModal';
@@ -54,6 +55,37 @@ describe('MultimodalSearchModal', () => {
     expect(useMultimodalSearchStore.getState().isOpen).toBe(false);
   });
 
+  it('reserves Enter for IME confirmation and submits the committed text on the next Enter', async () => {
+    useMultimodalSearchStore.setState({ isOpen: true, searchQuery: 'rili' });
+    await renderModal();
+    const input = screen.getByRole('textbox');
+    expect(fireEvent.keyDown(input, { key: 'Enter', isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 })).toBe(true);
+    expect(useMultimodalSearchStore.getState().hasSearched).toBe(false);
+
+    fireEvent.change(input, { target: { value: '日历' } });
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(useMultimodalSearchStore.getState().hasSearched).toBe(true);
+  });
+
+  it('focuses the query on open and after removing either part of a search', async () => {
+    useMultimodalSearchStore.setState({ isOpen: true, searchQuery: 'calendar' });
+    await renderModal();
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveFocus();
+    const clear = screen.getByRole('button', { name: 'Clear' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(input).toHaveValue('');
+    expect(input).toHaveFocus();
+
+    act(() => useMultimodalSearchStore.getState().setSearchImage(new Blob(['image']), 'blob:preview'));
+    const remove = screen.getByRole('button', { name: 'Remove query image' });
+    remove.focus();
+    fireEvent.click(remove);
+    expect(input).toHaveFocus();
+  });
+
   it('shows a credential error separately from a search with no matches', async () => {
     useMultimodalSearchStore.setState({
       isOpen: true,
@@ -67,7 +99,11 @@ describe('MultimodalSearchModal', () => {
     expect(document.body.textContent).not.toContain('No matching media found');
   });
 
-  it('opens the source chat through the app session loader', async () => {
+  it.each([
+    ['source-message', 'Source conversation'],
+    [undefined, 'Source conversation'],
+    ['source-message', undefined],
+  ])('opens the source chat with message ID %s and title %s', async (messageId, sessionTitle) => {
     useMultimodalSearchStore.setState({
       isOpen: true,
       results: [
@@ -81,7 +117,8 @@ describe('MultimodalSearchModal', () => {
             embedding: [0.1],
             updatedAt: 1000,
             sessionId: 'source-session',
-            sessionTitle: 'Source conversation',
+            messageId,
+            sessionTitle,
           },
           similarity: 0.95,
         },
@@ -90,11 +127,11 @@ describe('MultimodalSearchModal', () => {
     const onSelectSession = vi.fn();
     await renderModal(onSelectSession);
 
-    const source = document.querySelector<HTMLElement>('[role="button"][title="Source conversation"]');
-    expect(source).not.toBeNull();
-    await act(async () => source?.click());
+    const source = screen.getByRole('button', { name: 'From chat: ' + (sessionTitle ?? 'New Chat') });
+    await act(async () => source.click());
 
-    expect(onSelectSession).toHaveBeenCalledExactlyOnceWith('source-session');
+    if (messageId) expect(onSelectSession).toHaveBeenCalledExactlyOnceWith('source-session', { messageId });
+    else expect(onSelectSession).toHaveBeenCalledExactlyOnceWith('source-session');
     expect(useMultimodalSearchStore.getState().isOpen).toBe(false);
   });
 

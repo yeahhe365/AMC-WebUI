@@ -15,7 +15,7 @@ export interface ImageMinimapProps {
 
 /**
  * Interactive Viewport Minimap (Radar view) for zoomed images.
- * Shows a high-contrast thumbnail in the bottom-right corner with a draggable/clickable
+ * Shows a high-contrast thumbnail in the top-right corner with a draggable/clickable
  * viewport rect and visual indicators for all highlighted targets.
  */
 export const ImageMinimap: React.FC<ImageMinimapProps> = ({
@@ -70,15 +70,15 @@ export const ImageMinimap: React.FC<ImageMinimapProps> = ({
   };
 
   const isQuarterTurn = rotation % 180 !== 0;
-  const aspectRatio = isQuarterTurn ? `${imgH} / ${imgW}` : `${imgW} / ${imgH}`;
+  const aspectRatio = isQuarterTurn ? imgH / imgW : imgW / imgH;
 
   return (
     <div
       ref={containerRef}
       data-testid="image-minimap"
       onClick={handleClick}
-      className="absolute bottom-6 right-6 z-40 w-32 sm:w-40 rounded-lg overflow-hidden border border-white/25 bg-black/85 backdrop-blur-md shadow-2xl cursor-crosshair select-none transition-all duration-200 hover:border-white/50"
-      style={{ aspectRatio }}
+      className="absolute top-4 right-4 z-40 max-w-40 rounded-lg overflow-hidden border border-white/25 bg-black/85 backdrop-blur-md shadow-2xl cursor-crosshair select-none transition-all duration-200 hover:border-white/50"
+      style={{ aspectRatio, width: `min(25%, ${(vpH * aspectRatio) / 4}px)` }}
       title={t('imageMinimapTitle')}
       aria-label={t('imageMinimapAriaLabel')}
     >

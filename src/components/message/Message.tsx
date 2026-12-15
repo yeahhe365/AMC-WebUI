@@ -3,6 +3,8 @@ import { type ChatMessage, type UploadedFile, type MessageAppSettings, type Side
 import type { OpenHtmlPreviewHandler } from '@/utils/html-preview/previewPrivilege';
 import { MessageContent } from './MessageContent';
 import { MessageActions } from './MessageActions';
+import { MessageApiError } from './content/MessageApiError';
+import { getChatApiErrorDetails } from '@/utils/chat/chatApiError';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { useChatStore } from '@/stores/chatStore';
 import { useShallow } from 'zustand/react/shallow';
@@ -15,6 +17,7 @@ import css from './Message.module.css';
 
 interface MessageProps {
   message: ChatMessage;
+  hasUserPrompt: boolean;
   sessionTitle: string;
   prevMessage?: ChatMessage;
   messageIndex: number;
@@ -39,6 +42,7 @@ interface MessageProps {
 
 export const Message: React.FC<MessageProps> = React.memo((props) => {
   const { message, prevMessage, onImageClick } = props;
+  const failure = message.role === 'error' ? getChatApiErrorDetails(message) : undefined;
   const appSettings = useSettingsStore(
     useShallow((state): MessageAppSettings => ({
       baseFontSize: state.appSettings.baseFontSize,
@@ -46,6 +50,7 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
       isMermaidRenderingEnabled: state.appSettings.isMermaidRenderingEnabled,
       isGraphvizRenderingEnabled: state.appSettings.isGraphvizRenderingEnabled,
       liveArtifactsCustomFontSize: state.appSettings.liveArtifactsCustomFontSize,
+      liveArtifactsFollowReadingSize: state.appSettings.liveArtifactsFollowReadingSize,
       systemInstruction: state.appSettings.systemInstruction,
       liveArtifactsPromptMode: state.appSettings.liveArtifactsPromptMode,
       liveArtifactsSystemPrompt: state.appSettings.liveArtifactsSystemPrompt,
@@ -93,20 +98,13 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
     bubbleClasses +=
       'bg-[var(--theme-bg-user-message)] text-[var(--theme-bg-user-message-text)] rounded-2xl border border-[var(--theme-border-secondary)]/30';
     if (isCurrentlyEditing) {
-      bubbleClasses += ' ring-2 ring-[var(--theme-border-focus)] shadow-lg';
+      bubbleClasses += ' outline-2 -outline-offset-2 outline-[var(--theme-border-focus)]';
     }
-  } else if (message.role === 'model') {
-    bubbleClasses += `w-full py-0 text-[var(--theme-text-primary)] ${isModelThinkingOrHasThoughts ? 'sm:min-w-[320px]' : ''}`;
+  } else {
+    bubbleClasses += `w-full text-[var(--theme-text-primary)] ${isModelThinkingOrHasThoughts ? 'sm:min-w-[320px]' : ''}`;
     if (isCurrentlyEditing) {
       bubbleClasses +=
         ' ring-2 ring-[var(--theme-border-focus)]/70 rounded-2xl p-3 sm:p-4 bg-[var(--theme-bg-secondary)]/40 shadow-sm';
-    }
-  } else {
-    bubbleClasses += 'w-fit px-4 py-3 card-shadow ';
-    bubbleClasses +=
-      'bg-[var(--theme-bg-error-message)] text-[var(--theme-bg-error-message-text)] rounded-2xl border border-[var(--theme-text-danger)]/20';
-    if (isCurrentlyEditing) {
-      bubbleClasses += ' ring-2 ring-[var(--theme-border-focus)] shadow-lg';
     }
   }
 
@@ -146,7 +144,17 @@ export const Message: React.FC<MessageProps> = React.memo((props) => {
       >
         <div className={bubbleClasses}>
           <MessageContent
-            message={message}
+            message={failure ? { ...message, content: failure.partial } : message}
+            errorRecovery={
+              failure && (
+                <MessageApiError
+                  error={failure.error}
+                  detail={failure.detail}
+                  messageId={message.id}
+                  onRetry={props.hasUserPrompt ? props.onRetryMessage : undefined}
+                />
+              )
+            }
             onImageClick={handleImageClick}
             onOpenHtmlPreview={props.onOpenHtmlPreview}
             onLiveArtifactFollowUp={props.onLiveArtifactFollowUp}

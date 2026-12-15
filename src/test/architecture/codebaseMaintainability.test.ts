@@ -314,14 +314,19 @@ describe('codebase maintainability guardrails', () => {
     const languageVoiceSectionSource = readProjectFile('src/components/settings/sections/LanguageVoiceSection.tsx');
     const liveArtifactsSectionSource = readProjectFile('src/components/settings/sections/LiveUiSection.tsx');
 
-    for (const source of [languageVoiceSectionSource, liveArtifactsSectionSource]) {
+    for (const source of [
+      settingsContentSource,
+      modelsSectionSource,
+      languageVoiceSectionSource,
+      liveArtifactsSectionSource,
+    ]) {
       expect(source).toContain('currentSettings: AppSettings;');
-      expect(source).toContain('onUpdateSetting: SettingsUpdateHandler;');
+      expect(source).not.toContain('currentThemeId: string;');
     }
-
-    expect(settingsContentSource).toContain('currentThemeId: string;');
-    expect(modelsSectionSource).toContain('currentThemeId: string;');
-    expect(liveArtifactsSectionSource).toContain('currentThemeId: string;');
+    expect(languageVoiceSectionSource).toContain('onUpdateSetting: SettingsUpdateHandler;');
+    for (const source of [modelsSectionSource, liveArtifactsSectionSource]) {
+      expect(source).toMatch(/onUpdateSettings: \(\w+: Partial<AppSettings>\) => void;/);
+    }
     expect(liveArtifactsSectionSource).not.toContain('@/stores/settingsStore');
     expect(liveArtifactsSectionSource).not.toContain('useSettingsStore(');
 
@@ -386,7 +391,8 @@ describe('codebase maintainability guardrails', () => {
     const settingsStoreSource = readProjectFile('src/stores/settingsStore.ts');
 
     expect(settingsStoreSource).toContain('function buildLoadedAppSettings');
-    expect(settingsStoreSource).toContain('function persistLoadedPreloadOverrides');
+    expect(settingsStoreSource).toContain('function persistSettings');
+    expect(settingsStoreSource.match(/dbService\.setAppSettings\(/g)).toHaveLength(1);
     expect(settingsStoreSource).not.toContain('if (storedSettings) {');
   });
 

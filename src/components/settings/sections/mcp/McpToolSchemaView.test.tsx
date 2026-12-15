@@ -20,7 +20,9 @@ describe('McpToolSchemaView', () => {
 
     expect(screen.getByText('path')).toBeInTheDocument();
     expect(screen.getByText('*')).toBeInTheDocument();
-    expect(screen.getAllByText('string').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('string')).toHaveLength(2);
+    expect(screen.getAllByText('File to read')).toHaveLength(1);
+    expect(screen.queryByText('(root)')).not.toBeInTheDocument();
     expect(screen.getByText('enum: fast | slow')).toBeInTheDocument();
     expect(screen.getByTestId('mcp-tool-schema-view')).toBeInTheDocument();
   });

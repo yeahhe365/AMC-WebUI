@@ -313,6 +313,55 @@ describe('generateExportTxtTemplate', () => {
 });
 
 describe('OpenUI plain text export', () => {
+  it('keeps quote and list structure around rendered cards, including a final unclosed fence', () => {
+    const content = [
+      '> 1. ~~~OpenUI-Lang',
+      '>    root = Answer([Checklist(["Copy", "Verify"])], "Backup")',
+      '>    ~~~',
+      '',
+      'Next',
+      '~~~openui-lang',
+      'root = Answer([Text("Done")])',
+      '',
+    ].join('\r\n');
+    expect(formatMessageContentForTxt(content, 'live-ui')).toBe(
+      ['> 1. Backup', '>', '>    - Copy', '>    - Verify', '', 'Next', 'Done', ''].join('\r\n'),
+    );
+  });
+
+  it('keeps literal code samples and incomplete OpenUI programs verbatim', () => {
+    const content = [
+      '~~~~markdown',
+      '~~~openui-lang',
+      'root = Answer([Text("Example")])',
+      '~~~',
+      '~~~~',
+      '~~~js',
+      'root = Answer([Text("Source")])',
+      '~~~',
+      '> ~~~openui-lang',
+      '> root = Answer([missing])',
+      '> ~~~',
+      '~~~openui-lang',
+      'root = Answer([Text("Unfinished',
+    ].join('\n');
+    expect(formatMessageContentForTxt(content, 'live-ui')).toBe(content);
+  });
+
+  it('preserves required fields, options and the submit label in mixed OpenUI answers', () => {
+    const content = [
+      'Before',
+      '```openui-lang',
+      'root = Answer([form, FollowUp("Help", "Explain options")])',
+      'form = Form("Backup", "Choose a plan", [{key: "location", label: "Location", kind: "select", required: true, options: ["Local", "Cloud"]}], "Plan backup")',
+      '```',
+      'After',
+    ].join('\n');
+    expect(formatMessageContentForTxt(content, 'live-ui')).toBe(
+      'Before\nBackup\n- Location * (Local, Cloud)\nPlan backup\n\nHelp\nAfter',
+    );
+  });
+
   it('exports readable content and only interprets messages saved as OpenUI', () => {
     const content =
       '```openui-lang\nroot = Answer([Metric("Available", "20 GB"), Checklist(["Test restore"])], "Storage")\n```';

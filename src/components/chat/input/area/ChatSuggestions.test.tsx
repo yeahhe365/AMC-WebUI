@@ -4,6 +4,7 @@ import { act } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { SUGGESTION_CHIP_ACTIVE_CLASS, SUGGESTION_CHIP_CLASS } from '@/constants/designTokens';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
+import { collectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import { ChatSuggestions } from './ChatSuggestions';
 
 const chatSuggestionsPath = path.resolve(__dirname, './ChatSuggestions.tsx');
@@ -58,6 +59,8 @@ describe('ChatSuggestions button sizing', () => {
 describe('ChatSuggestions rendering', () => {
   const renderer = setupTestRenderer({ providers: { language: 'en' } });
 
+  const pdf = { id: 'doc', name: 'report.pdf', type: 'application/pdf', size: 10 };
+  const image = { id: 'img', name: 'image.png', type: 'image/png', size: 10 };
   const renderSuggestions = async () => {
     await act(async () => {
       renderer.root.render(
@@ -133,6 +136,7 @@ describe('ChatSuggestions rendering', () => {
           isBBoxModeActive={false}
           onToggleGuide={vi.fn()}
           isGuideModeActive={false}
+          media={collectSessionMediaFiles([pdf], [])}
           onTogglePdfNav={vi.fn()}
         />,
       );
@@ -157,6 +161,7 @@ describe('ChatSuggestions rendering', () => {
           isBBoxModeActive={false}
           onToggleGuide={vi.fn()}
           isGuideModeActive={false}
+          media={collectSessionMediaFiles([image], [])}
           onToggleImageNav={handleToggleImageNav}
         />,
       );
@@ -305,6 +310,7 @@ describe('ChatSuggestions rendering', () => {
           isSessionEmpty={true}
           onSuggestionClick={vi.fn()}
           onOrganizeInfoClick={vi.fn()}
+          media={collectSessionMediaFiles([pdf], [])}
           onTogglePdfNav={vi.fn()}
         />,
       );
@@ -316,7 +322,7 @@ describe('ChatSuggestions rendering', () => {
     expect(renderer.container.querySelector('[data-testid="suggestion-chip-summarize"]')).not.toBeNull();
   });
 
-  it('renders only core toggle chips and hides text suggestion chips when isSessionEmpty is false', async () => {
+  it('shows only the matching task in a conversation with PDFs', async () => {
     await act(async () => {
       renderer.root.render(
         <ChatSuggestions
@@ -325,6 +331,7 @@ describe('ChatSuggestions rendering', () => {
           isSessionEmpty={false}
           onSuggestionClick={vi.fn()}
           onOrganizeInfoClick={vi.fn()}
+          media={collectSessionMediaFiles([pdf], [])}
           onTogglePdfNav={vi.fn()}
         />,
       );
@@ -333,6 +340,34 @@ describe('ChatSuggestions rendering', () => {
     expect(renderer.container.querySelector('[data-testid="organize-info-chip"]')).not.toBeNull();
     expect(renderer.container.querySelector('[data-testid="pdf-nav-chip"]')).not.toBeNull();
     expect(renderer.container.querySelector('[data-testid="suggestion-chip-translate"]')).toBeNull();
-    expect(renderer.container.querySelector('[data-testid="suggestion-chip-summarize"]')).toBeNull();
+    expect(renderer.container.querySelector('[data-testid="suggestion-chip-summarize"]')).not.toBeNull();
+  });
+
+  it.each([
+    [image, 'image', 'ocr'],
+    [pdf, 'pdf', 'summarize'],
+    [{ id: 'audio', name: 'clip.wav', type: 'audio/wav', size: 10 }, 'audio', 'asr'],
+    [
+      { id: 'video', name: 'https://youtube.com/watch?v=abc12345678', type: 'video/youtube-link', size: 0 },
+      'video',
+      'srt',
+    ],
+  ] as const)('promotes matching navigation and task shortcuts for $1', (file, kind, task) => {
+    act(() =>
+      renderer.root.render(
+        <ChatSuggestions
+          show
+          isFullscreen={false}
+          media={collectSessionMediaFiles([file], [])}
+          onToggleImageNav={vi.fn()}
+          onToggleVideoNav={vi.fn()}
+          onToggleAudioNav={vi.fn()}
+          onTogglePdfNav={vi.fn()}
+        />,
+      ),
+    );
+    const chips = Array.from(renderer.container.querySelectorAll('button'), (button) => button.dataset.testid);
+    expect(chips.slice(0, 3)).toEqual(['organize-info-chip', `${kind}-nav-chip`, `suggestion-chip-${task}`]);
+    expect(chips.filter((id) => id?.endsWith('-nav-chip'))).toHaveLength(1);
   });
 });

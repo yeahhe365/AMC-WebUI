@@ -162,6 +162,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
   };
 
   const isMenuOpenInGroup = activeMenu === group.id || sessions?.some((session) => session.id === activeMenu);
+  const isEditing = editingItem?.type === 'group' && editingItem.id === group.id;
   const isDraggingThisGroup = draggingGroupId === group.id || !!props.isSortableDragging;
   const showGroupBefore = groupDropIndicator?.id === group.id && groupDropIndicator.position === 'before';
   const showGroupAfter = groupDropIndicator?.id === group.id && groupDropIndicator.position === 'after';
@@ -270,16 +271,24 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
         }}
       >
         <summary
-          className={`group flex min-h-9 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-11 ${
+          tabIndex={0}
+          className={`group flex min-h-9 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-11 ${FOCUS_VISIBLE_RING_INSET_CLASS} ${isEditing ? '[&>button]:hidden' : ''} ${
             dragOverId === group.id
               ? 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
               : 'hover:bg-[var(--theme-bg-tertiary)]'
           }`}
           onClick={(event) => {
+            if (isEditing) {
+              // 编辑态下点击输入框等子元素不应触发原生的展开切换
+              event.preventDefault();
+              return;
+            }
             if (event.detail > 1) {
               // 双击由 onDoubleClick 处理，跳过展开切换
               return;
             }
+            // 选项按钮等交互子元素的点击不切换展开（子元素 handler 已阻止冒泡，这里兜底）
+            if ((event.target as Element).closest('button, a, input, select, textarea, label')) return;
             event.preventDefault();
             onToggleGroupExpansion(group.id);
           }}
@@ -303,15 +312,14 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
                 className="hidden group-open/details:rotate-90 [@media(hover:hover)]:group-hover:block [@media(hover:hover)]:group-focus-visible:block"
               />
             </span>
-            {editingItem?.type === 'group' && editingItem.id === group.id ? (
+            {isEditing ? (
               <InlineRenameInput
                 editInputRef={editInputRef}
+                label={`${t('edit')} ${group.title}`}
                 title={editingItem.title}
                 onTitleChange={(event) => setEditingItem({ ...editingItem, title: event.target.value })}
                 onBlur={handleRenameConfirm}
                 onKeyDown={handleRenameKeyDown}
-                onClick={(event) => event.stopPropagation()}
-                className="bg-transparent border border-[var(--theme-border-focus)] rounded-md px-1 py-0 text-sm w-full font-semibold"
               />
             ) : (
               <>

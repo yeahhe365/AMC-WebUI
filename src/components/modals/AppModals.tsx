@@ -1,24 +1,128 @@
-import React, { Suspense, useState } from 'react';
+import React, { type RefObject, Suspense, useState } from 'react';
 import { type AppSettings, type ModelOption, type ChatSettings, type SavedScenario } from '@/types';
 import type { LogViewerProps } from '@/components/log-viewer/LogViewer';
 import type { PwaInstallState } from '@/pwa/install';
-import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
+import { lazyNamedComponent, loadNamedComponent } from '@/utils/lazyNamedComponent';
+import { useI18n } from '@/contexts/I18nContext';
+import { Modal } from '@/components/shared/Modal';
+import {
+  SETTINGS_PRIMARY_ACTION_BUTTON_CLASS,
+  SETTINGS_SECONDARY_ACTION_BUTTON_CLASS,
+} from '@/constants/buttonClasses';
+import type { ScenarioStorage } from '@/hooks/scenarios/usePreloadedScenarios';
 import { ensureFeatureTranslations } from '@/i18n/translations';
 import { logService } from '@/services/logService';
 
 const LazySettingsModal = lazyNamedComponent(() => import('@/components/settings/SettingsModal'), 'SettingsModal');
 const LazyLogViewer = lazyNamedComponent(() => import('@/components/log-viewer/LogViewer'), 'LogViewer');
-const LazyPreloadedMessagesModal = lazyNamedComponent(
-  () => import('@/components/scenarios/PreloadedMessagesModal'),
-  'PreloadedMessagesModal',
-);
 const LazyExportChatModal = lazyNamedComponent(() => import('./ExportChatModal'), 'ExportChatModal');
 
-interface AppModalsProps {
+interface ScenarioDialogProps extends ScenarioStorage {
+  onClose: () => void;
+  onLoadScenario: (scenario: SavedScenario) => void;
+  returnFocusRef: RefObject<HTMLButtonElement | null>;
+}
+
+const ScenarioDialog = ({
+  getScenariosWhenReady,
+  handleSaveAllScenarios,
+  onClose,
+  onLoadScenario,
+  returnFocusRef,
+}: ScenarioDialogProps) => {
+  const { t } = useI18n();
+  const closeButtonRef = React.useRef<HTMLButtonElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState<{
+    Component: typeof import('@/components/scenarios/PreloadedMessagesModal').PreloadedMessagesModal;
+    scenarios: SavedScenario[];
+  } | null>(null);
+
+  React.useEffect(() => {
+    let cancelled = false;
+    void Promise.all([
+      loadNamedComponent(() => import('@/components/scenarios/PreloadedMessagesModal'), 'PreloadedMessagesModal'),
+      getScenariosWhenReady(),
+      ensureFeatureTranslations('scenarios'),
+    ])
+      .then(([modal, scenarios]) => {
+        if (!cancelled) setReady({ Component: modal.default, scenarios });
+      })
+      .catch((error) => {
+        if (cancelled) return;
+        logService.error('Failed to open scenarios', { error });
+        setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [attempt, getScenariosWhenReady]);
+
+  if (ready) {
+    return (
+      <ready.Component
+        isOpen
+        onClose={onClose}
+        savedScenarios={ready.scenarios}
+        onSaveAllScenarios={handleSaveAllScenarios}
+        onLoadScenario={onLoadScenario}
+        returnFocusRef={returnFocusRef}
+      />
+    );
+  }
+
+  return (
+    <Modal
+      isOpen
+      onClose={onClose}
+      ariaLabelledBy="scenario-status-title"
+      returnFocusRef={returnFocusRef}
+      contentClassName="w-full max-w-sm space-y-4 rounded-2xl bg-[var(--theme-bg-primary)] p-5 shadow-xl"
+    >
+      {failed ? (
+        <div role="alert" className="space-y-2">
+          <h2 id="scenario-status-title" className="text-base font-semibold text-[var(--theme-text-primary)]">
+            {t('scenariosLoadFailedTitle')}
+          </h2>
+          <p className="text-sm text-[var(--theme-text-secondary)]">{t('scenariosLoadFailedDescription')}</p>
+        </div>
+      ) : (
+        <h2 id="scenario-status-title" role="status" className="text-base text-[var(--theme-text-secondary)]">
+          {t('loading')}
+        </h2>
+      )}
+      <div className="flex flex-wrap justify-end gap-2">
+        <button
+          ref={closeButtonRef}
+          type="button"
+          onClick={onClose}
+          className={`${SETTINGS_SECONDARY_ACTION_BUTTON_CLASS} min-h-11`}
+        >
+          {t('close')}
+        </button>
+        {failed && (
+          <button
+            type="button"
+            onClick={() => {
+              closeButtonRef.current?.focus({ preventScroll: true });
+              setFailed(false);
+              setAttempt((value) => value + 1);
+            }}
+            className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} min-h-11`}
+          >
+            {t('scenariosRetryLoad')}
+          </button>
+        )}
+      </div>
+    </Modal>
+  );
+};
+
+interface AppModalsProps extends ScenarioStorage {
   isSettingsModalOpen?: boolean;
   setIsSettingsModalOpen?: (isOpen: boolean) => void;
   appSettings?: AppSettings;
-  currentThemeId: string;
   availableModels: ModelOption[];
   handleSaveSettings: (newSettings: AppSettings) => void;
   handleSaveCurrentChatSettings: (newSettings: ChatSettings) => void;
@@ -27,13 +131,9 @@ interface AppModalsProps {
   handleInstallPwa: () => void;
   installState: PwaInstallState;
 
-  handleImportAllScenarios: (file: File) => void;
-  handleExportAllScenarios: () => void;
-
   isPreloadedMessagesModalOpen?: boolean;
+  scenarioTriggerRef: RefObject<HTMLButtonElement | null>;
   setIsPreloadedMessagesModalOpen?: (isOpen: boolean) => void;
-  savedScenarios: SavedScenario[];
-  handleSaveAllScenarios: (scenarios: SavedScenario[]) => void;
   handleLoadPreloadedScenario: (scenario: SavedScenario) => void;
 
   isExportModalOpen: boolean;
@@ -57,13 +157,11 @@ export const AppModals: React.FC<AppModalsProps> = (props) => {
   const [readyFeatures, setReadyFeatures] = useState({
     settings: false,
     logViewer: false,
-    scenarios: false,
   });
   const {
     isSettingsModalOpen = false,
     setIsSettingsModalOpen = () => {},
     appSettings,
-    currentThemeId,
     availableModels,
     handleSaveSettings,
     handleSaveCurrentChatSettings,
@@ -71,11 +169,10 @@ export const AppModals: React.FC<AppModalsProps> = (props) => {
     clearAllHistory,
     handleInstallPwa,
     installState,
-    handleImportAllScenarios,
-    handleExportAllScenarios,
+    getScenariosWhenReady,
     isPreloadedMessagesModalOpen = false,
+    scenarioTriggerRef,
     setIsPreloadedMessagesModalOpen = () => {},
-    savedScenarios,
     handleSaveAllScenarios,
     handleLoadPreloadedScenario,
     isExportModalOpen,
@@ -132,23 +229,6 @@ export const AppModals: React.FC<AppModalsProps> = (props) => {
     };
   }, [isLogViewerOpen, readyFeatures.logViewer]);
 
-  React.useEffect(() => {
-    if (!isPreloadedMessagesModalOpen || readyFeatures.scenarios) return;
-
-    let isCancelled = false;
-    void ensureFeatureTranslations('scenarios')
-      .then(() => {
-        if (!isCancelled) {
-          setReadyFeatures((current) => ({ ...current, scenarios: true }));
-        }
-      })
-      .catch((error) => logService.error('[AppModals] Failed to load scenarios translations', { error }));
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [isPreloadedMessagesModalOpen, readyFeatures.scenarios]);
-
   return (
     <>
       {isLogViewerOpen && readyFeatures.logViewer && (
@@ -172,7 +252,6 @@ export const AppModals: React.FC<AppModalsProps> = (props) => {
             isOpen={isSettingsModalOpen}
             onClose={() => setIsSettingsModalOpen(false)}
             currentSettings={appSettings!}
-            currentThemeId={currentThemeId}
             currentChatSettings={currentChatSettings}
             hasActiveSession={!!activeSessionId}
             availableModels={availableModels}
@@ -183,22 +262,20 @@ export const AppModals: React.FC<AppModalsProps> = (props) => {
             onOpenLogViewer={openLogViewer}
             onInstallPwa={handleInstallPwa}
             installState={installState}
-            onImportScenarios={handleImportAllScenarios}
-            onExportScenarios={handleExportAllScenarios}
+            getScenariosWhenReady={getScenariosWhenReady}
+            handleSaveAllScenarios={handleSaveAllScenarios}
             setAvailableModels={setAvailableModels}
           />
         </Suspense>
       )}
-      {isPreloadedMessagesModalOpen && readyFeatures.scenarios && (
-        <Suspense fallback={null}>
-          <LazyPreloadedMessagesModal
-            isOpen={isPreloadedMessagesModalOpen}
-            onClose={() => setIsPreloadedMessagesModalOpen(false)}
-            savedScenarios={savedScenarios}
-            onSaveAllScenarios={handleSaveAllScenarios}
-            onLoadScenario={handleLoadPreloadedScenario}
-          />
-        </Suspense>
+      {isPreloadedMessagesModalOpen && (
+        <ScenarioDialog
+          onClose={() => setIsPreloadedMessagesModalOpen(false)}
+          returnFocusRef={scenarioTriggerRef}
+          getScenariosWhenReady={getScenariosWhenReady}
+          handleSaveAllScenarios={handleSaveAllScenarios}
+          onLoadScenario={handleLoadPreloadedScenario}
+        />
       )}
       {isExportModalOpen && (
         <Suspense fallback={null}>

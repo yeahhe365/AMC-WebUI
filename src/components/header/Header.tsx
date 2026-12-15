@@ -1,8 +1,15 @@
-import React from 'react';
-import { Wand2, PictureInPicture, PictureInPicture2 } from 'lucide-react';
+import React, { type RefObject } from 'react';
+import { Ellipsis, Wand2, PictureInPicture, PictureInPicture2 } from 'lucide-react';
 
 import { IconNewChat, IconSidebarToggle, IconScenarios } from '@/components/icons';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/shared/DropdownMenu';
 import { useI18n } from '@/contexts/I18nContext';
+import { useResponsiveValue } from '@/hooks/ui/useDevice';
 import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { type ModelOption, type ChatProviderId } from '@/types';
 import { HISTORY_SIDEBAR_ID } from '@/constants/layout';
@@ -15,6 +22,7 @@ interface HeaderProps {
   /** 新聊天链接（携带 ?from 来源会话）；Cmd/Ctrl+点击以新标签页打开时继承设置。 */
   newChatHref: string;
   onOpenScenariosModal: () => void;
+  scenarioTriggerRef?: RefObject<HTMLButtonElement | null>;
   onToggleHistorySidebar: () => void;
   isLoading: boolean;
   currentModelName: string;
@@ -38,6 +46,7 @@ export const Header: React.FC<HeaderProps> = ({
   onNewChat,
   newChatHref,
   onOpenScenariosModal,
+  scenarioTriggerRef,
   onToggleHistorySidebar,
   isLoading,
   currentModelName,
@@ -57,6 +66,7 @@ export const Header: React.FC<HeaderProps> = ({
   pipShortcut,
 }) => {
   const { t } = useI18n();
+  const compactHeader = useResponsiveValue(true, false, 479);
   const headerButtonBase = `w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-xl transition-all duration-150 ease-[var(--ease-out-expo)] focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--theme-bg-primary)] focus-visible:ring-[var(--theme-border-focus)] ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`;
   const headerButtonInactive =
     'bg-transparent text-[var(--theme-icon-settings)] hover:bg-[var(--theme-bg-tertiary)]/70 hover:text-[var(--theme-text-primary)] active:scale-95';
@@ -73,16 +83,36 @@ export const Header: React.FC<HeaderProps> = ({
 
   const iconSize = 18;
   const strokeWidth = 2;
+  const pipLabel = t(isPipActive ? 'pipExit' : 'pipEnter');
+  const PipIcon = isPipActive ? PictureInPicture2 : PictureInPicture;
+  const secondaryActions = [
+    {
+      label: t('scenariosManageAria'),
+      title: t('scenariosManageTitle'),
+      icon: <IconScenarios size={iconSize} strokeWidth={strokeWidth} />,
+      action: onOpenScenariosModal,
+      triggerRef: scenarioTriggerRef,
+    },
+  ];
+  if (isPipSupported) {
+    secondaryActions.push({
+      label: pipLabel,
+      title: pipShortcut ? `${pipLabel} (${pipShortcut})` : pipLabel,
+      icon: <PipIcon size={iconSize} strokeWidth={strokeWidth} />,
+      action: onTogglePip,
+      triggerRef: undefined,
+    });
+  }
 
   const { permissions } = getCachedModelCapabilities(selectedModelId || '');
 
-  // Only show Live Artifacts for standard chat models (not specialized audio/image models).
+  // The OpenUI action is available on general chat models.
   const showTextTools = permissions.canGenerateSuggestions;
 
   return (
     // Above message actions (z-20) and composer (z-30), below the mobile sidebar backdrop (z-40).
-    <header className="bg-[var(--theme-bg-primary)] px-2 py-[0.4rem] sm:px-3 sm:py-[0.52rem] flex items-center justify-between gap-2 sm:gap-3 flex-shrink-0 relative z-[35]">
-      <div className="flex flex-1 items-center gap-1 sm:gap-2 min-w-0">
+    <header className="bg-[var(--theme-bg-primary)] px-2 py-[0.4rem] sm:px-3 sm:py-[0.52rem] flex items-center justify-between gap-1 sm:gap-3 flex-shrink-0 relative z-[35]">
+      <div className="flex flex-1 items-center sm:gap-2 min-w-0">
         <button
           type="button"
           onClick={onToggleHistorySidebar}
@@ -106,7 +136,7 @@ export const Header: React.FC<HeaderProps> = ({
         />
       </div>
 
-      <div className="flex items-center gap-1 sm:gap-2.5 justify-end flex-shrink-0">
+      <div className="flex items-center sm:gap-2.5 justify-end flex-shrink-0">
         {showTextTools && (
           <button
             type="button"
@@ -121,28 +151,42 @@ export const Header: React.FC<HeaderProps> = ({
           </button>
         )}
 
-        <button
-          onClick={onOpenScenariosModal}
-          className={`${headerButtonBase} ${headerButtonInactive}`}
-          aria-label={t('scenariosManageAria')}
-          title={t('scenariosManageTitle')}
-        >
-          <IconScenarios size={iconSize} strokeWidth={strokeWidth} />
-        </button>
-
-        {isPipSupported && (
-          <button
-            onClick={onTogglePip}
-            className={`${headerButtonBase} ${headerButtonInactive}`}
-            aria-label={isPipActive ? t('pipExit') : t('pipEnter')}
-            title={(isPipActive ? t('pipExit') : t('pipEnter')) + (pipShortcut ? ` (${pipShortcut})` : '')}
-          >
-            {isPipActive ? (
-              <PictureInPicture2 size={iconSize} strokeWidth={strokeWidth} />
-            ) : (
-              <PictureInPicture size={iconSize} strokeWidth={strokeWidth} />
-            )}
-          </button>
+        {compactHeader && secondaryActions.length > 1 ? (
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger asChild>
+              <button
+                ref={scenarioTriggerRef}
+                type="button"
+                className={`${headerButtonBase} ${headerButtonInactive} data-[state=open]:bg-[var(--theme-bg-tertiary)]`}
+                aria-label={t('headerMoreActions')}
+                title={t('headerMoreActions')}
+              >
+                <Ellipsis size={iconSize} strokeWidth={strokeWidth} />
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" portalled={false} aria-label={t('headerMoreActions')}>
+              {secondaryActions.map(({ label, icon, action, title }) => (
+                <DropdownMenuItem key={label} onSelect={action} title={title} className="min-h-11 max-sm:text-sm">
+                  {icon}
+                  {label}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        ) : (
+          secondaryActions.map(({ label, icon, action, title, triggerRef }) => (
+            <button
+              key={label}
+              ref={triggerRef}
+              type="button"
+              onClick={action}
+              className={`${headerButtonBase} ${headerButtonInactive}`}
+              aria-label={label}
+              title={title}
+            >
+              {icon}
+            </button>
+          ))
         )}
 
         <a

@@ -14,6 +14,7 @@ const LazyMessageText = lazyNamedComponent(() => import('./content/MessageText')
 
 interface MessageContentProps {
   message: ChatMessage;
+  errorRecovery?: React.ReactNode;
   onImageClick: (file: UploadedFile, messageId?: string) => void;
   onOpenHtmlPreview: OpenHtmlPreviewHandler;
   onLiveArtifactFollowUp?: (payload: LiveArtifactFollowupPayload) => void;
@@ -71,6 +72,8 @@ export const MessageContent: React.FC<MessageContentProps> = React.memo((props) 
       >
         <LazyMessageText {...props} hasToolActivity={Boolean(props.mcpPair?.calls.length)} />
       </Suspense>
+
+      {props.errorRecovery}
 
       <MessageFooter
         message={message}

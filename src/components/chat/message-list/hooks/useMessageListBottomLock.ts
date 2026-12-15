@@ -1,6 +1,11 @@
 import { useCallback, useRef, type RefObject } from 'react';
 import type { VirtuosoHandle } from 'react-virtuoso';
-import { BOTTOM_LOCK_MS, listenForScrollIntent, SCROLL_BOTTOM_THRESHOLD_PX } from './messageScrollSnapshot';
+import {
+  BOTTOM_LOCK_MS,
+  getRenderedMessageRows,
+  listenForScrollIntent,
+  SCROLL_BOTTOM_THRESHOLD_PX,
+} from './messageScrollSnapshot';
 
 const BOTTOM_RECHECK_MS = 200;
 const SMOOTH_RECHECK_MS = 1200;
@@ -19,6 +24,7 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
   const recheckRef = useRef<{ view: Window; id: number } | null>(null);
   const correctionRef = useRef<{ view: Window; id: number } | null>(null);
   const previousScrollRef = useRef({ top: 0, height: 0 });
+  const layoutObserverRef = useRef<ResizeObserver | null>(null);
   const lastSeekAtRef = useRef(0);
   const correctionAttemptsRef = useRef(0);
   const pinFrameRef = useRef<{ view: Window; id: number } | null>(null);
@@ -26,6 +32,8 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
 
   const cancelBottomLock = useCallback(() => {
     bottomLockUntilRef.current = 0;
+    layoutObserverRef.current?.disconnect();
+    layoutObserverRef.current = null;
     correctionAttemptsRef.current = 0;
     const recheck = recheckRef.current;
     if (recheck) recheck.view.clearTimeout(recheck.id);
@@ -40,20 +48,30 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
   }, []);
 
   const seekBottom = useCallback(
-    (behavior?: 'auto' | 'smooth', offset?: number) => {
+    (behavior?: 'auto' | 'smooth') => {
       lastSeekAtRef.current = Date.now();
       const list = virtuosoRef.current;
+      const scroller = scrollerElementRef.current;
       if (list) {
         // Scroll through Virtuoso so it suspends its own offset correction while seeking.
         // Aligning the final item to the end also includes the list footer.
-        const location = offset ? { ...BOTTOM_LOCATION, offset } : BOTTOM_LOCATION;
-        list.scrollToIndex(behavior ? { ...location, behavior } : location);
-      } else if (scrollerElementRef.current) {
-        const scroller = scrollerElementRef.current;
+        list.scrollToIndex(behavior ? { ...BOTTOM_LOCATION, behavior } : BOTTOM_LOCATION);
+      } else if (scroller) {
         scroller.scrollTo(behavior ? { top: scroller.scrollHeight, behavior } : { top: scroller.scrollHeight });
       }
     },
     [scrollerElementRef, virtuosoRef],
+  );
+
+  const pinMeasuredBottom = useCallback(
+    (scroller: HTMLElement) => {
+      if (!virtuosoRef.current || !scroller.isConnected) return seekBottom();
+      // A new scrollToIndex would retry on late Markdown measurements
+      // even after the reader scrolls. Correct the measured height directly.
+      lastSeekAtRef.current = Date.now();
+      scroller.scrollTop = scroller.scrollHeight;
+    },
+    [seekBottom, virtuosoRef],
   );
 
   const scheduleBottomRecheck = useCallback(
@@ -70,20 +88,16 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
 
       const verifyBottom = () => {
         recheckRef.current = null;
+        layoutObserverRef.current?.disconnect();
+        layoutObserverRef.current = null;
         if (Date.now() > bottomLockUntilRef.current || scrollerElementRef.current !== scroller) return;
         const remaining = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
         if (remaining <= 1) return;
-        seekBottom(undefined, remaining);
-        const canPin = Boolean(virtuosoRef.current) && scroller.isConnected;
-        if (!canPin) {
+        pinMeasuredBottom(scroller);
+        if (!virtuosoRef.current || !scroller.isConnected) {
           recheckRef.current = { view, id: view.setTimeout(verifyBottom, BOTTOM_RECHECK_MS) };
           return;
         }
-        // Virtuoso recomputes its scroll target from estimated item sizes and
-        // pulls a one-off correction back on the next frame. Hold the real
-        // bottom for a few frames so its size estimates catch up; releasing
-        // the pin lets it settle on the true bottom instead of oscillating.
-        scroller.scrollTop = scroller.scrollHeight;
         pinFramesRef.current = 0;
         let stableFrames = 0;
         const pinStep = () => {
@@ -99,8 +113,7 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
             }
           } else {
             stableFrames = 0;
-            seekBottom(undefined, pinRemaining);
-            scroller.scrollTop = scroller.scrollHeight;
+            pinMeasuredBottom(scroller);
           }
           if (pinFramesRef.current >= PIN_MAX_FRAMES) {
             scheduleBottomRecheck(BOTTOM_RECHECK_MS);
@@ -110,9 +123,10 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
         };
         pinFrameRef.current = { view, id: view.requestAnimationFrame(pinStep) };
       };
-      recheckRef.current = { view, id: view.setTimeout(verifyBottom, delay) };
+      if (delay === 0) verifyBottom();
+      else recheckRef.current = { view, id: view.setTimeout(verifyBottom, delay) };
     },
-    [scrollerElementRef, seekBottom, virtuosoRef],
+    [pinMeasuredBottom, scrollerElementRef, virtuosoRef],
   );
 
   const handleBottomLockScroll = useCallback(() => {
@@ -151,7 +165,7 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
   }, [cancelBottomLock]);
 
   const scrollToRealBottom = useCallback(
-    (behavior?: 'auto' | 'smooth') => {
+    (behavior?: 'auto' | 'smooth', source?: 'layout') => {
       cancelBottomLock();
       correctionAttemptsRef.current = 0;
       bottomLockUntilRef.current = Date.now() + BOTTOM_LOCK_MS;
@@ -159,6 +173,17 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
       if (scroller) previousScrollRef.current = { top: scroller.scrollTop, height: scroller.scrollHeight };
       activateBottomLockListeners();
       seekBottom(behavior);
+      if (source === 'layout' && scroller && typeof ResizeObserver !== 'undefined') {
+        // The preview changes the list width. Follow the rendered rows until
+        // the first settled recheck, then release them to the virtualizer.
+        const observer = new ResizeObserver(() => {
+          if (layoutObserverRef.current === observer && Date.now() <= bottomLockUntilRef.current) {
+            pinMeasuredBottom(scroller);
+          }
+        });
+        layoutObserverRef.current = observer;
+        for (const row of getRenderedMessageRows(scroller)) observer.observe(row);
+      }
       if (behavior === 'smooth') {
         const view = scroller?.ownerDocument.defaultView;
         if (scroller && view) {
@@ -173,8 +198,7 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
                 if (remaining <= 1) return;
                 correctionAttemptsRef.current += 1;
                 if (correctionAttemptsRef.current <= 8) {
-                  seekBottom(undefined, remaining);
-                  if (virtuosoRef.current) latest.scrollTop = latest.scrollHeight;
+                  pinMeasuredBottom(latest);
                   scheduleCorrection();
                 }
               }, 300),
@@ -185,15 +209,30 @@ export const useMessageListBottomLock = ({ scrollerElementRef, virtuosoRef }: Us
       }
       scheduleBottomRecheck(behavior === 'smooth' ? SMOOTH_RECHECK_MS : BOTTOM_RECHECK_MS);
     },
-    [activateBottomLockListeners, cancelBottomLock, scheduleBottomRecheck, scrollerElementRef, seekBottom, virtuosoRef],
+    [
+      activateBottomLockListeners,
+      cancelBottomLock,
+      pinMeasuredBottom,
+      scheduleBottomRecheck,
+      scrollerElementRef,
+      seekBottom,
+    ],
   );
 
   const handleTotalListHeightChanged = useCallback(() => {
-    if (bottomLockUntilRef.current > 0) {
-      bottomLockUntilRef.current = Date.now() + BOTTOM_LOCK_MS;
-    }
-    scheduleBottomRecheck();
-  }, [scheduleBottomRecheck]);
+    if (Date.now() > bottomLockUntilRef.current) return;
+    bottomLockUntilRef.current = Date.now() + BOTTOM_LOCK_MS;
+    if (pinFrameRef.current || correctionRef.current) return;
+    // While the preview changes the list width, Virtuoso can report its new
+    // height before the old rows leave the DOM. Let the index seek settle first.
+    if (layoutObserverRef.current) return scheduleBottomRecheck();
+    const scroller = scrollerElementRef.current;
+    if (!scroller) return;
+    // Keep the last reply above the composer during local reflows. A jump
+    // beyond the viewport needs Virtuoso to mount and measure the new rows.
+    const remaining = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop;
+    scheduleBottomRecheck(remaining < scroller.clientHeight ? 0 : BOTTOM_RECHECK_MS);
+  }, [scheduleBottomRecheck, scrollerElementRef]);
 
   return {
     scrollToRealBottom,

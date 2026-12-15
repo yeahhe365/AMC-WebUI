@@ -5,6 +5,7 @@ import { sendAnthropicMessageNonStream } from '@/services/api/protocols/anthropi
 import { sendOpenAICompatibleMessageNonStream } from '@/services/api/protocols/openai-compatible/openaiCompatibleApi';
 import { sendOpenAIResponsesNonStream } from '@/services/api/protocols/openai-responses/openaiResponsesApi';
 import type { ThirdPartyConnection } from '@/types';
+export { formatLatency } from '@/utils/format/durationFormat';
 
 export type LatencyGrade = 'fast' | 'normal' | 'slow' | 'error';
 
@@ -17,6 +18,7 @@ export interface ConnectionHealthProbeResult {
   grade: LatencyGrade;
   errorMessage?: string;
   diagnosticTip?: string;
+  skipped?: boolean;
 }
 
 export type ModelProbeResult = (ConnectionHealthProbeResult & { keyNumber?: number }) | { status: 'skipped' };
@@ -71,16 +73,6 @@ export const getLatencyBadgeStyles = (
         text: 'text-[var(--theme-text-danger)]',
       };
   }
-};
-
-/**
- * Format milliseconds into human-friendly string (e.g. 180ms or 1.45s).
- */
-export const formatLatency = (latencyMs: number): string => {
-  if (latencyMs < 1000) {
-    return `${Math.round(latencyMs)}ms`;
-  }
-  return `${(latencyMs / 1000).toFixed(2)}s`;
 };
 
 /**
@@ -222,6 +214,7 @@ export const probeThirdPartyConnection = async (
         modelId: options.modelId,
         timestamp: Date.now(),
         grade: 'error',
+        skipped: true,
         errorMessage: `Probe skipped: ${explicitSafety.skipReason}`,
         diagnosticTip: 'Please select a text or reasoning chat model for connection diagnostics.',
       };
@@ -249,6 +242,7 @@ export const probeThirdPartyConnection = async (
           modelId,
           timestamp: Date.now(),
           grade: 'error',
+          skipped: true,
           errorMessage: `Probe skipped: ${candidateSafety.skipReason}`,
           diagnosticTip: 'No safe chat completion models found in this connection to run connectivity probe.',
         };

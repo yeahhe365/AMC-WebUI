@@ -1,9 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 import { useI18n } from '@/contexts/I18nContext';
-import { ChevronDown, RotateCcw, Wand2 } from 'lucide-react';
+import { RotateCcw } from 'lucide-react';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
-import { SETTINGS_SECTION_CARD_CLASS, SETTINGS_SECTION_LABEL_CLASS } from '@/constants/designTokens';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { loadOpenUiSystemPrompt } from '@/features/prompts/promptRegistry';
 import { isOpenUiCustomPrompt } from '@/utils/live-ui/openUiProtocol';
 import {
@@ -11,38 +10,38 @@ import {
   updateLiveArtifactsSystemPromptForMode,
 } from '@/utils/live-ui/liveUiPromptSettings';
 import type { AppSettings } from '@/types';
-import type { SettingsUpdateHandler } from '@/components/settings/settingsTypes';
+
+const DRAFT_KEY = 'amc.openUiPromptDraft';
+
+function readDraft(savedPrompt: string): string | null {
+  try {
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null');
+    return draft?.base === savedPrompt && typeof draft.text === 'string' ? draft.text : null;
+  } catch {
+    return null;
+  }
+}
 
 export interface LiveUiSectionProps {
   currentSettings: AppSettings;
-  currentThemeId: string;
-  onUpdateSetting: SettingsUpdateHandler;
+  onUpdateSettings: (updates: Partial<AppSettings>) => void;
 }
 
-export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, onUpdateSetting }) => {
+export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, onUpdateSettings }) => {
   const { t } = useI18n();
-  const [isPromptExpanded, setIsPromptExpanded] = useState(false);
   const [builtInPrompt, setBuiltInPrompt] = useState('');
-  // Local editing draft. `null` means "not mid-edit": show the persisted custom
-  // prompt, or the built-in prompt when there is none. Any non-null value —
-  // including an empty string — is shown verbatim so the textarea can be cleared
-  // and rewritten from scratch instead of snapping back to the built-in prompt
-  // the moment the user deletes the last character.
-  const [draftPrompt, setDraftPrompt] = useState<string | null>(null);
   const liveArtifactsPromptMode = currentSettings.liveArtifactsPromptMode ?? 'inline';
-  const customLiveArtifactsSystemPrompt = getLiveArtifactsSystemPromptValue(currentSettings, liveArtifactsPromptMode);
-  const hasCustomLiveArtifactsSystemPrompt = isOpenUiCustomPrompt(customLiveArtifactsSystemPrompt);
-  const displayedLiveArtifactsSystemPrompt =
-    draftPrompt !== null
-      ? draftPrompt
-      : hasCustomLiveArtifactsSystemPrompt
-        ? customLiveArtifactsSystemPrompt
-        : builtInPrompt;
+  const savedPrompt = getLiveArtifactsSystemPromptValue(currentSettings, liveArtifactsPromptMode);
+  const [draftPrompt, setDraftPrompt] = useState(() => readDraft(savedPrompt));
+  const hasSavedText = Boolean(savedPrompt.trim());
+  const displayedPrompt = draftPrompt ?? (hasSavedText ? savedPrompt : builtInPrompt);
+  const hasCustomPrompt = isOpenUiCustomPrompt(savedPrompt);
+  const isDraft = draftPrompt !== null || (hasSavedText && !hasCustomPrompt);
+  const draftHelp = hasCustomPrompt ? 'settingsOpenUiDraftCustom' : 'settingsOpenUiDraftBuiltIn';
 
   useEffect(() => {
     let isStale = false;
 
-    if (!isPromptExpanded || builtInPrompt) return;
     loadOpenUiSystemPrompt()
       .then((prompt) => {
         if (!isStale) {
@@ -58,84 +57,87 @@ export const LiveUiSection: React.FC<LiveUiSectionProps> = ({ currentSettings, o
     return () => {
       isStale = true;
     };
-  }, [isPromptExpanded, builtInPrompt]);
+  }, []);
 
   const updatePromptForCurrentMode = (prompt: string) => {
-    onUpdateSetting('liveArtifactsSystemPrompt', '');
-    onUpdateSetting(
-      'liveArtifactsSystemPrompts',
-      updateLiveArtifactsSystemPromptForMode(currentSettings, liveArtifactsPromptMode, prompt),
-    );
+    onUpdateSettings({
+      liveArtifactsSystemPrompt: '',
+      liveArtifactsSystemPrompts: updateLiveArtifactsSystemPromptForMode(
+        currentSettings,
+        liveArtifactsPromptMode,
+        prompt,
+      ),
+    });
   };
 
-  // Persist the typed value (including an explicit empty string) and keep it in
-  // the draft so the textarea does not re-collapse to the built-in prompt.
+  // Keep partial edits in this tab without replacing the prompt used for requests.
+  const updateDraft = (text: string | null) => {
+    setDraftPrompt(text);
+    try {
+      if (text === null) sessionStorage.removeItem(DRAFT_KEY);
+      else sessionStorage.setItem(DRAFT_KEY, JSON.stringify({ base: savedPrompt, text }));
+    } catch {
+      // The editor still holds the draft if session storage is unavailable.
+    }
+  };
+
   const handlePromptChange = (value: string) => {
-    setDraftPrompt(value);
+    if (!isOpenUiCustomPrompt(value)) return updateDraft(value);
+    updateDraft(null);
     updatePromptForCurrentMode(value);
   };
 
   const handlePromptReset = () => {
-    setDraftPrompt(null);
-    updatePromptForCurrentMode('');
+    updateDraft(null);
+    if (hasSavedText) updatePromptForCurrentMode('');
   };
 
   return (
-    <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-2`}>
-      <h4 className={`${SETTINGS_SECTION_LABEL_CLASS} flex items-center gap-2`}>
-        <Wand2 size={14} strokeWidth={1.5} />
-        {t('settingsLiveArtifactsSectionTitle')}
-      </h4>
-      <div className="space-y-1">
-        <div className="py-1.5">
+    <div className="space-y-2" data-settings-item="models-live-artifacts">
+      <div className="flex min-w-0 items-center justify-between gap-2">
+        <label htmlFor="live-artifacts-prompt-input" className="text-sm font-medium text-[var(--theme-text-primary)]">
+          {t('settingsLiveArtifactsSystemPromptLabel')}
+        </label>
+        <button
+          id="live-artifacts-prompt-reset"
+          type="button"
+          aria-label={t('settingsLiveArtifactsSystemPromptReset')}
+          title={t('settingsLiveArtifactsSystemPromptReset')}
+          disabled={!hasSavedText && draftPrompt === null}
+          onClick={handlePromptReset}
+          className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} h-9 w-9 shrink-0 disabled:cursor-not-allowed disabled:opacity-45`}
+        >
+          <RotateCcw size={16} strokeWidth={1.75} aria-hidden="true" />
+        </button>
+      </div>
+      <textarea
+        id="live-artifacts-prompt-input"
+        value={displayedPrompt}
+        onChange={(event) => handlePromptChange(event.target.value)}
+        rows={12}
+        className={`custom-scrollbar block min-h-36 w-full resize-y rounded-lg border p-3 text-sm leading-relaxed focus:ring-2 aria-invalid:border-[var(--theme-text-danger)] ${SETTINGS_INPUT_CLASS}`}
+        placeholder={t('settingsLiveArtifactsSystemPromptPlaceholder')}
+        aria-invalid={isDraft}
+        data-settings-draft={isDraft || undefined}
+        aria-describedby="live-artifacts-prompt-help"
+      />
+      <div className="flex flex-wrap items-center gap-x-3">
+        <p
+          id="live-artifacts-prompt-help"
+          aria-live="polite"
+          className={`min-w-0 flex-auto text-xs leading-relaxed wrap-anywhere ${isDraft ? 'text-[var(--theme-text-danger)]' : 'text-[var(--theme-text-secondary)]'}`}
+        >
+          {t(isDraft ? draftHelp : 'settingsLiveArtifactsSystemPromptHelp')}
+        </p>
+        {draftPrompt !== null && (
           <button
-            id="live-artifacts-prompt-toggle"
             type="button"
-            aria-expanded={isPromptExpanded}
-            aria-controls="live-artifacts-prompt-panel"
-            onClick={() => setIsPromptExpanded((prev) => !prev)}
-            className={`flex w-full min-w-0 items-center justify-between gap-3 rounded-lg px-0 py-2 text-left text-sm font-medium text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+            onClick={() => updateDraft(null)}
+            className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded px-1 text-xs text-[var(--theme-text-link)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]`}
           >
-            <span>{t('settingsLiveArtifactsSystemPromptLabel')}</span>
-            <ChevronDown
-              size={16}
-              className={`flex-shrink-0 text-[var(--theme-text-secondary)] transition-transform duration-200 ${
-                isPromptExpanded ? 'rotate-180' : ''
-              }`}
-              strokeWidth={1.75}
-            />
+            {t('settingsOpenUiDiscardDraft')}
           </button>
-
-          {isPromptExpanded && (
-            <div id="live-artifacts-prompt-panel" className="mt-2">
-              <textarea
-                id="live-artifacts-prompt-input"
-                value={displayedLiveArtifactsSystemPrompt}
-                onChange={(event) => handlePromptChange(event.target.value)}
-                rows={10}
-                className={`w-full min-h-[144px] resize-y rounded-lg border p-2.5 text-sm transition-all duration-200 focus:ring-2 focus:ring-offset-0 no-scrollbar md:custom-scrollbar ${SETTINGS_INPUT_CLASS}`}
-                placeholder={t('settingsLiveArtifactsSystemPromptPlaceholder')}
-                aria-label={t('settingsLiveArtifactsSystemPromptLabel')}
-              />
-              <div className="mt-2 flex items-start justify-between gap-3">
-                <p className="min-w-0 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
-                  {t('settingsLiveArtifactsSystemPromptHelp')}
-                </p>
-                <button
-                  id="live-artifacts-prompt-reset"
-                  type="button"
-                  aria-label={t('settingsLiveArtifactsSystemPromptReset')}
-                  title={t('settingsLiveArtifactsSystemPromptReset')}
-                  disabled={!customLiveArtifactsSystemPrompt.trim() && draftPrompt === null}
-                  onClick={handlePromptReset}
-                  className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] text-[var(--theme-text-secondary)] transition-colors hover:border-[var(--theme-border-focus)] hover:text-[var(--theme-text-primary)] disabled:cursor-not-allowed disabled:opacity-45"
-                >
-                  <RotateCcw size={15} strokeWidth={1.75} />
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        )}
       </div>
     </div>
   );

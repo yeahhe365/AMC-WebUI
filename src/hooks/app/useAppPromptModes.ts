@@ -1,6 +1,6 @@
 import { type Dispatch, type SetStateAction, useCallback } from 'react';
 import { focusChatInput } from '@/utils/chat-input/focus';
-import type { AppSettings, ChatSettings, InputCommand } from '@/types';
+import type { AppSettings, ChatSettings, InputCommand, UploadedFile } from '@/types';
 import { useVisionPromptModes } from './useVisionPromptModes';
 import { useLiveUiPromptMode } from './useLiveUiPromptMode';
 
@@ -8,7 +8,7 @@ interface UseAppPromptModesOptions {
   setAppSettings: Dispatch<SetStateAction<AppSettings>>;
   currentChatSettings: ChatSettings;
   setCurrentChatSettings: (updater: (prev: ChatSettings) => ChatSettings) => void;
-  handleSendMessage: (args: { text: string }) => void;
+  handleSendMessage: (args: { text: string; files?: UploadedFile[] }) => void;
   setCommandedInput: (command: InputCommand) => void;
 }
 
@@ -47,11 +47,11 @@ export const useAppPromptModes = ({
       }
 
       if (type === 'follow-up') {
-        handleSendMessage({ text });
+        handleSendMessage({ text, files: [] });
         return;
       }
 
-      setCommandedInput({ text: `${text}\n`, id: Date.now() });
+      setCommandedInput({ text: `${text}\n`, id: Date.now(), mode: type === 'follow-up-fill' ? 'append' : 'replace' });
       focusChatInput(50, { caret: 'end' });
     },
     [handleSendMessage, handleToggleOpenUiFormatting, setCommandedInput],

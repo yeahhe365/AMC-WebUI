@@ -30,14 +30,14 @@ export const LogRow: React.FC<{ log: LogEntry }> = React.memo(({ log }) => {
   return (
     <div className="border-b border-[var(--theme-border-secondary)] hover:bg-[var(--theme-bg-tertiary)] text-xs group transition-colors">
       <div
-        className={`flex items-start p-2 gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] ${hasData ? 'cursor-pointer' : ''}`}
+        className={`flex flex-wrap items-start gap-x-3 gap-y-1 p-3 sm:flex-nowrap sm:p-2 [@media(pointer:coarse)]:min-h-11 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] ${hasData ? 'cursor-pointer' : ''}`}
         onClick={hasData ? toggleDataExpanded : undefined}
         onKeyDown={handleRowKeyDown}
         role={hasData ? 'button' : undefined}
         tabIndex={hasData ? 0 : undefined}
         aria-expanded={hasData ? isDataExpanded : undefined}
       >
-        <span className="w-20 text-[var(--theme-text-tertiary)] flex-shrink-0 font-mono opacity-70 pt-0.5">
+        <span className="w-24 text-[var(--theme-text-tertiary)] flex-shrink-0 font-mono opacity-70 pt-0.5">
           {timeString}.{ms}
         </span>
 
@@ -49,12 +49,12 @@ export const LogRow: React.FC<{ log: LogEntry }> = React.memo(({ log }) => {
           {log.category}
         </span>
 
-        <span className="flex-grow break-words whitespace-pre-wrap text-[var(--theme-text-primary)] font-mono leading-relaxed">
+        <span className="min-w-0 grow wrap-anywhere whitespace-pre-wrap max-sm:order-last max-sm:basis-full text-[var(--theme-text-primary)] font-mono leading-relaxed">
           {log.message}
         </span>
 
         {hasData && (
-          <div className="text-[var(--theme-text-tertiary)] opacity-50 group-hover:opacity-100 flex-shrink-0">
+          <div className="text-[var(--theme-text-tertiary)] opacity-50 group-hover:opacity-100 flex-shrink-0 max-sm:ml-auto">
             <ChevronDown
               size={14}
               className={`transition-transform duration-200 ${isDataExpanded ? 'rotate-180' : ''}`}

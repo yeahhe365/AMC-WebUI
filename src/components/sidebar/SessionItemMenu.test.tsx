@@ -322,8 +322,13 @@ describe('SessionItemMenu and SessionItemContextMenu', () => {
     expect(confirmBox).toBeInTheDocument();
     expect(confirmBox).toHaveTextContent('Delete this chat?');
 
-    // Click Cancel
-    const cancelBtn = screen.getByText('Cancel');
+    const cancelBtn = screen.getByRole('button', { name: 'Cancel' });
+    const deleteBtn = screen.getByRole('button', { name: 'Delete' });
+    expect(cancelBtn).toHaveFocus();
+    fireEvent.keyDown(cancelBtn, { key: 'Tab' });
+    expect(deleteBtn).toHaveFocus();
+    fireEvent.keyDown(deleteBtn, { key: 'ArrowLeft' });
+    expect(cancelBtn).toHaveFocus();
     fireEvent.click(cancelBtn);
     expect(screen.queryByTestId('inline-delete-confirm')).toBeNull();
     expect(screen.getByText('Delete')).toBeInTheDocument();

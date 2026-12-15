@@ -1,8 +1,11 @@
 import React from 'react';
 import { Virtuoso } from 'react-virtuoso';
-import { Check, Pin } from 'lucide-react';
+import { Check, CircleAlert, CircleCheck, CircleMinus, CircleX, Pin } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import { type ModelOption } from '@/types';
+import { useHasCoarsePointer } from '@/hooks/ui/useDevice';
+import { GEMINI_PROVIDER_ID, type ModelOption } from '@/types';
+import { GEMINI_PROVIDER_UI_ID, useProviderUiStore, type ProviderUiState } from '@/stores/providerUiStore';
+import { formatLatency } from '@/utils/format/durationFormat';
 import {
   getModelProviderSectionLabelKey,
   getSettingsModelOptionId,
@@ -15,6 +18,61 @@ type ModelCatalogListVariant = 'picker' | 'compact-picker' | 'settings';
 
 /** Rows rendered before DOM measurement kicks in; keeps short catalogs fully visible on first paint and in tests. */
 const INITIAL_ITEM_COUNT = 60;
+
+const TEST_STATES = {
+  success: { icon: CircleCheck, label: 'modelPickerTestPassed', color: 'text-[var(--theme-text-success)]' },
+  error: { icon: CircleX, label: 'modelPickerTestFailed', color: 'text-[var(--theme-text-danger)]' },
+  partial: { icon: CircleAlert, label: 'modelPickerTestPartial', color: 'text-[var(--theme-text-warning)]' },
+  skipped: { icon: CircleMinus, label: 'modelPickerTestSkipped', color: 'text-[var(--theme-text-secondary)]' },
+};
+
+function getModelTestResult(state: ProviderUiState, model: ModelOption) {
+  if (model.unavailable || model.missingApiKey) return null;
+  const isGemini =
+    !model.providerId || model.providerId === GEMINI_PROVIDER_ID || model.providerId === GEMINI_PROVIDER_UI_ID;
+  if (model.apiMode && isGemini !== (model.apiMode === 'gemini-native')) return null;
+  const connectionId = isGemini ? GEMINI_PROVIDER_UI_ID : model.providerId;
+  if (!connectionId) return null;
+
+  const probe = state.modelProbeResultsByConnection[connectionId]?.[model.id];
+  if (probe?.status === 'skipped') return probe;
+  const matchingProbe = probe?.connectionId === connectionId && probe.modelId === model.id ? probe : null;
+
+  // Older profiles kept connection tests separately from single and batch model tests.
+  if (isGemini) {
+    return matchingProbe ?? (state.geminiTestResult?.modelId === model.id ? state.geminiTestResult : null);
+  }
+  const health = state.healthResultByConnection[connectionId];
+  if (
+    health?.connectionId === connectionId &&
+    health.modelId === model.id &&
+    !health.skipped &&
+    (!matchingProbe || health.timestamp > matchingProbe.timestamp)
+  ) {
+    return health;
+  }
+  return matchingProbe;
+}
+
+const ModelTestResult: React.FC<{ model: ModelOption }> = ({ model }) => {
+  const { t } = useI18n();
+  const result = useProviderUiStore((state) => getModelTestResult(state, model));
+  if (!result) return null;
+  const status = TEST_STATES[result.status];
+  if (!status) return null;
+  const latency = result.status === 'skipped' ? null : result.latencyMs;
+  return (
+    <div className="flex items-start gap-1 text-xs leading-4 text-[var(--theme-text-secondary)]">
+      <status.icon size={12} aria-hidden="true" className={`mt-0.5 shrink-0 ${status.color}`} />
+      <span className="min-w-0 wrap-anywhere">
+        {t(status.label)}
+        {latency != null && latency > 0 && (
+          <span className="whitespace-nowrap tabular-nums"> · {formatLatency(latency)}</span>
+        )}
+      </span>
+    </div>
+  );
+};
 
 interface ModelCatalogRow {
   kind: 'entry';
@@ -42,14 +100,15 @@ interface ModelCatalogListProps {
   activeBadgeLabel?: string;
   /** Keyboard highlight while focus stays on the search field. */
   activeEntry?: ModelCatalogEntry;
-  /** Row shown in the compact picker's details panel. */
-  previewEntry?: ModelCatalogEntry;
+  activeOptionRef?: React.Ref<HTMLButtonElement>;
   /** Click behavior for an available entry; unavailable entries stay inert. */
   onSelectEntry: (entry: ModelCatalogEntry) => void;
   /** Optional hover callback for showing detailed model specifications card. */
-  onHoverEntry?: (entry: ModelCatalogEntry | null) => void;
+  onHoverEntry?: (entry: ModelCatalogEntry) => void;
   /** When set, the virtual scroller reuses this scroll parent instead of owning its scroll. */
   scrollParent?: HTMLElement | null;
+  onContentHeightChange?: (height: number) => void;
+  onBottomChange?: (atBottom: boolean) => void;
   /** Fired once the virtual scroller mounts so callers can scroll a row into view. */
   onScrollerReady?: (scroller: HTMLElement | null) => void;
   /**
@@ -73,16 +132,19 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
   isEntrySelected,
   activeBadgeLabel,
   activeEntry,
-  previewEntry,
+  activeOptionRef,
   onSelectEntry,
   onHoverEntry,
   scrollParent,
   onScrollerReady,
+  onContentHeightChange,
+  onBottomChange,
   virtualRef,
 }) => {
   const { t } = useI18n();
   const isPicker = variant !== 'settings';
   const isCompact = variant === 'compact-picker';
+  const coarsePointer = useHasCoarsePointer();
 
   // Muted text color differs per surface: tertiary in the picker dropdown,
   // secondary in the settings list — same tokens as the original components.
@@ -111,31 +173,29 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
     });
     return result;
   }, [sections, t]);
-  const nameCountsBySection = React.useMemo(() => {
-    if (!isCompact) return sections.map(() => null);
-    return sections.map((section) => {
-      const counts = new Map<string, number>();
-      section.entries.forEach(({ name }) => counts.set(name, (counts.get(name) ?? 0) + 1));
-      return counts;
-    });
-  }, [isCompact, sections]);
 
   const itemContent = React.useCallback(
-    (_index: number, row: ModelCatalogRow | undefined) => {
+    (index: number, row: ModelCatalogRow | undefined) => {
       if (!row) return null;
       const { section, sectionIndex, headerLabel: label, withHeader } = row;
       const entry = row.entry!;
-      const nameCounts = nameCountsBySection[sectionIndex];
       const isSelected = isEntrySelected(entry);
       const isActive = activeEntry === entry;
       const optionKey = `${entry.model.providerId ?? optionKeyFallbackProviderId}:${entry.id}`;
       const isUnavailable = Boolean(entry.model.unavailable);
+      const optionProps = {
+        ref: isActive ? activeOptionRef : undefined,
+        'aria-description': label,
+        'aria-posinset': index + 1,
+        'aria-setsize': rows.length,
+        tabIndex: -1,
+      };
 
       const header = withHeader ? (
         <div>
           {label && (
             <div
-              className={`pt-1 pb-1 font-semibold ${isCompact ? 'px-2.5 text-micro leading-4' : 'px-2 text-xs uppercase tracking-[0.08em]'} ${mutedTextClass}`}
+              className={`wrap-anywhere pb-1 font-semibold text-xs ${isCompact ? `px-3 text-[var(--theme-text-secondary)] ${sectionIndex ? 'pt-3' : 'pt-1.5'}` : `pt-1 px-2 uppercase tracking-[0.08em] ${mutedTextClass}`}`}
             >
               {label}
               {section.unavailable ? ` · ${t('thirdPartyConnectionUnavailable')}` : ''}
@@ -166,33 +226,25 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
       if (isPicker) {
         return wrapWithHeader(
           <button
+            {...optionProps}
             id={`${optionIdPrefix}-${optionKey}`}
             role="option"
             type="button"
             aria-selected={isSelected}
             aria-disabled={isUnavailable}
-            data-previewed={isCompact && previewEntry === entry ? true : undefined}
+            data-previewed={isActive || undefined}
             disabled={isUnavailable}
-            tabIndex={isCompact ? -1 : undefined}
             title={isCompact ? `${entry.name} · ${entry.id}` : undefined}
             onClick={() => onSelectEntry(entry)}
-            onMouseEnter={() => onHoverEntry?.(entry)}
-            onMouseLeave={() => onHoverEntry?.(null)}
-            onPointerEnter={() => onHoverEntry?.(entry)}
+            onPointerMove={(event) => {
+              // Scrolling virtual rows under a stationary pointer must not change the keyboard target.
+              if (!isActive && !isUnavailable && event.pointerType !== 'touch') onHoverEntry?.(entry);
+            }}
             onFocus={() => onHoverEntry?.(entry)}
-            onBlur={() => onHoverEntry?.(null)}
-            className={`group w-full text-left text-sm flex justify-between transition-colors outline-none ${
+            className={`${surface.option} flex w-full justify-between rounded-[10px] px-3 text-left text-sm outline-none transition-colors focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] ${
               isCompact
-                ? `${surface.option} min-h-9 items-center rounded-lg px-2.5 py-1.5 focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)] [@media(pointer:coarse)]:min-h-11`
-                : `items-start rounded-xl border px-3 py-2.5 ${
-                    isUnavailable
-                      ? 'opacity-50 cursor-not-allowed border-transparent'
-                      : `cursor-pointer ${
-                          isSelected
-                            ? 'bg-[var(--theme-bg-tertiary)]/60 border-[var(--theme-border-secondary)]'
-                            : 'bg-transparent border-transparent hover:bg-[var(--theme-bg-tertiary)] hover:border-[var(--theme-border-secondary)]'
-                        } ${isActive && !isSelected ? 'bg-[var(--theme-bg-tertiary)] border-[var(--theme-border-secondary)]' : ''}`
-                  }`
+                ? 'min-h-9.5 items-center py-1.5 pointer-coarse:min-h-11.5 pointer-coarse:text-title-sm'
+                : 'items-start py-2.5'
             }`}
           >
             <div
@@ -202,15 +254,19 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
               <div className="min-w-0 flex-grow">
                 <div className={`flex items-center gap-x-2 ${isCompact ? 'min-w-0' : 'flex-wrap'}`}>
                   <span
-                    className={`truncate ${isSelected ? 'text-[var(--theme-text-link)] font-semibold' : 'text-[var(--theme-text-primary)]'}`}
+                    className={
+                      isCompact
+                        ? `wrap-anywhere leading-5 text-[var(--theme-text-primary)] ${isSelected ? 'font-semibold' : 'font-medium'}`
+                        : `wrap-anywhere text-[var(--theme-text-primary)] ${isSelected ? 'font-semibold' : ''}`
+                    }
                     title={isCompact ? undefined : entry.name}
                   >
                     {entry.name}
                   </span>
-                  {entry.model.isPinned && (
+                  {!isCompact && entry.model.isPinned && (
                     <Pin
                       size={11}
-                      className={`shrink-0 ${isCompact ? 'text-[var(--theme-text-tertiary)]' : 'text-[var(--theme-border-focus)] fill-current'}`}
+                      className="shrink-0 text-[var(--theme-border-focus)] fill-current"
                       data-testid="model-pinned-icon"
                     />
                   )}
@@ -220,15 +276,30 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                     </span>
                   )}
                 </div>
-                {(!isCompact || (nameCounts?.get(entry.name) ?? 0) > 1) && (
-                  <div className="mt-0.5 truncate font-mono text-xs text-[var(--theme-text-tertiary)]">{entry.id}</div>
+                {(!isCompact || section.duplicateNames?.has(entry.name)) && (
+                  <div className="mt-0.5 wrap-anywhere font-mono text-xs text-[var(--theme-text-secondary)]">
+                    {entry.id}
+                  </div>
                 )}
+                <ModelTestResult model={entry.model} />
               </div>
             </div>
 
-            <div className={`flex items-center gap-1 flex-shrink-0 ${isCompact ? 'pl-1' : 'pl-3 pt-0.5'}`}>
+            <div className={`flex items-center shrink-0 ${isCompact ? 'gap-2 pl-1' : 'pl-3 pt-0.5'}`}>
+              {isCompact && entry.model.isPinned && (
+                <Pin
+                  size={13}
+                  aria-hidden="true"
+                  className={`text-[var(--theme-text-tertiary)] ${isSelected ? '' : 'mr-6'}`}
+                  data-testid="model-pinned-icon"
+                />
+              )}
               {isSelected && (
-                <Check size={14} className="text-[var(--theme-text-link)]" strokeWidth={isCompact ? 2 : 1.5} />
+                <Check
+                  size={isCompact ? 16 : 14}
+                  className="text-[var(--theme-text-link)]"
+                  strokeWidth={isCompact ? 2.5 : 1.5}
+                />
               )}
             </div>
           </button>,
@@ -237,6 +308,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
 
       return wrapWithHeader(
         <button
+          {...optionProps}
           type="button"
           id={getSettingsModelOptionId(optionIdPrefix, entry)}
           data-testid={`settings-model-option-${optionKey}`}
@@ -244,7 +316,6 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
           aria-selected={isSelected}
           aria-disabled={isUnavailable}
           disabled={isUnavailable}
-          tabIndex={-1}
           onPointerDown={(event) => {
             event.preventDefault();
           }}
@@ -283,7 +354,7 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
                 </span>
               )}
             </div>
-            <div className="text-xs text-[var(--theme-text-secondary)] font-mono truncate opacity-70">{entry.id}</div>
+            <div className="wrap-anywhere font-mono text-xs text-[var(--theme-text-secondary)]">{entry.id}</div>
           </div>
 
           {isSelected && (
@@ -297,18 +368,18 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
     },
     [
       activeEntry,
+      activeOptionRef,
       activeBadgeLabel,
       isCompact,
       isEntrySelected,
       isPicker,
       mutedTextClass,
-      nameCountsBySection,
       onHoverEntry,
       onSelectEntry,
       optionIdPrefix,
       optionKeyFallbackProviderId,
-      previewEntry,
       renderModelIcon,
+      rows.length,
       t,
     ],
   );
@@ -357,18 +428,25 @@ export const ModelCatalogList: React.FC<ModelCatalogListProps> = ({
     );
   }
 
+  // Keep short catalogs accessible in full, including off-screen category headings.
+  const largePicker = isCompact && rows.length > 32;
+  // Estimate a normal row including its gap, since the first row also contains the heading.
+  const rowHeight = coarsePointer ? 48 : 40;
   return (
     <Virtuoso
       ref={virtualRef}
+      tabIndex={-1}
+      defaultItemHeight={largePicker ? rowHeight : undefined}
       className="custom-scrollbar min-h-0 flex-1"
-      style={{ height: '100%', minHeight: 200 }}
+      totalListHeightChanged={onContentHeightChange}
+      atBottomStateChange={onBottomChange}
       scrollerRef={handleScrollerRef}
       data={rows}
       itemContent={itemContent}
       computeItemKey={computeItemKey}
       components={rowComponents}
-      initialItemCount={Math.min(INITIAL_ITEM_COUNT, rows.length)}
-      increaseViewportBy={2000}
+      initialItemCount={Math.min(largePicker ? 14 : INITIAL_ITEM_COUNT, rows.length)}
+      increaseViewportBy={largePicker ? 180 : 2000}
     />
   );
 };

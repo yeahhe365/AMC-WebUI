@@ -1,11 +1,41 @@
 import { act } from 'react';
-import { fireEvent } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfirmationModal } from './ConfirmationModal';
 
 describe('ConfirmationModal', () => {
   const renderer = setupTestRenderer({ providers: { language: 'en' } });
+
+  it('keeps a pending action from running twice and lets the user retry a failure', async () => {
+    const onClose = vi.fn();
+    const request = Promise.withResolvers<void>();
+    const onConfirm = vi.fn().mockReturnValueOnce(request.promise);
+    renderer.render(
+      <ConfirmationModal
+        isOpen
+        title="Clear logs"
+        message="Remove logs?"
+        onConfirm={onConfirm}
+        onClose={onClose}
+        confirmLabel="Clear"
+      />,
+    );
+
+    const confirm = screen.getByRole('button', { name: 'Clear' });
+    fireEvent.click(confirm);
+    fireEvent.click(confirm);
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('aria-busy', 'true');
+    await act(async () => {
+      request.reject(new Error('Storage error'));
+    });
+    expect(screen.getByRole('alert')).toHaveTextContent('Please try again');
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(confirm);
+    expect(onConfirm).toHaveBeenCalledTimes(2);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
   it('renders title, description and calls onConfirm on confirmation', () => {
     const onClose = vi.fn();

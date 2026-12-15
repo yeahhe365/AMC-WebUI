@@ -1,4 +1,6 @@
 import { act } from 'react';
+import { fireEvent, within } from '@testing-library/react';
+import { useProviderUiStore } from '@/stores/providerUiStore';
 import { setupTestRenderer } from '@/test/render/renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModelOption } from '@/types';
@@ -8,23 +10,21 @@ import { expectNoModelBadges } from '@/test/model-selector/assertions';
 const renderPicker = ({
   models,
   selectedId,
+  compact,
   onSelect = vi.fn(),
 }: {
   models: ModelOption[];
   selectedId: string;
+  compact?: boolean;
   onSelect?: (modelId: string) => void;
 }) => (
   <ModelPicker
     models={models}
     selectedId={selectedId}
+    compact={compact}
     onSelect={onSelect}
-    renderTrigger={({ isOpen, setIsOpen, selectedModel }) => (
-      <button
-        type="button"
-        data-testid="model-picker-trigger"
-        aria-expanded={isOpen}
-        onClick={() => setIsOpen(!isOpen)}
-      >
+    renderTrigger={({ isOpen, onTriggerClick, selectedModel }) => (
+      <button type="button" data-testid="model-picker-trigger" aria-expanded={isOpen} onClick={onTriggerClick}>
         {selectedModel?.name ?? 'Select model'}
       </button>
     )}
@@ -42,7 +42,64 @@ describe('ModelPicker behavior', () => {
   ];
 
   afterEach(() => {
+    act(() => useProviderUiStore.getState().resetProviderUiState());
     vi.clearAllMocks();
+  });
+
+  it.each([true, false])('shows only the last test for each provider and model (compact %s)', (compact) => {
+    const modelId = 'gemini-shared';
+    const provider = { apiMode: 'third-party', providerId: 'conn-a' } as const;
+    const ui = useProviderUiStore.getState();
+    ui.setGeminiTestResult({ modelId, status: 'partial', grade: null, latencyMs: null, message: null });
+    ui.setGeminiTestResult(null);
+    const test = {
+      connectionId: 'conn-a',
+      modelId,
+      status: 'success',
+      grade: 'normal',
+      latencyMs: 1280,
+      timestamp: 1,
+    } as const;
+    ui.setConnectionHealthResult('conn-a', test);
+    ui.setModelProbeResult('conn-a', 'unrelated', test);
+    ui.setModelProbeResult('conn-b', modelId, { status: 'skipped' });
+    renderer.render(
+      renderPicker({
+        models: [
+          { id: modelId, name: 'Native', apiMode: 'gemini-native', providerId: 'gemini-native' },
+          { id: modelId, name: 'First', ...provider },
+          { id: 'unrelated', name: 'Unrelated', ...provider },
+          { id: modelId, name: 'Second', ...provider, providerId: 'conn-b' },
+          { id: modelId, name: 'Orphan', apiMode: 'third-party' },
+        ],
+        selectedId: modelId,
+        compact,
+      }),
+    );
+    const view = within(renderer.container);
+    act(() => view.getByTestId('model-picker-trigger').click());
+    const option = (name: string) => view.getByRole('option', { name: new RegExp(name) });
+    expect(option('Native')).toHaveAccessibleName(/Some keys passed the last test/);
+    expect(option('First')).toHaveAccessibleName(/Last test passed\s*· 1\.28s/);
+    expect(option('Second')).toHaveAccessibleName(/Last test skipped/);
+    expect(option('Unrelated')).not.toHaveTextContent(/test/i);
+    expect(option('Orphan')).not.toHaveTextContent(/test/i);
+
+    act(() =>
+      ui.setModelProbeResult('conn-a', modelId, {
+        ...test,
+        timestamp: 2,
+        status: 'error',
+        grade: 'error',
+        latencyMs: 81,
+        errorMessage: 'private provider response',
+      }),
+    );
+    expect(option('First')).toHaveAccessibleName(/Last test failed\s*· 81ms/);
+    expect(renderer.container).not.toHaveTextContent('private provider response');
+    act(() => ui.invalidateConnectionProbes('conn-a'));
+    expect(option('First')).not.toHaveTextContent(/test/i);
+    expect(option('Native')).toHaveTextContent(/Some keys passed/);
   });
 
   it('renders a plain model list without search, badges, or section labels', () => {
@@ -111,6 +168,133 @@ describe('ModelPicker behavior', () => {
 
     expect(onSelect).toHaveBeenCalledWith('gemma-4-31b-it', undefined);
     expect(renderer.container.querySelector('[role="listbox"]')).toBeNull();
+  });
+
+  it.each(['ArrowUp', 'ArrowDown', 'Enter', 'Escape'])('leaves %s to the IME in model search', (key) => {
+    const onSelect = vi.fn();
+    renderer.render(renderPicker({ compact: true, models, selectedId: models[1].id, onSelect }));
+    const view = within(renderer.container);
+    fireEvent.click(view.getByTestId('model-picker-trigger'));
+    const search = view.getByRole('combobox');
+    fireEvent.change(search, { target: { value: 'gemini' } });
+    const active = search.getAttribute('aria-activedescendant');
+
+    expect(fireEvent.keyDown(search, { key, isComposing: true })).toBe(true);
+    expect(fireEvent.keyDown(search, { key, isComposing: false, keyCode: 229 })).toBe(true);
+    expect(search).toHaveFocus();
+    expect(search).toHaveAttribute('aria-activedescendant', active);
+    expect(onSelect).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledWith(models[0].id, undefined);
+  });
+
+  it('previews and confirms the first available search result even when providers share a model ID', () => {
+    const onSelect = vi.fn();
+    renderer.render(
+      renderPicker({
+        compact: true,
+        models: [
+          ...models,
+          { id: 'shared', name: 'First', apiMode: 'third-party', providerId: 'a', unavailable: true },
+          { id: 'shared', name: 'Second', apiMode: 'third-party', providerId: 'b' },
+        ],
+        selectedId: 'gemini-3-flash-preview',
+        onSelect,
+      }),
+    );
+    const view = within(renderer.container);
+    fireEvent.click(view.getByTestId('model-picker-trigger'));
+    const search = view.getByRole('combobox');
+    fireEvent.change(search, { target: { value: 'shared' } });
+
+    const [unavailable, available] = view.getAllByRole('option');
+    expect(unavailable).toBeDisabled();
+    expect(search).toHaveAttribute('aria-activedescendant', available.id);
+    expect(view.getByTestId('model-detail-card')).toHaveTextContent('Second');
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledWith('shared', 'b');
+  });
+
+  it('keeps the distinguishing model ID when a search leaves just one version', () => {
+    renderer.render(
+      renderPicker({
+        compact: true,
+        models: [
+          { id: 'custom-128k-fp16', name: 'Custom' },
+          { id: 'custom-128k-int8', name: 'Custom' },
+        ],
+        selectedId: 'custom-128k-int8',
+      }),
+    );
+    const view = within(renderer.container);
+    fireEvent.click(view.getByTestId('model-picker-trigger'));
+    const search = view.getByRole('combobox');
+    expect(search).toHaveFocus();
+    expect(view.getByRole('option', { selected: true })).toHaveTextContent('custom-128k-int8');
+    fireEvent.change(search, { target: { value: '128K-fp16' } });
+    expect(view.getByRole('option')).toHaveTextContent('custom-128k-fp16');
+  });
+
+  it('hides stale details for an empty search result and restores focus and the selection on clear', () => {
+    const onSelect = vi.fn();
+    renderer.render(renderPicker({ compact: true, models, selectedId: 'gemma-4-31b-it', onSelect }));
+    const view = within(renderer.container);
+    fireEvent.click(view.getByTestId('model-picker-trigger'));
+    const search = view.getByRole('combobox');
+    const detailPanel = view.getByTestId('model-picker-detail-hovercard');
+    expect(view.getByRole('option', { selected: true })).toHaveAccessibleDescription('Text & research');
+    fireEvent.change(search, { target: { value: 'no-match' } });
+    expect(search).not.toHaveAttribute('aria-activedescendant');
+    expect(view.queryByTestId('model-detail-card')).toBeNull();
+    expect(within(detailPanel).getByRole('status')).toHaveTextContent('No matching models');
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onSelect).not.toHaveBeenCalled();
+
+    const clear = view.getByRole('button', { name: 'Clear search' });
+    clear.focus();
+    fireEvent.click(clear);
+    expect(search).toHaveFocus();
+    expect(search).toHaveValue('');
+    expect(search).toHaveAttribute('aria-activedescendant', view.getByRole('option', { selected: true }).id);
+    expect(view.getByTestId('model-detail-card')).toHaveTextContent('Gemma 4 31B IT');
+  });
+
+  it('keeps navigation on the clear button separate from model selection', () => {
+    renderer.render(renderPicker({ compact: true, models, selectedId: models[0].id }));
+    const view = within(renderer.container);
+    fireEvent.click(view.getByTestId('model-picker-trigger'));
+    const search = view.getByRole('combobox');
+    fireEvent.change(search, { target: { value: 'gemini' } });
+    const clear = view.getByRole('button', { name: 'Clear search' });
+    clear.focus();
+    const active = search.getAttribute('aria-activedescendant');
+    fireEvent.keyDown(clear, { key: 'ArrowDown' });
+    expect(search).toHaveAttribute('aria-activedescendant', active);
+    fireEvent.keyDown(clear, { key: 'Escape' });
+    expect(view.queryByRole('listbox')).toBeNull();
+  });
+
+  it('reveals a mostly clipped option before confirming it with Enter', () => {
+    const onSelect = vi.fn();
+    renderer.render(renderPicker({ compact: true, models, selectedId: models[0].id, onSelect }));
+    const view = within(renderer.container);
+    fireEvent.click(view.getByTestId('model-picker-trigger'));
+    const search = view.getByRole('combobox');
+    fireEvent.keyDown(search, { key: 'ArrowDown' });
+    const option = view.getByRole('option', { name: /Gemma 4 31B/ });
+    const scroller = option.closest<HTMLElement>('[data-virtuoso-scroller]')!;
+    Object.defineProperty(scroller, 'clientHeight', { value: 200 });
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 320, 200));
+    vi.spyOn(option, 'getBoundingClientRect').mockImplementation(
+      () => new DOMRect(0, 198 - scroller.scrollTop, 320, 44),
+    );
+
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onSelect).not.toHaveBeenCalled();
+    expect(option.getBoundingClientRect().bottom).toBeLessThanOrEqual(200);
+    fireEvent.keyDown(search, { key: 'Enter' });
+    expect(onSelect).toHaveBeenCalledWith('gemma-4-31b-it', undefined);
   });
 
   it('links the open model list to an active option', () => {
@@ -226,21 +410,17 @@ describe('ModelPicker behavior', () => {
         ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    const hovercard = renderer.container.querySelector('[data-testid="model-picker-detail-hovercard"]');
-    expect(hovercard).toBeTruthy();
-    expect(hovercard?.textContent).toContain('Gemini 3 Flash Preview');
+    const hovercard = within(renderer.container).getByTestId('model-picker-detail-hovercard');
+    expect(hovercard).toHaveTextContent('Gemini 3 Flash Preview');
+    hovercard.scrollTop = 64;
 
-    const gemmaOption = Array.from(renderer.container.querySelectorAll('[role="option"]')).find((option) =>
-      option.textContent?.includes('Gemma 4 31B IT'),
-    );
-    expect(gemmaOption).toBeTruthy();
+    const gemmaOption = within(renderer.container).getByRole('option', { name: /Gemma 4 31B IT/ });
+    fireEvent.mouseOver(gemmaOption);
+    expect(hovercard).toHaveTextContent('Gemini 3 Flash Preview');
+    fireEvent.pointerMove(gemmaOption, { pointerType: 'mouse' });
 
-    act(() => {
-      gemmaOption?.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
-      gemmaOption?.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true }));
-    });
-
-    expect(hovercard?.textContent).toContain('Gemma 4 31B IT');
+    expect(hovercard).toHaveTextContent('Gemma 4 31B IT');
+    expect(hovercard.scrollTop).toBe(0);
   });
 
   it('filters out models with visibleInSelector false unless currently selected', () => {

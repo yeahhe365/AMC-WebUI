@@ -3,6 +3,7 @@ import {
   isGemini3Model,
   isGemini4LiveModel,
   isGemmaModel,
+  isMusicGenerationModel,
   isNanoBanana3Model,
   isReasoningModel,
   isGrokReasoningModel,
@@ -24,7 +25,7 @@ export interface ModelCapabilityTag {
   id: string;
   labelKey: string;
   defaultLabel: string;
-  category: 'reasoning' | 'vision' | 'tools' | 'search' | 'code' | 'audio' | 'image' | 'pdf';
+  category: 'reasoning' | 'vision' | 'tools' | 'search' | 'code' | 'audio' | 'image' | 'music' | 'pdf';
 }
 
 export interface ThinkingLevelSpec {
@@ -40,7 +41,7 @@ export interface ModelSpecification {
   modelId: string;
   modelName: string;
   providerDisplayName: string;
-  contextWindow: string;
+  contextWindow?: string;
   maxOutput?: string;
   capabilities: ModelCapabilityTag[];
   modalities: ModelModalityTag[];
@@ -221,7 +222,8 @@ const resolveProviderDisplayName = (model: ModelOption): string => {
   }
 
   const id = model.id.toLowerCase();
-  if (id.includes('gemini') || id.includes('gemma') || id.includes('robotics')) return 'Google Gemini';
+  if (id.includes('gemini') || id.includes('gemma') || id.includes('robotics') || isMusicGenerationModel(id))
+    return 'Google Gemini';
   if (
     id.includes('gpt-') ||
     id.startsWith('o4') ||
@@ -671,7 +673,7 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
     !caps.isTranscribeModel &&
     !caps.isLiveTranslate &&
     (nanoBanana3 || isReasoningModel(modelId) || isGemini3Model(modelId) || isGemmaModel(modelId));
-  const isVision = !isRoboticsStreaming && isVisionSupportedModel(modelId);
+  const isVision = caps.isMusicGenerationModel || (!isRoboticsStreaming && isVisionSupportedModel(modelId));
   const isAudio = isAudioSupportedModel(modelId);
   const isVideo = isVideoSupportedModel(modelId);
   const isPdf = isPdfSupportedModel(modelId);
@@ -780,7 +782,17 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
     });
   }
 
-  const { contextWindow, maxOutput } = resolveContextWindow(modelId);
+  if (caps.isMusicGenerationModel) {
+    capabilities.push({
+      id: 'music',
+      labelKey: 'modelPickerCategoryMusic',
+      defaultLabel: 'Music generation',
+      category: 'music',
+    });
+  }
+
+  // Music generation has no text token limits in the catalog.
+  const limits = caps.isMusicGenerationModel ? undefined : resolveContextWindow(modelId);
   const thinkingLevelSpec = isRoboticsStreaming ? undefined : resolveThinkingLevelSpec(modelId);
   const thinkingLevelRange = isRoboticsStreaming ? undefined : resolveThinkingLevelRange(modelId);
   const thinkingBudgetRange = resolveThinkingBudget(modelId);
@@ -791,8 +803,7 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
     modelId,
     modelName: model.name,
     providerDisplayName: resolveProviderDisplayName(model),
-    contextWindow,
-    maxOutput,
+    ...limits,
     capabilities,
     modalities,
     thinkingLevelSpec,

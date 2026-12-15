@@ -10,7 +10,7 @@ AMC provides Gemini cloud code execution and a browser-side Pyodide Python envir
 | Aspect         | Gemini code execution          | Local Pyodide                                                     |
 | -------------- | ------------------------------ | ----------------------------------------------------------------- |
 | Execution host | Google servers                 | Browser Web Worker                                                |
-| Enable through | Tools menu or `/code`          | Settings → MCP → built-in Python sandbox                          |
+| Enable through | Tools menu or `/code`          | Settings → Tools & shortcuts → MCP → built-in Python sandbox      |
 | Dependencies   | Upstream runtime               | micropip included, scientific packages loaded on demand           |
 | Files          | Attachments supported upstream | Available chat input files mounted in a virtual working directory |
 | Outputs        | Upstream execution results     | Text, captured images, and generated files                        |
@@ -21,7 +21,7 @@ With a supported Gemini-native model, toggle code execution in the tools menu or
 
 ## Local Python
 
-Enable the built-in Python sandbox under **Settings → MCP** to let the model invoke its tool. Executable Python code blocks also offer a local run action.
+Enable the built-in Python sandbox under **Settings → Tools & shortcuts → MCP** to let the model invoke its tool. Executable Python code blocks also offer a local run action.
 
 Pyodide runs in a Web Worker. Only `micropip` is preloaded. Packages such as numpy, pandas, and matplotlib load on first import. Additional Pyodide-compatible packages can be installed through micropip. Packages requiring native host extensions may be unavailable.
 

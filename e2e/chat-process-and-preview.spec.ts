@@ -36,6 +36,7 @@ async function openChat(
   page: Page,
   messages: Array<SeededMessage & Record<string, unknown>>,
   additionalSessions: SeededSession[] = [],
+  appSettings: Record<string, unknown> = {},
 ) {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await seedAppState(page, {
@@ -46,6 +47,7 @@ async function openChat(
       apiKey: 'e2e-key',
       isAutoTitleEnabled: false,
       isStreamingEnabled: true,
+      ...appSettings,
     },
     session: { id: sessionId, title: 'Preview examples', settings: { modelId }, messages },
     additionalSessions,
@@ -128,6 +130,134 @@ test('summarizes search and tools while keeping failures visible', async ({ page
   await expect(process.getByText('failed_lookup', { exact: true })).toBeVisible();
   await expect(process.getByText('Official report', { exact: true })).toBeHidden();
   await expect(page.locator('[data-message-id="plain-answer"] [data-message-process]')).toHaveCount(0);
+});
+
+test('shows the new reply when a reader submits an OpenUI card from earlier in the chat', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 740 });
+  await mockGeminiTextResponses(page, { streamedChunks: ['Your plan is ready.'] });
+  await openChat(page, [
+    { id: 'query', role: 'user', content: 'Compare the options.' },
+    {
+      id: 'options',
+      role: 'model',
+      responseFormat: 'live-ui',
+      content: [
+        fence + 'openui-lang',
+        'root = Answer([next], "Backup options")',
+        'next = FollowUp("Plan backup", "Propose a plan.")',
+        fence,
+      ].join('\n'),
+    },
+    { id: 'detail', role: 'user', content: 'Explain the options.' },
+    { id: 'explanation', role: 'model', content: 'Compare storage and recovery time.\n\n'.repeat(70) },
+  ]);
+  const transcript = page.locator('.chat-message-list-scroller');
+  await expect(page.locator('[data-message-id="explanation"]')).toBeVisible();
+  await transcript.focus();
+  await transcript.press('Home');
+  await expect(page.getByRole('button', { name: 'Back to latest messages' })).toBeVisible();
+  await page.getByRole('button', { name: 'Plan backup' }).click();
+  await expect(page.getByText('Your plan is ready.', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('button', { name: 'Back to latest messages' })).toBeHidden();
+});
+
+test('keeps OpenUI form and checklist drafts separate when chats and virtual rows change', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 760 });
+  const card = {
+    id: 'plan',
+    role: 'model' as const,
+    responseFormat: 'live-ui' as const,
+    content: [
+      fence + 'openui-lang',
+      'root = Answer([form, checks])',
+      'form = Form("Backup plan", "Plan backups.", [{key: "size", label: "Size", kind: "number"}])',
+      'checks = Checklist(["Review files"])',
+      fence,
+    ].join('\n'),
+  };
+  const laterTurns = Array.from({ length: 18 }, (_, index) => [
+    { id: 'question-' + index, role: 'user' as const, content: 'Details?' },
+    { id: 'answer-' + index, role: 'model' as const, content: 'Later answer.\n\n'.repeat(6) },
+  ]).flat();
+  await openChat(
+    page,
+    [card, ...laterTurns],
+    [{ id: 'second-plan', title: 'Another plan', settings: { modelId }, messages: [card] }],
+  );
+  const list = page.locator('.chat-message-list-scroller');
+  const size = page.getByRole('spinbutton', { name: 'Size' });
+  const check = page.getByRole('checkbox', { name: 'Review files' });
+  await expect(page.locator('[data-message-id="answer-17"]')).toBeVisible();
+  await list.press('Home');
+  await size.fill('3.5');
+  await check.check();
+  await page.getByRole('link', { name: 'Library', exact: true }).click();
+  await expect(page).toHaveURL('/library');
+  await page.locator(`[data-row-key="session:${sessionId}"] a`).click();
+  await expect(page).toHaveURL('/chat/' + sessionId);
+  await list.press('Home');
+  await expect(size).toHaveValue('3.5');
+  await expect(check).toBeChecked();
+  await list.press('End');
+  await expect(size).toHaveCount(0);
+  await list.press('Home');
+  await expect(size).toHaveValue('3.5');
+  await expect(check).toBeChecked();
+  await page.locator('[data-row-key="session:second-plan"] a').click();
+  await expect(size).toHaveValue('');
+  await expect(check).not.toBeChecked();
+  await size.fill('10');
+  await page.locator(`[data-row-key="session:${sessionId}"] a`).click();
+  await expect(page).toHaveURL('/chat/' + sessionId);
+  await list.press('Home');
+  await expect(size).toHaveValue('3.5');
+  await expect(check).toBeChecked();
+});
+
+test.describe('touch suggestions', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 740 } });
+
+  test('fills a draft and keeps the reading position when scroll on send is disabled', async ({ page }) => {
+    const suggestion = 'Compare recovery times';
+    await mockGeminiTextResponses(page, { streamedChunks: ['Recovery takes a few minutes.'] });
+    await openChat(
+      page,
+      [
+        { id: 'query', role: 'user', content: 'Compare the options.' },
+        { id: 'options', role: 'model', content: 'Consider backups.', suggestions: [suggestion] },
+        { id: 'detail', role: 'user', content: 'Explain the options.' },
+        { id: 'explanation', role: 'model', content: 'Consider storage capacity.\n\n'.repeat(70) },
+      ],
+      [],
+      { isAutoScrollOnSendEnabled: false },
+    );
+    const transcript = page.locator('.chat-message-list-scroller');
+    await expect(page.locator('[data-message-id="explanation"]')).toBeVisible();
+    await transcript.press('Home');
+    const jump = page.getByRole('button', { name: 'Back to latest messages' });
+    await expect(jump).toBeVisible();
+    const fill = page.getByRole('button', { name: 'Fill suggestion into input' });
+    const sendSuggestion = page.getByRole('button', { name: suggestion });
+    await page.getByRole('button', { name: 'Edit (save only)' }).first().tap();
+    await expect(sendSuggestion).toBeDisabled();
+    await expect(fill).toBeDisabled();
+    await page.getByRole('button', { name: /^Cancel edit(ing)?$/i }).tap();
+    await expect(sendSuggestion).toBeEnabled();
+    await expect(fill).toHaveCSS('opacity', '1');
+    const composer = page.getByLabel('Chat message input');
+    await composer.fill('Existing draft');
+    await fill.tap();
+    await expect(composer).toHaveValue('Existing draft\nCompare recovery times\n');
+    await expect(fill).toBeInViewport();
+    await composer.fill('');
+    const response = page.waitForResponse((res) => res.url().toLowerCase().includes('generatecontent'));
+    await sendSuggestion.tap();
+    await response;
+    await expect(page.getByLabel('Stop generating response')).toBeHidden();
+    await expect(fill).toBeInViewport();
+    await jump.tap();
+    await expect(page.getByText('Recovery takes a few minutes.', { exact: true })).toBeInViewport();
+  });
 });
 
 test('keeps chat usable next to visuals and files and switches to fullscreen on narrow screens', async ({ page }) => {
@@ -223,6 +353,52 @@ test('keeps chat usable next to visuals and files and switches to fullscreen on 
   await page.keyboard.press('Escape');
   await expect(fullPdf).toHaveCount(0);
   await expect(pdfTrigger).toBeFocused();
+});
+
+test('temporarily folds history for a narrow dock and respects manual sidebar changes', async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await openChat(page, [
+    {
+      id: 'chart',
+      role: 'model',
+      responseFormat: 'live-ui',
+      content: [
+        fence + 'openui-lang',
+        'root = Answer([bars])',
+        'bars = Bars("Capacity", "GB", [{label: "Disk", value: 128}, {label: "Cloud", value: 256}])',
+        fence,
+      ].join('\n'),
+    },
+  ]);
+  const open = page.getByRole('button', { name: 'Open visualization preview' });
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  const closeSidebar = history.getByRole('button', { name: 'Close history sidebar' });
+  const expand = history.getByRole('button', { name: 'Open history sidebar' });
+  const close = page.locator('[data-chat-preview]').getByRole('button', { name: 'Close Panel' });
+  await expect(closeSidebar).toBeVisible();
+  await open.click();
+  await expect.poll(async () => (await page.locator('[data-chat-pane]').boundingBox())!.width).toBeGreaterThan(510);
+  await close.click();
+  await expect(closeSidebar).toBeVisible();
+  await expect(open).toBeFocused();
+  await open.click();
+  await expect(expand).toBeVisible();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(closeSidebar).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(page.getByRole('dialog', { name: 'Visualization preview' })).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(close).toBeVisible();
+  await expect(expand).toBeVisible();
+  await expand.click();
+  await page.setViewportSize({ width: 1024, height: 695 });
+  await expect.poll(async () => (await history.boundingBox())!.width).toBeGreaterThan(270);
+  await closeSidebar.click();
+  await close.click();
+  await expect(expand).toBeVisible();
+  await open.click();
+  await close.click();
+  await expect(expand).toBeVisible();
 });
 
 test('keeps the same reply in view when closing the dock in a long chat', async ({ page }) => {
@@ -379,6 +555,12 @@ test('keeps image preview tools inside a narrow desktop panel', async ({ page })
     expect(bounds.x).toBeGreaterThanOrEqual(dockBounds.x);
     expect(bounds.x + bounds.width).toBeLessThanOrEqual(dockBounds.x + dockBounds.width);
   }
+  await dock.getByRole('button', { name: 'Zoom In', exact: true }).dblclick();
+  await expect(dock.getByRole('button', { name: 'Reset View', exact: true })).toHaveText('169%');
+  await page.setViewportSize({ width: 320, height: 650 });
+  const fullscreen = page.getByRole('dialog', { name: /sample\.png/ });
+  await expect(fullscreen.getByRole('button', { name: 'Zoom Out', exact: true })).toBeInViewport({ ratio: 0.99 });
+  await expect(fullscreen.getByTestId('image-export-annotated-btn')).toBeInViewport({ ratio: 0.99 });
 });
 
 test('closes only the fullscreen table inside a mobile visualization preview', async ({ page }) => {
@@ -391,11 +573,21 @@ test('closes only the fullscreen table inside a mobile visualization preview', a
       content: [
         fence + 'openui-lang',
         'root = Answer([table])',
-        'table = Comparison(["Option", "Size"], [["Local", "128 GB"], ["Cloud", "256 GB"]])',
+        'table = Comparison(["Option", "Size", "Price", "Notes"], [["Local", "128 GB", "$90", "Local backup"], ["Cloud", "256 GB", "$25", "Remote access"]])',
         fence,
       ].join('\n'),
     },
   ]);
+  const tableScroll = page.getByRole('table').locator('..');
+  await expect(tableScroll).toHaveClass(/fade-mask-x-r/);
+  const size = page.getByRole('cell', { name: '128 GB' });
+  expect(
+    await size.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      return range.getClientRects().length;
+    }),
+  ).toBe(1);
   await page.getByRole('button', { name: 'Open visualization preview' }).click();
   const preview = page.getByRole('dialog', { name: 'Visualization preview' });
   await preview.getByRole('button', { name: 'Open table fullscreen' }).focus();

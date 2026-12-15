@@ -58,6 +58,12 @@ describe('ProviderSettingsSection', () => {
     expect(presetDetail()?.querySelector('h3')).toHaveTextContent('OpenAI');
     expect(view.queryByText('未找到匹配的服务商或预设。')).toBeNull();
 
+    fireEvent.change(view.getByRole('textbox', { name: /搜索服务商平台/ }), { target: { value: 'gpt-6.2-astra' } });
+    expect(view.getByRole('button', { name: '预设 1' })).toBeInTheDocument();
+    expect(view.getByRole('button', { name: '全部 1' })).toBeInTheDocument();
+    expect(presetDetail()).toHaveTextContent('gpt-6.2-astra');
+    expect(presetDetail()).toHaveTextContent('OpenAI 兼容');
+
     act(() => view.getByRole('button', { name: '已停用 0' }).click());
     expect(presetDetail()).toBeNull();
     expect(view.queryByTestId('preset-item-openai')).toBeNull();

@@ -218,7 +218,7 @@ pnpm run build:analyze
 
 命令会生成 `dist/bundle-stats.html`，用于查看主包、懒加载 chunk 与 PWA 预缓存边界。
 
-访问 `http://localhost:5175`，在 **设置 -> Google 原生 (Google Gemini)** 中填入你的 Gemini API Key。
+访问 `http://localhost:5175`，在 **设置 → 模型与连接 → 密钥来源** 中启用 **使用自定义 API 设置** 并填入 Gemini API Key。
 
 本地开发也可在根目录创建 `.env.local` 预置前端密钥。Gemini 环境变量用于关闭「自定义 API 配置」时的请求，`VITE_OPENAI_API_KEY` 用于未单独填写 Key 的 OpenAI 兼容连接：
 
@@ -231,10 +231,10 @@ Vite 在开发和生产构建时都会读取这些变量。构建时提供的 `V
 
 如需配置第三方服务商（OpenAI 兼容等）：
 
-1. 进入 **设置 -> 第三方服务商 (Third-Party Providers)**，选择已有服务商（如 OpenAI、DeepSeek、Anthropic、OpenRouter 等）或点击添加新服务商
+1. 进入 **设置 → 模型与连接**，首次配置时点击 **添加服务商**，已有连接时点击 **第三方服务商** 选择或添加服务商
 2. 填写 API Key，或在 `.env.local` 中预置 `VITE_OPENAI_API_KEY`
 3. 填写 Base URL（例如 `https://api.openai.com/v1`），并可点击测试连通性与延迟
-4. 进入 **设置 -> 对话与生成** 或在服务商详情中同步模型列表，按需选择或编辑模型
+4. 在服务商详情中同步或编辑模型列表，再到 **设置 → 常用 → 新对话模型** 选择默认模型
 
 示例 Base URL：
 
@@ -271,7 +271,7 @@ docker compose up -d --build
 
 说明：
 
-- Docker 默认是 BYOK 自用模式：启动后在 **设置 -> Google 原生 (Google Gemini)** 填入 Gemini API Key，即可使用普通聊天与 Live API。第三方兼容模型仍在 **设置 -> 第三方服务商 (Third-Party Providers)** 中单独配置，不需要在 `.env` 或 `docker-compose.yml` 里配置 `GEMINI_API_KEY` 或 `THIRD_PARTY_ROUTES`。服务端 Key 仅在浏览器未携带 Key 时兜底。
+- Docker 默认是 BYOK 自用模式：启动后在 **设置 → 模型与连接 → 密钥来源** 填入 Gemini API Key，即可使用普通聊天与 Live API。第三方兼容模型在 **模型与连接** 页通过 **添加服务商** 或 **第三方服务商** 单独配置，不需要在 `.env` 或 `docker-compose.yml` 里配置 `GEMINI_API_KEY` 或 `THIRD_PARTY_ROUTES`。服务端 Key 仅在浏览器未携带 Key 时兜底。
 - `web` 镜像默认直接打包宿主机已生成的 `dist/`，不再在容器内执行前端生产构建。
 - `api` 镜像使用固定版本 pnpm，通过 frozen `pnpm deploy --prod` 从仓库锁文件与安全 overrides 提取 API 运行依赖；构建和运行阶段均无需安装前端依赖。
 - 修改前端或后端 API 代码后，请先重新执行 `pnpm run build:docker`，再执行 `docker compose up -d --build`。
@@ -387,7 +387,7 @@ window.__AMC_RUNTIME_CONFIG__ = {
 RUNTIME_API_PROXY_URL=https://your-aistudio2api.example.com/v1beta
 ```
 
-在界面中也可以进入 **设置 -> Google 原生 (Google Gemini)**（或 API 配置），启用“自定义 API 配置 / API 代理”，并填入 AIStudio2API 的 Gemini 兼容 Base URL（例如 `http://localhost:2048/v1beta`）。AMC WebUI 中填写的 API Key 应与 AIStudio2API 部署时配置的 `PROXY_API_KEY` 对应。
+在 **设置 → 模型与连接 → 密钥来源** 中启用 **使用自定义 API 设置**，再展开同页的 **代理与服务器访问**，启用 **使用代理端点** 并填入 AIStudio2API 的 Gemini 兼容 Base URL（例如 `http://localhost:2048/v1beta`）。AMC WebUI 中填写的 API Key 应与 AIStudio2API 部署时配置的 `PROXY_API_KEY` 对应。
 
 AIStudio2API 提供 Gemini Files 兼容接口，可用于上传并复用附件。其当前文档说明，生成请求中的内联附件也会优先上传到生成账号的 Drive，未授予 Drive 权限或配额不足时保持内联发送。这是该代理的存储行为，保留期限由代理实现决定。详见 [AIStudio2API API 使用说明](https://github.com/Mag1cFall/AIStudio2API#api-使用)。
 

@@ -34,7 +34,7 @@ export const containsTexMathMarkdown = (content: string): boolean =>
  * True when the content contains a TeX delimiter whose payload looks like real
  * math. Unlike `containsTexMathMarkdown`, this validates each candidate so a
  * bare `$5 and $10` (currency) does not force the math renderer onto the
- * message. Used by LazyMarkdownRenderer to decide whether to load the math
+ * message. Used by MarkdownRendererCore to decide whether to load the math
  * chunk.
  *
  * Excludes code blocks / inline code (`literal` segments) so bash scripts,

@@ -4,7 +4,6 @@ import { renderWithProviders } from '@/test/render/providerRenderer';
 import { ThemeLanguageSelector } from './ThemeLanguageSelector';
 import type { AppSettings } from '@/types';
 
-const THEME_TRIGGER_SELECTOR = '#interface-theme-select';
 const LANGUAGE_TRIGGER_SELECTOR = '#interface-language-select';
 
 const openDropdown = (container: HTMLElement, selector: string) => {
@@ -15,77 +14,31 @@ const openDropdown = (container: HTMLElement, selector: string) => {
 };
 
 describe('ThemeLanguageSelector', () => {
-  it('renders theme dropdown with all options', () => {
-    const onUpdate = vi.fn();
-    const { container, getByRole } = renderWithProviders(
-      <ThemeLanguageSelector settings={{ language: 'en', themeId: 'pearl' } as AppSettings} onUpdate={onUpdate} />,
-      {
-        language: 'en',
-      },
+  it('shows all five theme previews with a single checked radio', () => {
+    const { getByRole, getAllByRole } = renderWithProviders(
+      <ThemeLanguageSelector settings={{ language: 'en', themeId: 'pearl' } as AppSettings} onUpdate={vi.fn()} />,
+      { language: 'en' },
     );
 
-    const trigger = openDropdown(container, THEME_TRIGGER_SELECTOR);
-    expect(trigger).toHaveAttribute('aria-expanded', 'true');
-    expect(getByRole('option', { name: 'System' })).toBeInTheDocument();
-    expect(getByRole('option', { name: 'Dark' })).toBeInTheDocument();
-    expect(getByRole('option', { name: 'Gray' })).toBeInTheDocument();
-    expect(getByRole('option', { name: 'Light' })).toBeInTheDocument();
-    expect(getByRole('option', { name: 'Sepia' })).toBeInTheDocument();
-    expect(trigger.textContent).toContain('Light');
+    expect(getByRole('group', { name: 'Theme' })).toBeInTheDocument();
+    expect(getAllByRole('radio')).toHaveLength(5);
+    expect(getByRole('radio', { checked: true })).toHaveAccessibleName('Light');
   });
 
-  it('switches to sepia on sepia option select', () => {
+  it.each([
+    ['System', 'system'],
+    ['Dark', 'onyx'],
+    ['Gray', 'graphite'],
+    ['Sepia', 'sepia'],
+  ])('applies the %s theme directly', (name, id) => {
     const onUpdate = vi.fn();
-    const { container } = renderWithProviders(
+    const { getByRole } = renderWithProviders(
       <ThemeLanguageSelector settings={{ language: 'en', themeId: 'pearl' } as AppSettings} onUpdate={onUpdate} />,
-      {
-        language: 'en',
-      },
+      { language: 'en' },
     );
 
-    openDropdown(container, THEME_TRIGGER_SELECTOR);
-    const sepiaOption = Array.from(container.querySelectorAll('[role="option"]')).find((option) =>
-      option.textContent?.includes('Sepia'),
-    );
-    expect(sepiaOption).not.toBeNull();
-    fireEvent.click(sepiaOption as HTMLElement);
-
-    expect(onUpdate).toHaveBeenCalledWith('themeId', 'sepia');
-  });
-
-  it('switches to onyx on dark option select', () => {
-    const onUpdate = vi.fn();
-    const { container } = renderWithProviders(
-      <ThemeLanguageSelector settings={{ language: 'en', themeId: 'pearl' } as AppSettings} onUpdate={onUpdate} />,
-      {
-        language: 'en',
-      },
-    );
-
-    openDropdown(container, THEME_TRIGGER_SELECTOR);
-    const darkOption = Array.from(container.querySelectorAll('[role="option"]')).find((option) =>
-      option.textContent?.includes('Dark'),
-    );
-    expect(darkOption).not.toBeNull();
-    fireEvent.click(darkOption as HTMLElement);
-
-    expect(onUpdate).toHaveBeenCalledWith('themeId', 'onyx');
-  });
-
-  it('keeps the theme control keyboard operable', () => {
-    const onUpdate = vi.fn();
-    const { container } = renderWithProviders(
-      <ThemeLanguageSelector settings={{ language: 'en', themeId: 'pearl' } as AppSettings} onUpdate={onUpdate} />,
-      {
-        language: 'en',
-      },
-    );
-
-    const trigger = openDropdown(container, THEME_TRIGGER_SELECTOR);
-    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
-    fireEvent.keyDown(trigger, { key: 'Enter' });
-
-    expect(onUpdate).toHaveBeenCalled();
+    fireEvent.click(getByRole('radio', { name }));
+    expect(onUpdate).toHaveBeenCalledWith('themeId', id);
   });
 
   it('renders language dropdown with all registry options', () => {

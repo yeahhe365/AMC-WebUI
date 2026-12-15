@@ -60,26 +60,29 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
       onDrop={handleDrop}
     >
       <div className="flex items-center gap-2">
-        <div className="relative flex min-w-0 flex-1 items-center rounded-full bg-[var(--theme-bg-tertiary)] px-3 py-2 transition-all focus-within:ring-1 focus-within:ring-[var(--theme-border-focus)]">
-          <Search size={18} className="text-[var(--theme-text-tertiary)] flex-shrink-0 mr-2.5" />
+        <div className="relative flex min-w-0 flex-1 items-center rounded-full bg-[var(--theme-bg-tertiary)] py-1 pr-1 pl-3 transition-all focus-within:ring-1 focus-within:ring-[var(--theme-border-focus)] sm:py-2 sm:pr-3">
+          <Search size={18} className="mr-2.5 hidden shrink-0 text-[var(--theme-text-tertiary)] sm:block" />
           <input
             ref={searchInputRef}
             type="text"
+            enterKeyHint="search"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
             onKeyDown={handleKeyDown}
+            aria-label={t('multimodalSearchPlaceholder')}
             placeholder={t('multimodalSearchPlaceholder')}
-            className="min-w-0 flex-1 border-none bg-transparent text-sm text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)]"
+            className="min-w-0 flex-1 border-none bg-transparent text-base text-[var(--theme-text-primary)] outline-none placeholder:text-[var(--theme-text-tertiary)] sm:text-sm"
           />
           {searchQuery && (
             <button
               type="button"
               onClick={() => {
                 setSearchQuery('');
+                searchInputRef.current?.focus();
                 void executeSearch();
               }}
               aria-label={t('clear')}
-              className="p-1 text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] rounded-full transition-colors cursor-pointer mr-1"
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--theme-text-tertiary)] transition-colors hover:text-[var(--theme-text-primary)] sm:mr-1 sm:size-auto sm:p-1"
             >
               <X size={15} />
             </button>
@@ -88,7 +91,7 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="p-1 text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] rounded-full transition-colors cursor-pointer"
+            className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-[var(--theme-text-tertiary)] transition-colors hover:text-[var(--theme-text-primary)] sm:size-auto sm:p-1"
             title={t('multimodalSearchByImage')}
             aria-label={t('multimodalSearchByImage')}
           >
@@ -100,10 +103,11 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
           type="button"
           onClick={() => void executeSearch()}
           disabled={isSearching}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-full bg-[var(--theme-text-primary)] text-[var(--theme-bg-primary)] hover:opacity-90 active:scale-95 text-sm font-medium transition-all flex-shrink-0 cursor-pointer disabled:opacity-50 shadow-sm"
+          title={t('search')}
+          className="flex size-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-full bg-[var(--theme-text-primary)] text-sm font-medium text-[var(--theme-bg-primary)] shadow-sm transition-all hover:opacity-90 active:scale-95 disabled:opacity-50 sm:size-auto sm:px-4 sm:py-2"
         >
           {isSearching ? <RotateCw size={15} className="animate-spin" /> : <Search size={15} />}
-          <span>{t('search')}</span>
+          <span className="max-sm:sr-only">{t('search')}</span>
         </button>
       </div>
 
@@ -137,6 +141,7 @@ export const MultimodalSearchInputBar: React.FC<MultimodalSearchInputBarProps> =
               key={cat.key}
               type="button"
               onClick={() => setCategoryFilter(cat.key)}
+              aria-pressed={isActive}
               className={`px-3 py-1 text-xs sm:text-sm font-medium rounded-full whitespace-nowrap transition-colors cursor-pointer ${
                 isActive
                   ? 'bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)]'

@@ -1,6 +1,68 @@
 import { expect, test } from '@playwright/test';
 import { mockGeminiTextResponses, seedAppState } from './helpers/appHarness';
 
+test.describe('narrow chat header', () => {
+  test.use({ viewport: { width: 320, height: 680 }, hasTouch: true, isMobile: true });
+
+  test('keeps the model legible and secondary actions reachable on a touch screen', async ({ page }) => {
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'documentPictureInPicture', { value: {} });
+    });
+    await seedAppState(page, { appSettings: { language: 'zh', modelId: 'gemini-4-hydrogen' } });
+    await page.goto('/');
+
+    const header = page.locator('[data-chat-pane] > header');
+    const label = header.getByText('4 Hydrogen', { exact: true });
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    const height = await header.evaluate((el) => el.clientHeight);
+    await label.tap();
+    await page.getByRole('combobox', { name: '搜索模型…' }).fill('gemma-4-26b-a4b-it');
+    await page.getByRole('option', { name: /Gemma 4 26B A4B IT/ }).tap();
+    const longLabel = header.getByText('Gemma 4 26B A4B IT', { exact: true });
+    await expect(longLabel).toBeVisible();
+    expect(
+      await longLabel.evaluate((el) => el.scrollHeight <= el.clientHeight && el.scrollWidth <= el.clientWidth),
+    ).toBe(true);
+    expect(await header.evaluate((el) => el.clientHeight)).toBe(height);
+    await expect(header.getByRole('button', { name: /开启当前对话的 OpenUI/ })).toBeInViewport({ ratio: 1 });
+    await expect(header.getByRole('link', { name: '开始新的聊天会话' })).toBeInViewport({ ratio: 1 });
+
+    const more = header.getByRole('button', { name: '更多聊天操作' });
+    await more.tap();
+    await expect(page.getByRole('menuitem', { name: '进入画中画' })).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(more).toBeFocused();
+    await more.tap();
+    await page.getByRole('menuitem', { name: '预设场景' }).tap();
+    const dialog = page.getByRole('dialog', { name: '预设场景' });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(more).toBeFocused();
+
+    const scenarios = header.getByRole('button', { name: '预设场景' });
+    const pip = header.getByRole('button', { name: '进入画中画' });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(more).toBeInViewport({ ratio: 1 });
+    await expect(scenarios).toBeHidden();
+    await expect(pip).toBeHidden();
+
+    await page.setViewportSize({ width: 480, height: 844 });
+    await expect(more).toBeHidden();
+    await expect(scenarios).toBeVisible();
+    await expect(pip).toBeVisible();
+
+    await scenarios.tap();
+    await expect(dialog).toBeVisible();
+    await page.setViewportSize({ width: 479, height: 844 });
+    await expect(header.locator('button[aria-label="更多聊天操作"]')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(more).toBeFocused();
+  });
+});
+
 test('OpenUI toggles on from an edge tap after hover', async ({ page }) => {
   await page.goto('/');
   await page.waitForLoadState('networkidle');
@@ -205,6 +267,7 @@ test('uses OpenUI for both modes and renders retired artifacts as source', async
   expect(requests[1].userText).toBe('Compare both options');
   expect(requests[1].systemInstruction).toContain('openui-lang');
   expect(requests[1].systemInstruction).not.toContain('Legacy HTML instructions');
+  expect(requests[2].userText).toContain('Explain the tradeoffs');
   expect(requests[2].userText).toContain('Explain the privacy tradeoffs.');
   expect(requests[3].userText).toBe(sourceText);
   expect(requests[3].systemInstruction).toContain(layoutDirective);

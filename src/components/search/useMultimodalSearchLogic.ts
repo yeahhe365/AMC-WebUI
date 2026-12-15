@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { useMultimodalSearchStore } from '@/stores/multimodalSearchStore';
 import { useUIStore } from '@/stores/uiStore';
-import { useChatStore } from '@/stores/chatStore';
+import { useChatStore, type ChatSearchTarget } from '@/stores/chatStore';
 import { dbService } from '@/services/db/dbService';
 import { resolveLibraryItemToUploadedFile } from '@/utils/library/libraryFiles';
 import { triggerDownload } from '@/utils/export/core';
@@ -30,7 +30,9 @@ export const toLibraryItemFromSearchResult = (item: MultimodalSearchResult['item
   dataUrl: item.thumbnailUrl,
 });
 
-export function useMultimodalSearchLogic(onSelectSession: (sessionId: string) => void) {
+export function useMultimodalSearchLogic(
+  onSelectSession: (sessionId: string, searchTarget?: ChatSearchTarget) => void,
+) {
   const isOpen = useMultimodalSearchStore((state) => state.isOpen);
   const closeModal = useMultimodalSearchStore((state) => state.closeModal);
   const searchQuery = useMultimodalSearchStore((state) => state.searchQuery);
@@ -66,17 +68,10 @@ export function useMultimodalSearchLogic(onSelectSession: (sessionId: string) =>
     setSelectedResultIds(new Set());
   }, [results, isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const timer = window.setTimeout(() => searchInputRef.current?.focus(), 50);
-    return () => window.clearTimeout(timer);
-  }, [isOpen]);
-
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      void executeSearch();
-    }
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
+    event.preventDefault();
+    if (!isSearching && !event.repeat) void executeSearch();
   };
 
   const handleImageSelect = (event: ChangeEvent<HTMLInputElement>) => {
@@ -91,6 +86,7 @@ export function useMultimodalSearchLogic(onSelectSession: (sessionId: string) =>
 
   const handleClearSearchImage = () => {
     clearSearchImage();
+    searchInputRef.current?.focus();
     if (searchQuery.trim()) void executeSearch();
   };
 
@@ -114,9 +110,10 @@ export function useMultimodalSearchLogic(onSelectSession: (sessionId: string) =>
     }
   };
 
-  const handleJumpToSession = (sessionId?: string) => {
+  const handleJumpToSession = (sessionId?: string, messageId?: string) => {
     if (!sessionId) return;
-    onSelectSession(sessionId);
+    if (messageId) onSelectSession(sessionId, { messageId });
+    else onSelectSession(sessionId);
     closeModal();
   };
 

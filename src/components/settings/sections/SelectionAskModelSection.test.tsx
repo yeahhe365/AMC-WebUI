@@ -14,6 +14,38 @@ describe('SelectionAskModelSection', () => {
     { id: 'gemini-3.5-transcribe', name: 'Gemini Transcribe' },
   ];
 
+  it('returns focus on Escape and selection, and lets Tab move on to the next setting', () => {
+    const onUpdate = vi.fn();
+    render(
+      <I18nProvider>
+        <SelectionAskModelSection
+          settings={DEFAULT_APP_SETTINGS}
+          onUpdate={onUpdate}
+          availableModels={availableModels}
+        />
+        <button type="button">Next setting</button>
+      </I18nProvider>,
+    );
+    const trigger = screen.getByRole('button', { name: /划词询问模型|Selection Ask Model/i });
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    const list = screen.getByRole('listbox');
+    expect(list).toHaveFocus();
+    expect(trigger).toHaveAttribute('aria-controls', list.id);
+    fireEvent.keyDown(list, { key: 'Escape' });
+    expect(trigger).toHaveFocus();
+    expect(onUpdate).not.toHaveBeenCalled();
+
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByRole('option', { name: /Gemini 2.5 Flash/ }));
+    expect(trigger).toHaveFocus();
+    expect(onUpdate).toHaveBeenCalledOnce();
+
+    fireEvent.click(trigger);
+    const next = screen.getByRole('button', { name: 'Next setting' });
+    fireEvent.blur(screen.getByRole('listbox'), { relatedTarget: next });
+    expect(screen.queryByRole('listbox')).toBeNull();
+  });
+
   it('filters out image generation, TTS, and transcribe models from the selection picker', () => {
     const handleUpdate = vi.fn();
     render(

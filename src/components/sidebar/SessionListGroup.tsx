@@ -28,7 +28,7 @@ export const SessionListGroup: React.FC<SessionListGroupProps> = ({
     <section className={variant === 'pinned' ? 'mb-2' : undefined}>
       {title && (
         <div
-          className={`px-2.5 pb-1 text-xs font-medium ${
+          className={`px-2.5 pb-1 text-xs font-medium [@media(max-height:480px)]:pt-0 ${
             variant === 'pinned'
               ? 'mb-1 flex items-center gap-2 pt-3 text-[var(--theme-text-primary)]'
               : 'pt-3 text-[var(--theme-text-secondary)]'

@@ -46,6 +46,20 @@ describe('CodeBlock', () => {
     expect(gutter?.parentElement?.className).toContain('flex');
   });
 
+  it('counts blank lines without adding an empty row for a Markdown fence terminator', () => {
+    act(() => {
+      renderer.root.render(
+        <CodeBlock onOpenHtmlPreview={vi.fn()} onOpenSidePanel={vi.fn()} expandCodeBlocksByDefault={false}>
+          <code>{'first\n\nthird\n'}</code>
+        </CodeBlock>,
+      );
+    });
+
+    expect(renderer.container.querySelector('[data-code-line-count]')?.textContent).toBe('3 lines');
+    expect(renderer.container.querySelectorAll('[data-line-number]')).toHaveLength(3);
+    expect(renderer.container.querySelector('[data-code-content]')?.textContent).toBe('first\n\nthird\n');
+  });
+
   it('does not apply overflow-hidden to root container to enable sticky header scrolling', () => {
     act(() => {
       renderer.root.render(

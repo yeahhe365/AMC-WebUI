@@ -92,7 +92,9 @@ export const normalizePreviewableMarkdownContent = (
   markdownContent: string,
   options: NormalizePreviewableMarkdownOptions = {},
 ): string => {
-  if (!markdownContent.includes('<')) return markdownContent;
+  // Only markup at a line start can be a standalone document or a bare region.
+  // Skip the Markdown parser for comparisons and inline examples inside code.
+  if (!markdownContent.includes('<') || !/^[^\S\n]*</m.test(markdownContent)) return markdownContent;
 
   let codeBlocks = getMarkdownCodeBlocks(markdownContent);
   // Raw HTML may contain four-space indentation after a blank line. Normalize

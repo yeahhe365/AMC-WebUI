@@ -1,4 +1,5 @@
 import { renderHookWithProviders } from '@/test/render/providerRenderer';
+import { createChatMessage, createChatSettings, createSavedChatSession } from '@/test/data/factories';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const {
@@ -106,6 +107,22 @@ describe('useChatStreamHandler empty-reply guard', () => {
       thinkingBudget: -1,
     } as never);
   };
+
+  it('records the provider of the failed request even when a session has no explicit provider', () => {
+    const { streamOnError } = getHandlers();
+    const error = new Error('401');
+    streamOnError(error);
+    expect(handleApiErrorMock).toHaveBeenCalledWith(
+      error,
+      'session-1',
+      'generation-1',
+      'Error',
+      '',
+      '',
+      true,
+      'gemini-native',
+    );
+  });
 
   it('routes an empty reply (only thoughts, no content) through the error path', () => {
     const { streamOnComplete, onThoughtChunk } = getHandlers();
@@ -218,7 +235,7 @@ describe('useChatStreamHandler thinking-end sync', () => {
     const handlers = result.current.getStreamHandlers('session-1', 'generation-1', new AbortController(), start, {
       modelId: 'gemini-3.6-flash',
     } as never);
-    return { ...handlers, updateAndPersistSessions };
+    return { ...handlers, updateAndPersistSessions, getStreamHandlers: result.current.getStreamHandlers };
   };
 
   it('writes thinkingTimeMs mid-stream the moment the first meaningful content part arrives after thoughts', () => {
@@ -366,6 +383,53 @@ describe('useChatStreamHandler thinking-end sync', () => {
     streamOnPart({ text: '<thinking>Plan.</thinking>Answer' }, { source: 'third-party' });
 
     expect(writtenMessages.find((message) => message.thinkingSource !== undefined)?.thinkingSource).toBe('third-party');
+  });
+
+  it('syncs the source only once across repeated chunks in a generation', () => {
+    const { streamOnPart, updateAndPersistSessions } = renderHandlers();
+    const thirdParty = { source: 'third-party' } as const;
+    for (let i = 0; i < 1000; i++) streamOnPart({ text: 'x' }, thirdParty);
+
+    expect(streamingStoreMock.updateContent).toHaveBeenCalledTimes(1000);
+    expect(updateAndPersistSessions).toHaveBeenCalledTimes(2); // Source and first-token time.
+  });
+
+  it('keeps the source per generation and updates it when a stream switches sources', () => {
+    const { onThoughtChunk, updateAndPersistSessions, getStreamHandlers } = renderHandlers();
+    let sessions = [
+      createSavedChatSession({
+        messages: ['generation-1', 'generation-2'].map((id) => createChatMessage({ id, role: 'model' })),
+      }),
+    ];
+    updateAndPersistSessions.mockImplementation((updater) => {
+      sessions = updater(sessions);
+    });
+    const second = getStreamHandlers(
+      'session-1',
+      'generation-2',
+      new AbortController(),
+      new Date(),
+      createChatSettings(),
+    );
+    const thirdParty = { source: 'third-party' } as const;
+    onThoughtChunk('first', thirdParty);
+    second.streamOnPart({ text: 'other' }, thirdParty);
+    expect(sessions[0].messages.map((message) => message.thinkingSource)).toEqual(['third-party', 'third-party']);
+
+    onThoughtChunk('next', { source: 'gemini' });
+    expect(sessions[0].messages.map((message) => message.thinkingSource)).toEqual(['gemini', 'third-party']);
+  });
+
+  it('retries source sync when the message was missing from the first update', () => {
+    const { streamOnPart, updateAndPersistSessions } = renderHandlers();
+    updateAndPersistSessions.mockImplementationOnce((updater) => {
+      updater([createSavedChatSession({ messages: [] })]);
+    });
+    const options = { source: 'third-party', recordFirstToken: false } as const;
+    streamOnPart({ text: 'first' }, options);
+    streamOnPart({ text: 'second' }, options);
+    streamOnPart({ text: 'third' }, options);
+    expect(updateAndPersistSessions).toHaveBeenCalledTimes(2);
   });
 
   it('leaves thinkingSource unset for Gemini-native thinking (no source passed)', () => {

@@ -3,7 +3,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { readPersistentStorageItem } from './persistentStorage';
 import { createSyncedPersist } from './syncedPersist';
 
-import { SETTINGS_TABS, type SettingsTab, type SettingsTabDescriptor } from '@/constants/settingsTabs';
+import {
+  SETTINGS_TAB_LABEL_KEYS,
+  SETTINGS_TABS,
+  type SettingsTab,
+  type SettingsTabDescriptor,
+} from '@/constants/settingsTabs';
 export type { SettingsTab, SettingsTabDescriptor };
 export { SETTINGS_TABS };
 
@@ -17,6 +22,8 @@ const LEGACY_SETTINGS_TAB_STORAGE_KEY = 'chatSettingsLastTab';
 
 interface SettingsUiState {
   activeTab: SettingsTab;
+  /** One-time navigation target for the next settings dialog. */
+  requestedFocusId: string | null;
   scrollPositions: Partial<Record<SettingsTab, number>>;
   legacySettingsUiHydrated: boolean;
   isAdvancedModeEnabled: boolean;
@@ -65,12 +72,12 @@ const normalizeSettingsTab = (savedTab: string | null): SettingsTab | null => {
 };
 
 const readLegacyActiveTab = () =>
-  normalizeSettingsTab(readPersistentStorageItem(LEGACY_SETTINGS_TAB_STORAGE_KEY)) ?? 'gemini';
+  normalizeSettingsTab(readPersistentStorageItem(LEGACY_SETTINGS_TAB_STORAGE_KEY)) ?? 'general';
 
 const readLegacyScrollPositions = (): Partial<Record<SettingsTab, number>> => {
   const scrollPositions: Partial<Record<SettingsTab, number>> = {};
 
-  SETTINGS_TABS.forEach((tab) => {
+  (Object.keys(SETTINGS_TAB_LABEL_KEYS) as SettingsTab[]).forEach((tab) => {
     const rawPosition =
       readPersistentStorageItem(`chatSettingsScroll_${tab}`) ??
       (tab === 'gemini' ? readPersistentStorageItem('chatSettingsScroll_api') : null);
@@ -89,6 +96,7 @@ const readLegacyScrollPositions = (): Partial<Record<SettingsTab, number>> => {
 
 const buildInitialSettingsUiState = (): SettingsUiState => ({
   activeTab: readLegacyActiveTab(),
+  requestedFocusId: null,
   scrollPositions: readLegacyScrollPositions(),
   legacySettingsUiHydrated: false,
   isAdvancedModeEnabled: false,
@@ -106,7 +114,7 @@ export const useSettingsUiStore = create<SettingsUiState & SettingsUiActions>()(
           }
 
           return {
-            activeTab: state.activeTab === 'gemini' ? readLegacyActiveTab() : state.activeTab,
+            activeTab: state.activeTab === 'general' ? readLegacyActiveTab() : state.activeTab,
             scrollPositions: {
               ...readLegacyScrollPositions(),
               ...state.scrollPositions,

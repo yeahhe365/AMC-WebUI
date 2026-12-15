@@ -1,7 +1,6 @@
 import React, { useEffect, useRef } from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, SearchX } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
-import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { SETTINGS_SEARCH_RESULTS_ID, settingsSearchOptionId } from '@/constants/settingsSearchCatalog';
 import type { SettingsSearchResult } from '@/utils/settingsSearch';
 import { HighlightedText } from './HighlightedText';
@@ -32,7 +31,8 @@ export const SettingsSearchResults: React.FC<SettingsSearchResultsProps> = ({
 
   if (results.length === 0) {
     return (
-      <div className={`${SETTINGS_SECTION_CARD_CLASS} text-sm text-[var(--theme-text-secondary)]`}>
+      <div className="flex flex-col items-center gap-3 py-10 text-center text-sm text-[var(--theme-text-secondary)] [@media(max-height:320px)]:py-0">
+        <SearchX size={24} strokeWidth={1.5} aria-hidden="true" />
         {t('settingsSearchNoResults')}
       </div>
     );
@@ -50,20 +50,20 @@ export const SettingsSearchResults: React.FC<SettingsSearchResultsProps> = ({
         aria-selected={isSelected}
         data-selected={isSelected}
         onClick={() => onSelect(result)}
-        className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[var(--theme-bg-tertiary)]/50 ${
-          isSelected ? 'bg-[var(--theme-bg-accent)]/10 ring-1 ring-inset ring-[var(--theme-border-focus)]/40' : ''
+        className={`flex w-full cursor-pointer items-center gap-3 rounded-lg px-3 py-3 text-left transition-colors wrap-anywhere ${
+          isSelected ? 'bg-[var(--theme-bg-accent)]/10' : 'hover:bg-[var(--theme-bg-tertiary)]/50'
         }`}
       >
-        <div className="min-w-0 flex-1">
+        <div className="grid min-w-0 flex-1 gap-x-4 gap-y-1 @lg/results:grid-cols-[1fr_fit-content(45%)]">
           <span className="block text-sm font-medium text-[var(--theme-text-primary)]">
             <HighlightedText text={result.label} query={query} />
           </span>
           {result.description && (
-            <span className="mt-0.5 line-clamp-2 block text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+            <span className="line-clamp-2 @lg/results:col-span-2 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
               <HighlightedText text={result.description} query={query} />
             </span>
           )}
-          <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-[var(--theme-text-secondary)]">
+          <span className="flex flex-wrap items-center gap-1 text-xs text-[var(--theme-text-tertiary)] @lg/results:col-start-2 @lg/results:row-start-1">
             <span>{result.tabLabel}</span>
             {groupLabel && (
               <>
@@ -89,7 +89,7 @@ export const SettingsSearchResults: React.FC<SettingsSearchResultsProps> = ({
       id={SETTINGS_SEARCH_RESULTS_ID}
       role="listbox"
       aria-label={t('settingsSearchResultsTitle')}
-      className="space-y-0.5"
+      className="@container/results space-y-1"
     >
       {results.map(renderItem)}
     </ul>

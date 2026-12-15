@@ -1,22 +1,18 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { deferToNextTick } from '@/utils/deferToNextTick';
 import { type UploadedFile } from '@/types';
-import {
-  Ban,
-  Trash2,
-  Loader2,
-  CheckCircle,
-  Copy,
-  Check,
-  Scissors,
-  SlidersHorizontal,
-  FileText,
-  Ellipsis,
-} from 'lucide-react';
+import { Ban, Trash2, Loader2, CheckCircle, Copy, Scissors, SlidersHorizontal, FileText, Ellipsis } from 'lucide-react';
 import { CATEGORY_STYLES, getResolutionColor } from '@/utils/file/fileDisplayStyles';
-import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
+import { copyTextToClipboard } from '@/utils/clipboard';
+import { toastError, toastSuccess } from '@/stores/toastStore';
 import { formatFileSize } from '@/utils/file/fileSize';
 import { formatDisplayFileName } from '@/utils/file/fileName';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/shared/DropdownMenu';
 import { FileNameLabel } from '@/components/shared/FileNameLabel';
 import { isTextFile } from '@/utils/file/fileTypeClassification';
 import { getFileCardMeta } from '@/components/shared/file-preview/fileCardMeta';
@@ -37,11 +33,9 @@ interface SelectedFileDisplayProps {
 const NEWLY_ACTIVE_FEEDBACK_MS = 800;
 
 const ACTION_BUTTON_CLASS =
-  'flex h-[30px] w-[30px] items-center justify-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/90 text-[var(--theme-text-secondary)] shadow-sm transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]';
-const MENU_ITEM_CLASS =
-  'flex w-full items-center gap-2 px-2.5 py-1.5 text-left text-xs leading-tight text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)]';
+  'flex h-[30px] w-[30px] pointer-coarse:size-11 items-center justify-center rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)]/90 text-[var(--theme-text-secondary)] shadow-sm transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]';
 const FILE_PREVIEW_BOX_CLASS =
-  'file-preview-box relative w-full aspect-square rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)]/30 flex items-center justify-center transition-colors group-hover:border-[var(--theme-border-focus)]/50';
+  'file-preview-box relative w-full [@media(max-height:480px)]:size-11 [@media(max-height:480px)]:shrink-0 aspect-square rounded-xl border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-tertiary)]/30 flex items-center justify-center transition-colors group-hover:border-[var(--theme-border-focus)]/50';
 
 export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
   file,
@@ -54,9 +48,7 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
 }) => {
   const { t } = useI18n();
   const [isNewlyActive, setIsNewlyActive] = useState(false);
-  const [isOverflowOpen, setIsOverflowOpen] = useState(false);
   const prevUploadState = useRef(file.uploadState);
-  const { isCopied: idCopied, copyToClipboard } = useCopyToClipboard();
 
   useEffect(() => {
     const wasPreviouslyActive = prevUploadState.current === 'active';
@@ -75,12 +67,10 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
     };
   }, [file.uploadState]);
 
-  const handleCopyId = (event: React.MouseEvent) => {
-    event.stopPropagation();
-    if (file.fileApiName) {
-      copyToClipboard(file.fileApiName);
-    }
-    setIsOverflowOpen(false);
+  const handleCopyId = async () => {
+    if (!file.fileApiName) return;
+    if (await copyTextToClipboard(file.fileApiName)) toastSuccess(t('selectedFileIdCopied'));
+    else toastError(t('filePreviewCopyFailed'));
   };
 
   const isUploading = file.uploadState === 'uploading';
@@ -113,9 +103,9 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
 
   return (
     <div
-      className={`group relative flex w-[8.25rem] flex-shrink-0 items-start gap-1.5 ${isNewlyActive ? 'newly-active-file-animate' : ''} select-none`}
+      className={`group relative flex [@media(max-height:480px)]:items-center flex-shrink-0 items-start gap-1.5 ${isNewlyActive ? 'newly-active-file-animate' : ''} select-none`}
     >
-      <div className="w-24 min-w-0">
+      <div className="w-24 min-w-0 [@media(max-height:480px)]:flex [@media(max-height:480px)]:w-44 [@media(max-height:480px)]:items-center [@media(max-height:480px)]:gap-2">
         <PreviewElement
           type={canPreview ? 'button' : undefined}
           aria-label={canPreview ? `${t('preview')} · ${file.name}` : undefined}
@@ -171,7 +161,7 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
           )}
         </PreviewElement>
 
-        <div className="mt-1.5 px-0.5 text-left w-full min-h-[3rem] flex flex-col justify-start">
+        <div className="mt-1.5 px-0.5 text-left w-full min-h-[3rem] [@media(max-height:480px)]:min-w-0 [@media(max-height:480px)]:mt-0 [@media(max-height:480px)]:min-h-0 flex flex-col justify-start">
           <FileNameLabel
             name={formatDisplayFileName(file.name)}
             title={file.name}
@@ -209,7 +199,7 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
 
       <div
         data-file-action-rail="true"
-        className="relative z-30 flex w-[30px] flex-shrink-0 flex-col items-center gap-1 pt-0.5"
+        className="relative z-30 flex flex-shrink-0 flex-col items-center gap-1 pt-0.5 [@media(max-height:480px)]:flex-row"
         onClick={(event) => event.stopPropagation()}
       >
         {canConfigure && (
@@ -234,7 +224,6 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              setIsOverflowOpen(false);
               void onMoveTextToInput?.(file);
             }}
             title={t('selectedFileMoveTextToInput')}
@@ -246,36 +235,21 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
         )}
 
         {canCopyFileId && (
-          <div className="relative">
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsOverflowOpen((value) => !value);
-              }}
+          <DropdownMenu modal={false}>
+            <DropdownMenuTrigger
               title={t('selectedFileMoreActions')}
               aria-label={t('selectedFileMoreActions')}
-              aria-haspopup="menu"
-              aria-expanded={isOverflowOpen}
-              className={ACTION_BUTTON_CLASS}
+              className={`${ACTION_BUTTON_CLASS} data-[state=open]:bg-[var(--theme-bg-tertiary)]`}
             >
               <Ellipsis size={15} strokeWidth={2} />
-            </button>
-
-            {isOverflowOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 top-8 z-40 min-w-36 overflow-hidden rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] py-1 shadow-lg"
-              >
-                {canCopyFileId && (
-                  <button type="button" role="menuitem" onClick={handleCopyId} className={MENU_ITEM_CLASS}>
-                    {idCopied ? <Check size={12} strokeWidth={3} /> : <Copy size={12} strokeWidth={2} />}
-                    <span>{idCopied ? t('selectedFileIdCopied') : t('selectedFileCopyFileId')}</span>
-                  </button>
-                )}
-              </div>
-            )}
-          </div>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent side="top" align="end">
+              <DropdownMenuItem onSelect={handleCopyId} className="pointer-coarse:min-h-11">
+                <Copy size={14} />
+                <span>{t('selectedFileCopyFileId')}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         )}
 
         <div className="mt-auto">
@@ -283,7 +257,6 @@ export const SelectedFileDisplay: React.FC<SelectedFileDisplayProps> = ({
             type="button"
             onClick={(event) => {
               event.stopPropagation();
-              setIsOverflowOpen(false);
               if (isCancellable) {
                 onCancelUpload(file.id);
               } else {

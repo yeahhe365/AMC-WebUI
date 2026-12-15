@@ -26,34 +26,21 @@ interface ToastState {
 
 let nextToastId = 1;
 
-const triggerSonner = (type: ToastType, message: string, id: number | string, durationMs: number) => {
-  if (typeof window === 'undefined') return;
-  const opts = { id, duration: durationMs };
-  switch (type) {
-    case 'success':
-      toast.success(message, opts);
-      break;
-    case 'error':
-      toast.error(message, opts);
-      break;
-    case 'warning':
-      toast.warning(message, opts);
-      break;
-    case 'info':
-    default:
-      toast.info(message, opts);
-      break;
-  }
+const removeToast = (id: number | string) => {
+  useToastStore.setState((state) => ({ toasts: state.toasts.filter((entry) => entry.id !== id) }));
 };
 
 export const useToastStore = create<ToastState>((set) => ({
   toasts: [],
   showToast: (message, options) => {
-    const toastId = nextToastId++;
+    const toastId = `amc-${nextToastId++}`;
     const type = options?.type ?? 'info';
     const durationMs = options?.durationMs ?? DEFAULT_TOAST_DURATION_MS;
 
-    triggerSonner(type, message, toastId, durationMs);
+    if (typeof window !== 'undefined') {
+      const remove = () => removeToast(toastId);
+      toast[type](message, { id: toastId, duration: durationMs, onAutoClose: remove, onDismiss: remove });
+    }
 
     const entry: ToastEntry = {
       id: toastId,
@@ -68,7 +55,7 @@ export const useToastStore = create<ToastState>((set) => ({
     if (typeof window !== 'undefined') {
       toast.dismiss(id);
     }
-    set((state) => ({ toasts: state.toasts.filter((toastItem) => toastItem.id !== id) }));
+    removeToast(id);
   },
 }));
 

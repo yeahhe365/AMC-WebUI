@@ -31,7 +31,7 @@ interface MessageListModalsProps {
   isHtmlPreviewModalOpen: boolean;
   htmlPreview: HtmlPreviewRequest | null;
   handleCloseHtmlPreview: () => void;
-  handleLiveArtifactFollowUp: (payload: LiveArtifactFollowupPayload) => void;
+  handleLiveArtifactFollowUp?: (payload: LiveArtifactFollowupPayload) => void;
   configuringFile: MessageListConfiguringFile | null;
   setConfiguringFile: (file: MessageListConfiguringFile | null) => void;
   handleSaveFileConfig: (fileId: string, updates: AttachmentConfiguration) => void;

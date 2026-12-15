@@ -6,7 +6,7 @@ import { seekSessionPdf } from '@/utils/media-nav/seekPdf';
 import { extractTextFromNode } from '@/utils/format/reactNodeText';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
 import { useChatStore } from '@/stores/chatStore';
-import { collectSessionMediaFiles, resolveNamedFile } from '@/utils/media-nav/sessionMediaFiles';
+import { resolveNamedFile, selectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import { Tooltip } from '@/components/shared/Tooltip';
 import { focusChatInput } from '@/utils/chat-input/focus';
 
@@ -37,15 +37,12 @@ export const InlinePdfLocateButton: React.FC<InlinePdfLocateButtonProps> = ({
 }) => {
   const { t } = useI18n();
 
-  const isOpen = useMediaNavStore((state) => state.isOpen);
-  const openKind = useMediaNavStore((state) => state.openKind);
   const activeFileId = useMediaNavStore((state) => state.activeFileId);
-  const currentPage = useMediaNavStore((state) => state.currentPage);
 
   const activePdfMatches = useChatStore(
     useCallback(
       (state) => {
-        const { pdfs } = collectSessionMediaFiles(state.selectedFiles, state.activeMessages);
+        const { pdfs } = selectSessionMediaFiles(state);
         if (pdfs.length === 0) return true;
         const activePdf = (activeFileId ? pdfs.find((pdf) => pdf.id === activeFileId) : null) ?? pdfs[0];
         if (!activePdf) return true;
@@ -59,7 +56,9 @@ export const InlinePdfLocateButton: React.FC<InlinePdfLocateButtonProps> = ({
     ),
   );
 
-  const isActive = Boolean(isOpen && openKind === 'pdf' && currentPage === pageNumber && activePdfMatches);
+  const isActive = useMediaNavStore(
+    (state) => activePdfMatches && state.isOpen && state.openKind === 'pdf' && state.currentPage === pageNumber,
+  );
 
   const handleMouseDown = (event: React.MouseEvent) => {
     // Prevent button from stealing focus from the chat input

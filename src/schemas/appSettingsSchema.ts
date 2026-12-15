@@ -17,6 +17,7 @@ import {
 } from '@/types';
 import { APP_LANGUAGE_IDS } from '@/i18n/languageRegistry';
 import { createEmptyLiveArtifactsSystemPrompts } from '@/utils/live-ui/liveUiPromptSettings';
+import { followsReadingSize } from '@/utils/live-ui/liveUiFontSize';
 import { sanitizeThirdPartyApiSettings } from '@/utils/third-party/thirdPartyApiProviders';
 import {
   sanitizeMcpAuth,
@@ -383,6 +384,7 @@ const appSettingsShape = {
     z.number().finite().min(10).max(32),
     DEFAULT_APP_SETTINGS.liveArtifactsCustomFontSize,
   ),
+  liveArtifactsFollowReadingSize: optionalBooleanWithDefault(DEFAULT_APP_SETTINGS.liveArtifactsFollowReadingSize),
   visionPromptMode: optionalWithDefault(z.enum(VISION_PROMPT_MODES).nullable(), DEFAULT_APP_SETTINGS.visionPromptMode),
   taskSuggestionMode: optionalWithDefault(
     z.enum(TASK_SUGGESTION_MODES).nullable(),
@@ -447,5 +449,13 @@ export const parseAppSettingsBackup = (value: unknown): Partial<AppSettings> | n
   const migrated = migrateLegacyOpenAICompatibleInput(migrateLegacyAutoOpenHtmlPreview(value));
   const sanitized = appSettingsSchema.parse(migrated);
   const entries = Object.entries(sanitized).filter(([key]) => Object.hasOwn(migrated, key));
+  // Imported settings merge into the current profile. A legacy custom size must
+  // override the current profile's follow-reading preference as well.
+  if (
+    Object.hasOwn(migrated, 'liveArtifactsCustomFontSize') &&
+    !Object.hasOwn(migrated, 'liveArtifactsFollowReadingSize')
+  ) {
+    entries.push(['liveArtifactsFollowReadingSize', followsReadingSize(sanitized)]);
+  }
   return entries.length > 0 ? Object.fromEntries(entries) : null;
 };

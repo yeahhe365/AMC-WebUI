@@ -71,6 +71,19 @@ describe('focusChatInput', () => {
     expect(document.activeElement).toBe(renameInput);
   });
 
+  it('keeps a newly focused model search field active across delayed focus and retries', () => {
+    const textarea = document.createElement('textarea');
+    textarea.setAttribute('data-chat-input-textarea', 'true');
+    const search = document.createElement('input');
+    document.body.append(textarea, search);
+
+    focusChatInput(50, { retries: 2 });
+    search.focus();
+    vi.runAllTimers();
+
+    expect(document.activeElement).toBe(search);
+  });
+
   it('still focuses the chat input when focus is outside the sidebar', () => {
     const textarea = document.createElement('textarea');
     textarea.setAttribute('data-chat-input-textarea', 'true');

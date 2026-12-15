@@ -1,18 +1,15 @@
 import { act } from 'react';
 import { renderWithProviders, setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
 import { MessageActions } from './MessageActions';
 import type { ChatMessage } from '@/types';
 import { useChatStore } from '@/stores/chatStore';
 
-vi.mock('./buttons/MessageCopyButton', () => ({
-  MessageCopyButton: ({ className }: { className?: string }) => (
-    <button type="button" className={className} aria-label="Copy">
-      Copy
-    </button>
-  ),
+const copyToClipboard = vi.fn().mockResolvedValue(true);
+vi.mock('@/hooks/ui/useCopyToClipboard', () => ({
+  useCopyToClipboard: () => ({ isCopied: false, copyToClipboard }),
 }));
 
 describe('MessageActions', () => {
@@ -62,10 +59,29 @@ describe('MessageActions', () => {
 
     const actions = within(renderer.container.querySelector<HTMLElement>('.message-actions')!);
     expect(actions.getAllByRole('button')).toHaveLength(2);
-    expect(actions.getByRole('button', { name: 'Copy' })).toBeVisible();
+    expect(actions.getByRole('button', { name: 'Copy content' })).toBeVisible();
     const more = actions.getByRole('button', { name: 'More message actions' });
     expect(more).toBeVisible();
     expect(more.className).not.toContain('scale');
+  });
+
+  it('copies readable OpenUI replies while preserving ordinary Markdown and invalid source', async () => {
+    const content = '**Before**\n~~~openui-lang\nroot = Answer([Metric("Space", "4 GB")])\n~~~\nAfter';
+    const invalid = content.replace('Metric', 'Unknown');
+    const quoted = '> ~~~openui-lang\n> root = Answer([Text("Ready")], "Status")\n> ~~~';
+    const example = ['~~~~markdown', quoted, '~~~~'].join('\n');
+    for (const [responseFormat, source, expected] of [
+      ['markdown', content, content],
+      ['live-ui', content, '**Before**\nSpace — 4 GB\nAfter'],
+      ['live-ui', quoted, '> Status\n>\n> Ready'],
+      ['live-ui', '~~~openui-lang\nroot = Answer([Text("Done")])', 'Done'],
+      ['live-ui', example, example],
+      ['live-ui', invalid, invalid],
+    ] as const) {
+      act(() => renderMessageActions({ message: { ...message, content: source, responseFormat } }));
+      fireEvent.click(screen.getByRole('button', { name: 'Copy content' }));
+      await waitFor(() => expect(copyToClipboard).toHaveBeenLastCalledWith(expected));
+    }
   });
 
   it('keeps generation and management actions in the overflow menu', () => {
@@ -203,6 +219,19 @@ describe('MessageActions', () => {
     });
 
     expect(onEditMessage).toHaveBeenCalledWith('message-1', 'update');
+  });
+
+  it('keeps save-only editing separate from regeneration for grouped user messages', () => {
+    const onEditMessage = vi.fn();
+    act(() => {
+      renderMessageActions({ message: { ...message, role: 'user' }, isGrouped: true, onEditMessage });
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit (save only)' }));
+    expect(onEditMessage).toHaveBeenLastCalledWith(message.id, 'update');
+    fireEvent.click(screen.getByRole('button', { name: 'More message actions' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Edit and regenerate' }));
+    expect(onEditMessage).toHaveBeenLastCalledWith(message.id, 'resend');
   });
 
   it('hides continue generation action for audio messages, empty text, or image/tts models', () => {

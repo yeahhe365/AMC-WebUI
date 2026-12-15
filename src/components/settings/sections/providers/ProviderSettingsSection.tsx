@@ -25,6 +25,12 @@ import { SETTINGS_SECTION_CARD_CLASS } from '@/constants/designTokens';
 import { ProviderAvatar } from './ProviderAvatar';
 import { useProviderListLogic } from './provider-list/useProviderListLogic';
 
+const protocolLabels = {
+  'openai-compatible': 'thirdPartyProtocolOpenAI',
+  'openai-responses': 'thirdPartyProtocolOpenAIResponses',
+  anthropic: 'thirdPartyProtocolAnthropic',
+} as const;
+
 interface ProviderSettingsSectionProps {
   settings: AppSettings;
   onUpdateSettings: (partial: Partial<AppSettings>) => void;
@@ -47,6 +53,8 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
   const [isDetailOpen, setIsDetailOpen] = useState(initialShowDetail || Boolean(initialSelectedId));
   const previousDetailState = useRef(isDetailOpen);
   const listPaneRef = useRef<HTMLDivElement>(null);
+  const detailPaneRef = useRef<HTMLDivElement>(null);
+  const pendingPresetId = useRef<string | null>(null);
   const backButtonRef = useRef<HTMLButtonElement>(null);
 
   const [isCreateDrawerOpen, setIsCreateDrawerOpen] = useState(false);
@@ -103,6 +111,13 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
   const selectedConnectionId = selectedConnection?.id ?? null;
   const showDetailInSinglePane = isDetailOpen && Boolean(selectedConnection);
 
+  useLayoutEffect(() => {
+    if (selectedConnectionId && pendingPresetId.current === selectedConnectionId) {
+      pendingPresetId.current = null;
+      detailPaneRef.current?.querySelector('h2')?.focus({ preventScroll: true });
+    }
+  }, [selectedConnectionId]);
+
   const handleSelectConnection = (id: string) => {
     setSelectedConnectionId(id);
     setIsDetailOpen(true);
@@ -138,6 +153,7 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
 
   const handleUsePreset = (preset: ThirdPartyConnection) => {
     const id = createConnectionId();
+    pendingPresetId.current = id;
     handleCreateComplete({
       ...preset,
       id,
@@ -157,6 +173,7 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
     try {
       const probeResult = await probeThirdPartyConnection(connection);
       if (!isCurrentProbe()) return;
+      useProviderUiStore.getState().setConnectionHealthResult(connection.id, probeResult);
       if (probeResult.status === 'success') {
         toastSuccess(
           t('thirdPartyTestSuccess', { name: connection.name, latency: formatLatency(probeResult.latencyMs) }),
@@ -195,6 +212,7 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
           />
         </div>
         <div
+          ref={detailPaneRef}
           className={`h-full min-w-0 flex-1 flex-col @min-[42rem]/providers:flex ${
             showDetailInSinglePane ? 'flex' : 'hidden'
           }`}
@@ -206,7 +224,7 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
                   ref={backButtonRef}
                   type="button"
                   onClick={() => setIsDetailOpen(false)}
-                  className="flex min-h-9 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+                  className="flex min-h-9 pointer-coarse:min-h-11 cursor-pointer items-center gap-1 rounded-lg px-2 text-sm text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
                 >
                   <ChevronLeft size={14} aria-hidden="true" />
                   <span>{t('thirdPartyBackToList')}</span>
@@ -214,44 +232,82 @@ export const ProviderSettingsSection: React.FC<ProviderSettingsSectionProps> = (
               </div>
 
               {selectedPreset ? (
-                <div className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-                  <section className={`${SETTINGS_SECTION_CARD_CLASS} space-y-4`}>
-                    <div className="flex items-center gap-3">
-                      <ProviderAvatar
-                        name={selectedConnection.name}
-                        templateId={selectedConnection.templateId}
-                        size={32}
-                      />
-                      <div className="min-w-0">
-                        <h3 className="font-semibold text-[var(--theme-text-primary)] wrap-anywhere">
-                          {selectedConnection.name}
-                        </h3>
-                        <p className="text-xs text-[var(--theme-text-secondary)]">
-                          {t('thirdPartyUnconfiguredPreset')}
-                        </p>
+                <div key={selectedPreset.id} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
+                  <section className="@container/preset space-y-5">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProviderAvatar
+                          name={selectedConnection.name}
+                          templateId={selectedConnection.templateId}
+                          size={40}
+                        />
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-[var(--theme-text-primary)] wrap-anywhere">
+                            {selectedConnection.name}
+                          </h3>
+                          <p className="mt-0.5 text-xs text-[var(--theme-text-secondary)]">
+                            {t('thirdPartyUnconfiguredPreset')}
+                          </p>
+                        </div>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => handleUsePreset(selectedConnection)}
+                        className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} w-full pointer-coarse:min-h-11 @min-[23rem]/preset:w-auto`}
+                      >
+                        <Plus size={14} aria-hidden="true" />
+                        {t('thirdPartyUsePreset')}
+                      </button>
                     </div>
-                    {selectedConnection.baseUrl && (
-                      <dl className="space-y-1">
-                        <dt className="text-xs font-medium text-[var(--theme-text-secondary)]">
-                          {t('thirdPartyApiUrlLabel')}
-                        </dt>
-                        <dd className="font-mono text-xs text-[var(--theme-text-primary)] wrap-anywhere">
-                          {selectedConnection.baseUrl}
+                    <dl
+                      className={`${SETTINGS_SECTION_CARD_CLASS} grid gap-4 text-xs text-[var(--theme-text-secondary)] @min-[28rem]/preset:grid-cols-[minmax(0,1fr)_auto]`}
+                    >
+                      {selectedConnection.baseUrl && (
+                        <div className="space-y-1">
+                          <dt>{t('thirdPartyApiUrlLabel')}</dt>
+                          <dd className="select-text font-mono text-[var(--theme-text-primary)] wrap-anywhere">
+                            {selectedConnection.baseUrl}
+                          </dd>
+                        </div>
+                      )}
+                      <div className="space-y-1">
+                        <dt>{t('thirdPartyConnectionProtocol')}</dt>
+                        <dd className="text-[var(--theme-text-primary)]">
+                          {t(protocolLabels[selectedConnection.protocol])}
                         </dd>
-                      </dl>
+                      </div>
+                    </dl>
+                    {selectedConnection.models.length > 0 && (
+                      <div>
+                        <h4 className="mb-1 text-sm font-semibold text-[var(--theme-text-primary)]">
+                          {t('thirdPartyModelsLabel')}
+                        </h4>
+                        <ul className="divide-y divide-[var(--theme-border-secondary)]/50">
+                          {selectedConnection.models.map((model) => (
+                            <li key={model.id} className="flex items-center gap-3 py-3">
+                              <div className="min-w-0 flex-1 wrap-anywhere">
+                                <p className="text-sm font-medium text-[var(--theme-text-primary)]">
+                                  {model.name || model.id}
+                                </p>
+                                {model.name && model.id !== model.name && (
+                                  <p className="mt-0.5 select-text font-mono text-xs text-[var(--theme-text-secondary)]">
+                                    {model.id}
+                                  </p>
+                                )}
+                              </div>
+                              {model.id === selectedConnection.modelId && (
+                                <span className="max-w-[45%] text-right text-xs text-[var(--theme-text-link)] wrap-anywhere">
+                                  {t('settingsDefaultModel')}
+                                </span>
+                              )}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
                     )}
                     <p className="text-xs leading-relaxed text-[var(--theme-text-secondary)]">
                       {t('thirdPartyUsePresetDescription')}
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => handleUsePreset(selectedConnection)}
-                      className={SETTINGS_PRIMARY_ACTION_BUTTON_CLASS}
-                    >
-                      <Plus size={14} aria-hidden="true" />
-                      {t('thirdPartyUsePreset')}
-                    </button>
                   </section>
                 </div>
               ) : (

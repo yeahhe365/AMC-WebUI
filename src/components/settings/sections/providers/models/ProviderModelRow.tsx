@@ -16,10 +16,12 @@ import {
 import type { ModelOption, ThirdPartyApiProtocol, ThirdPartyTemplateId } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { ProviderAvatar } from '@/components/settings/sections/providers/ProviderAvatar';
 import { isMusicGenerationModel } from '@/utils/model/modelCapabilities';
 import { formatContextWindow, getOrInferModelCapabilities } from '@/utils/model/knownModelsCatalog';
-import { formatLatency, getLatencyBadgeStyles, type ModelProbeResult } from '@/utils/third-party/thirdPartyDiagnostics';
+import { formatLatency, getLatencyBadgeStyles } from '@/utils/third-party/thirdPartyDiagnostics';
+import type { StoredModelProbeResult } from '@/stores/providerUiStore';
 import {
   DropdownMenu,
   DropdownMenuTrigger,
@@ -28,6 +30,8 @@ import {
   DropdownMenuSeparator,
 } from '@/components/shared/DropdownMenu';
 
+const ROW_ACTION_CLASS = `hidden size-8 shrink-0 cursor-pointer items-center justify-center rounded-lg transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] disabled:opacity-50 @min-[36rem]/model-catalog:inline-flex [@media(pointer:coarse)]:size-11 ${FOCUS_VISIBLE_RING_INSET_CLASS}`;
+
 export interface ProviderModelRowProps {
   model: ModelOption;
   protocol?: ThirdPartyApiProtocol | 'gemini';
@@ -35,28 +39,22 @@ export interface ProviderModelRowProps {
   isSelected: boolean;
   isBatchMode: boolean;
   onToggleSelect: (modelId: string) => void;
-  onToggleVisible: (modelId: string, visible: boolean) => void;
-  onToggleThinking: (modelId: string, thinking: boolean) => void;
-  onToggleTools: (modelId: string, tools: boolean) => void;
-  onTogglePin?: (modelId: string, pinned: boolean) => void;
+  onUpdate: (modelId: string, updates: Partial<ModelOption>) => void;
   onProbeSingle: (modelId: string) => void;
   isProbing: boolean;
-  probeResult?: ModelProbeResult;
+  probeResult?: StoredModelProbeResult;
   onOpenConfig: (model: ModelOption) => void;
-  onDelete: (modelId: string) => void;
+  onDelete: (model: ModelOption) => void;
 }
 
-export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
+const ModelRow: React.FC<ProviderModelRowProps> = ({
   model,
   protocol,
   templateId,
   isSelected,
   isBatchMode,
   onToggleSelect,
-  onToggleVisible,
-  onToggleThinking,
-  onToggleTools,
-  onTogglePin,
+  onUpdate,
   onProbeSingle,
   isProbing,
   probeResult,
@@ -68,22 +66,32 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
   const isThinking = Boolean(model.enableThinking);
   const isTools = model.enableTools !== false;
   const isPinned = Boolean(model.isPinned);
+  const toggleVisible = () => onUpdate(model.id, { visibleInSelector: !isVisible });
   const isMusic = isMusicGenerationModel(model.id);
   const probeLabel = t(protocol === 'gemini' && isMusic ? 'thirdPartyProbeMusicSample' : 'thirdPartyProbeSingleModel');
-  const caps = { ...getOrInferModelCapabilities(model), ...(model.capabilities || {}) };
+  const caps = getOrInferModelCapabilities(model);
+  const details = [
+    caps.free && t('thirdPartyCapabilityFree'),
+    formatContextWindow(model.contextWindow),
+    (caps.thinking || isThinking) && t('thirdPartyCapabilityThinking'),
+    caps.vision && t('thirdPartyCapabilityVision'),
+    caps.image && t('thirdPartyCapabilityImage'),
+    caps.embedding && t('thirdPartyCapabilityEmbedding'),
+    isMusic ? t('thirdPartyCapabilityMusic') : caps.audio && t('thirdPartyCapabilityAudio'),
+  ].filter((detail): detail is string => Boolean(detail));
   const afterMenuClose = useRef<(() => void) | null>(null);
 
   return (
     <div
-      className={`group flex items-start gap-1 rounded-lg border px-2.5 py-2.5 transition-colors @min-[36rem]/model-catalog:gap-3 ${
+      role="group"
+      aria-label={model.name || model.id}
+      className={`flex min-h-14 items-center gap-1 px-1 py-2 transition-colors @min-[36rem]/model-catalog:gap-3 @min-[36rem]/model-catalog:px-2 ${
         isSelected
-          ? 'bg-[var(--theme-border-focus)]/10 border-[var(--theme-border-focus)]/50 ring-1 ring-[var(--theme-border-focus)]/30'
-          : isVisible
-            ? 'bg-[var(--theme-bg-primary)]/80 hover:bg-[var(--theme-bg-secondary)]/60 border border-[var(--theme-border-secondary)]/30 hover:border-[var(--theme-border-secondary)]'
-            : 'bg-[var(--theme-bg-secondary)]/20 hover:bg-[var(--theme-bg-secondary)]/40 border border-[var(--theme-border-secondary)]/20 hover:border-[var(--theme-border-secondary)]/40'
+          ? 'bg-[var(--theme-bg-accent)]/10'
+          : 'hover:bg-[var(--theme-bg-secondary)] focus-within:bg-[var(--theme-bg-secondary)]'
       }`}
     >
-      <div className="flex min-w-0 flex-1 items-start gap-2">
+      <div className="flex min-w-0 flex-1 items-center gap-2">
         {(isBatchMode || isSelected) && (
           <button
             type="button"
@@ -91,18 +99,11 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
               event.stopPropagation();
               onToggleSelect(model.id);
             }}
-            className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded hover:bg-[var(--theme-bg-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+            className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} size-8 cursor-pointer rounded-lg text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             aria-pressed={isSelected}
             title={isSelected ? t('thirdPartyDeselectModel') || 'Deselect' : t('thirdPartySelectModel') || 'Select'}
           >
-            {isSelected ? (
-              <CheckSquare size={14} className="text-[var(--theme-border-focus)]" />
-            ) : (
-              <Square
-                size={14}
-                className="text-[var(--theme-text-secondary)]/50 hover:text-[var(--theme-text-secondary)]"
-              />
-            )}
+            {isSelected ? <CheckSquare size={16} className="text-[var(--theme-border-focus)]" /> : <Square size={16} />}
           </button>
         )}
 
@@ -112,13 +113,13 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
           modelName={model.name}
           templateId={templateId}
           size={24}
-          className={`mt-0.5 shrink-0 text-micro ${!isVisible ? 'grayscale opacity-75' : ''}`}
+          className={`shrink-0 text-micro ${!isVisible ? 'grayscale opacity-75' : ''} ${isBatchMode || isSelected ? '@max-[28rem]/model-catalog:hidden' : ''}`}
         />
 
-        <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 @min-[36rem]/model-catalog:grid @min-[36rem]/model-catalog:grid-cols-[minmax(0,1fr)_minmax(9rem,37%)]">
           <span
             data-model-row-name
-            className={`block text-sm leading-5 font-medium wrap-anywhere ${
+            className={`line-clamp-3 basis-full text-sm leading-5 font-medium wrap-anywhere @min-[36rem]/model-catalog:col-start-1 ${
               isVisible ? 'text-[var(--theme-text-primary)]' : 'text-[var(--theme-text-secondary)]'
             }`}
             title={model.name || model.id}
@@ -126,65 +127,48 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
             {model.name || model.id}
           </span>
           {model.name && model.name !== model.id && (
-            <div title={model.id} className="truncate font-mono text-micro text-[var(--theme-text-secondary)]">
+            <div
+              title={model.id}
+              className="min-w-0 max-w-full truncate font-mono text-micro leading-4 text-[var(--theme-text-tertiary)] @min-[36rem]/model-catalog:col-start-1"
+            >
               {model.id}
             </div>
           )}
-          <div className="flex flex-wrap items-center gap-1 not-empty:mt-1.5">
-            {caps.free && (
-              <span className="px-1.5 py-0.2 rounded text-nano font-bold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border border-emerald-500/25">
-                {t('thirdPartyCapabilityFree') || 'Free'}
-              </span>
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-micro leading-4 text-[var(--theme-text-secondary)] @min-[36rem]/model-catalog:col-start-2 @min-[36rem]/model-catalog:row-span-2 @min-[36rem]/model-catalog:row-start-1 @min-[36rem]/model-catalog:text-xs">
+            {isPinned && <Pin size={12} role="img" aria-label={t('settingsPinnedModel')} />}
+            {!isVisible && (
+              <EyeOff
+                size={13}
+                role="img"
+                aria-label={t('thirdPartyModelHiddenTooltip')}
+                className="@min-[36rem]/model-catalog:hidden"
+              />
             )}
-            {model.contextWindow && (
-              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-primary)]/60">
-                {formatContextWindow(model.contextWindow)}
-              </span>
-            )}
-            {(caps.thinking || isThinking) && (
-              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-purple-500/15 text-purple-600 dark:text-purple-400 border border-purple-500/25">
-                {t('thirdPartyCapabilityThinking') || 'Thinking'}
-              </span>
-            )}
-            {caps.vision && (
-              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-teal-500/10 text-teal-600 dark:text-teal-400 border border-teal-500/20">
-                {t('thirdPartyCapabilityVision') || 'Vision'}
-              </span>
-            )}
-            {caps.image && (
-              <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-amber-500/15 text-amber-600 dark:text-amber-400 border border-amber-500/25">
-                {t('thirdPartyCapabilityImage') || 'Image'}
-              </span>
-            )}
-            {isMusic ? (
-              <span className="rounded border border-violet-500/20 bg-violet-500/10 px-1.5 py-0.2 text-nano font-medium text-violet-700 dark:text-violet-300">
-                {t('thirdPartyCapabilityMusic')}
-              </span>
-            ) : (
-              caps.audio && (
-                <span className="px-1.5 py-0.2 rounded text-nano font-medium bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/25">
-                  {t('thirdPartyCapabilityAudio') || 'Audio'}
-                </span>
-              )
-            )}
-
+            {details.map((detail) => (
+              <span key={detail}>{detail}</span>
+            ))}
             {isProbing ? (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-nano bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] border border-[var(--theme-border-primary)]/60">
+              <span className="inline-flex items-center gap-1 text-[var(--theme-text-link)]">
                 <Loader2 size={10} className="animate-spin" />
                 <span>{t('thirdPartyTesting') || 'Testing...'}</span>
               </span>
             ) : probeResult?.status === 'skipped' ? (
-              <span
-                className="rounded border border-[var(--theme-border-secondary)] px-1.5 py-0.2 text-nano text-[var(--theme-text-secondary)]"
-                title={t('thirdPartyProbeSkippedHint')}
-              >
+              <span className="text-[var(--theme-text-tertiary)]" title={t('thirdPartyProbeSkippedHint')}>
                 {t('thirdPartyProbeSkipped')}
+              </span>
+            ) : probeResult?.latencyMs === null ? (
+              <span>
+                {probeResult.status === 'partial'
+                  ? t('apiConfigTestPartialSuccess')
+                  : probeResult.status === 'success'
+                    ? t('apiConfigTestSuccess')
+                    : t('apiConfigTestFailed')}
               </span>
             ) : probeResult ? (
               probeResult.status === 'success' ? (
                 <span
-                  className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-nano font-mono font-medium ${
-                    getLatencyBadgeStyles(probeResult.grade).badge
+                  className={`inline-flex items-center gap-1 font-medium tabular-nums ${
+                    getLatencyBadgeStyles(probeResult.grade).text
                   }`}
                   title={
                     t('thirdPartyLatencyTooltip', { latency: probeResult.latencyMs }) || `${probeResult.latencyMs}ms`
@@ -198,10 +182,10 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
                 </span>
               ) : (
                 <span
-                  className="inline-flex items-center gap-1 px-1.5 py-0.2 rounded text-nano font-mono font-medium bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20 cursor-help"
+                  className="inline-flex items-center gap-1 font-medium text-[var(--theme-text-danger)] cursor-help"
                   title={probeResult.errorMessage || probeResult.diagnosticTip || 'Test failed'}
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-[var(--theme-bg-danger)]" />
                   <span>
                     {probeResult.errorMessage?.includes('404')
                       ? '404'
@@ -223,12 +207,12 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
           type="button"
           onClick={() => onProbeSingle(model.id)}
           disabled={isProbing}
-          className={`hidden size-8 cursor-pointer items-center justify-center rounded-lg transition-colors disabled:opacity-40 @min-[36rem]/model-catalog:inline-flex ${
+          className={`${ROW_ACTION_CLASS} ${
             probeResult?.status === 'success'
-              ? 'text-emerald-500 hover:bg-emerald-500/10'
+              ? 'text-[var(--theme-text-success)]'
               : probeResult?.status === 'error'
-                ? 'text-rose-500 hover:bg-rose-500/10'
-                : 'text-[var(--theme-text-secondary)]/40 hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
+                ? 'text-[var(--theme-text-danger)]'
+                : 'text-[var(--theme-text-tertiary)]'
           }`}
           title={probeLabel}
         >
@@ -237,12 +221,9 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
 
         <button
           type="button"
-          onClick={() => onToggleVisible(model.id, !isVisible)}
-          className={`hidden size-8 cursor-pointer items-center justify-center rounded-lg transition-colors @min-[36rem]/model-catalog:inline-flex ${
-            isVisible
-              ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10'
-              : 'text-[var(--theme-text-secondary)]/35 hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
-          }`}
+          onClick={toggleVisible}
+          className={`${ROW_ACTION_CLASS} ${isVisible ? 'text-[var(--theme-text-secondary)]' : 'text-[var(--theme-text-tertiary)]'}`}
+          aria-pressed={isVisible}
           title={
             isVisible
               ? t('thirdPartyModelVisibleTooltip') || 'Visible in picker'
@@ -255,10 +236,10 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
         <button
           type="button"
           onClick={() => onOpenConfig(model)}
-          className={`hidden size-8 cursor-pointer items-center justify-center rounded-lg transition-colors @min-[36rem]/model-catalog:inline-flex ${
+          className={`${ROW_ACTION_CLASS} ${
             model.parameters && Object.keys(model.parameters).length > 0
-              ? 'text-[var(--theme-border-focus)] bg-[var(--theme-border-focus)]/10'
-              : 'text-[var(--theme-text-secondary)]/40 hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)]'
+              ? 'text-[var(--theme-text-link)] bg-[var(--theme-bg-accent)]/10'
+              : 'text-[var(--theme-text-tertiary)]'
           }`}
           title={t('settingsModelConfigTitle') || 'Model Configuration'}
         >
@@ -278,7 +259,7 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
           </DropdownMenuTrigger>
           <DropdownMenuContent
             align="end"
-            className="w-56"
+            className="w-56 max-h-[var(--radix-dropdown-menu-content-available-height)] overflow-y-auto custom-scrollbar [@media(pointer:coarse)]:[&_[role=menuitem]]:min-h-11"
             onCloseAutoFocus={() => {
               // Opening a dialog while Radix is still hiding the settings pane
               // can leave that pane aria-hidden when the dialog closes.
@@ -301,7 +282,7 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
               <Settings size={14} />
               <span>{t('settingsModelConfigTitle')}</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => onToggleVisible(model.id, !isVisible)}>
+            <DropdownMenuItem onClick={toggleVisible}>
               {isVisible ? <EyeOff size={14} /> : <Eye size={14} />}
               <span>{t(isVisible ? 'thirdPartyHideModel' : 'thirdPartyShowModel')}</span>
             </DropdownMenuItem>
@@ -310,8 +291,11 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
               <span>{probeLabel}</span>
             </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={() => onToggleThinking(model.id, !isThinking)}>
-              <Lightbulb size={14} className={isThinking ? 'text-amber-500' : 'text-[var(--theme-text-secondary)]'} />
+            <DropdownMenuItem onClick={() => onUpdate(model.id, { enableThinking: !isThinking })}>
+              <Lightbulb
+                size={14}
+                className={isThinking ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-text-secondary)]'}
+              />
               <span>
                 {isThinking
                   ? t('thirdPartyThinkingEnabledTooltip') || 'Thinking enabled'
@@ -319,8 +303,11 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
               </span>
             </DropdownMenuItem>
 
-            <DropdownMenuItem onClick={() => onToggleTools(model.id, !isTools)}>
-              <Wrench size={14} className={isTools ? 'text-sky-500' : 'text-[var(--theme-text-secondary)]'} />
+            <DropdownMenuItem onClick={() => onUpdate(model.id, { enableTools: !isTools })}>
+              <Wrench
+                size={14}
+                className={isTools ? 'text-[var(--theme-text-link)]' : 'text-[var(--theme-text-secondary)]'}
+              />
               <span>
                 {isTools
                   ? t('thirdPartyToolsEnabledTooltip') || 'Tools enabled'
@@ -328,24 +315,22 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
               </span>
             </DropdownMenuItem>
 
-            {onTogglePin && (
-              <DropdownMenuItem onClick={() => onTogglePin(model.id, !isPinned)}>
-                <Pin
-                  size={14}
-                  className={
-                    isPinned ? 'text-[var(--theme-border-focus)] fill-current' : 'text-[var(--theme-text-secondary)]'
-                  }
-                />
-                <span>{isPinned ? t('historyUnpin') || 'Unpin model' : t('settingsPinModel') || 'Pin model'}</span>
-              </DropdownMenuItem>
-            )}
+            <DropdownMenuItem onClick={() => onUpdate(model.id, { isPinned: !isPinned })}>
+              <Pin
+                size={14}
+                className={
+                  isPinned ? 'text-[var(--theme-border-focus)] fill-current' : 'text-[var(--theme-text-secondary)]'
+                }
+              />
+              <span>{isPinned ? t('historyUnpin') || 'Unpin model' : t('settingsPinModel') || 'Pin model'}</span>
+            </DropdownMenuItem>
 
             <DropdownMenuSeparator />
 
             <DropdownMenuItem
               variant="danger"
               onSelect={() => {
-                afterMenuClose.current = () => onDelete(model.id);
+                afterMenuClose.current = () => onDelete(model);
               }}
             >
               <Trash2 size={14} />
@@ -357,3 +342,5 @@ export const ProviderModelRow: React.FC<ProviderModelRowProps> = ({
     </div>
   );
 };
+
+export const ProviderModelRow = React.memo(ModelRow);

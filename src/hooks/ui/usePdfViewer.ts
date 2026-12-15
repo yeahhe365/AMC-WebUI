@@ -64,7 +64,6 @@ export const usePdfViewer = (_file: UploadedFile, options?: UsePdfViewerOptions)
   const isZoomingRef = useRef(false);
 
   const prepareZoomAnchor = useCallback(() => {
-    isZoomingRef.current = true;
     const container = containerRef.current;
     const pageNumber = currentPageRef.current;
     const pageEl = pageRefs.current.get(pageNumber);
@@ -126,6 +125,8 @@ export const usePdfViewer = (_file: UploadedFile, options?: UsePdfViewerOptions)
     const container = containerRef.current;
     if (!anchor || !container) return undefined;
 
+    // A resize can compute the same scale. Only pause tracking for an actual layout change.
+    isZoomingRef.current = true;
     const { pageNumber, offsetFromContainerTop } = anchor;
     const pageEl = pageRefs.current.get(pageNumber);
 
@@ -143,8 +144,11 @@ export const usePdfViewer = (_file: UploadedFile, options?: UsePdfViewerOptions)
       isZoomingRef.current = false;
     }, 250);
 
-    return () => clearTimeout(timer);
-  }, [scale]);
+    return () => {
+      clearTimeout(timer);
+      isZoomingRef.current = false;
+    };
+  }, [scale, rotation]);
 
   useEffect(() => {
     const container = containerRef.current;

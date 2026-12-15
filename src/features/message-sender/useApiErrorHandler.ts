@@ -1,7 +1,11 @@
 import { useCallback } from 'react';
 import { logService } from '@/services/logService';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { parseApiKeys } from '@/utils/api/apiKeySelection';
+import { redactApiErrorMessage } from '@/utils/errorMessage';
 import { type SessionsUpdater } from '@/types';
 import { updateSessionById } from '@/utils/chat/sessionMutations';
+import { classifyChatApiError } from '@/utils/chat/chatApiError';
 import { invalidateSessionFilesApiReferences } from '@/utils/chat/geminiFilesApi';
 import { pruneDanglingInternalToolMessages } from '@/utils/chat/visibility';
 import { useI18n } from '@/contexts/I18nContext';
@@ -46,15 +50,11 @@ export const useApiErrorHandler = (updateAndPersistSessions: SessionsUpdater) =>
       partialContent?: string,
       partialThoughts?: string,
       recordCompletion?: boolean,
+      providerId?: string,
     ) => {
       const resolvedErrorPrefix =
         !errorPrefix || errorPrefix === 'Error' ? t('messageSenderApiErrorPrefix') : errorPrefix;
       const isAborted = error instanceof Error && (error.name === 'AbortError' || error.message === 'aborted');
-      logService.error(`API Error (${resolvedErrorPrefix}) for message ${modelMessageId} in session ${sessionId}`, {
-        error,
-        isAborted,
-      });
-
       if (isAborted) {
         updateAndPersistSessions((previousSessions) =>
           updateSessionById(previousSessions, sessionId, (session) => {
@@ -99,6 +99,21 @@ export const useApiErrorHandler = (updateAndPersistSessions: SessionsUpdater) =>
         });
       }
 
+      const apiError = classifyChatApiError(error, errorMessage);
+      // Some upstream errors repeat the credential in the message. Only redact
+      // the diagnostic, never the generated text that precedes it.
+      const { appSettings } = useSettingsStore.getState();
+      const keys = [
+        appSettings.apiKey,
+        import.meta.env.VITE_GEMINI_API_KEY,
+        import.meta.env.VITE_OPENAI_API_KEY,
+        ...appSettings.thirdPartyApi.connections.map((connection) => connection.apiKey),
+      ].flatMap(parseApiKeys);
+      errorMessage = redactApiErrorMessage(errorMessage, keys, appSettings.serverAccessPassword);
+      logService.error(`API Error (${resolvedErrorPrefix}) for message ${modelMessageId} in session ${sessionId}`, {
+        error: errorMessage,
+        status: apiError.status,
+      });
       updateAndPersistSessions((previousSessions) =>
         updateSessionById(previousSessions, sessionId, (session) => {
           const cleanedMessages = pruneDanglingInternalToolMessages(session.messages, modelMessageId);
@@ -113,6 +128,11 @@ export const useApiErrorHandler = (updateAndPersistSessions: SessionsUpdater) =>
             return {
               ...message,
               role: 'error' as const,
+              apiError: {
+                ...apiError,
+                providerId: providerId ?? session.settings.providerId,
+                partialLength: partial.length,
+              },
               content,
               thoughts: appendStreamedText(message.thoughts, partialThoughts),
               isLoading: false,

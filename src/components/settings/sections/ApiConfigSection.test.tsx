@@ -43,6 +43,7 @@ describe('ApiConfigSection', () => {
     setUseApiProxy: vi.fn(),
     serverManagedApi: false,
     settings: settingsFixture,
+    modelCount: 5,
     onUpdate: vi.fn(),
     ...overrides,
   });
@@ -84,7 +85,7 @@ describe('ApiConfigSection', () => {
     expect(renderer.container.textContent).not.toContain('API & Connections');
 
     const testButton = Array.from(renderer.container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Test Gemini Request'),
+      button.textContent?.includes('Test connection'),
     );
 
     expect(testButton).toBeDefined();
@@ -123,16 +124,16 @@ describe('ApiConfigSection', () => {
     await renderApiConfigSection();
 
     expect(renderer.container.textContent).not.toContain('API & Connections');
-    expect(renderer.container.textContent).toContain('Test Gemini Request');
-    expect(renderer.container.textContent).toContain('Manage Providers');
+    expect(renderer.container.textContent).toContain('Test connection');
+    expect(renderer.container.textContent).toContain('Add Provider');
 
     act(() => {
       useSettingsStore.setState({ language: 'zh' });
     });
 
     expect(renderer.container.textContent).not.toContain('API 与连接');
-    expect(renderer.container.textContent).toContain('测试 Gemini 请求');
-    expect(renderer.container.textContent).toContain('前往服务商设置');
+    expect(renderer.container.textContent).toContain('测试连接');
+    expect(renderer.container.textContent).toContain('添加服务商');
   });
 
   it('uses the custom Gemini default and hides its result when that model is removed', async () => {
@@ -145,7 +146,7 @@ describe('ApiConfigSection', () => {
 
     expect(renderer.container.querySelector('#api-test-model')).toHaveTextContent(customModel.name);
     const testButton = Array.from(renderer.container.querySelectorAll('button')).find((button) =>
-      button.textContent?.includes('Test Gemini Request'),
+      button.textContent?.includes('Test connection'),
     );
     await act(async () => testButton?.click());
 
@@ -161,14 +162,14 @@ describe('ApiConfigSection', () => {
     expect(renderer.container).not.toHaveTextContent('Connection Successful');
   });
 
-  it('shows the providers redirect card and navigates to the providers tab', async () => {
+  it('shows the provider action and navigates to the providers tab', async () => {
     await renderApiConfigSection();
 
-    expect(renderer.container.textContent).toContain('Providers');
-    expect(renderer.container.textContent).toContain('Manage Providers');
+    expect(renderer.container.textContent).toContain('Models · 5');
+    expect(renderer.container.textContent).toContain('Add Provider');
 
     const manageButton = Array.from(renderer.container.querySelectorAll('button')).find((btn) =>
-      btn.textContent?.includes('Manage Providers'),
+      btn.textContent?.includes('Add Provider'),
     );
     expect(manageButton).toBeDefined();
 
@@ -216,9 +217,7 @@ describe('ApiConfigSection', () => {
     expect(renderer.container.querySelector('[role="status"]')).toBeNull();
 
     const testButton = () =>
-      [...renderer.container.querySelectorAll('button')].find((button) =>
-        button.textContent?.includes('测试 Gemini 请求'),
-      );
+      [...renderer.container.querySelectorAll('button')].find((button) => button.textContent?.includes('测试连接'));
     await act(async () => testButton()?.click());
 
     const alert = renderer.container.querySelector('[role="alert"]');
@@ -240,7 +239,7 @@ describe('ApiConfigSection', () => {
     });
 
     const button = Array.from(renderer.container.querySelectorAll('button')).find((node) =>
-      node.textContent?.includes('Test Gemini Request'),
+      node.textContent?.includes('Test connection'),
     );
     await act(async () => button?.click());
     expect(getConfiguredApiClientMock).toHaveBeenCalledWith(SERVER_MANAGED_API_KEY, undefined, {
@@ -264,7 +263,7 @@ describe('ApiConfigSection', () => {
     await renderApiConfigSection({ apiKey: `${keys[0]},\n'${keys[1]}'` });
 
     const button = [...renderer.container.querySelectorAll('button')].find((node) =>
-      node.textContent?.includes('Test Gemini Request'),
+      node.textContent?.includes('Test connection'),
     );
     await act(async () => button?.click());
 
@@ -293,7 +292,7 @@ describe('ApiConfigSection', () => {
     await renderApiConfigSection({ apiKey: 'fixture-one\nfixture-two\nfixture-three\nfixture-four' });
 
     const button = [...renderer.container.querySelectorAll('button')].find((node) =>
-      node.textContent?.includes('Test Gemini Request'),
+      node.textContent?.includes('Test connection'),
     );
     await act(async () => button?.click());
     expect(signals).toHaveLength(3);

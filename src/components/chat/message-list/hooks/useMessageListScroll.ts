@@ -1,4 +1,4 @@
-import { useRef, useState, useCallback, useEffect } from 'react';
+import { useRef, useState, useCallback, useEffect, useLayoutEffect } from 'react';
 import type { VirtuosoHandle } from 'react-virtuoso';
 import type { ChatMessage } from '@/types';
 import type { TurnNavigationItem } from './useTurnNavigationItems';
@@ -10,12 +10,14 @@ interface UseMessageListScrollProps {
   messages: ChatMessage[];
   setScrollContainerRef: (node: HTMLDivElement | null) => void;
   activeSessionId: string | null;
+  chatInputHeight?: number;
 }
 
 export const useMessageListScroll = ({
   messages,
   setScrollContainerRef,
   activeSessionId,
+  chatInputHeight = 0,
 }: UseMessageListScrollProps) => {
   const virtuosoRef = useRef<VirtuosoHandle>(null);
   const scrollerElementRef = useRef<HTMLElement | null>(null);
@@ -26,9 +28,7 @@ export const useMessageListScroll = ({
     setAtBottomState(value);
   }, []);
 
-  const [visibleStartIndex, setVisibleStartIndex] = useState(0);
   const [scrollerRef, setInternalScrollerRef] = useState<HTMLElement | null>(null);
-  const visibleRangeRef = useRef({ startIndex: 0, endIndex: 0 });
 
   const activeSessionIdRef = useRef(activeSessionId);
   const lastScrollTarget = useRef<number | null>(null);
@@ -56,11 +56,6 @@ export const useMessageListScroll = ({
     activeSessionIdRef.current = activeSessionId;
     resetBottomLock();
   }, [activeSessionId, resetBottomLock]);
-
-  const onRangeChanged = useCallback(({ startIndex, endIndex }: { startIndex: number; endIndex: number }) => {
-    visibleRangeRef.current = { startIndex, endIndex };
-    setVisibleStartIndex(startIndex);
-  }, []);
 
   const handleScrollerRef = useCallback(
     (ref: Window | HTMLElement | null) => {
@@ -91,6 +86,23 @@ export const useMessageListScroll = ({
     scrollToRealBottom,
   });
 
+  const previousInputHeight = useRef(chatInputHeight);
+  useLayoutEffect(() => {
+    const growth = Math.ceil(chatInputHeight) - Math.ceil(previousInputHeight.current);
+    previousInputHeight.current = chatInputHeight;
+    const scroller = scrollerElementRef.current;
+    if (!scroller || !isScrollRestored || !atBottomRef.current || growth <= 0) return;
+
+    // Virtuoso commits its footer separately. Follow only the gap created by its growth.
+    const view = scroller.ownerDocument.defaultView;
+    if (!view) return;
+    const frame = view.requestAnimationFrame(() => {
+      const bottom = scroller.scrollHeight - scroller.clientHeight;
+      if (bottom - scroller.scrollTop <= growth + 1) scroller.scrollTop = bottom;
+    });
+    return () => view.cancelAnimationFrame(frame);
+  }, [chatInputHeight, isScrollRestored]);
+
   const { clearAnchorTimeout } = useMessageListNewTurnAnchor({
     messages,
     activeSessionId,
@@ -101,21 +113,24 @@ export const useMessageListScroll = ({
     activeSessionIdRef,
   });
 
-  const scrollToTurn = useCallback(
-    (item: TurnNavigationItem) => {
+  const scrollToMessage = useCallback(
+    (index: number, behavior: 'auto' | 'smooth' = 'auto') => {
       clearAnchorTimeout();
       cancelScrollRestoration();
       resetBottomLock();
-      lastScrollTarget.current = item.messageIndex;
-      const view = scrollerElementRef.current?.ownerDocument.defaultView;
-      const reduceMotion = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-      virtuosoRef.current?.scrollToIndex({
-        index: item.messageIndex,
-        align: 'start',
-        behavior: reduceMotion ? 'auto' : 'smooth',
-      });
+      lastScrollTarget.current = index;
+      virtuosoRef.current?.scrollToIndex({ index, align: 'start', behavior });
     },
     [cancelScrollRestoration, clearAnchorTimeout, resetBottomLock],
+  );
+
+  const scrollToTurn = useCallback(
+    (item: TurnNavigationItem) => {
+      const view = scrollerElementRef.current?.ownerDocument.defaultView;
+      const reduceMotion = view?.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      scrollToMessage(item.messageIndex, reduceMotion ? 'auto' : 'smooth');
+    },
+    [scrollToMessage],
   );
 
   const scrollToBottom = useCallback(
@@ -139,13 +154,12 @@ export const useMessageListScroll = ({
     handleScrollerRef,
     atBottom,
     setAtBottom,
-    onRangeChanged,
     handleTotalListHeightChanged,
     isScrollRestored,
     initialTopMostItemIndex,
     scrollToTurn,
+    scrollToMessage,
     scrollToBottom,
-    visibleStartIndex,
     scrollerRef,
     handleScroll,
   };

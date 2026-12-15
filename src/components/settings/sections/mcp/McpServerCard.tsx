@@ -13,7 +13,8 @@ import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { interpolate } from '@/i18n/interpolate';
 import { useMcpStatusStore } from '@/stores/mcp/mcpStatusStore';
 import type { McpServerAuthType, McpServerConfig, McpServerTransport } from '@/types';
-import { copyTextToClipboard } from '@/utils/clipboard';
+import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
+import { toastError } from '@/stores/toastStore';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { McpCapabilitiesTabs } from './McpCapabilitiesTabs';
 import {
@@ -29,6 +30,30 @@ import {
 const SettingsGroupLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   <div className="text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">{children}</div>
 );
+
+interface MultilineFieldProps {
+  value: string;
+  placeholder: string;
+  onChange: (text: string) => void;
+}
+
+function MultilineField({ value, placeholder, onChange }: MultilineFieldProps) {
+  // Formatting the parsed settings would drop unfinished keys and trailing newlines mid-edit.
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <textarea
+      value={draft ?? value}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        onChange(event.target.value);
+      }}
+      onBlur={() => setDraft(null)}
+      className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-h-[96px] resize-y font-mono`}
+      placeholder={placeholder}
+      spellCheck={false}
+    />
+  );
+}
 
 const applyTransportDefaults = (server: McpServerConfig, transport: McpServerTransport): Partial<McpServerConfig> => {
   if (transport === 'stdio') {
@@ -87,8 +112,7 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
   t,
 }) => {
   const states = useMcpStatusStore((state) => state.states);
-  // Copy-id feedback is ephemeral per-card UI state; no reason to hoist it.
-  const [copiedId, setCopiedId] = useState(false);
+  const { isCopied: copiedId, copyToClipboard } = useCopyToClipboard(1500);
   const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
 
   const storeStatus = states[server.id];
@@ -314,22 +338,18 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="space-y-2">
                   <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpArgs')}</span>
-                  <textarea
+                  <MultilineField
                     value={formatLines(server.args)}
-                    onChange={(event) => onUpdateServer({ args: parseLines(event.target.value) })}
-                    className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-h-[96px] resize-y font-mono`}
+                    onChange={(text) => onUpdateServer({ args: parseLines(text) })}
                     placeholder="-y&#10;@modelcontextprotocol/server-filesystem&#10;/Users/me"
-                    spellCheck={false}
                   />
                 </label>
                 <label className="space-y-2">
                   <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpEnv')}</span>
-                  <textarea
+                  <MultilineField
                     value={formatRecord(server.env)}
-                    onChange={(event) => onUpdateServer({ env: parseRecord(event.target.value) })}
-                    className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-h-[96px] resize-y font-mono`}
+                    onChange={(text) => onUpdateServer({ env: parseRecord(text) })}
                     placeholder="TOKEN=value"
-                    spellCheck={false}
                   />
                 </label>
               </div>
@@ -368,12 +388,10 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
               </div>
               <label className="block space-y-2">
                 <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('settingsMcpHeaders')}</span>
-                <textarea
+                <MultilineField
                   value={formatRecord(server.headers)}
-                  onChange={(event) => onUpdateServer({ headers: parseRecord(event.target.value) })}
-                  className={`${MCP_INPUT_BASE_CLASSES} ${SETTINGS_INPUT_CLASS} min-h-[96px] resize-y font-mono`}
+                  onChange={(text) => onUpdateServer({ headers: parseRecord(text) })}
                   placeholder="X-Workspace=docs"
-                  spellCheck={false}
                 />
               </label>
             </div>
@@ -397,12 +415,9 @@ export const McpServerCard: React.FC<McpServerCardProps> = ({
                     aria-label={t('settingsMcpCopyId')}
                     title={copiedId ? t('settingsMcpIdCopied') : t('settingsMcpCopyId')}
                     onClick={async () => {
-                      const copiedSuccessfully = await copyTextToClipboard(server.id);
-                      if (copiedSuccessfully) {
-                        setCopiedId(true);
-                      }
+                      if (!(await copyToClipboard(server.id))) toastError(t('filePreviewCopyFailed'));
                     }}
-                    className={SETTINGS_OUTLINE_BUTTON_CLASS}
+                    className={`${SETTINGS_OUTLINE_BUTTON_CLASS} pointer-coarse:min-h-11 pointer-coarse:min-w-11`}
                   >
                     {copiedId ? <Check size={14} strokeWidth={2} /> : <Copy size={14} strokeWidth={2} />}
                   </button>

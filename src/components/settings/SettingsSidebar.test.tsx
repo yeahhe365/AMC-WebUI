@@ -19,6 +19,8 @@ describe('SettingsSidebar', () => {
           onClose={vi.fn()}
           searchQuery=""
           onSearchChange={vi.fn()}
+          modifiedOnly={false}
+          onModifiedChange={vi.fn()}
           isCompact={false}
           isCompactSearchOpen={false}
           onOpenSearch={vi.fn()}
@@ -34,7 +36,7 @@ describe('SettingsSidebar', () => {
 
     const sidebar = within(renderer.container);
     expect(sidebar.getByRole('tablist', { name: 'Settings' })).toBeInTheDocument();
-    expect(sidebar.getByRole('tab', { name: 'Appearance' })).toBeInTheDocument();
+    expect(sidebar.getByRole('tab', { name: 'Appearance & notifications' })).toBeInTheDocument();
     expect(sidebar.getByRole('combobox', { name: 'Search settings' })).toHaveValue('theme');
   });
 
@@ -44,7 +46,7 @@ describe('SettingsSidebar', () => {
     await renderSidebar({ isCompact: true, onOpenSearch, onCloseSearch });
     const sidebar = within(renderer.container);
     expect(sidebar.queryByRole('combobox', { name: 'Search settings' })).toBeNull();
-    expect(sidebar.getByRole('combobox', { name: 'Settings' })).toBeInTheDocument();
+    expect(sidebar.getByRole('button', { name: 'Back' })).toBeInTheDocument();
 
     fireEvent.click(sidebar.getByRole('button', { name: 'Search settings' }));
     expect(onOpenSearch).toHaveBeenCalledOnce();

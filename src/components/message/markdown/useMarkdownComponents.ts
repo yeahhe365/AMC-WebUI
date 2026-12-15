@@ -23,6 +23,7 @@ const STATIC_MARKDOWN_COMPONENTS: Components = {
 
 export const useMarkdownComponents = ({
   handlersRef,
+  onLiveArtifactFollowUp,
   isInteractive,
   messageId,
   files,
@@ -41,6 +42,7 @@ export const useMarkdownComponents = ({
   const contextValue = useMemo<MarkdownComponentsContextValue>(
     () => ({
       handlersRef,
+      onLiveArtifactFollowUp,
       isInteractive,
       messageId,
       files,
@@ -62,6 +64,7 @@ export const useMarkdownComponents = ({
       expandCodeBlocksByDefault,
       files,
       handlersRef,
+      onLiveArtifactFollowUp,
       hasPendingCodeExecution,
       isGraphvizRenderingEnabled,
       isInteractive,

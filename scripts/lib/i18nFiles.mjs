@@ -15,6 +15,7 @@ const BASE_TRANSLATION_FILES = [
   'src/i18n/translations/library.ts',
   'src/i18n/translations/logViewer.ts',
   'src/i18n/translations/messages.ts',
+  'src/i18n/translations/scenarioPresets.ts',
   'src/i18n/translations/scenarios.ts',
   'src/i18n/voiceStyleTranslations.ts',
   'src/i18n/coreTranslations.ts',

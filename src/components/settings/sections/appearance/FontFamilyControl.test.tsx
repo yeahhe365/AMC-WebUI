@@ -15,8 +15,8 @@ describe('FontFamilyControl', () => {
     const sansButton = getByRole('radio', { name: 'Sans-serif' });
     const serifButton = getByRole('radio', { name: 'Serif' });
 
-    expect(sansButton).toHaveAttribute('aria-checked', 'true');
-    expect(serifButton).toHaveAttribute('aria-checked', 'false');
+    expect(sansButton).toBeChecked();
+    expect(serifButton).not.toBeChecked();
   });
 
   it('triggers onUpdate with serif when clicking serif option', () => {

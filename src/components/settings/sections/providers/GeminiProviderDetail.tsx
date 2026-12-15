@@ -1,15 +1,15 @@
 import React, { useState, useRef, useMemo, useLayoutEffect } from 'react';
-import { SlidersHorizontal, ArrowUpRight } from 'lucide-react';
 import type { AppSettings, ModelOption } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
 import { getModelCapabilities, isOmniVideoModel } from '@/utils/model/modelCapabilities';
 import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import { GEMINI_PROVIDER_UI_ID, useProviderUiStore } from '@/stores/providerUiStore';
-import { useSettingsUiStore } from '@/stores/settingsUiStore';
+import { useSettingsUiStore, type SettingsTab } from '@/stores/settingsUiStore';
+import { ModelListEditor } from '@/components/settings/controls/model-selector/ModelListEditor';
+import { ModelSelectorHeader } from '@/components/settings/controls/model-selector/ModelSelectorHeader';
 import { ApiConfigSection } from '@/components/settings/sections/ApiConfigSection';
 import { ProviderModelListSection } from './models/ProviderModelListSection';
-import { SafetySection } from '@/components/settings/sections/SafetySection';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import {
   getGeminiProbeCredentials,
@@ -53,6 +53,8 @@ export interface GeminiProviderDetailProps {
   onUpdateModels: (models: ModelOption[]) => void;
   onUpdateSettings: (updates: Partial<AppSettings>) => void;
   onCloseModal?: () => void;
+  modelManagement?: boolean;
+  onNavigate?: (tab: SettingsTab) => void;
 }
 
 export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
@@ -60,9 +62,9 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
   models,
   onUpdateModels,
   onUpdateSettings,
-  onCloseModal: _onCloseModal,
+  modelManagement = false,
+  onNavigate = useSettingsUiStore.getState().setActiveTab,
 }) => {
-  const { t } = useI18n();
   const testModels = useMemo(
     () =>
       models.filter(
@@ -71,6 +73,37 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
     [models],
   );
 
+  if (modelManagement) {
+    return <GeminiModels settings={settings} models={models} onUpdateModels={onUpdateModels} />;
+  }
+
+  return (
+    <ApiConfigSection
+      useCustomApiConfig={settings.useCustomApiConfig}
+      setUseCustomApiConfig={(value) => onUpdateSettings({ useCustomApiConfig: value })}
+      apiKey={settings.apiKey}
+      setApiKey={(value) => onUpdateSettings({ apiKey: value })}
+      apiProxyUrl={settings.apiProxyUrl}
+      setApiProxyUrl={(value) => onUpdateSettings({ apiProxyUrl: value })}
+      useApiProxy={settings.useApiProxy ?? false}
+      setUseApiProxy={(value) => onUpdateSettings({ useApiProxy: value })}
+      serverManagedApi={settings.serverManagedApi ?? false}
+      settings={settings}
+      testModels={testModels}
+      modelCount={models.length}
+      onNavigate={onNavigate}
+      onUpdate={(key, value) => onUpdateSettings({ [key]: value })}
+    />
+  );
+};
+
+const GeminiModels = ({
+  settings,
+  models,
+  onUpdateModels,
+}: Pick<GeminiProviderDetailProps, 'settings' | 'models' | 'onUpdateModels'>) => {
+  const { t } = useI18n();
+  const [isEditingList, setIsEditingList] = useState(false);
   const probeRevision = useProviderUiStore((state) => state.probeRevisionByConnection[GEMINI_PROVIDER_UI_ID]);
   const isCurrentProbe = () =>
     probeRevision === useProviderUiStore.getState().probeRevisionByConnection[GEMINI_PROVIDER_UI_ID];
@@ -228,84 +261,39 @@ export const GeminiProviderDetail: React.FC<GeminiProviderDetailProps> = ({
   };
 
   return (
-    <div className="min-w-0 bg-[var(--theme-bg-primary)]">
-      <div className="space-y-6">
-        <div>
-          <ApiConfigSection
-            useCustomApiConfig={settings.useCustomApiConfig}
-            setUseCustomApiConfig={(val) => onUpdateSettings({ useCustomApiConfig: val })}
-            apiKey={settings.apiKey}
-            setApiKey={(val) => onUpdateSettings({ apiKey: val })}
-            apiProxyUrl={settings.apiProxyUrl}
-            setApiProxyUrl={(val) => onUpdateSettings({ apiProxyUrl: val })}
-            useApiProxy={settings.useApiProxy ?? false}
-            setUseApiProxy={(val) => onUpdateSettings({ useApiProxy: val })}
-            serverManagedApi={settings.serverManagedApi ?? false}
-            settings={settings}
-            testModels={testModels}
-            onUpdate={(key, val) => onUpdateSettings({ [key]: val } as any)}
-            hideProviderRedirect={true}
-          />
-        </div>
-
-        <div className="flex flex-col items-start gap-2 px-1 py-1 text-xs text-[var(--theme-text-secondary)] sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex min-w-0 items-start gap-2 leading-relaxed">
-            <SlidersHorizontal size={14} className="mt-0.5 shrink-0 text-[var(--theme-text-link)]" />
-            <span>{t('geminiGenerationSettingsHint')}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => useSettingsUiStore.getState().setActiveTab('models')}
-            className="ml-[22px] shrink-0 flex items-center gap-1 font-medium text-[var(--theme-text-link)] hover:underline hover:text-[var(--theme-text-primary)] transition-colors cursor-pointer sm:ml-0"
-          >
-            <span>{t('settingsTabModels')}</span>
-            <ArrowUpRight size={13} />
-          </button>
-        </div>
-
-        <div className="space-y-2">
-          <ProviderModelListSection
-            providerId={GEMINI_PROVIDER_UI_ID}
-            providerName="Gemini"
-            protocol="gemini"
-            models={models}
-            onUpdateModels={onUpdateModels}
-
-            onProbeSingleModel={async (modelId) => {
-              await probeModel(modelId);
-            }}
-            onProbeBatchModels={handleBatchHealthCheck}
-            isProbingBatch={isCheckingBatch}
-            probingModelIds={probingModelIds}
-            modelProbeResults={modelProbeResults}
-            onStopProbe={handleStopBatchHealthCheck}
-            batchProgress={batchProgress}
-            onResetDefaultModels={() => setIsResetConfirmOpen(true)}
-          />
-        </div>
-
-        <div
-          data-settings-item="gemini-safety"
-          className="rounded-2xl border border-[var(--theme-border-secondary)]/40 bg-[var(--theme-bg-secondary)]/10 p-3 sm:p-5"
-        >
-          <SafetySection
-            safetySettings={settings.safetySettings}
-            setSafetySettings={(safetySettings) => onUpdateSettings({ safetySettings })}
-            showIntro={true}
-          />
-        </div>
-
-        <ConfirmationModal
-          isOpen={isResetConfirmOpen}
-          onClose={() => setIsResetConfirmOpen(false)}
-          onConfirm={handleConfirmResetModels}
-          title={t('thirdPartyResetDefaultModelsConfirmTitle') || '恢复官方预设模型列表'}
-          message={t('thirdPartyResetDefaultModelsConfirmMessage')}
-          confirmLabel={t('thirdPartyResetDefaultModelsConfirmTitle') || '恢复预设'}
-          cancelLabel={t('cancel') || '取消'}
-          isDanger={false}
+    <div className="min-w-0 space-y-3">
+      <ModelSelectorHeader isEditingList={isEditingList} setIsEditingList={setIsEditingList} />
+      {isEditingList ? (
+        <ModelListEditor availableModels={models} onSave={onUpdateModels} setIsEditingList={setIsEditingList} />
+      ) : (
+        <ProviderModelListSection
+          providerId={GEMINI_PROVIDER_UI_ID}
+          providerName="Gemini"
+          protocol="gemini"
+          models={models}
+          onUpdateModels={onUpdateModels}
+          onProbeSingleModel={async (modelId) => {
+            await probeModel(modelId);
+          }}
+          onProbeBatchModels={handleBatchHealthCheck}
+          isProbingBatch={isCheckingBatch}
+          probingModelIds={probingModelIds}
+          modelProbeResults={modelProbeResults}
+          onStopProbe={handleStopBatchHealthCheck}
+          batchProgress={batchProgress}
+          onResetDefaultModels={() => setIsResetConfirmOpen(true)}
         />
-      </div>
+      )}
+      <ConfirmationModal
+        isOpen={isResetConfirmOpen}
+        onClose={() => setIsResetConfirmOpen(false)}
+        onConfirm={handleConfirmResetModels}
+        title={t('thirdPartyResetDefaultModelsConfirmTitle') || '恢复官方预设模型列表'}
+        message={t('thirdPartyResetDefaultModelsConfirmMessage')}
+        confirmLabel={t('thirdPartyResetDefaultModelsConfirmTitle') || '恢复预设'}
+        cancelLabel={t('cancel') || '取消'}
+        isDanger={false}
+      />
     </div>
   );
 };

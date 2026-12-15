@@ -374,7 +374,8 @@ export const useCodeBlock = ({
 
   const lineCount = useMemo(() => {
     if (!resolvedCodeText) return 0;
-    return resolvedCodeText.split('\n').length;
+    // A trailing newline terminates the last visible line in a preformatted block.
+    return resolvedCodeText.split('\n').length - (resolvedCodeText.endsWith('\n') ? 1 : 0);
   }, [resolvedCodeText]);
 
   return {

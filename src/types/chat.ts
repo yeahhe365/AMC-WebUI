@@ -72,10 +72,19 @@ export interface InputCommand {
   mode?: 'replace' | 'append' | 'quote' | 'insert';
 }
 
+export interface ChatApiError {
+  kind: 'key' | 'permission' | 'password' | 'model' | 'rate-limit' | 'network' | 'server' | 'file' | 'unknown';
+  providerId?: string;
+  /** Offset of the diagnostic in the existing, exportable message text. */
+  partialLength?: number;
+  status?: number;
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'model' | 'error';
   content: string;
+  apiError?: ChatApiError;
   responseFormat?: 'markdown' | 'live-ui';
   organizeUserText?: boolean;
   files?: UploadedFile[];
@@ -213,9 +222,14 @@ export interface SideViewContent {
   title?: string;
 }
 
+export interface SessionUpdateOptions {
+  persist?: boolean;
+  scrollToLatestId?: string;
+}
+
 export type SessionsUpdater = (
   updater: (prev: SavedChatSession[]) => SavedChatSession[],
-  options?: { persist?: boolean },
+  options?: SessionUpdateOptions,
 ) => void | Promise<void>;
 
 export type GroupsUpdater = (updater: (prev: ChatGroup[]) => ChatGroup[]) => void | Promise<void>;

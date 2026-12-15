@@ -1,6 +1,6 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { ModelOption, SavedChatSession, UploadedFile } from '@/types';
+import type { ModelOption, SavedChatSession, SavedScenario, UploadedFile } from '@/types';
 import { extractPersistedSessionFileRecords } from '@/utils/chat/session';
 import { useDataExport } from './useDataExport';
 import { useDataImport } from './useDataImport';
@@ -113,7 +113,7 @@ describe('useDataExport history roundtrip', () => {
       useDataExport({
         appSettings: createAppSettings(),
         savedGroups: [],
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         t: (key) => key,
       }),
     );
@@ -134,7 +134,7 @@ describe('useDataExport history roundtrip', () => {
         importHistory: vi.fn(async (sessions: SavedChatSession[]) => {
           importedSessions = sessions;
         }),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -166,7 +166,9 @@ describe('useDataExport history roundtrip', () => {
     modelPreferences.cacheModelSettings(model.id, { thinkingLevel: 'HIGH' });
     const appSettings = createAppSettings();
     const t = (key: string) => key;
-    const exporter = renderHook(() => useDataExport({ appSettings, savedGroups: [], savedScenarios: [], t }));
+    const exporter = renderHook(() =>
+      useDataExport({ appSettings, savedGroups: [], getScenariosWhenReady: vi.fn(), t }),
+    );
 
     act(() => exporter.result.current.handleExportSettings());
     exportedJson = await (createObjectURLMock.mock.calls[0][0] as Blob).text();
@@ -177,7 +179,7 @@ describe('useDataExport history roundtrip', () => {
       useDataImport({
         setAppSettings: vi.fn(),
         importHistory: vi.fn(),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t,
       }),
@@ -188,6 +190,28 @@ describe('useDataExport history roundtrip', () => {
     expect(restored.customModels).toEqual([model]);
     expect(restored.getCachedModelSettings(model.id)).toEqual({ thinkingLevel: 'HIGH' });
     importer.unmount();
+  });
+
+  it('waits for the persisted scenarios before exporting them', async () => {
+    const scenarios: SavedScenario[] = [{ id: 'custom', title: 'Custom', messages: [] }];
+    const getScenariosWhenReady = vi.fn(async () => scenarios);
+    const exporter = renderHook(() =>
+      useDataExport({
+        appSettings: createAppSettings(),
+        savedGroups: [],
+        getScenariosWhenReady,
+        t: (key) => key,
+      }),
+    );
+
+    await act(async () => {
+      await exporter.result.current.handleExportAllScenarios();
+    });
+
+    expect(getScenariosWhenReady).toHaveBeenCalledOnce();
+    const payload = JSON.parse(await (createObjectURLMock.mock.calls[0][0] as Blob).text());
+    expect(payload.scenarios).toEqual(scenarios);
+    exporter.unmount();
   });
 
   it('redacts MCP secrets when exporting settings', async () => {
@@ -223,7 +247,7 @@ describe('useDataExport history roundtrip', () => {
           ],
         }),
         savedGroups: [],
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         t: (key) => key,
       }),
     );
@@ -275,7 +299,7 @@ describe('useDataExport history roundtrip', () => {
           ],
         }),
         savedGroups: [],
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         t: (key) => key,
       }),
     );

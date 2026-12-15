@@ -74,6 +74,19 @@ it('requires the shell sidebar and its dependencies in the offline precache', as
   expect(missingDependency.stderr).toMatch(/precache.*sidebar-vendor|sidebar-vendor.*precache/i);
 });
 
+it('requires the Markdown parser for an offline chat restored from history', async () => {
+  const directory = await fixture('/');
+  await writeFile(path.join(directory, 'assets/StandardMarkdownRenderer-a.js'), "import './markdown-vendor-b.js';");
+  await writeFile(path.join(directory, 'assets/markdown-vendor-b.js'), 'export const parser = {};');
+  await writeFile(
+    path.join(directory, 'sw.js'),
+    'precache([{url:"assets/index-a.js"},{url:"assets/shared-b.js"},{url:"assets/StandardMarkdownRenderer-a.js"}]);',
+  );
+  const result = measure(directory);
+  expect(result.status).not.toBe(0);
+  expect(result.stderr).toContain('missing from offline precache: assets/markdown-vendor-b.js');
+});
+
 it('rejects a precache above the install size budget', async () => {
   const directory = await fixture('/');
   await writeFile(path.join(directory, 'assets/large-feature.js'), Buffer.alloc(7_000_000));

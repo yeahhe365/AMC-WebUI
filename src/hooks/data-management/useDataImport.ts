@@ -4,7 +4,7 @@ import { logService } from '@/services/logService';
 import { toastError, toastSuccess } from '@/stores/toastStore';
 import { generateUniqueId } from '@/utils/chat/ids';
 import { mapMessageFiles } from '@/utils/chat/messageVariants';
-import { mergeImportedScenarios } from '@/features/scenarios/scenarioLibrary';
+import { mergeImportedScenarios } from '@/features/scenarios/scenarioData';
 import { parseAppSettingsBackup } from '@/schemas/appSettingsSchema';
 import { modelPreferencesBackupSchema } from '@/schemas/modelPreferencesBackupSchema';
 import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
@@ -14,8 +14,8 @@ import { interpolate, formatI18nErrorMessage } from '@/i18n/interpolate';
 interface UseDataImportProps {
   setAppSettings: Dispatch<SetStateAction<AppSettings>>;
   importHistory: (sessions: SavedChatSession[], groups: ChatGroup[]) => Promise<void>;
-  savedScenarios: SavedScenario[];
-  handleSaveAllScenarios: (scenarios: SavedScenario[]) => void;
+  getScenariosWhenReady: () => Promise<SavedScenario[]>;
+  handleSaveAllScenarios: (scenarios: SavedScenario[]) => Promise<void>;
   t: (key: string) => string;
 }
 
@@ -102,7 +102,7 @@ const normalizeImportedSession = (session: SavedChatSession): SavedChatSession =
 export const useDataImport = ({
   setAppSettings,
   importHistory,
-  savedScenarios,
+  getScenariosWhenReady,
   handleSaveAllScenarios,
   t,
 }: UseDataImportProps) => {
@@ -173,22 +173,23 @@ export const useDataImport = ({
 
   const handleImportAllScenarios = useCallback(
     (file: File) => {
-      handleImportFile<ImportedScenariosPayload>(file, 'AllModelChat-Scenarios', (data) => {
+      handleImportFile<ImportedScenariosPayload>(file, 'AllModelChat-Scenarios', async (data) => {
         if (data.scenarios && Array.isArray(data.scenarios)) {
-          handleSaveAllScenarios(
+          const existingScenarios = await getScenariosWhenReady();
+          await handleSaveAllScenarios(
             mergeImportedScenarios({
-              existingScenarios: savedScenarios,
+              existingScenarios,
               importedScenarios: data.scenarios,
               createId: generateUniqueId,
             }),
           );
-          toastSuccess(t('scenariosFeedbackImported'));
+          toastSuccess(t('settingsImportScenariosSuccess'));
         } else {
           throw new Error(t('settingsImportScenariosInvalidData'));
         }
       });
     },
-    [handleImportFile, t, handleSaveAllScenarios, savedScenarios],
+    [handleImportFile, t, handleSaveAllScenarios, getScenariosWhenReady],
   );
 
   return {

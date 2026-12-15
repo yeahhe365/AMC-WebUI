@@ -14,6 +14,7 @@ import { closeMediaNavPanel, useMediaNavStore, type MediaNavKind } from '@/store
 import { useChatStore } from '@/stores/chatStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { FOCUS_BLOCKING_SELECTOR } from '@/constants/layout';
+import { selectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import { applyMediaNavKindToSettings } from '@/utils/media-nav/mediaNavSettings';
 import { collapseSidebarIfNarrowScreen } from '@/utils/media-nav/mediaNavResponsive';
 import { focusChatInput } from '@/utils/chat-input/focus';
@@ -123,6 +124,7 @@ export const ChatInputArea: React.FC = () => {
 
   const activeMessages = useChatStore((state) => state.activeMessages);
   const isSessionEmpty = activeMessages.length === 0;
+  const media = selectSessionMediaFiles({ selectedFiles: chatInput.selectedFiles, activeMessages });
   const firstUserMessage = activeMessages.find((message) => message.role === 'user');
   const showSuggestions = shouldShowChatSuggestions({
     canGenerateSuggestions: capabilities.permissions.canGenerateSuggestions,
@@ -132,7 +134,7 @@ export const ChatInputArea: React.FC = () => {
     currentChatSettings: chatInput.currentChatSettings,
   });
   const showFormattingControl =
-    capabilities.permissions.canGenerateSuggestions && !isExpanded && Boolean(chatInput.onToggleLiveArtifactsPrompt);
+    capabilities.permissions.canGenerateSuggestions && !isExpanded && Boolean(chatInput.onOrganizeInfoClick);
 
   const {
     wrapperClass,
@@ -147,6 +149,7 @@ export const ChatInputArea: React.FC = () => {
   const minHeightProp = isMobile ? 28 : undefined;
 
   const {
+    isShortViewport,
     frameRef,
     frameStyle,
     compactFrameStyle,
@@ -208,7 +211,12 @@ export const ChatInputArea: React.FC = () => {
 
   const handleInputShellClick = (event: React.MouseEvent<HTMLDivElement>) => {
     const target = event.target;
-    if (target instanceof Element && target.closest(FOCUS_BLOCKING_SELECTOR)) {
+    // Portalled menus bubble through the React tree, even when tapping their labels or padding.
+    if (
+      !(target instanceof Element) ||
+      !event.currentTarget.contains(target) ||
+      target.closest(FOCUS_BLOCKING_SELECTOR)
+    ) {
       return;
     }
     inputState.textareaRef.current?.focus();
@@ -228,6 +236,37 @@ export const ChatInputArea: React.FC = () => {
 
   const currentFrameStyle = hasCustomHeight || !isCompact ? frameStyle : compactFrameStyle;
   const currentContentStyle = hasCustomHeight || !isCompact ? editorContentStyle : compactEditorContentStyle;
+  const compactPreviews = isShortViewport && chatInput.selectedFiles.length > 0 && inputState.quotes.length > 0;
+  const constrainDraft = isShortViewport && !hasCustomHeight;
+
+  const inlineSuggestions = isShortViewport || !isSessionEmpty;
+  const suggestions = (showSuggestions || showFormattingControl) && (
+    <ChatSuggestions
+      show
+      isSessionEmpty={isSessionEmpty}
+      media={media}
+      inline={inlineSuggestions}
+      showMediaControls={showSuggestions}
+      onSuggestionClick={chatInput.onSuggestionClick}
+      onOrganizeInfoClick={chatInput.onOrganizeInfoClick}
+      isLiveArtifactsPromptActive={chatInput.isLiveArtifactsPromptActive}
+      activeTaskSuggestion={chatInput.taskSuggestionMode}
+      onToggleTaskSuggestion={chatInput.onToggleTaskSuggestion}
+      onToggleBBox={isGeminiNative ? chatInput.onToggleBBox : undefined}
+      isBBoxModeActive={chatInput.isBBoxModeActive}
+      onToggleGuide={isGeminiNative ? chatInput.onToggleGuide : undefined}
+      isGuideModeActive={chatInput.isGuideModeActive}
+      onToggleImageNav={isGeminiNative && !capabilities.isGemmaModel ? handleToggleImageNav : undefined}
+      isImageNavEnabled={isImageNavActive}
+      onTogglePdfNav={isGeminiNative && !capabilities.isGemmaModel ? handleTogglePdfNav : undefined}
+      isPdfNavEnabled={isPdfNavActive}
+      onToggleVideoNav={isGeminiNative && !capabilities.isGemmaModel ? handleToggleVideoNav : undefined}
+      isVideoNavEnabled={isVideoNavActive}
+      onToggleAudioNav={isGeminiNative && !capabilities.isGemmaModel ? handleToggleAudioNav : undefined}
+      isAudioNavEnabled={isAudioNavActive}
+      isFullscreen={isFullscreen}
+    />
+  );
 
   return (
     <div className={wrapperClass}>
@@ -241,36 +280,11 @@ export const ChatInputArea: React.FC = () => {
           className="fixed h-px w-px opacity-0 pointer-events-none"
         />
       )}
-      <div className="w-full px-2 sm:px-3">
-        {(showSuggestions || showFormattingControl) && (
-          <ChatSuggestions
-            show
-            isSessionEmpty={isSessionEmpty}
-            showMediaControls={showSuggestions}
-            onSuggestionClick={chatInput.onSuggestionClick}
-            onOrganizeInfoClick={chatInput.onOrganizeInfoClick}
-            isLiveArtifactsPromptActive={chatInput.isLiveArtifactsPromptActive}
-            onToggleLiveArtifactsPrompt={chatInput.onToggleLiveArtifactsPrompt}
-            activeTaskSuggestion={chatInput.taskSuggestionMode}
-            onToggleTaskSuggestion={chatInput.onToggleTaskSuggestion}
-            onToggleBBox={isGeminiNative ? chatInput.onToggleBBox : undefined}
-            isBBoxModeActive={chatInput.isBBoxModeActive}
-            onToggleGuide={isGeminiNative ? chatInput.onToggleGuide : undefined}
-            isGuideModeActive={chatInput.isGuideModeActive}
-            onToggleImageNav={isGeminiNative && !capabilities.isGemmaModel ? handleToggleImageNav : undefined}
-            isImageNavEnabled={isImageNavActive}
-            onTogglePdfNav={isGeminiNative && !capabilities.isGemmaModel ? handleTogglePdfNav : undefined}
-            isPdfNavEnabled={isPdfNavActive}
-            onToggleVideoNav={isGeminiNative && !capabilities.isGemmaModel ? handleToggleVideoNav : undefined}
-            isVideoNavEnabled={isVideoNavActive}
-            onToggleAudioNav={isGeminiNative && !capabilities.isGemmaModel ? handleToggleAudioNav : undefined}
-            isAudioNavEnabled={isAudioNavActive}
-            isFullscreen={isFullscreen}
-          />
-        )}
-      </div>
+      {!inlineSuggestions && <div className="w-full px-2 sm:px-3">{suggestions}</div>}
 
-      <div className={innerContainerClass}>
+      <div
+        className={`${innerContainerClass} ${constrainDraft ? 'flex max-h-[calc(100dvh-4rem)] flex-col [@media(max-height:300px)]:pb-[calc(env(safe-area-inset-bottom,0px)+0.5rem)]' : ''}`}
+      >
         <div className="relative z-50">
           <ChatInputToolbar />
         </div>
@@ -290,7 +304,7 @@ export const ChatInputArea: React.FC = () => {
             event.preventDefault();
             handlers.handleSubmit();
           }}
-          className={formClass}
+          className={`${formClass} ${constrainDraft ? 'flex min-h-0 flex-col' : ''}`}
         >
           <SlashCommandMenu
             isOpen={slashCommandState.slashCommandState.isOpen}
@@ -305,7 +319,7 @@ export const ChatInputArea: React.FC = () => {
             </div>
           )}
           <div
-            className={`${inputContainerClass} ${hasCustomHeight ? 'expanded' : ''} ${chatInput.isLiveArtifactsPromptActive ? 'border-[var(--theme-border-focus)]/50 shadow-[0_8px_30px_rgba(var(--theme-accent-rgb,37,99,235),0.07)]' : ''}`}
+            className={`${inputContainerClass} min-h-0 ${hasCustomHeight ? 'expanded' : ''} ${chatInput.isLiveArtifactsPromptActive ? 'border-[var(--theme-border-focus)]/50 shadow-[0_8px_30px_rgba(var(--theme-accent-rgb,37,99,235),0.07)]' : ''}`}
             onClick={handleInputShellClick}
             data-composer-inputbar=""
           >
@@ -330,25 +344,33 @@ export const ChatInputArea: React.FC = () => {
             {!isCompact && !isMobile && (
               <ChatInputExpandCorner hasCustomHeight={hasCustomHeight} onToggle={handleExpandControlClick} />
             )}
-            <ChatFilePreviewList
-              selectedFiles={chatInput.selectedFiles}
-              onRemove={handlers.removeSelectedFile}
-              onCancelUpload={chatInput.onCancelUpload}
-              onConfigure={localFileState.handleConfigureFile}
-              onMoveTextToInput={localFileState.handleMoveTextFileToInput}
-              onPreview={localFileState.handlePreviewFile}
-              isGemini3={capabilities.isGemini3}
-            />
-
-            <ChatQuoteDisplay
-              quotes={inputState.quotes}
-              onRemoveQuote={(targetIndex: number) =>
-                inputState.setQuotes((previousQuotes) =>
-                  previousQuotes.filter((_, quoteIndex) => quoteIndex !== targetIndex),
-                )
+            <div
+              className={
+                compactPreviews
+                  ? 'contents min-[512px]:grid grid-cols-[minmax(0,max-content)_minmax(11rem,1fr)] items-center gap-2'
+                  : 'contents'
               }
-              themeId={chatInput.themeId}
-            />
+            >
+              <ChatFilePreviewList
+                selectedFiles={chatInput.selectedFiles}
+                onRemove={handlers.removeSelectedFile}
+                onCancelUpload={chatInput.onCancelUpload}
+                onConfigure={localFileState.handleConfigureFile}
+                onMoveTextToInput={localFileState.handleMoveTextFileToInput}
+                onPreview={localFileState.handlePreviewFile}
+                isGemini3={capabilities.isGemini3}
+              />
+
+              <ChatQuoteDisplay
+                quotes={inputState.quotes}
+                onRemoveQuote={(targetIndex: number) =>
+                  inputState.setQuotes((previousQuotes) =>
+                    previousQuotes.filter((_, quoteIndex) => quoteIndex !== targetIndex),
+                  )
+                }
+                themeId={chatInput.themeId}
+              />
+            </div>
 
             {isDecision && (
               <div className="px-3 pt-2">
@@ -367,9 +389,7 @@ export const ChatInputArea: React.FC = () => {
               ref={frameRef}
               data-composer-editor-frame=""
               className={`flex min-w-0 flex-col overflow-hidden transition-[height] ease-out ${
-                isDecision && !hasCustomHeight
-                  ? '[@media(max-height:480px)]:max-h-[40dvh] [@media(max-height:480px)]:[&_textarea]:max-h-[40dvh] [@media(max-height:480px)]:[&_textarea]:overflow-y-auto'
-                  : ''
+                constrainDraft ? 'max-h-[25dvh] [&_textarea]:min-h-0 [&_textarea]:overflow-y-auto' : ''
               }`}
               onTransitionEnd={handleTransitionEnd}
               style={currentFrameStyle}
@@ -405,7 +425,7 @@ export const ChatInputArea: React.FC = () => {
             </div>
 
             <div className={actionsContainerClass}>
-              <ChatInputActions />
+              <ChatInputActions>{inlineSuggestions && suggestions}</ChatInputActions>
               <HiddenFileInputs fileInputs={fileInputState} />
             </div>
           </div>

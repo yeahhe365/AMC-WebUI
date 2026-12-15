@@ -1,11 +1,9 @@
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
-import rehypeHighlight from 'rehype-highlight';
 import rehypeRaw from 'rehype-raw';
 import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
 import type { Nodes, Root } from 'hast';
 import type { PluggableList } from 'unified';
-import { HIGHLIGHT_ALIASES, HIGHLIGHT_LANGUAGES, HIGHLIGHT_PLAINTEXT } from './highlightConfig';
 import { remarkWrappedStrong } from './remarkWrappedStrong';
 
 const ALLOWED_STYLE_PROPERTIES = new Set([
@@ -226,10 +224,7 @@ export const rehypeNormalizeCodeLanguages = () => {
   };
 };
 
-export const getBaseRehypePlugins = (
-  allowHtml: boolean,
-  options: { syntaxHighlighting?: boolean } = {},
-): PluggableList => {
+export const getBaseRehypePlugins = (allowHtml: boolean): PluggableList => {
   const sanitizeSchema = {
     ...defaultSchema,
     tagNames: [
@@ -348,21 +343,7 @@ export const getBaseRehypePlugins = (
 
   plugins.push([rehypeSanitize, sanitizeSchema] as const);
 
-  if (options.syntaxHighlighting ?? true) {
-    plugins.push(rehypeNormalizeCodeLanguages);
-    plugins.push([
-      rehypeHighlight,
-      {
-        ignoreMissing: true,
-        detect: true,
-        languages: HIGHLIGHT_LANGUAGES,
-        aliases: HIGHLIGHT_ALIASES,
-        plainText: HIGHLIGHT_PLAINTEXT,
-        subset: Object.keys(HIGHLIGHT_LANGUAGES),
-      },
-    ] as const);
-  }
-
+  plugins.push(rehypeNormalizeCodeLanguages);
   return plugins;
 };
 

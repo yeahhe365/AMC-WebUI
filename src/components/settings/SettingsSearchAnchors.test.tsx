@@ -57,7 +57,6 @@ describe('settings search anchors', () => {
             connections: [TEST_THIRD_PARTY_CONNECTION],
           },
         },
-        currentThemeId: 'pearl',
         availableModels: [],
         onSave: vi.fn(),
         onClearAllHistory: vi.fn(),
@@ -66,8 +65,8 @@ describe('settings search anchors', () => {
         setAvailableModels: vi.fn(),
         onInstallPwa: vi.fn(),
         installState: 'installed',
-        onImportScenarios: vi.fn(),
-        onExportScenarios: vi.fn(),
+        getScenariosWhenReady: vi.fn(),
+        handleSaveAllScenarios: vi.fn(),
       };
       renderer.root.render(<SettingsModal {...props} />);
     });

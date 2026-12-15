@@ -43,7 +43,7 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       ariaLabel={t('settingsModelConfigTitle')}
-      contentClassName="flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col gap-3 rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5"
+      contentClassName="custom-scrollbar flex max-h-[calc(100dvh-1rem)] w-full max-w-lg flex-col gap-3 overflow-y-auto overscroll-contain rounded-2xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] p-3 shadow-2xl sm:max-h-[calc(100dvh-2rem)] sm:p-5 [@media(max-height:480px)]:gap-1.5 [@media(max-height:480px)]:py-2"
     >
       <ModelConfigHeader
         modelId={model.id}
@@ -61,7 +61,7 @@ export const ModelConfigModal: React.FC<ModelConfigModalProps> = ({
         role="tabpanel"
         id={`${tabsId}-panel`}
         aria-labelledby={`${tabsId}-${logic.activeTab}`}
-        className="custom-scrollbar min-h-0 flex-1 overflow-y-auto pr-1"
+        className="custom-scrollbar min-h-24 flex-1 overflow-y-auto pr-1"
       >
         {logic.activeTab === 'info' ? (
           <ModelConfigInfoTab

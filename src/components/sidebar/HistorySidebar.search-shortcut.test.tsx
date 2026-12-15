@@ -1,8 +1,10 @@
 import { act } from 'react';
+import { fireEvent, screen } from '@testing-library/react';
 import { setupProviderTestRenderer as setupTestRenderer } from '@/test/render/providerRenderer';
 import { describe, expect, it, vi } from 'vitest';
 import { FOCUS_HISTORY_SEARCH_EVENT } from '@/constants/layout';
-import { createHistorySidebarProps } from '@/test/sidebar/historySidebar';
+import { createHistorySidebarProps, createHistorySidebarSession } from '@/test/sidebar/historySidebar';
+import { createChatSettings } from '@/test/data/factories';
 import { HistorySidebar } from './HistorySidebar';
 
 describe('HistorySidebar search shortcut', () => {
@@ -33,6 +35,33 @@ describe('HistorySidebar search shortcut', () => {
 
     await renderSidebar({ isOpen: true, onToggle, searchChatsShortcut: 'Ctrl + K' });
     expect(searchInput).toHaveFocus();
+  });
+
+  it('keeps the drawer and text inputs active during IME confirmation and cancellation', async () => {
+    const onToggle = vi.fn();
+    const onRenameSession = vi.fn();
+    await renderSidebar({
+      isOpen: true,
+      isDrawer: true,
+      sessions: [createHistorySidebarSession(1, createChatSettings())],
+      onToggle,
+      onRenameSession,
+    });
+
+    fireEvent.doubleClick(screen.getByText('Chat 1'));
+    const rename = screen.getByRole('textbox', { name: 'Edit Chat 1' });
+    fireEvent.keyDown(rename, { key: 'Enter', keyCode: 229 });
+    fireEvent.keyDown(rename, { key: 'Escape', keyCode: 229 });
+    expect(rename).toHaveFocus();
+    expect(onRenameSession).not.toHaveBeenCalled();
+    fireEvent.keyDown(rename, { key: 'Escape' });
+    expect(screen.getByRole('link', { name: 'Chat 1' })).toHaveFocus();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Search chat history' }));
+    const search = screen.getByRole('textbox', { name: 'Search chat history' });
+    fireEvent.keyDown(search, { key: 'Escape', keyCode: 229 });
+    expect(search).toHaveFocus();
+    expect(onToggle).not.toHaveBeenCalled();
   });
 
   it('shows the chat search shortcut in the collapsed search tooltip', async () => {

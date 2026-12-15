@@ -86,6 +86,15 @@ describe('TableBlock', () => {
     const table = renderer.container.querySelector('table');
     // No data-layout attribute: all GFM tables rely on content-sized columns.
     expect(table?.getAttribute('data-layout')).toBeNull();
+
+    const scroller = renderer.container.querySelector<HTMLElement>('[data-horizontal-scroll]')!;
+    expect(scroller.hasAttribute('tabindex')).toBe(false);
+    Object.defineProperty(scroller, 'scrollWidth', { value: 700 });
+    Object.defineProperty(scroller, 'clientWidth', { value: 320 });
+    act(() => {
+      scroller.dispatchEvent(new Event('scroll'));
+    });
+    expect(scroller.tabIndex).toBe(0);
   });
 
   it('scopes inline action controls to the table hover area instead of outer message groups', () => {
@@ -360,6 +369,43 @@ describe('TableBlock', () => {
     expect(written).not.toContain('<td');
   });
 
+  it('copies OpenUI headers on one line and preserves empty cells and literal pipes', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } });
+
+    act(() => {
+      renderer.root.render(
+        <WindowProvider window={window} document={document}>
+          <TableBlock className="openui-comparison openui-table">
+            <thead>
+              <tr>
+                {['Region', 'Net sales', 'Notes'].map((title) => (
+                  <th key={title}>
+                    <div>{title}</div>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">A | B</th>
+                <td />
+                <td>{'Two\nlines'}</td>
+              </tr>
+            </tbody>
+          </TableBlock>
+        </WindowProvider>,
+      );
+    });
+
+    await act(async () => {
+      renderer.container.querySelector<HTMLButtonElement>('button[aria-label="Copy table as markdown"]')?.click();
+    });
+    expect(writeText).toHaveBeenCalledWith(
+      '| Region | Net sales | Notes |\n| --- | --- | --- |\n| A \\| B |  | Two lines |',
+    );
+  });
+
   it('colors copy-success feedback with the theme success token instead of hardcoded green', async () => {
     const writeText = vi.fn().mockResolvedValue(undefined);
     Object.defineProperty(navigator, 'clipboard', {
@@ -504,10 +550,14 @@ describe('TableBlock', () => {
     const firstFocusable = overlay.querySelector<HTMLElement>('button');
     expect(document.activeElement).toBe(firstFocusable);
 
-    // Tab from the last focusable wraps to the first.
+    // The scrollable sheet must be reachable after the toolbar for arrow-key scrolling.
     const focusableButtons = Array.from(overlay.querySelectorAll<HTMLElement>('button'));
     const lastFocusable = focusableButtons[focusableButtons.length - 1];
     lastFocusable.focus();
+    act(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
+    });
+    expect(document.activeElement).toBe(overlay.querySelector('table')?.parentElement);
     act(() => {
       document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true }));
     });

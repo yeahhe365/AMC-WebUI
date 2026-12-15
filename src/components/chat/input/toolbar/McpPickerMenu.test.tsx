@@ -30,7 +30,8 @@ describe('McpPickerMenu', () => {
 
   it('lists a context label, the master switch, and every enabled server', () => {
     openMenu();
-    expect(screen.getByText('MCP servers for new messages')).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'MCP servers for new messages' })).toBeInTheDocument();
+    expect(screen.getAllByRole('checkbox', { checked: true })).toHaveLength(4);
     expect(screen.getByTestId('mcp-picker-master')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByTestId('mcp-picker-all')).toHaveAttribute('aria-checked', 'true');
     expect(screen.getByText('Alpha Server')).toBeInTheDocument();

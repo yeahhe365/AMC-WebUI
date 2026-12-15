@@ -1,84 +1,108 @@
 import { act } from 'react';
-import { describe, expect, it } from 'vitest';
-import { setupTestRenderer } from '@/test/render/renderer';
+import { waitFor } from '@testing-library/react';
+import { EditorView } from '@uiw/react-codemirror';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { logService } from '@/services/logService';
+import { createDeferred, setupTestRenderer } from '@/test/render/renderer';
 import { CodeEditor, getLanguageExtension } from './CodeEditor';
 
 describe('CodeEditor getLanguageExtension', () => {
-  it('returns valid language extension for JavaScript and TypeScript aliases', () => {
-    const jsAliases = ['javascript', 'js', 'jsx', 'ts', 'typescript', 'tsx', 'mjs', 'cjs', 'node'];
-    for (const alias of jsAliases) {
-      const ext = getLanguageExtension(alias);
-      expect(ext, `Failed for ${alias}`).not.toBeNull();
+  it.each([
+    ['typescript', ['javascript', 'js', 'jsx', 'ts', 'typescript', 'tsx', 'mjs', 'cjs', 'node']],
+    ['python', ['python', 'py', 'py3']],
+    ['json', ['json', 'jsonc']],
+    ['html', ['html', 'htm', 'HTML', 'language-html', '.html', '  LANGUAGE-.Html  ']],
+    ['css', ['css', 'scss', 'less']],
+    ['markdown', ['markdown', 'md']],
+    ['xml', ['xml', 'svg']],
+    ['sql', ['sql', 'mysql', 'pgsql', 'postgres', 'postgresql', 'sqlite']],
+    ['cpp', ['cpp', 'c', 'c++', 'cc', 'cxx', 'h', 'hpp']],
+    ['rust', ['rust', 'rs']],
+    ['java', ['java']],
+    ['php', ['php']],
+    ['yaml', ['yaml', 'yml']],
+    ['go', ['go', 'golang']],
+  ] as const)('loads %s for all its aliases', async (language, aliases) => {
+    for (const alias of aliases) {
+      expect(await getLanguageExtension(alias), alias).toMatchObject({ language: { name: language } });
     }
   });
 
-  it('returns valid language extension for HTML and HTM', () => {
-    expect(getLanguageExtension('html')).not.toBeNull();
-    expect(getLanguageExtension('htm')).not.toBeNull();
-    expect(getLanguageExtension('HTML')).not.toBeNull();
-    expect(getLanguageExtension('language-html')).not.toBeNull();
-    expect(getLanguageExtension('.html')).not.toBeNull();
-  });
-
-  it('returns valid language extension for CSS, SCSS, LESS', () => {
-    expect(getLanguageExtension('css')).not.toBeNull();
-    expect(getLanguageExtension('scss')).not.toBeNull();
-    expect(getLanguageExtension('less')).not.toBeNull();
-  });
-
-  it('returns valid language extension for XML and SVG', () => {
-    expect(getLanguageExtension('xml')).not.toBeNull();
-    expect(getLanguageExtension('svg')).not.toBeNull();
-  });
-
-  it('returns valid language extension for Markdown', () => {
-    expect(getLanguageExtension('markdown')).not.toBeNull();
-    expect(getLanguageExtension('md')).not.toBeNull();
-  });
-
-  it('returns valid language extension for SQL and SQL dialects', () => {
-    expect(getLanguageExtension('sql')).not.toBeNull();
-    expect(getLanguageExtension('mysql')).not.toBeNull();
-    expect(getLanguageExtension('pgsql')).not.toBeNull();
-    expect(getLanguageExtension('postgres')).not.toBeNull();
-    expect(getLanguageExtension('postgresql')).not.toBeNull();
-    expect(getLanguageExtension('sqlite')).not.toBeNull();
-  });
-
-  it('returns valid language extension for Python, JSON, C/C++, Rust, Java, PHP, YAML, Go', () => {
-    expect(getLanguageExtension('python')).not.toBeNull();
-    expect(getLanguageExtension('py')).not.toBeNull();
-    expect(getLanguageExtension('json')).not.toBeNull();
-    expect(getLanguageExtension('jsonc')).not.toBeNull();
-    expect(getLanguageExtension('cpp')).not.toBeNull();
-    expect(getLanguageExtension('c')).not.toBeNull();
-    expect(getLanguageExtension('rust')).not.toBeNull();
-    expect(getLanguageExtension('rs')).not.toBeNull();
-    expect(getLanguageExtension('java')).not.toBeNull();
-    expect(getLanguageExtension('php')).not.toBeNull();
-    expect(getLanguageExtension('yaml')).not.toBeNull();
-    expect(getLanguageExtension('yml')).not.toBeNull();
-    expect(getLanguageExtension('go')).not.toBeNull();
-  });
-
-  it('returns null for unsupported or plain text languages', () => {
-    expect(getLanguageExtension('plaintext')).toBeNull();
-    expect(getLanguageExtension('txt')).toBeNull();
-    expect(getLanguageExtension('unknown-lang-xyz')).toBeNull();
-    expect(getLanguageExtension('')).toBeNull();
+  it('returns null for unsupported or plain text languages', async () => {
+    for (const language of ['plaintext', 'txt', 'unknown-lang-xyz', '']) {
+      expect(await getLanguageExtension(language)).toBeNull();
+    }
   });
 });
 
 describe('CodeEditor component', () => {
   const renderer = setupTestRenderer();
+  const renderEditor = (language: string, readOnly = false) => {
+    renderer.render(<CodeEditor value="hello" onChange={vi.fn()} language={language} readOnly={readOnly} />);
+    return renderer.container.querySelector<HTMLElement>('.cm-content')!;
+  };
 
-  it('renders CodeEditor component with html language without errors', () => {
+  afterEach(() => {
+    vi.doUnmock('@codemirror/lang-python');
+  });
+
+  it('renders read-only content immediately and applies highlighting in place', async () => {
+    const editor = renderEditor('html', true);
+    expect(editor).toHaveTextContent('hello');
+    expect(editor).toHaveAttribute('contenteditable', 'false');
+    expect(editor).not.toHaveAttribute('data-language');
+    await act(() => vi.dynamicImportSettled());
+    expect(editor).toHaveAttribute('data-language', 'html');
+  });
+
+  it('keeps focus, edits and selection when the language support arrives', async () => {
+    const editor = renderEditor('python');
+    const view = EditorView.findFromDOM(editor)!;
     act(() => {
-      renderer.root.render(
-        <CodeEditor value="<div>Hello World</div>" onChange={() => {}} language="html" readOnly={true} />,
-      );
+      view.focus();
+      view.dispatch({ changes: { from: 5, insert: '!' }, selection: { anchor: 6 } });
     });
-    expect(renderer.container).toBeDefined();
-    expect(renderer.container.querySelector('.cm-editor')).not.toBeNull();
+    await act(() => vi.dynamicImportSettled());
+    expect(editor).toHaveAttribute('data-language', 'python');
+    expect(editor).toHaveFocus();
+    expect(view.state.doc.toString()).toBe('hello!');
+    expect(view.state.selection.main.head).toBe(6);
+  });
+
+  it('ignores language support that arrives after switching languages', async () => {
+    const pending = createDeferred();
+    const started = createDeferred();
+    vi.doMock('@codemirror/lang-python', async (importOriginal) => {
+      started.resolve();
+      await pending.promise;
+      return importOriginal();
+    });
+    const editor = renderEditor('py');
+    try {
+      await started.promise;
+      renderEditor('json');
+      await waitFor(() => expect(editor).toHaveAttribute('data-language', 'json'));
+    } finally {
+      pending.resolve();
+      await act(() => vi.dynamicImportSettled());
+    }
+    expect(editor).toHaveAttribute('data-language', 'json');
+    renderEditor('text');
+    expect(editor).not.toHaveAttribute('data-language');
+  });
+
+  it('leaves plain text editable when the requested language fails to load', async () => {
+    vi.doMock('@codemirror/lang-python', () => {
+      throw new Error('Language chunk unavailable');
+    });
+    const editor = renderEditor('json');
+    await act(() => vi.dynamicImportSettled());
+    expect(editor).toHaveAttribute('data-language', 'json');
+    renderEditor('python');
+    await act(() => vi.dynamicImportSettled());
+    expect(logService.warn).toHaveBeenCalledWith('Failed to load editor language support', expect.anything());
+    expect(editor).not.toHaveAttribute('data-language');
+    expect(editor).toHaveAttribute('contenteditable', 'true');
+    expect(editor).toHaveTextContent('hello');
   });
 });

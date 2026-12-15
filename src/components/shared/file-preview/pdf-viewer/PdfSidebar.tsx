@@ -34,7 +34,7 @@ export const PdfSidebar: React.FC<PdfSidebarProps> = ({
     <>
       {isOverlay && (
         <div
-          className="absolute inset-0 z-30 bg-black/40 backdrop-blur-[1px] cursor-pointer animate-in fade-in duration-200"
+          className="absolute inset-0 z-40 bg-black/40 backdrop-blur-[1px] cursor-pointer animate-in fade-in duration-200"
           onClick={onClose}
           aria-hidden="true"
         />
@@ -54,8 +54,9 @@ export const PdfSidebar: React.FC<PdfSidebarProps> = ({
           {onClose && (
             <button
               type="button"
+              autoFocus={isOverlay}
               onClick={onClose}
-              className="p-1 rounded text-white/50 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+              className="grid size-8 shrink-0 place-items-center rounded text-white/70 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
               aria-label={t('close')}
               title={t('close')}
             >
@@ -71,10 +72,13 @@ export const PdfSidebar: React.FC<PdfSidebarProps> = ({
                 const pageNum = index + 1;
                 const shouldRenderThumbnail = Math.abs(pageNum - currentPage) <= THUMBNAIL_WINDOW_RADIUS;
                 return (
-                  <div
+                  <button
                     key={pageNum}
+                    type="button"
+                    aria-label={`${t('pdfPageNumberAria')} ${pageNum}`}
+                    aria-current={currentPage === pageNum ? 'page' : undefined}
                     data-thumbnail-page={pageNum}
-                    className="cursor-pointer group flex flex-col items-center"
+                    className="cursor-pointer group flex flex-col items-center focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-white"
                     onClick={() => onPageClick(pageNum)}
                   >
                     <div
@@ -100,7 +104,7 @@ export const PdfSidebar: React.FC<PdfSidebarProps> = ({
                         {pageNum}
                       </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
           </Document>

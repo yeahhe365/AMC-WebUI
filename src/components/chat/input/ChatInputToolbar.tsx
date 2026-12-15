@@ -13,9 +13,11 @@ import { Clapperboard } from 'lucide-react';
 import { useChatStore } from '@/stores/chatStore';
 import { useChatInputToolbarContext } from './ChatInputContext';
 import { useI18n } from '@/contexts/I18nContext';
+import { useHorizontalScroll } from '@/hooks/ui/useHorizontalScroll';
 import { TOOLBAR_IMAGE_CLUSTER_CLASS } from '@/constants/designTokens';
 import { GEMINI_PROVIDER_ID } from '@/types';
 import { isNanoBanana3Model, isOmniVideoModel } from '@/utils/model/modelCapabilities';
+import styles from './ChatInputToolbar.module.css';
 
 const NanoBanana3ModeSelector = React.lazy(() => import('./toolbar/NanoBanana3ModeSelector'));
 
@@ -80,6 +82,7 @@ const ChatInputToolbarComponent: React.FC = () => {
     isGeminiNative && (isImageGenerationModel || isGemini3ImageModel) && imageMode !== 'svg' && imageMode !== 'mask';
   const showImageCluster =
     showNanoBanana3Modes || showAspectRatio || showImageSize || showImageOutputMode || showQuadToggle;
+  const { scrollRef, checkScroll, fadeClass } = useHorizontalScroll(showImageCluster);
 
   // Allow voice selection for TTS and Native Audio (Live) models, except Live Translate
   // and Live Transcribe (which output translated speech or text only).
@@ -122,9 +125,7 @@ const ChatInputToolbarComponent: React.FC = () => {
   return (
     <div
       className={`flex flex-col gap-1 transition-all duration-200 ease-out ${
-        hasVisibleContent
-          ? 'mb-1.5 opacity-100 translate-y-0'
-          : 'opacity-0 -translate-y-1 h-0 overflow-hidden pointer-events-none'
+        hasVisibleContent ? 'mb-1.5 opacity-100' : 'opacity-0 -translate-y-1 h-0 overflow-hidden pointer-events-none'
       }`}
     >
       {showOmniNotice && (
@@ -180,7 +181,13 @@ const ChatInputToolbarComponent: React.FC = () => {
             <MediaResolutionSelector mediaResolution={mediaResolution} setMediaResolution={setMediaResolution} />
           )}
           {showImageCluster && (
-            <div className={TOOLBAR_IMAGE_CLUSTER_CLASS} data-testid="image-settings-cluster">
+            <div
+              ref={scrollRef}
+              onScroll={checkScroll}
+              data-horizontal-scroll=""
+              data-testid="image-settings-cluster"
+              className={`${TOOLBAR_IMAGE_CLUSTER_CLASS} min-w-0 max-w-full no-scrollbar ${styles.imageSettings} ${fadeClass}`}
+            >
               {showAspectRatio && (
                 <AspectRatioSelector
                   aspectRatio={aspectRatio!}
@@ -207,11 +214,13 @@ const ChatInputToolbarComponent: React.FC = () => {
                 </React.Suspense>
               )}
               {showQuadToggle && <QuadImageToggle enabled={generateQuadImages!} onToggle={onToggleQuadImages!} />}
+              {imageMode === 'mask' && (
+                <p className="basis-full text-xs text-[var(--theme-text-secondary)]">{t('nanoBanana3MaskHint')}</p>
+              )}
             </div>
           )}
         </div>
       )}
-      {imageMode === 'mask' && <p className="text-xs text-[var(--theme-text-secondary)]">{t('nanoBanana3MaskHint')}</p>}
       {fileError && (
         <div className="p-2 text-sm text-[var(--theme-text-danger)] bg-[var(--theme-bg-error-message)] border border-[var(--theme-bg-danger)] rounded-md animate-in fade-in duration-150">
           {fileError}

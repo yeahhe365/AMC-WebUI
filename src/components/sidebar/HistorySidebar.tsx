@@ -1,4 +1,5 @@
 import React from 'react';
+import type { ChatSearchTarget } from '@/stores/chatStore';
 import { type SavedChatSession, type ChatGroup } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
 import { SidebarHeader } from './SidebarHeader';
@@ -12,13 +13,15 @@ import { useSidebarResize } from './useSidebarResize';
 import { SidebarResizeHandle } from './SidebarResizeHandle';
 import { useSidebarEdgeScroll } from './useSidebarEdgeScroll';
 import { SessionListGroup } from './SessionListGroup';
-import { SidebarGroupSortDnd } from './SidebarGroupSortDnd';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import { SidebarCollapsedRail } from './SidebarCollapsedRail';
 import { SidebarItemContext, type SidebarItemContextValue } from './SidebarItemContext';
 import { HISTORY_SIDEBAR_DEFAULT_WIDTH_PX, HISTORY_SIDEBAR_ID } from '@/constants/layout';
 import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { SIDEBAR_SECONDARY_ACTION_CLASS } from './sidebarStyles';
+
+const SidebarGroupSortDnd = lazyNamedComponent(() => import('./SidebarGroupSortDnd'), 'SidebarGroupSortDnd');
 
 interface HistorySidebarProps {
   isOpen: boolean;
@@ -31,7 +34,7 @@ interface HistorySidebarProps {
   activeSessionId: string | null;
   loadingSessionIds: Set<string>;
   generatingTitleSessionIds: Set<string>;
-  onSelectSession: (sessionId: string) => void;
+  onSelectSession: (sessionId: string, searchTarget?: ChatSearchTarget) => void;
   onNewChat: () => void;
   onDeleteSession: (sessionId: string) => void;
   onRenameSession: (sessionId: string, newTitle: string) => void;
@@ -178,6 +181,17 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
   const trimmedSearchQuery = searchQuery.trim();
   const hasSearchQuery = Boolean(trimmedSearchQuery);
   const searchSelectionToReveal = React.useRef<string | null>(null);
+  const pinFocusTarget = React.useRef<{ sessionId: string; fromMenu: boolean } | null>(null);
+
+  // Pinning can move a row to a different list and replace the focused button.
+  React.useLayoutEffect(() => {
+    const pending = pinFocusTarget.current;
+    if (!pending) return;
+    pinFocusTarget.current = null;
+    const row = scrollContainerRef.current?.querySelector(`[data-row-key="session:${CSS.escape(pending.sessionId)}"]`);
+    const selector = pending.fromMenu ? 'button[aria-haspopup="menu"]' : 'button[data-session-pin]';
+    row?.querySelector<HTMLButtonElement>(selector)?.focus();
+  }, [scrollContainerRef, sessions]);
 
   const handleAddNewGroup = () => {
     onAddNewGroup();
@@ -195,7 +209,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
       }
       closeSearch();
     }
-    handleSessionSelect(sessionId);
+    handleSessionSelect(sessionId, hasSearchQuery ? { query: trimmedSearchQuery } : undefined);
   };
 
   const revealSearchSelection = React.useCallback(
@@ -238,7 +252,13 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
     menuRef,
     onSelectSession: handleHistorySessionSelect,
     revealSearchSelection,
-    onTogglePinSession,
+    onTogglePinSession: (sessionId) => {
+      const focused = targetDocument.activeElement;
+      if (focused?.matches(':focus-visible')) {
+        pinFocusTarget.current = { sessionId, fromMenu: !!focused.closest('[role="menu"]') };
+      }
+      onTogglePinSession(sessionId);
+    },
     onDeleteSession,
     onDuplicateSession,
     onOpenExportModal,
@@ -401,7 +421,12 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
         aria-hidden={!isOpen}
         tabIndex={isDrawer ? -1 : undefined}
         onKeyDown={(event) => {
-          if (isSearching && event.key === 'Escape' && !event.defaultPrevented && !event.nativeEvent.isComposing) {
+          if (event.key !== 'Escape' || event.defaultPrevented) return;
+          if (event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) {
+            event.stopPropagation();
+            return;
+          }
+          if (isSearching) {
             event.preventDefault();
             handleDismissSearch();
           }
@@ -414,6 +439,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
           <SidebarHeader
             isOpen={isOpen}
             onToggle={handleToggleClick}
+            onOpenSettingsModal={onOpenSettingsModal}
             toggleRef={closeDrawerRef}
             themeId={themeId}
             brandHref={brandHref}
@@ -532,25 +558,29 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
                       : ''
                   }`}
                 >
-                  <SidebarGroupSortDnd
-                    sortedGroups={sortedGroups}
-                    sessionsByGroupId={sessionsByGroupId}
-                    dragOverId={dragOverId}
-                    groupDropIndicator={groupDropIndicator}
-                    isDragging={isDragging}
-                    handleGroupDragOver={handleGroupDragOver}
-                    handleGroupDragStart={handleGroupDragStart}
-                    handleGroupDragEnd={handleGroupDragEnd}
-                    onReorderGroups={onReorderGroups}
-                    onToggleGroupExpansion={onToggleGroupExpansion}
-                    onNewChatInGroup={onNewChatInGroup}
-                    onAutoClose={onAutoClose}
-                    handleGroupStartEdit={(item) => handleStartEdit('group', item)}
-                    handleDrop={handleDrop}
-                    handleDragOver={handleDragOver}
-                    onDeleteGroup={onDeleteGroup}
-                    onClearGroup={onClearGroup}
-                  />
+                  {sortedGroups.length > 0 && (
+                    <React.Suspense fallback={<div className="h-9" role="status" aria-label={t('loading')} />}>
+                      <SidebarGroupSortDnd
+                        sortedGroups={sortedGroups}
+                        sessionsByGroupId={sessionsByGroupId}
+                        dragOverId={dragOverId}
+                        groupDropIndicator={groupDropIndicator}
+                        isDragging={isDragging}
+                        handleGroupDragOver={handleGroupDragOver}
+                        handleGroupDragStart={handleGroupDragStart}
+                        handleGroupDragEnd={handleGroupDragEnd}
+                        onReorderGroups={onReorderGroups}
+                        onToggleGroupExpansion={onToggleGroupExpansion}
+                        onNewChatInGroup={onNewChatInGroup}
+                        onAutoClose={onAutoClose}
+                        handleGroupStartEdit={(item) => handleStartEdit('group', item)}
+                        handleDrop={handleDrop}
+                        handleDragOver={handleDragOver}
+                        onDeleteGroup={onDeleteGroup}
+                        onClearGroup={onClearGroup}
+                      />
+                    </React.Suspense>
+                  )}
 
                   {pinnedUngrouped.length > 0 && (
                     <SessionListGroup
@@ -566,7 +596,7 @@ export const HistorySidebar: React.FC<HistorySidebarProps> = (props) => {
               )}
             </div>
           </SidebarActions>
-          <div className="mx-3 shrink-0 py-2">
+          <div className="mx-3 shrink-0 py-2 [@media(max-height:480px)]:hidden">
             <button type="button" onClick={onOpenSettingsModal} className={`${SIDEBAR_SECONDARY_ACTION_CLASS} pt-1.5`}>
               <Settings size={16} strokeWidth={2} className="shrink-0" aria-hidden="true" />
               <span>{t('settingsTitle')}</span>

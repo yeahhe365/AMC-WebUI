@@ -20,6 +20,7 @@ describe('PdfSidebar', () => {
   });
 
   it('only renders thumbnails near the current page', () => {
+    const onPageClick = vi.fn();
     act(() => {
       renderer.root.render(
         <PdfSidebar
@@ -27,7 +28,7 @@ describe('PdfSidebar', () => {
           numPages={20}
           currentPage={10}
           showSidebar
-          onPageClick={() => {}}
+          onPageClick={onPageClick}
           sidebarRef={{ current: null }}
         />,
       );
@@ -37,5 +38,9 @@ describe('PdfSidebar', () => {
     expect(pageRenderSpy.mock.calls.map(([props]) => props.pageNumber)).toEqual([
       5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
     ]);
+    const current = renderer.container.querySelector('button[aria-current="page"]');
+    expect(current?.getAttribute('data-thumbnail-page')).toBe('10');
+    renderer.container.querySelector<HTMLButtonElement>('button[data-thumbnail-page="11"]')?.click();
+    expect(onPageClick).toHaveBeenCalledWith(11);
   });
 });

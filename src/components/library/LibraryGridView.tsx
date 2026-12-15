@@ -15,7 +15,7 @@ import { LibraryItemThumbnail } from './LibraryItemThumbnail';
 const INITIAL_ITEM_COUNT = 60;
 
 const libraryGridListClassName =
-  'grid grid-cols-1 gap-3 p-3 @min-[22.5rem]/library:grid-cols-2 @min-[42rem]/library:grid-cols-3 @min-[46rem]/library:gap-5 @min-[46rem]/library:p-6 @min-[64rem]/library:grid-cols-4';
+  'grid grid-cols-1 gap-2 px-2 @min-[22.5rem]/library:grid-cols-2 @min-[25rem]/library:gap-3 @min-[25rem]/library:px-3 @min-[42rem]/library:grid-cols-3 @min-[46rem]/library:gap-5 @min-[46rem]/library:px-6 @min-[64rem]/library:grid-cols-4';
 
 interface LibraryGridViewProps extends LibraryItemActionHandlers {
   items: LibraryItem[];
@@ -37,6 +37,7 @@ const LibraryGridCard = React.memo<LibraryGridCardProps>(
   ({ item, isSelected, hasSelection, onToggleSelect, onJumpToSession, ...actions }) => {
     const { t, language } = useI18n();
     const sessionId = item.sessionId;
+    // Reserve the same source row on every card because VirtuosoGrid measures a single card.
     const source = item.sessionTitle && interpolate(t('libraryFromSession'), { title: item.sessionTitle });
 
     return (
@@ -50,6 +51,7 @@ const LibraryGridCard = React.memo<LibraryGridCardProps>(
         <button
           type="button"
           aria-label={item.name}
+          title={item.name}
           className="absolute inset-0 z-10 cursor-pointer rounded-[inherit] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[var(--theme-border-focus)]"
           onClick={(event) => {
             if (event.metaKey || event.ctrlKey || event.shiftKey || hasSelection) {
@@ -77,27 +79,37 @@ const LibraryGridCard = React.memo<LibraryGridCardProps>(
           <h4 className="min-w-0 text-sm font-medium text-[var(--theme-text-primary)]">
             <FileNameLabel name={item.name} />
           </h4>
-          {source &&
-            (onJumpToSession && sessionId ? (
-              <button
-                type="button"
-                title={item.sessionTitle}
-                onClick={() => onJumpToSession(sessionId)}
-                className="relative z-20 mt-0.5 max-w-full truncate self-start text-left text-xs text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-link)] hover:underline focus-visible:underline"
+          <div className="mt-0.5 flex h-4 items-center gap-1.5 text-xs text-[var(--theme-text-tertiary)]">
+            {source &&
+              (onJumpToSession && sessionId ? (
+                <button
+                  type="button"
+                  title={item.sessionTitle}
+                  onClick={() => onJumpToSession(sessionId)}
+                  className="relative z-20 truncate text-left hover:text-[var(--theme-text-link)] hover:underline focus-visible:underline"
+                >
+                  {source}
+                </button>
+              ) : (
+                <span className="truncate" title={item.sessionTitle}>
+                  {source}
+                </span>
+              ))}
+            {item.fileApiName && (
+              <span
+                className="hidden shrink-0 font-mono text-nano text-[var(--theme-text-link)] @min-[46rem]/library:inline"
+                title={`Files API: ${item.fileApiName}`}
               >
-                {source}
-              </button>
-            ) : (
-              <div className="mt-0.5 truncate text-xs text-[var(--theme-text-tertiary)]" title={item.sessionTitle}>
-                {source}
-              </div>
-            ))}
-          <div className="mt-auto flex items-center gap-0.5">
+                Files API
+              </span>
+            )}
+          </div>
+          <div className="-mx-2.5 flex items-center sm:-mx-3">
             <button
               type="button"
               aria-pressed={isSelected}
               aria-label={`Select ${item.name}`}
-              className="relative z-20 -ml-2 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-[var(--theme-bg-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+              className="relative z-20 flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg hover:bg-[var(--theme-bg-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
               onClick={(event) => onToggleSelect(item.id, event)}
             >
               <span
@@ -111,19 +123,11 @@ const LibraryGridCard = React.memo<LibraryGridCardProps>(
                 {isSelected && <Check size={13} strokeWidth={2.5} />}
               </span>
             </button>
-            <div className="mr-auto flex min-w-0 flex-wrap gap-x-1.5 text-xs tabular-nums text-[var(--theme-text-secondary)]">
-              <span className="whitespace-nowrap">{formatLibraryDate(item.timestamp, language)}</span>
-              <span className="whitespace-nowrap">{formatFileSize(item.size)}</span>
-              {item.fileApiName && (
-                <span
-                  className="hidden shrink-0 font-mono text-nano text-[var(--theme-text-link)] @min-[46rem]/library:inline"
-                  title={`Files API: ${item.fileApiName}`}
-                >
-                  Files API
-                </span>
-              )}
+            <div className="mr-auto flex min-w-0 flex-wrap gap-x-1.5 text-xs tabular-nums text-[var(--theme-text-secondary)] @max-[25rem]/library:text-micro @max-[25rem]/library:tracking-tight">
+              <span className="truncate">{formatLibraryDate(item.timestamp, language)}</span>
+              <span className="truncate">{formatFileSize(item.size)}</span>
             </div>
-            <LibraryItemActions item={item} className="relative z-20 -mr-1" {...actions} />
+            <LibraryItemActions item={item} className="relative z-20" {...actions} />
           </div>
         </div>
       </article>

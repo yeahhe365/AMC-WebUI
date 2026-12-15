@@ -1,8 +1,14 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { type RefObject, useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type SavedScenario } from '@/types';
-import { X, Plus, Upload, Download, ArrowLeft, MoreHorizontal } from 'lucide-react';
+import { X, Plus, Upload, Download, ArrowLeft, MoreHorizontal, Loader2 } from 'lucide-react';
 import { Modal } from '@/components/shared/Modal';
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from '@/components/shared/DropdownMenu';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { ScenarioEditor } from './ScenarioEditor';
 import { ScenarioList } from './ScenarioList';
@@ -12,21 +18,22 @@ import {
   ICON_BUTTON_CLASS,
   MODAL_CLOSE_BUTTON_CLASS,
   SETTINGS_PRIMARY_ACTION_BUTTON_CLASS,
+  SETTINGS_TOUCH_ICON_TARGET_CLASS,
   SMALL_ICON_BUTTON_ROUND_CLASS,
 } from '@/constants/buttonClasses';
-import { MENU_ITEM_BUTTON_CLASS, MENU_ITEM_DEFAULT_STATE_CLASS } from '@/constants/menuClasses';
 
 interface PreloadedMessagesModalProps {
   isOpen: boolean;
   onClose: () => void;
   savedScenarios: SavedScenario[];
-  onSaveAllScenarios: (scenarios: SavedScenario[]) => void;
+  onSaveAllScenarios: (scenarios: SavedScenario[]) => Promise<void>;
   onLoadScenario: (scenario: SavedScenario) => void;
+  returnFocusRef?: RefObject<HTMLElement | null>;
 }
 
 const SCENARIO_LOAD_CLOSE_DELAY_MS = 300;
 
-type ConfirmState = { kind: 'close' } | { kind: 'delete'; id: string } | { kind: 'none' };
+type ConfirmState = { kind: 'close' | 'back' } | { kind: 'delete'; id: string } | { kind: 'none' };
 
 export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
   isOpen,
@@ -34,6 +41,7 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
   savedScenarios,
   onSaveAllScenarios,
   onLoadScenario,
+  returnFocusRef,
 }) => {
   const { t } = useI18n();
   const {
@@ -46,6 +54,7 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
     systemScenarioIds,
     builtInScenarioIds,
     hasUnsavedChanges,
+    isSaving,
     actions,
   } = useScenarioManager({
     isOpen,
@@ -55,10 +64,8 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
   });
 
   const delayedCloseTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const moreMenuRef = useRef<HTMLDivElement>(null);
-
   const [confirm, setConfirm] = useState<ConfirmState>({ kind: 'none' });
-  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const [editorDirty, setEditorDirty] = useState(false);
 
   const clearDelayedCloseTimeout = useCallback(() => {
     if (delayedCloseTimeoutRef.current !== null) {
@@ -70,39 +77,20 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
   useEffect(() => () => clearDelayedCloseTimeout(), [clearDelayedCloseTimeout]);
 
   useEffect(() => {
-    if (!isMoreMenuOpen) return undefined;
-    const handlePointerDown = (event: MouseEvent) => {
-      if (moreMenuRef.current && !moreMenuRef.current.contains(event.target as Node)) {
-        setIsMoreMenuOpen(false);
-      }
-    };
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsMoreMenuOpen(false);
-    };
-    document.addEventListener('mousedown', handlePointerDown);
-    document.addEventListener('keydown', handleEscape);
-    return () => {
-      document.removeEventListener('mousedown', handlePointerDown);
-      document.removeEventListener('keydown', handleEscape);
-    };
-  }, [isMoreMenuOpen]);
-
-  useEffect(() => {
     if (!isOpen) {
       setConfirm({ kind: 'none' });
-      setIsMoreMenuOpen(false);
     }
   }, [isOpen]);
 
-  const handleClose = () => {
+  const requestExit = (kind: 'close' | 'back') => {
     clearDelayedCloseTimeout();
-    if (!isOpen) return;
-    if (hasUnsavedChanges) {
-      setIsMoreMenuOpen(false);
-      setConfirm({ kind: 'close' });
+    if (!isOpen || isSaving) return;
+    if (hasUnsavedChanges && editorDirty) {
+      setConfirm({ kind });
       return;
     }
-    onClose();
+    if (kind === 'back') actions.handleCancelEdit();
+    else onClose();
   };
 
   const handleLoadAndClose = (scenario: SavedScenario) => {
@@ -120,25 +108,25 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
   };
 
   const requestDelete = (id: string) => {
-    setIsMoreMenuOpen(false);
     setConfirm({ kind: 'delete', id });
   };
 
-  const handleConfirm = () => {
+  const handleConfirm = (): void | Promise<void> => {
     if (confirm.kind === 'close') {
       onClose();
+    } else if (confirm.kind === 'back') {
+      actions.handleCancelEdit();
     } else if (confirm.kind === 'delete') {
-      actions.handleDeleteScenario(confirm.id);
+      return actions.handleDeleteScenario(confirm.id);
     }
-    setConfirm({ kind: 'none' });
   };
 
   const confirmConfig =
-    confirm.kind === 'close'
+    confirm.kind === 'close' || confirm.kind === 'back'
       ? {
           title: t('scenariosConfirmCloseTitle'),
           message: t('scenariosConfirmCloseMessage'),
-          confirmLabel: t('scenariosConfirmCloseConfirm'),
+          confirmLabel: t(confirm.kind === 'back' ? 'scenariosConfirmBackConfirm' : 'scenariosConfirmCloseConfirm'),
           isDanger: true,
         }
       : confirm.kind === 'delete'
@@ -157,31 +145,29 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={handleClose}
+      onClose={() => requestExit('close')}
       noPadding
       ariaLabelledBy="scenarios-title"
-      contentClassName={`flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl transition-all sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] sm:rounded-xl ${
-        view === 'editor' ? 'sm:[@media(max-height:480px)]:h-[calc(100dvh-1rem)]' : ''
-      }`}
+      returnFocusRef={returnFocusRef}
+      contentClassName="flex h-[100dvh] w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl transition-all sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] sm:rounded-xl sm:[@media(max-height:480px)]:h-[calc(100dvh-1rem)]"
     >
-      <div className="relative flex h-full flex-col">
-        <div
-          className={`z-10 flex shrink-0 items-center justify-between border-b border-[var(--theme-border-secondary)]/50 px-4 py-3 sm:px-6 ${
-            view === 'editor' ? '[@media(max-height:480px)]:py-1.5' : ''
-          }`}
-        >
+      <div className="relative flex h-full flex-col" aria-busy={isSaving} inert={isSaving}>
+        <div className="z-10 flex shrink-0 items-center justify-between gap-2 border-b border-[var(--theme-border-secondary)]/50 px-4 py-3 sm:px-6 [@media(max-height:480px)]:py-1.5">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             {view === 'editor' && (
               <button
                 type="button"
-                onClick={actions.handleCancelEdit}
+                onClick={() => requestExit('back')}
                 className={`${SMALL_ICON_BUTTON_ROUND_CLASS} -ml-2 text-[var(--theme-text-secondary)]`}
                 aria-label={t('scenariosEditorBack')}
               >
                 <ArrowLeft size={20} />
               </button>
             )}
-            <h2 id="scenarios-title" className="truncate text-xl font-semibold text-[var(--theme-text-primary)]">
+            <h2
+              id="scenarios-title"
+              className="line-clamp-2 wrap-anywhere text-balance text-xl font-semibold text-[var(--theme-text-primary)] max-sm:text-base"
+            >
               {view === 'editor' ? editingScenario?.title || t('scenariosTitleCreate') : t('scenariosTitle')}
             </h2>
             {view === 'editor' && isSystemScenario && (
@@ -191,58 +177,41 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
             )}
           </div>
 
-          <div className="flex flex-shrink-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex flex-shrink-0 items-center gap-1 sm:gap-2">
+            {isSaving && (
+              <Loader2 aria-hidden="true" size={16} className="animate-spin text-[var(--theme-text-secondary)]" />
+            )}
             {view === 'list' && (
               <>
                 <button
                   type="button"
                   onClick={actions.handleStartAddNew}
-                  className={SETTINGS_PRIMARY_ACTION_BUTTON_CLASS}
+                  className={`${SETTINGS_PRIMARY_ACTION_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} max-[380px]:size-11`}
                 >
                   <Plus size={16} strokeWidth={2.5} />
                   <span className="hidden sm:inline">{t('scenariosCreateButton')}</span>
-                  <span className="sm:hidden">{t('add')}</span>
+                  <span className="max-[380px]:sr-only sm:hidden">{t('add')}</span>
                 </button>
 
-                <div className="relative sm:hidden" ref={moreMenuRef}>
-                  <button
-                    type="button"
-                    onClick={() => setIsMoreMenuOpen((open) => !open)}
-                    className={ICON_BUTTON_CLASS}
-                    aria-label={t('scenariosMoreActions')}
-                    aria-haspopup="menu"
-                    aria-expanded={isMoreMenuOpen}
-                  >
-                    <MoreHorizontal size={20} />
-                  </button>
-                  {isMoreMenuOpen && (
-                    <div
-                      role="menu"
-                      className="absolute right-0 top-full z-20 mt-1 w-40 rounded-md border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] py-1 shadow-lg"
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      className={`${ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} sm:hidden`}
+                      aria-label={t('scenariosMoreActions')}
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreMenuOpen(false);
-                          importInputRef.current?.click();
-                        }}
-                        className={`${MENU_ITEM_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS}`}
-                      >
-                        <Upload size={14} /> <span>{t('import')}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setIsMoreMenuOpen(false);
-                          actions.handleExportScenarios();
-                        }}
-                        className={`${MENU_ITEM_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS}`}
-                      >
-                        <Download size={14} /> <span>{t('export')}</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
+                      <MoreHorizontal size={20} />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem onSelect={() => importInputRef.current?.click()} className="min-h-11">
+                      <Upload size={16} /> <span>{t('import')}</span>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem onSelect={actions.handleExportScenarios} className="min-h-11">
+                      <Download size={16} /> <span>{t('export')}</span>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
 
                 <button
                   type="button"
@@ -275,8 +244,8 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
 
             <button
               type="button"
-              onClick={handleClose}
-              className={MODAL_CLOSE_BUTTON_CLASS}
+              onClick={() => requestExit('close')}
+              className={`${MODAL_CLOSE_BUTTON_CLASS} inline-flex items-center justify-center`}
               aria-label={t('scenariosCloseAria')}
             >
               <X size={18} />
@@ -284,11 +253,7 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
           </div>
         </div>
 
-        <div
-          className={`flex min-h-0 flex-grow flex-col overflow-hidden bg-[var(--theme-bg-secondary)] p-3 sm:p-4 md:px-6 md:py-5 ${
-            view === 'editor' ? '[@media(max-height:480px)]:py-2' : ''
-          }`}
-        >
+        <div className="flex min-h-0 flex-grow flex-col overflow-hidden bg-[var(--theme-bg-secondary)] p-3 sm:p-4 md:px-6 md:py-5 [@media(max-height:480px)]:py-2">
           {view === 'list' ? (
             <ScenarioList
               scenarios={scenarios}
@@ -307,6 +272,7 @@ export const PreloadedMessagesModal: React.FC<PreloadedMessagesModalProps> = ({
             <ScenarioEditor
               initialScenario={editingScenario}
               onSave={actions.handleSaveScenario}
+              onDirtyChange={setEditorDirty}
               readOnly={!!isSystemScenario}
             />
           )}
