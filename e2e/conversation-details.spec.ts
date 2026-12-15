@@ -154,9 +154,27 @@ for (const width of [320, 390]) {
     const readingOffset = -700;
     await page.mouse.move(scrollerBox.x + scrollerBox.width / 2, scrollerBox.y + 60);
     await page.mouse.wheel(0, Math.round((await offset()) - readingOffset));
-    // The saved anchor may briefly name the row above while Virtuoso settles;
-    // poll the live offset until it converges on the wheel target.
-    await expect.poll(async () => Math.abs((await offset()) - readingOffset)).toBeLessThanOrEqual(24);
+    // Placeholder rows above the reply keep upgrading to Markdown on slow
+    // runners, shifting the offset after the wheel lands. Wait until the live
+    // offset both reaches the wheel target and stops moving.
+    let previousOffset = Number.NaN;
+    await expect
+      .poll(
+        async () => {
+          const current = await offset();
+          const stable = Math.abs(current - readingOffset) <= 24 && Math.abs(current - previousOffset) <= 2;
+          previousOffset = current;
+          return stable;
+        },
+        { timeout: 60_000 },
+      )
+      .toBe(true);
+    await expect(scroller.locator('[data-export-pending="true"]')).toHaveCount(0);
+    // Nudge the scroller so a fresh anchor is captured at the settled layout.
+    await scroller.evaluate((node) => {
+      node.scrollTop += 1;
+      node.scrollTop -= 1;
+    });
     // Wait until the saved anchor converges on the wheel target row before
     // reloading; slow runners settle the virtual list metrics later.
     await expect
