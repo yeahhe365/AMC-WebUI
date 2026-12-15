@@ -140,16 +140,15 @@ test.describe('touch composer', () => {
     await expect.poll(actionRowOffset).toBe(0);
 
     const shortcuts = page.getByTestId('organize-info-chip').locator('..');
-    const next = page.getByRole('button', { name: '向右滚动' });
-    const previous = page.getByRole('button', { name: '向左滚动' });
-    const scrollPosition = () => shortcuts.evaluate((row) => row.scrollLeft);
-
-    await expect(next).toHaveCSS('opacity', '1');
-    await next.tap();
-    await expect.poll(scrollPosition).toBeGreaterThan(0);
-    await expect(previous).toHaveCSS('opacity', '1');
-    await previous.tap();
-    await expect.poll(scrollPosition).toBe(0);
+    await expect(page.getByRole('button', { name: '向右滚动' })).toBeHidden();
+    await expect(page.locator('[data-testid$="-nav-chip"]')).toHaveCount(0);
+    await expect(shortcuts).toHaveClass(/fade-mask-x-r/);
+    await expect(page.getByTestId('suggestion-chip-ocr')).toBeInViewport({ ratio: 0.99 });
+    const summarize = page.getByTestId('suggestion-chip-summarize');
+    await summarize.scrollIntoViewIfNeeded();
+    await expect(shortcuts).toHaveClass(/fade-mask-x-l/);
+    await summarize.tap();
+    await expect(summarize).toHaveAttribute('aria-pressed', 'true');
 
     await page.setViewportSize({ width: 320, height: 795 });
     await expect.poll(actionRowOffset).toBe(0);

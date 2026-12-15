@@ -73,9 +73,13 @@ export const UsageOverviewTab: React.FC = () => {
             <p className="max-w-2xl text-sm text-[var(--theme-text-secondary)]">{t('usageDescription')}</p>
           </div>
 
-          <div className="flex min-w-[220px] flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-2 sm:shrink-0 sm:max-w-[56%]">
             <span className={SETTINGS_SECTION_LABEL_CLASS}>{t('usageTimeRange')}</span>
-            <div className={`${SETTINGS_SEGMENTED_TRACK_CLASS} w-full sm:w-auto`}>
+            <div
+              role="group"
+              aria-label={t('usageTimeRange')}
+              className={`${SETTINGS_SEGMENTED_TRACK_CLASS} w-full flex-wrap sm:w-auto`}
+            >
               {RANGE_OPTIONS.map((option) => {
                 const isActive = timeRange === option.value;
                 return (
@@ -83,7 +87,8 @@ export const UsageOverviewTab: React.FC = () => {
                     key={option.value}
                     type="button"
                     onClick={() => setTimeRange(option.value)}
-                    className={`flex-1 sm:flex-none ${isActive ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS}`}
+                    aria-pressed={isActive}
+                    className={`flex-1 basis-[45%] wrap-anywhere sm:basis-auto [@media(pointer:coarse)]:min-h-11 ${isActive ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS}`}
                   >
                     {t(option.labelKey)}
                   </button>

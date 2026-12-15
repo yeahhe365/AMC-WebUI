@@ -26,14 +26,9 @@ import {
   xiaohongshuCopywriterScenario,
 } from '@/constants/defaultScenarios';
 import { type SavedScenario } from '@/types';
+import { getExportableUserScenarios, SYSTEM_SCENARIO_IDS } from './scenarioData';
 
-type ScenarioSeedStorage = Pick<Storage, 'getItem' | 'setItem'>;
-
-interface ScenarioImportPayload {
-  type: 'AllModelChat-Scenarios';
-  version: 1;
-  scenarios: SavedScenario[];
-}
+type ScenarioSeedStorage = Pick<Storage, 'getItem'>;
 
 interface UserScenarioSeed {
   flag: string;
@@ -44,9 +39,8 @@ interface InitializeScenarioStateResult {
   userScenarios: SavedScenario[];
   savedScenarios: SavedScenario[];
   didChange: boolean;
+  seedFlagsToPersist: string[];
 }
-
-const DEPRECATED_SCENARIO_IDS = ['cyberpunk-rpg-scenario'];
 
 const SYSTEM_SCENARIOS: SavedScenario[] = [reasonerScenario, succinctScenario, socraticScenario, formalScenario];
 
@@ -89,7 +83,8 @@ const USER_SCENARIO_SEEDS: UserScenarioSeed[] = [
   },
 ];
 
-export const SYSTEM_SCENARIO_IDS = SYSTEM_SCENARIOS.map((scenario) => scenario.id);
+export { buildScenarioExportPayload, getExportableUserScenarios, mergeImportedScenarios } from './scenarioData';
+export { SYSTEM_SCENARIO_IDS } from './scenarioData';
 
 /**
  * Every scenario shipped with the app: read-only system presets plus the
@@ -101,38 +96,44 @@ export const BUILT_IN_SCENARIO_IDS: string[] = [
   ...USER_SCENARIO_SEEDS.flatMap((seed) => seed.scenarios.map((scenario) => scenario.id)),
 ];
 
-const RESERVED_SCENARIO_IDS = new Set([...SYSTEM_SCENARIO_IDS, ...DEPRECATED_SCENARIO_IDS]);
-
-const getScenarioFingerprint = (scenario: SavedScenario): string =>
-  JSON.stringify({
-    title: scenario.title.trim(),
-    systemInstruction: scenario.systemInstruction?.trim() ?? '',
-    messages: scenario.messages.map(({ role, content }: { role: 'user' | 'model'; content: string }) => ({
-      role,
-      content,
-    })),
-  });
-
-export const getExportableUserScenarios = (scenarios: SavedScenario[]): SavedScenario[] =>
-  scenarios.filter((scenario) => !RESERVED_SCENARIO_IDS.has(scenario.id));
-
-export const buildScenarioExportPayload = (scenarios: SavedScenario[]): ScenarioImportPayload => ({
-  type: 'AllModelChat-Scenarios',
-  version: 1,
-  scenarios: getExportableUserScenarios(scenarios),
-});
-
 export const buildSavedScenarios = (userScenarios: SavedScenario[]): SavedScenario[] => [
   ...SYSTEM_SCENARIOS,
   ...getExportableUserScenarios(userScenarios),
 ];
 
+// These presets live in IndexedDB and are editable. Upgrade only the exact original fields.
+const refreshPreviewWording = (scenario: SavedScenario): SavedScenario => {
+  if (scenario.id === diagramArchitectScenario.id) {
+    const { systemInstruction } = diagramArchitectScenario;
+    if (scenario.systemInstruction === systemInstruction?.replace('图表预览', 'LiveUI 侧边栏')) {
+      return { ...scenario, systemInstruction };
+    }
+  }
+  if (scenario.id === interactiveAppScenario.id) {
+    const { systemInstruction, description } = interactiveAppScenario;
+    const updatePrompt = scenario.systemInstruction === systemInstruction?.replace('HTML 预览沙箱', 'LiveUI 沙箱');
+    const updateDescription =
+      scenario.description === '利用 LiveUI 生成可直接交互操作的单文件 Web 微应用、实用工具与轻量小游戏。';
+    if (updatePrompt || updateDescription) {
+      return {
+        ...scenario,
+        ...(updatePrompt && { systemInstruction }),
+        ...(updateDescription && { description }),
+      };
+    }
+  }
+  return scenario;
+};
+
 export const initializeScenarioState = (
   storedScenarios: SavedScenario[],
   storage: ScenarioSeedStorage,
 ): InitializeScenarioStateResult => {
-  let userScenarios = getExportableUserScenarios(storedScenarios);
-  let didChange = userScenarios.length !== storedScenarios.length;
+  let userScenarios = getExportableUserScenarios(storedScenarios).map(refreshPreviewWording);
+  const seedFlagsToPersist: string[] = [];
+  let didChange =
+    userScenarios.length !== storedScenarios.length ||
+    userScenarios.some((scenario, index) => scenario !== storedScenarios[index]);
 
   for (const seed of USER_SCENARIO_SEEDS) {
     if (storage.getItem(seed.flag)) {
@@ -173,51 +174,13 @@ export const initializeScenarioState = (
       didChange = true;
     }
 
-    storage.setItem(seed.flag, 'true');
+    seedFlagsToPersist.push(seed.flag);
   }
 
   return {
     userScenarios,
     savedScenarios: buildSavedScenarios(userScenarios),
     didChange,
+    seedFlagsToPersist,
   };
-};
-
-export const mergeImportedScenarios = ({
-  existingScenarios,
-  importedScenarios,
-  createId,
-}: {
-  existingScenarios: SavedScenario[];
-  importedScenarios: SavedScenario[];
-  createId: () => string;
-}): SavedScenario[] => {
-  const merged = [...getExportableUserScenarios(existingScenarios)];
-  const existingIds = new Set(merged.map((scenario) => scenario.id));
-  const existingFingerprints = new Set(merged.map(getScenarioFingerprint));
-
-  for (const importedScenario of importedScenarios) {
-    if (RESERVED_SCENARIO_IDS.has(importedScenario.id)) {
-      continue;
-    }
-
-    const fingerprint = getScenarioFingerprint(importedScenario);
-    if (existingFingerprints.has(fingerprint)) {
-      continue;
-    }
-
-    const nextScenario: SavedScenario = {
-      ...importedScenario,
-      id:
-        !importedScenario.id || existingIds.has(importedScenario.id) || RESERVED_SCENARIO_IDS.has(importedScenario.id)
-          ? createId()
-          : importedScenario.id,
-    };
-
-    merged.push(nextScenario);
-    existingIds.add(nextScenario.id);
-    existingFingerprints.add(fingerprint);
-  }
-
-  return merged;
 };

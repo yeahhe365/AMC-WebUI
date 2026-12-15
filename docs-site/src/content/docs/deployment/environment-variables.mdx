@@ -56,7 +56,7 @@ import { EnvConfigGenerator } from '@/components/EnvConfigGenerator';
 | `VITE_STREAM_IDLE_TIMEOUT_MS`     | 前端流式响应空闲看门狗超时（毫秒），构建时注入，修改后需重新构建                           | 构建时（前端公开）                    | `180000`                                    |
 | `MCP_API_BASE_URL`                | 本地开发时 Vite 插件转发 `/api/mcp` 请求的目标 API 地址                                    | 开发时（仅服务端）                    | `http://127.0.0.1:3001`                     |
 
-`RUNTIME_SERVER_MANAGED_API`、`RUNTIME_USE_CUSTOM_API_CONFIG`、`RUNTIME_USE_API_PROXY` 和 `RUNTIME_API_PROXY_URL` 为应用设置提供默认值，浏览器已保存的对应设置优先。修改部署默认值后，可在 Gemini 设置中核对当前值。
+`RUNTIME_SERVER_MANAGED_API`、`RUNTIME_USE_CUSTOM_API_CONFIG`、`RUNTIME_USE_API_PROXY` 和 `RUNTIME_API_PROXY_URL` 为应用设置提供默认值，浏览器已保存的对应设置优先。修改部署默认值后，可在 **设置 → 模型与连接** 中核对当前值。
 
 服务端选中的普通 Gemini Key 始终使用 `GEMINI_API_BASE`；浏览器自定义地址仅对浏览器 BYOK Key 生效。`GEMINI_API_BASE` 是管理员受信任配置，可以指向本地反代。`RUNTIME_SERVER_MANAGED_API` 只控制前端是否允许在代理路径中使用服务端托管凭据，密钥本身始终留在 API 容器。受限制的代理在实际连接时检查 DNS，MCP 不跟随跨源或 HTTPS 降级重定向。保留 `198.18.0.0/15` 的 Fake-IP 兼容，用于 Clash/Surge/Mihomo TUN。
 

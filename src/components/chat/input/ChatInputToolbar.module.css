@@ -1,0 +1,29 @@
+@media (max-height: 480px) {
+  .imageSettings {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .imageSettings button:focus-visible {
+    outline: 2px solid var(--theme-border-focus);
+    outline-offset: -2px;
+  }
+
+  .imageSettings > * {
+    flex: none;
+  }
+
+  .imageSettings > p {
+    white-space: nowrap;
+  }
+
+  /* The inline Radix popper needs to extend beyond the scrolling row. */
+  .imageSettings:has([role='listbox']) {
+    mask-image: none;
+  }
+}

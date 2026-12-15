@@ -28,6 +28,11 @@ export interface GeminiTestResult {
   keyResults?: GeminiKeyTestResult[];
 }
 
+// A request across multiple Gemini keys has a single outcome but no single latency.
+export type StoredModelProbeResult =
+  | ModelProbeResult
+  | { connectionId: string; modelId: string; timestamp: number; status: GeminiTestResult['status']; latencyMs: null };
+
 const PROVIDER_UI_STORE_STORAGE_KEY = 'all_model_chat_provider_ui_v1';
 const { storage: providerUiSyncedStorage } = createSyncedPersist(PROVIDER_UI_STORE_STORAGE_KEY, {
   debounceMs: 150,
@@ -42,7 +47,7 @@ export interface ProviderUiState {
   modelSearchByConnection: Record<string, string>;
   isModelSearchOpenByConnection: Record<string, boolean>;
   isBatchModeByConnection: Record<string, boolean>;
-  modelProbeResultsByConnection: Record<string, Record<string, ModelProbeResult>>;
+  modelProbeResultsByConnection: Record<string, Record<string, StoredModelProbeResult>>;
   healthResultByConnection: Record<string, ConnectionHealthProbeResult>;
   probeRevisionByConnection: Record<string, symbol>;
   geminiTestModelId: string | null;
@@ -84,6 +89,15 @@ const DEFAULT_PROVIDER_UI_STATE: ProviderUiState = {
   geminiTestModelId: null,
   geminiTestResult: null,
 };
+
+function withModelProbe(state: ProviderUiState, connectionId: string, modelId: string, result: StoredModelProbeResult) {
+  return {
+    modelProbeResultsByConnection: {
+      ...state.modelProbeResultsByConnection,
+      [connectionId]: { ...state.modelProbeResultsByConnection[connectionId], [modelId]: result },
+    },
+  };
+}
 
 export const useProviderUiStore = create<ProviderUiState & ProviderUiActions>()(
   persist(
@@ -157,18 +171,7 @@ export const useProviderUiStore = create<ProviderUiState & ProviderUiActions>()(
         })),
 
       setModelProbeResult: (connectionId, modelId, result) =>
-        set((state) => {
-          const current = state.modelProbeResultsByConnection[connectionId] || {};
-          return {
-            modelProbeResultsByConnection: {
-              ...state.modelProbeResultsByConnection,
-              [connectionId]: {
-                ...current,
-                [modelId]: result,
-              },
-            },
-          };
-        }),
+        set((state) => withModelProbe(state, connectionId, modelId, result)),
 
       setModelProbeResults: (connectionId, results) =>
         set((state) => ({
@@ -193,7 +196,12 @@ export const useProviderUiStore = create<ProviderUiState & ProviderUiActions>()(
           } else {
             delete next[connectionId];
           }
-          return { healthResultByConnection: next };
+          return {
+            healthResultByConnection: next,
+            ...(result?.modelId && result.connectionId === connectionId && !result.skipped
+              ? withModelProbe(state, connectionId, result.modelId, result)
+              : {}),
+          };
         }),
 
       invalidateConnectionProbes: (connectionId) =>
@@ -212,7 +220,17 @@ export const useProviderUiStore = create<ProviderUiState & ProviderUiActions>()(
 
       setGeminiTestModelId: (modelId) => set({ geminiTestModelId: modelId }),
 
-      setGeminiTestResult: (result) => set({ geminiTestResult: result }),
+      setGeminiTestResult: (result) =>
+        set((state) => {
+          if (!result) return { geminiTestResult: null };
+          const { modelId, status, latencyMs, grade } = result;
+          const probe = { connectionId: GEMINI_PROVIDER_UI_ID, modelId, timestamp: Date.now() };
+          const summary: StoredModelProbeResult =
+            status !== 'partial' && latencyMs != null && grade
+              ? { ...probe, status, latencyMs, grade }
+              : { ...probe, status, latencyMs: null };
+          return { geminiTestResult: result, ...withModelProbe(state, GEMINI_PROVIDER_UI_ID, modelId, summary) };
+        }),
 
       cleanupConnectionUi: (connectionId) =>
         set((state) => {

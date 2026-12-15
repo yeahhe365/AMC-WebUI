@@ -22,7 +22,7 @@ describe('ApiConnectionTester', () => {
 
   it('renders test connection button in idle state', () => {
     renderTester();
-    expect(renderer.container.textContent).toContain('Test Gemini Request');
+    expect(renderer.container.textContent).toContain('Test connection');
   });
 
   it('shows success message with latency and grade badge when connection succeeds', () => {

@@ -9,7 +9,7 @@ import { Tooltip } from '@/components/shared/Tooltip';
 
 import { useChatStore } from '@/stores/chatStore';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
-import { collectSessionMediaFiles, resolveNamedFile } from '@/utils/media-nav/sessionMediaFiles';
+import { resolveNamedFile, selectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import { focusChatInput } from '@/utils/chat-input/focus';
 
 interface InlineTimestampSeekButtonProps {
@@ -42,12 +42,12 @@ export const InlineTimestampSeekButton: React.FC<InlineTimestampSeekButtonProps>
   children,
 }) => {
   const { t } = useI18n();
+  const audioOpen = useMediaNavStore((state) => state.isOpen && state.openKind === 'audio');
   const isAudio = useChatStore((state) => {
     if (mediaKind === 'audio') return true;
     if (mediaKind === 'video') return false;
-    const store = useMediaNavStore.getState();
-    if (store.isOpen && store.openKind === 'audio') return true;
-    const { videos, audios } = collectSessionMediaFiles(state.selectedFiles, state.activeMessages);
+    if (audioOpen) return true;
+    const { videos, audios } = selectSessionMediaFiles(state);
     if (
       videoName &&
       audios.some((audio) => audio.name === videoName || audio.name.toLowerCase().includes(videoName.toLowerCase()))
@@ -57,15 +57,12 @@ export const InlineTimestampSeekButton: React.FC<InlineTimestampSeekButtonProps>
     return videos.length === 0 && audios.length > 0;
   });
 
-  const isOpen = useMediaNavStore((state) => state.isOpen);
-  const openKind = useMediaNavStore((state) => state.openKind);
   const activeFileId = useMediaNavStore((state) => state.activeFileId);
-  const currentPlayTime = useMediaNavStore((state) => state.currentPlayTime);
 
   const activeMediaMatches = useChatStore(
     useCallback(
       (state) => {
-        const { videos, audios } = collectSessionMediaFiles(state.selectedFiles, state.activeMessages);
+        const { videos, audios } = selectSessionMediaFiles(state);
         const list = isAudio ? audios : videos;
         if (list.length === 0) return true;
         const activeMedia = (activeFileId ? list.find((mediaFile) => mediaFile.id === activeFileId) : null) ?? list[0];
@@ -80,14 +77,15 @@ export const InlineTimestampSeekButton: React.FC<InlineTimestampSeekButtonProps>
     ),
   );
 
-  const isActive = Boolean(
-    isOpen &&
-    (isAudio ? openKind === 'audio' : openKind === 'video') &&
-    activeMediaMatches &&
-    currentPlayTime !== null &&
-    (endSeconds !== undefined
-      ? currentPlayTime >= startSeconds - 0.5 && currentPlayTime <= endSeconds + 0.5
-      : currentPlayTime >= startSeconds - 0.5 && currentPlayTime <= startSeconds + 2.5),
+  const activeUntil = endSeconds !== undefined ? endSeconds + 0.5 : startSeconds + 2.5;
+  const isActive = useMediaNavStore(
+    ({ isOpen, openKind, currentPlayTime }) =>
+      activeMediaMatches &&
+      isOpen &&
+      openKind === (isAudio ? 'audio' : 'video') &&
+      currentPlayTime !== null &&
+      currentPlayTime >= startSeconds - 0.5 &&
+      currentPlayTime <= activeUntil,
   );
 
   const handleClick = (event: React.MouseEvent) => {

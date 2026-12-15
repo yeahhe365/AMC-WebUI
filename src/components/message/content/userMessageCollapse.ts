@@ -2,7 +2,7 @@ export type UserMessageCollapseKey = string;
 
 export interface UserMessageCollapseController {
   expandedUserMessageKeys: ReadonlySet<UserMessageCollapseKey>;
-  onToggleUserMessageExpanded: (key: UserMessageCollapseKey) => void;
+  onToggleUserMessageExpanded: (key: UserMessageCollapseKey, expanded?: boolean) => void;
 }
 
 export const USER_MESSAGE_COLLAPSE_LINE_THRESHOLD = 8;

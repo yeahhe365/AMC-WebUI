@@ -78,6 +78,63 @@ describe('OpenUiFormControls', () => {
     });
   });
 
+  it('requires an explicit selection and confirmation and submits decimal numbers', () => {
+    const onFollowUp = vi.fn();
+    const spec: LiveArtifactInteractionSpec = {
+      version: 1,
+      instruction: 'Use these settings.',
+      schema: {
+        type: 'object',
+        required: ['location', 'confirmed'],
+        properties: {
+          location: { type: 'string', enum: ['Local', 'Cloud'] },
+          confirmed: { type: 'boolean', description: 'Check the location.' },
+          size: { type: 'number' },
+          start: { type: 'string', format: 'date', default: '2026-02-30' },
+          priority: { type: 'integer', format: 'range', minimum: 1, maximum: 4 },
+        },
+      },
+    };
+    act(() => renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={onFollowUp} />));
+    const form = renderer.container.querySelector('form')!;
+    const location = form.querySelector('select')!;
+    const confirmed = form.querySelector<HTMLInputElement>('[name="confirmed"]')!;
+    expect(location).toHaveValue('');
+    expect(confirmed).toBeRequired();
+    expect(confirmed).toHaveAccessibleDescription('Check the location.');
+    fireEvent.submit(form);
+    expect(location).toHaveFocus();
+    fireEvent.change(location, { target: { value: 'Local' } });
+    fireEvent.submit(form);
+    expect(confirmed).toHaveFocus();
+    expect(onFollowUp).not.toHaveBeenCalled();
+    fireEvent.click(confirmed);
+    fireEvent.change(form.querySelector('[name="size"]')!, { target: { value: '3.5' } });
+    expect(form.checkValidity()).toBe(true);
+    fireEvent.submit(form);
+    expect(onFollowUp).toHaveBeenCalledWith(
+      expect.objectContaining({
+        state: { location: 'Local', confirmed: true, size: 3.5, start: '', priority: 3 },
+      }),
+    );
+  });
+
+  it('does not silently round a large integer when submitting a numeric field', () => {
+    const onFollowUp = vi.fn();
+    const spec: LiveArtifactInteractionSpec = {
+      version: 1,
+      instruction: 'Use this count.',
+      schema: { type: 'object', properties: { count: { type: 'number' } } },
+    };
+    act(() => renderer.root.render(<OpenUiFormControls spec={spec} onFollowUp={onFollowUp} />));
+    const field = renderer.container.querySelector('input')!;
+    fireEvent.change(field, { target: { value: '9007199254740993' } });
+    fireEvent.submit(renderer.container.querySelector('form')!);
+    expect(onFollowUp).not.toHaveBeenCalled();
+    expect(field).toHaveFocus();
+    expect(field).toHaveAttribute('aria-invalid', 'true');
+  });
+
   it('rejects non-integer submissions instead of truncating them', () => {
     const handleFollowUp = vi.fn();
     const spec = {

@@ -1,5 +1,13 @@
 import { HarmBlockThreshold, HarmCategory, type SafetySetting } from '@/types';
 
+export const CATEGORY_TRANSLATION_KEYS: Record<HarmCategory, string> = {
+  [HarmCategory.HARM_CATEGORY_HARASSMENT]: 'safetyCategoryHarassment',
+  [HarmCategory.HARM_CATEGORY_HATE_SPEECH]: 'safetyCategoryHateSpeech',
+  [HarmCategory.HARM_CATEGORY_SEXUALLY_EXPLICIT]: 'safetyCategorySexuallyExplicit',
+  [HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT]: 'safetyCategoryDangerousContent',
+  [HarmCategory.HARM_CATEGORY_JAILBREAK]: 'safetyCategoryJailbreak',
+};
+
 /**
  * Matches the documented default for Gemini 2.5 and 3 models: the docs state
  * the block threshold is `Off` when unset, and `OFF` is the most permissive

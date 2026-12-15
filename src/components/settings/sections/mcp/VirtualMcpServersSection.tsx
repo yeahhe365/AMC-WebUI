@@ -30,7 +30,7 @@ export const VirtualMcpServersSection: React.FC<VirtualMcpServersSectionProps> =
       <h3 className="px-1 text-xs font-semibold text-[var(--theme-text-secondary)]">
         {t('settingsMcpVirtualSectionTitle')}
       </h3>
-      <div className={`${SETTINGS_SECTION_CARD_CLASS} divide-y divide-[var(--theme-border-secondary)]/50 p-0`}>
+      <div className={`${SETTINGS_SECTION_CARD_CLASS} divide-y divide-[var(--theme-border-secondary)]/50 max-sm:p-0`}>
         {virtualServers.map((virtualServer) => (
           <VirtualMcpServerCard
             key={virtualServer.id}

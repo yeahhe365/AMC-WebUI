@@ -12,6 +12,8 @@ import { AskPanelContent } from './AskPanelContent';
 import { AskPanelInput } from './AskPanelInput';
 import { AskPanelResizeHandles } from './AskPanelResizeHandles';
 
+const isImeKey = (event: KeyboardEvent) => event.isComposing || event.keyCode === 229;
+
 interface SelectionAskPanelProps {
   selectedText: string;
   anchorRect: DOMRect | null;
@@ -78,8 +80,7 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
   // 全局快捷键 Escape 监听
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape') return;
-      if (event.defaultPrevented) return;
+      if (event.key !== 'Escape' || event.defaultPrevented || isImeKey(event)) return;
       const active = targetDocument.activeElement;
 
       // 停靠状态下面板已卸载：焦点不在任何可编辑元素里时，Escape 直接关闭整个询问会话
@@ -132,6 +133,7 @@ export const SelectionAskPanel: React.FC<SelectionAskPanelProps> = ({
 
   const handleKeyDown = useCallback(
     (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
+      if (event.defaultPrevented || isImeKey(event.nativeEvent)) return;
       if (event.key === 'Enter' && !event.shiftKey) {
         event.preventDefault();
         handleSubmit();

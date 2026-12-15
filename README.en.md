@@ -214,7 +214,7 @@ pnpm run build:analyze
 
 The command writes `dist/bundle-stats.html` for reviewing the main bundle, lazy chunks, and PWA precache boundaries.
 
-Open `http://localhost:5175`, then add your Gemini API key in **Settings -> Google Gemini**.
+Open `http://localhost:5175`, then open **Settings → Models & connections → Credential source**, enable **Use Custom API Settings** and enter your Gemini API key.
 
 For local development, you can preconfigure frontend keys in a repository-root `.env.local`. The Gemini variable is used when custom API configuration is disabled. `VITE_OPENAI_API_KEY` supplies a fallback for OpenAI-compatible connections without their own key.
 
@@ -227,10 +227,10 @@ Vite reads these variables during development and production builds. Values supp
 
 To configure third-party providers (OpenAI compatible and more):
 
-1. Open **Settings -> Third-Party Providers**, select an existing provider (OpenAI, DeepSeek, Anthropic, OpenRouter, etc.) or click to add a new provider.
+1. Open **Settings → Models & connections**. Choose **Add Provider** for your first connection or **Third-Party Providers** to manage existing connections and add more.
 2. Enter the provider API key, or preload `VITE_OPENAI_API_KEY` in `.env.local`.
 3. Set the provider Base URL (for example `https://api.openai.com/v1`), and test connectivity and latency.
-4. Open **Settings -> Chat & Generation** or synchronize the model catalog in the provider detail view to select or edit models.
+4. Sync or edit the model list in the provider details, then choose your default under **Settings → General → New chat model**.
 
 Example Base URLs:
 
@@ -268,7 +268,7 @@ docker compose down
 
 Notes:
 
-- Docker defaults to BYOK for personal deployments. After startup, enter your Gemini API key in **Settings -> Google Gemini** for native chat and Live API. Configure third-party compatible models separately under **Settings -> Third-Party Providers**. You do not need to set `GEMINI_API_KEY` or `THIRD_PARTY_ROUTES` in `.env` or `docker-compose.yml`.
+- Docker defaults to BYOK for personal deployments. After startup, enter your Gemini API key in **Settings → Models & connections → Credential source** for native chat and Live API. Configure compatible models on the same page via **Add Provider** or **Third-Party Providers**. You do not need to set `GEMINI_API_KEY` or `THIRD_PARTY_ROUTES` in `.env` or `docker-compose.yml`.
 - The `web` image packages the already built local `dist/` directory.
 - The `api` image uses pinned pnpm with the workspace lockfile and security overrides, then a frozen production deployment containing only API dependencies.
 - After frontend or backend API changes, run `pnpm run build:docker` before rebuilding the Docker services.
@@ -380,7 +380,7 @@ Example:
 RUNTIME_API_PROXY_URL=https://your-aistudio2api.example.com/v1beta
 ```
 
-You can also open **Settings -> Google Gemini** (or API Configuration), enable custom API configuration and API proxy, then enter the AIStudio2API Gemini-compatible Base URL, such as `http://localhost:2048/v1beta`. The API key entered in AMC WebUI should match the `PROXY_API_KEY` configured for the AIStudio2API deployment.
+Open **Settings → Models & connections → Credential source** and enable **Use Custom API Settings**. Expand **Proxy and server access** on the same page, enable **Use Proxy Endpoint**, then enter the AIStudio2API Gemini-compatible Base URL, such as `http://localhost:2048/v1beta`. The API key entered in AMC WebUI should match the `PROXY_API_KEY` configured for the AIStudio2API deployment.
 
 AIStudio2API provides Gemini-compatible Files endpoints for uploading and reusing attachments. Its current documentation also describes uploading inline attachments to the generating account's Drive, keeping them inline when Drive permission or storage quota is unavailable. Retention is determined by that proxy's implementation. See the [AIStudio2API API guide](https://github.com/Mag1cFall/AIStudio2API#api-使用).
 

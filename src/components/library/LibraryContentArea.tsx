@@ -1,4 +1,6 @@
 import React from 'react';
+import { useShallow } from 'zustand/react/shallow';
+import { useLibraryStore } from '@/stores/libraryStore';
 import type { LibraryItem } from '@/types';
 import { LibraryEmptyState } from './LibraryEmptyState';
 import { LibraryListView } from './LibraryListView';
@@ -31,21 +33,28 @@ export const LibraryContentArea: React.FC<LibraryContentAreaProps> = ({
   onJumpToSession,
   onToggleSelect,
 }) => {
-  const scrollParentRef = React.useRef<HTMLDivElement>(null);
-
   // The virtual scrollers need the scroll element after mount; re-render once it exists.
   const [scrollParent, setScrollParent] = React.useState<HTMLElement | null>(null);
-  const scrollParentCallback = React.useCallback((node: HTMLDivElement | null) => {
-    scrollParentRef.current = node;
-    setScrollParent(node);
-  }, []);
+  const filters = useLibraryStore(
+    useShallow((state) => [
+      state.searchQuery,
+      state.categoryFilter,
+      state.sourceFilter,
+      state.fileTypeFilter,
+      state.sortOption,
+    ]),
+  );
+
+  React.useLayoutEffect(() => {
+    if (scrollParent) scrollParent.scrollTop = 0;
+  }, [filters, scrollParent, viewMode]);
 
   if (filteredItems.length === 0) {
     return <LibraryEmptyState isFiltered={isFiltered} onClearFilters={onClearFilters} onUploadClick={onUploadClick} />;
   }
 
   return (
-    <div ref={scrollParentCallback} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
+    <div ref={setScrollParent} className="custom-scrollbar min-h-0 flex-1 overflow-y-auto">
       {viewMode === 'list' ? (
         <LibraryListView
           items={filteredItems}

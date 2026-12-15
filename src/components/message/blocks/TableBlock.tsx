@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
 } from '@/components/shared/DropdownMenu';
 import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
+import { useHorizontalScroll } from '@/hooks/ui/useHorizontalScroll';
 import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 import { Z_INDEX_TABLE_FULLSCREEN } from '@/constants/layout';
@@ -40,6 +41,23 @@ const hasRawHtmlInlineStyle = (node?: HastElementLike): boolean => {
 };
 
 const COPY_FEEDBACK_MS = 2000;
+const FULLSCREEN_ACTION_CLASS = `inline-flex items-center justify-center p-1.5 pointer-coarse:size-11 rounded-lg bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] shadow-sm border border-[var(--theme-border-secondary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`;
+
+// OpenUI cells contain plain text, but their layout divs become paragraph
+// breaks in Turndown. Keep each row on one line, including empty cells.
+function comparisonMarkdown(table: HTMLTableElement): string {
+  const rows = Array.from(table.rows, (row) => {
+    const cells = Array.from(row.cells, (cell) =>
+      (cell.textContent ?? '')
+        .trim()
+        .replace(/[\r\n]+/g, ' ')
+        .replace(/[\\|`*_~<[\]]/g, '\\$&'),
+    );
+    return '| ' + cells.join(' | ') + ' |';
+  });
+  rows.splice(1, 0, '|' + ' --- |'.repeat(table.rows[0].cells.length));
+  return rows.join('\n');
+}
 
 const hasInlineStyle = (node: React.ReactNode): boolean => {
   return React.Children.toArray(node).some((child) => {
@@ -103,24 +121,23 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
   }, [isFullscreen, targetDocument]);
 
   const handleCopyMarkdown = async () => {
-    if (!tableRef.current) return;
+    const table = tableRef.current;
+    if (!table) return;
     try {
+      const html = table.outerHTML;
       // GFM has no syntax for merged cells; turndown expands them into empty
       // placeholders and the structure is lost. Fall back to raw HTML so a copy
       // always round-trips the actual table content.
-      if (tableRef.current.querySelector('[rowspan],[colspan]')) {
-        await copyToClipboard({
-          plainText: tableRef.current.outerHTML,
-          html: tableRef.current.outerHTML,
-        });
+      if (table.querySelector('[rowspan],[colspan]')) {
+        await copyToClipboard({ plainText: html, html });
+        return;
+      }
+      if (table.classList.contains('openui-comparison') && table.rows.length > 0) {
+        await copyToClipboard({ plainText: comparisonMarkdown(table), html });
         return;
       }
       const { convertHtmlToMarkdown } = await import('@/utils/markdown/htmlToMarkdown');
-      const markdown = convertHtmlToMarkdown(tableRef.current.outerHTML);
-      await copyToClipboard({
-        plainText: markdown,
-        html: tableRef.current.outerHTML,
-      });
+      await copyToClipboard({ plainText: convertHtmlToMarkdown(html), html });
     } catch (clipboardError) {
       logService.error('Failed to copy markdown table', clipboardError);
     }
@@ -159,14 +176,53 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
   };
 
   const isRichHtmlTable = hasRawHtmlInlineStyle(node) || hasInlineStyle(children);
+  const isMarkdownTable = Boolean(node && !isRichHtmlTable);
+  const { scrollRef, checkScroll, fadeClass, canScrollLeft, canScrollRight } = useHorizontalScroll(
+    !isFullscreen && !isRichHtmlTable,
+  );
+  const hasHorizontalOverflow = !isRichHtmlTable && (canScrollLeft || canScrollRight);
   const tableClassName = [className, isRichHtmlTable ? 'rich-html-table' : 'text-left'].filter(Boolean).join(' ');
   const inlineContainerClassName = 'group/table my-4 w-full max-w-full';
-  // Linear style: frameless — the wrapper only provides horizontal scrolling.
   const inlineScrollClassName =
     'overflow-x-auto overflow-y-hidden scrollbar-thin scrollbar-thumb-[var(--theme-scrollbar-thumb)] scrollbar-track-transparent w-full';
   const fullscreenContainerClassName = isRichHtmlTable
     ? 'min-h-0 w-full max-w-6xl mx-auto markdown-body p-0 my-0 overflow-auto'
     : 'min-h-0 w-full max-w-6xl mx-auto bg-[var(--theme-bg-primary)] rounded-lg shadow-xl border border-[var(--theme-border-secondary)] markdown-body p-0 my-0 overflow-auto';
+
+  const actionClass = isFullscreen
+    ? FULLSCREEN_ACTION_CLASS
+    : `p-1.5 rounded-md text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`;
+  const iconSize = isFullscreen ? 16 : 14;
+  const itemLayout = isFullscreen ? `${MENU_ITEM_BUTTON_CLASS} px-4 py-3 gap-3` : MENU_ITEM_COMPACT_BUTTON_CLASS;
+  const itemClass = `${itemLayout} ${MENU_ITEM_DEFAULT_STATE_CLASS} max-sm:min-h-11! pointer-coarse:min-h-11!`;
+  const downloadMenu = (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button className={`${actionClass} cursor-pointer`} title={t('download')} aria-label={t('tableDownloadAria')}>
+          <Download size={iconSize} />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
+        portalled={false}
+        align="end"
+        sideOffset={isFullscreen ? 8 : 4}
+        className={isFullscreen ? 'w-48' : 'w-40'}
+      >
+        <DropdownMenuItem asChild onClick={handleDownloadCSV}>
+          <button type="button" className={itemClass}>
+            <FileText size={iconSize} className="text-[var(--theme-text-tertiary)]" />
+            <span>{t('exportToCSV')}</span>
+          </button>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild onClick={handleDownloadExcel}>
+          <button type="button" className={itemClass}>
+            <FileSpreadsheet size={iconSize} className="text-[var(--theme-text-success)]" />
+            <span>{t('exportToExcel')}</span>
+          </button>
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
 
   // When fullscreen, we use a portal and a specific layout.
   if (isFullscreen) {
@@ -182,55 +238,24 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
         <div className="mb-2 flex w-full max-w-6xl shrink-0 justify-end gap-2">
           <button
             onClick={handleCopyMarkdown}
-            className={`p-1.5 rounded-lg bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] shadow-sm border border-[var(--theme-border-secondary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+            className={actionClass}
             title={isCopied ? t('copied') : t('tableCopyMarkdown')}
           >
             {isCopied ? <Check size={16} className="text-[var(--theme-text-success)]" /> : <Copy size={16} />}
           </button>
 
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                className={`p-1.5 rounded-lg bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] shadow-sm border border-[var(--theme-border-secondary)] transition-colors cursor-pointer ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
-                title={t('download')}
-                aria-label={t('tableDownloadAria')}
-              >
-                <Download size={16} />
-              </button>
-            </DropdownMenuTrigger>
+          {downloadMenu}
 
-            <DropdownMenuContent portalled={false} align="end" sideOffset={8} className="w-48 p-1">
-              <DropdownMenuItem asChild onClick={handleDownloadCSV}>
-                <button
-                  type="button"
-                  className={`${MENU_ITEM_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS} px-4 py-3 gap-3`}
-                >
-                  <FileText size={16} className="text-[var(--theme-text-tertiary)]" />
-                  <span>{t('exportToCSV')}</span>
-                </button>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild onClick={handleDownloadExcel}>
-                <button
-                  type="button"
-                  className={`${MENU_ITEM_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS} px-4 py-3 gap-3`}
-                >
-                  <FileSpreadsheet size={16} className="text-[var(--theme-text-success)]" />
-                  <span>{t('exportToExcel')}</span>
-                </button>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          <button
-            onClick={toggleFullscreen}
-            className={`p-1.5 rounded-lg bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] shadow-sm border border-[var(--theme-border-secondary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
-            title={t('tableExitFullscreen')}
-          >
+          <button onClick={toggleFullscreen} className={actionClass} title={t('tableExitFullscreen')}>
             <Minimize2 size={16} />
           </button>
         </div>
 
-        <div className={fullscreenContainerClassName} data-rich-html-table-container={isRichHtmlTable || undefined}>
+        <div
+          tabIndex={0}
+          className={`${fullscreenContainerClassName} ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+          data-rich-html-table-container={isRichHtmlTable || undefined}
+        >
           <table ref={tableRef} className={tableClassName} {...props}>
             {children}
           </table>
@@ -244,6 +269,7 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
     <div
       className={inlineContainerClassName}
       data-rich-html-table-container={isRichHtmlTable || undefined}
+      data-markdown-table={isMarkdownTable ? '' : undefined}
       data-table-actions-scope="true"
     >
       <div
@@ -253,51 +279,38 @@ export const TableBlock: React.FC<TableBlockProps> = ({ children, className, nod
         <button
           onClick={handleCopyMarkdown}
           aria-label={t('tableCopyMarkdownAria')}
-          className={`p-1.5 rounded-md text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+          className={actionClass}
           title={isCopied ? t('copied') : t('tableCopyMarkdown')}
         >
           {isCopied ? <Check size={14} className="text-[var(--theme-text-success)]" /> : <Copy size={14} />}
+          {isMarkdownTable && (
+            <span className="hidden truncate" data-table-copy-label="">
+              {isCopied ? t('copied') : t('tableCopyMarkdown')}
+            </span>
+          )}
         </button>
 
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              aria-label={t('tableDownloadAria')}
-              className={`p-1.5 rounded-md text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
-              title={t('download')}
-            >
-              <Download size={14} />
-            </button>
-          </DropdownMenuTrigger>
-
-          <DropdownMenuContent portalled={false} align="end" sideOffset={4} className="w-40 p-1">
-            <DropdownMenuItem asChild onClick={handleDownloadCSV}>
-              <button type="button" className={`${MENU_ITEM_COMPACT_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS}`}>
-                <FileText size={14} className="text-[var(--theme-text-tertiary)]" />
-                <span>{t('exportToCSV')}</span>
-              </button>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild onClick={handleDownloadExcel}>
-              <button type="button" className={`${MENU_ITEM_COMPACT_BUTTON_CLASS} ${MENU_ITEM_DEFAULT_STATE_CLASS}`}>
-                <FileSpreadsheet size={14} className="text-[var(--theme-text-success)]" />
-                <span>{t('exportToExcel')}</span>
-              </button>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        {downloadMenu}
 
         <button
           ref={fullscreenTriggerRef}
           onClick={toggleFullscreen}
           aria-label={t('tableFullscreenAria')}
-          className={`p-1.5 rounded-md text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+          className={actionClass}
           title={t('htmlPreviewFullscreen')}
         >
           <Maximize2 size={14} />
         </button>
       </div>
 
-      <div className={inlineScrollClassName}>
+      <div
+        ref={isRichHtmlTable ? undefined : scrollRef}
+        onScroll={isRichHtmlTable ? undefined : checkScroll}
+        data-horizontal-scroll=""
+        tabIndex={hasHorizontalOverflow ? 0 : undefined}
+        data-table-overflow={hasHorizontalOverflow ? '' : undefined}
+        className={`${inlineScrollClassName} ${isRichHtmlTable ? '' : fadeClass}`}
+      >
         <table ref={tableRef} className={tableClassName} {...props}>
           {children}
         </table>

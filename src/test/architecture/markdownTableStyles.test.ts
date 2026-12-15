@@ -12,7 +12,7 @@ describe('markdown table styling', () => {
     expect(css).not.toContain('table-layout: fixed;');
     expect(css).toContain('overflow-wrap: break-word;');
     expect(css).toMatch(
-      /@media \(width < 640px\)\s*\{\s*\.markdown-body table:not\(\.rich-html-table\)\s*\{\s*width: max-content;/,
+      /@container table-area \(width < 40rem\)\s*\{\s*\.markdown-body table:not\(\.rich-html-table\)\s*\{\s*width: max-content;/,
     );
     expect(css).not.toContain('.markdown-body tbody td:first-child');
   });

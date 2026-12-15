@@ -131,7 +131,7 @@ export const createSnapshotContainer = async (
         ${allStyles}
         <div class="theme-${safeThemeId} ${bodyClasses} is-exporting-png" style="background-color: ${safeBgColor}; color: var(--theme-text-primary); min-height: auto;">
             <div style="background-color: ${safeBgColor}; padding: 0;">
-                <div class="exported-chat-container" style="width: 100%; max-width: 100%; margin: 0 auto;">
+                <div class="exported-chat-container" style="width: 100%; max-width: 100%; margin: 0 auto; line-height: 1.5; overflow-wrap: anywhere;">
                 </div>
             </div>
         </div>
@@ -179,7 +179,8 @@ export const createExportDOMHeader = (title: string, metaLeft: string, metaRight
   metaDiv.style.fontSize = '0.875rem';
   metaDiv.style.color = 'var(--theme-text-tertiary)';
   metaDiv.style.display = 'flex';
-  metaDiv.style.gap = '1rem';
+  metaDiv.style.flexWrap = 'wrap';
+  metaDiv.style.gap = '0.25rem 1rem';
 
   const leftSpan = document.createElement('span');
   leftSpan.textContent = metaLeft;
@@ -226,12 +227,32 @@ export const prepareElementForExport = async (
     if (child.style.position === 'absolute') child.style.position = 'static';
   });
 
+  // Preserve the answer's labels and checklist state without copying unsubmitted form values.
+  clone
+    .querySelectorAll('[data-openui-answer] button.openui-follow-up-item, [data-openui-form] button[type="submit"]')
+    .forEach((button) => {
+      const label = button.ownerDocument.createElement('span');
+      label.textContent = button.textContent;
+      button.replaceWith(label);
+    });
+  clone.querySelectorAll<HTMLInputElement>('[data-openui-answer] input[type="checkbox"]').forEach((checkbox) => {
+    if (checkbox.closest('[data-openui-form]')) return;
+    const mark = checkbox.ownerDocument.createElement('span');
+    mark.textContent = checkbox.checked ? '☑ ' : '☐ ';
+    checkbox.replaceWith(mark);
+  });
   clone.querySelectorAll('[data-openui-form]').forEach((form) => {
     const staticForm = form.ownerDocument.createElement('div');
     staticForm.className = (form as HTMLElement).className;
     staticForm.append(...form.childNodes);
+    staticForm
+      .querySelectorAll('select + [aria-hidden="true"], [id$="-error"], [role="alert"]')
+      .forEach((node) => node.remove());
     staticForm.querySelectorAll('select').forEach((control) => {
-      control.disabled = true;
+      const choices = Array.from(control.options)
+        .filter((option) => option.value !== '')
+        .map((option) => option.label);
+      control.replaceWith(' (' + choices.join(', ') + ')');
     });
     form.replaceWith(staticForm);
   });

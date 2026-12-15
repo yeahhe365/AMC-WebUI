@@ -1,15 +1,7 @@
+import { SearchX } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useWindowContext } from '@/contexts/WindowContext';
-import React, {
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  type RefObject,
-} from 'react';
+import React, { useId, useMemo, useRef, useState, useLayoutEffect } from 'react';
 import { GEMINI_PROVIDER_ID, type ModelOption, type ChatProviderId } from '@/types';
 import { useClickOutside } from '@/hooks/ui/useClickOutside';
 import { useModelPickerNavigation } from '@/hooks/ui/useModelPickerNavigation';
@@ -25,7 +17,8 @@ import { ModelCatalogList } from './ModelCatalogList';
 import { ModelDetailCard } from './ModelDetailCard';
 import { ModelPickerSearchInput } from './ModelPickerSearchInput';
 import surface from './ModelPickerSurface.module.css';
-import type { VirtuosoHandle } from 'react-virtuoso';
+
+const DETAIL_WIDTH = 320;
 
 interface ModelPickerProps {
   models: ModelOption[];
@@ -35,9 +28,8 @@ interface ModelPickerProps {
 
   renderTrigger: (props: {
     isOpen: boolean;
-    setIsOpen: (open: boolean, focusSearch?: boolean) => void;
+    onTriggerClick: React.MouseEventHandler<HTMLButtonElement>;
     selectedModel: ModelOption | undefined;
-    ref: RefObject<HTMLDivElement | null>;
     listboxId: string;
     activeDescendantId: string | undefined;
   }) => React.ReactNode;
@@ -62,40 +54,20 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
   const listboxId = useId();
 
   const containerRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<HTMLDivElement>(null);
-  const virtuosoRef = useRef<VirtuosoHandle>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const listboxRef = useRef<HTMLDivElement>(null);
+  const detailRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const focusSearchOnOpen = useRef(false);
   const [query, setQuery] = useState('');
   const [dropdownPosition, setDropdownPosition] = useState({
     offset: 0,
-    width: 320,
     above: false,
     height: dropdownMaxHeight,
-    detailHeight: dropdownMaxHeight,
+    detailSide: null as 'right' | 'left' | null,
   });
-  // Bottom-edge fade while the list still has content below the fold — gone
-  // once the user scrolls to the end, so the last row is never obscured.
-  const [showBottomFade, setShowBottomFade] = useState(false);
+  const [atBottom, setAtBottom] = useState(true);
   const [hoveredEntry, setHoveredEntry] = useState<ModelCatalogEntry | null>(null);
-  const [detailSide, setDetailSide] = useState<'right' | 'left' | null>(null);
-
-  const updateBottomFade = useCallback(() => {
-    const listElement = listRef.current;
-    if (!listElement) return;
-    setShowBottomFade(listElement.scrollTop + listElement.clientHeight < listElement.scrollHeight - 4);
-  }, []);
-
-  const handleScrollerReady = useCallback(
-    (scroller: HTMLElement | null) => {
-      listRef.current = scroller as HTMLDivElement | null;
-      if (!compact && scroller) {
-        setShowBottomFade(scroller.scrollTop + scroller.clientHeight < scroller.scrollHeight - 4);
-      }
-    },
-    [compact],
-  );
 
   const selectedModel = models.find(
     (model) =>
@@ -108,33 +80,35 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
     () => models.filter((model) => model.visibleInSelector !== false || model === selectedModel),
     [models, selectedModel],
   );
-  const catalog = useMemo(() => buildModelCatalog(effectiveModels), [effectiveModels]);
+  const catalog = useMemo(() => buildModelCatalog(effectiveModels, t), [effectiveModels, t]);
+  const allSections = useMemo(
+    () => (compact ? buildChatModelPickerSections(catalog) : buildModelCatalogSections(catalog)),
+    [catalog, compact],
+  );
   const sections = useMemo(() => {
-    const entries = filterModelCatalog(catalog, query);
-    return compact ? buildChatModelPickerSections(entries) : buildModelCatalogSections(entries);
-  }, [catalog, compact, query]);
+    if (!query.trim()) return allSections;
+    return allSections.flatMap((section) => {
+      const entries = filterModelCatalog(section.entries, query);
+      return entries.length ? [{ ...section, entries }] : [];
+    });
+  }, [allSections, query]);
   const visibleEntries = useMemo(() => sections.flatMap((section) => section.entries), [sections]);
   const navigation = useModelPickerNavigation(
     visibleEntries,
     (entry) => entry.model === selectedModel,
     handleSelectModel,
+    query,
   );
 
   const { isOpen, activeIndex } = navigation;
 
   useLayoutEffect(() => {
-    if (!isOpen || !focusSearchOnOpen.current) return;
+    if (!isOpen) return;
+    if (!compact) listboxRef.current?.focus({ preventScroll: true });
+    if (!focusSearchOnOpen.current) return;
     focusSearchOnOpen.current = false;
     searchRef.current?.focus({ preventScroll: true });
-  }, [isOpen]);
-
-  // Search focus on open is reserved for keyboard entry (Enter/ArrowDown
-  // via focusSearchOnOpen); pointer/tap entry keeps focus on the trigger so
-  // the combobox does not steal it — matching the original picker contract.
-
-  useEffect(() => {
-    if (isOpen && !compact) updateBottomFade();
-  }, [compact, isOpen, sections, updateBottomFade]);
+  }, [isOpen, compact]);
 
   useLayoutEffect(() => {
     if (!isOpen) return;
@@ -152,11 +126,21 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
       const left = Math.max(padding, Math.min(anchorLeft, targetWindow.innerWidth - padding - width));
       const offset = left - anchorLeft;
       const viewportTop = visualViewport?.offsetTop ?? 0;
+      let visibleLeft = padding;
+      let visibleRight = targetWindow.innerWidth - padding;
       let visibleTop = viewportTop + padding;
       let visibleBottom = viewportTop + (visualViewport?.height ?? targetWindow.innerHeight) - padding;
       for (let parent = anchor.parentElement; parent; parent = parent.parentElement) {
-        if (/(auto|scroll|hidden|clip)/.test(targetWindow.getComputedStyle(parent).overflowY)) {
-          const bounds = parent.getBoundingClientRect();
+        const style = targetWindow.getComputedStyle(parent);
+        const clipsX = /auto|scroll|hidden|clip/.test(style.overflowX);
+        const clipsY = /auto|scroll|hidden|clip/.test(style.overflowY);
+        if (!clipsX && !clipsY) continue;
+        const bounds = parent.getBoundingClientRect();
+        if (clipsX) {
+          visibleLeft = Math.max(visibleLeft, bounds.left);
+          visibleRight = Math.min(visibleRight, bounds.right);
+        }
+        if (clipsY) {
           visibleTop = Math.max(visibleTop, bounds.top);
           visibleBottom = Math.min(visibleBottom, bounds.bottom);
         }
@@ -165,93 +149,110 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
       const aboveSpace = Math.max(0, anchorRect.top - visibleTop - 4);
       const above = below < Math.min(dropdownMaxHeight, 240) && aboveSpace > below;
       const height = Math.min(dropdownMaxHeight, above ? aboveSpace : below);
+      let detailSide: 'right' | 'left' | null = null;
+      if (!above && height >= Math.min(360, dropdownMaxHeight) && !targetWindow.matchMedia?.('(hover: none)').matches) {
+        if (visibleRight - (left + width) >= DETAIL_WIDTH) detailSide = 'right';
+        else if (left - visibleLeft >= DETAIL_WIDTH) detailSide = 'left';
+      }
       setDropdownPosition((current) =>
         current.offset === offset &&
-        current.width === width &&
         current.above === above &&
         current.height === height &&
-        current.detailHeight === below
+        current.detailSide === detailSide
           ? current
-          : { offset, width, above, height, detailHeight: below },
-      );
-      const detailWidth = 320;
-      setDetailSide(
-        targetWindow.innerWidth - (left + width) >= detailWidth + 16
-          ? 'right'
-          : left >= detailWidth + 16
-            ? 'left'
-            : null,
+          : { offset, above, height, detailSide },
       );
     };
 
+    const handleScroll = (event: Event) => {
+      // Only a scrolling ancestor can move the trigger. Ignore the list and detail card.
+      if (containerRef.current && event.composedPath().includes(containerRef.current)) return;
+      positionDropdown();
+    };
     positionDropdown();
     targetWindow.addEventListener('resize', positionDropdown);
-    targetWindow.addEventListener('scroll', positionDropdown, true);
+    targetWindow.addEventListener('scroll', handleScroll, true);
     visualViewport?.addEventListener('resize', positionDropdown);
     const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(positionDropdown);
     if (containerRef.current) observer?.observe(containerRef.current);
     if (dropdownRef.current) observer?.observe(dropdownRef.current);
     return () => {
       targetWindow.removeEventListener('resize', positionDropdown);
-      targetWindow.removeEventListener('scroll', positionDropdown, true);
+      targetWindow.removeEventListener('scroll', handleScroll, true);
       visualViewport?.removeEventListener('resize', positionDropdown);
       observer?.disconnect();
     };
   }, [isOpen, dropdownMaxHeight, targetWindow]);
 
-  const focusCompactTrigger = () => {
-    if (compact) {
-      containerRef.current
-        ?.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')
-        ?.focus({ preventScroll: true });
-    }
+  const focusTrigger = () => {
+    containerRef.current
+      ?.querySelector<HTMLButtonElement>('button[aria-haspopup="listbox"]')
+      ?.focus({ preventScroll: true });
   };
 
   const closePicker = () => {
     focusSearchOnOpen.current = false;
     setQuery('');
+    setAtBottom(true);
     setHoveredEntry(null);
     navigation.close();
+  };
+
+  const onTriggerClick = (event: React.MouseEvent<HTMLButtonElement>) => {
+    if (isOpen) return closePicker();
+    const { nativeEvent, currentTarget } = event;
+    const isMouseClick =
+      'pointerType' in nativeEvent && nativeEvent.pointerType
+        ? nativeEvent.pointerType === 'mouse'
+        : currentTarget.ownerDocument.defaultView?.matchMedia?.('(pointer: fine)').matches;
+    focusSearchOnOpen.current = compact && (event.detail === 0 || Boolean(isMouseClick));
+    navigation.open();
   };
 
   function handleSelectModel(entry: ModelCatalogEntry) {
     if (entry.model.unavailable) {
       return;
     }
-    focusCompactTrigger();
+    focusTrigger();
     onSelect(entry.id, entry.model.providerId);
     closePicker();
   }
 
   useClickOutside(containerRef, closePicker, isOpen);
 
-  const activeEntry = activeIndex >= 0 ? visibleEntries[activeIndex] : undefined;
-  const detailModel = hoveredEntry?.model || activeEntry?.model || selectedModel;
-  const isDetailSelected = detailModel === selectedModel;
-  // Same model id may exist on several providers — scope option ids by provider
-  // so DOM ids, aria-activedescendant, and React keys stay unique.
-  const activeOptionKey = activeEntry ? `${activeEntry.model.providerId ?? 'gemini'}:${activeEntry.id}` : undefined;
-  const activeDescendantId = activeOptionKey ? `${listboxId}-${activeOptionKey}` : undefined;
+  const hoveredIndex = hoveredEntry ? visibleEntries.indexOf(hoveredEntry) : -1;
+  const activeEntry = visibleEntries[hoveredIndex >= 0 ? hoveredIndex : activeIndex];
+  const detailSide = effectiveModels.length ? dropdownPosition.detailSide : null;
+  const { activeDescendantId } = navigation;
+  const emptyMessage =
+    sections.length && activeEntry ? null : (
+      <div
+        role="status"
+        className="flex items-center justify-center gap-2 px-3 py-5 text-center text-sm text-[var(--theme-text-secondary)]"
+      >
+        {query.trim() && <SearchX size={16} className="shrink-0" aria-hidden />}
+        {t(query.trim() && !sections.length ? 'modelPickerNoResults' : 'appNoModelsAvailable')}
+      </div>
+    );
 
   useLayoutEffect(() => {
-    if (!compact || !isOpen || activeIndex < 0) return;
-    // ModelCatalogList renders one virtual row per entry (the section header rides
-    // on the first entry's row), so the virtual index matches visibleEntries order.
-    virtuosoRef.current?.scrollIntoView({ index: activeIndex, behavior: 'auto' });
-  }, [activeIndex, compact, isOpen]);
+    if (detailRef.current) detailRef.current.scrollTop = 0;
+  }, [activeEntry?.id, activeEntry?.model.providerId]);
 
   const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.nativeEvent.keyCode === 229) return;
     const isSearchTarget = event.target === searchRef.current;
     if (isSearchTarget && !['ArrowUp', 'ArrowDown', 'Enter', 'Escape'].includes(event.key)) return;
 
     if (event.key === 'Escape' && navigation.isOpenRef.current) {
       event.preventDefault();
       closePicker();
-      if (isSearchTarget) focusCompactTrigger();
+      focusTrigger();
       return;
     }
-    if (['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) {
+    if (event.target === detailRef.current) return;
+    if (hoveredIndex >= 0 && ['ArrowUp', 'ArrowDown', 'Home', 'End', 'Enter', ' '].includes(event.key)) {
+      navigation.setActiveIndex(hoveredIndex);
       setHoveredEntry(null);
     }
     const wasOpen = navigation.isOpenRef.current;
@@ -267,18 +268,13 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
       ref={containerRef}
       onKeyDown={handleKeyDown}
       onBlur={(event) => {
-        if (compact && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closePicker();
+        if (isOpen && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) closePicker();
       }}
     >
       {renderTrigger({
         isOpen,
-        setIsOpen: (nextIsOpen, focusSearch = false) => {
-          focusSearchOnOpen.current = compact && nextIsOpen && focusSearch;
-          if (nextIsOpen) navigation.open();
-          else closePicker();
-        },
+        onTriggerClick,
         selectedModel,
-        ref: containerRef,
         listboxId,
         activeDescendantId,
       })}
@@ -295,14 +291,17 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
             marginTop: dropdownPosition.above ? 0 : 4,
             marginBottom: dropdownPosition.above ? 4 : 0,
           }}
-          className={`absolute top-full left-0 mt-1 z-50 flex flex-col modal-enter-animation overflow-hidden ${compact ? surface.panel : 'rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-secondary)] shadow-premium'} ${dropdownClassName || 'w-full min-w-[280px] max-h-[300px]'}`}
+          className={`absolute z-50 ${dropdownClassName || 'w-full min-w-[280px]'}`}
         >
-          {!models.length ? (
-            <div className="p-4 text-center">
-              <p className="text-xs text-[var(--theme-text-tertiary)] mt-2">{t('appNoModelsAvailable')}</p>
-            </div>
-          ) : (
-            <>
+          <div
+            className={`${surface.panel} modal-enter-animation flex overflow-hidden`}
+            style={{
+              maxHeight: dropdownPosition.height,
+              marginRight: detailSide === 'right' ? -DETAIL_WIDTH : undefined,
+              marginLeft: detailSide === 'left' ? -DETAIL_WIDTH : undefined,
+            }}
+          >
+            <div className="flex min-w-0 flex-1 flex-col">
               {compact && effectiveModels.length > 1 && (
                 <ModelPickerSearchInput
                   compact
@@ -313,30 +312,20 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                   onChange={(nextQuery) => {
                     setQuery(nextQuery);
                     setHoveredEntry(null);
-                    navigation.setActiveIndex(-1);
-                    if (listRef.current) listRef.current.scrollTop = 0;
                   }}
                 />
               )}
-              {sections.length === 0 ? (
-                <div
-                  id={listboxId}
-                  role="listbox"
-                  aria-activedescendant={activeDescendantId}
-                  className={`min-h-0 overflow-y-auto overscroll-contain custom-scrollbar flex-grow ${compact ? 'px-2 pt-0.5 pb-2' : 'p-1.5 pb-2'}`}
-                >
-                  <div className="px-3 py-5 text-center text-xs text-[var(--theme-text-tertiary)]">
-                    {t('modelPickerNoResults')}
-                  </div>
-                </div>
-              ) : (
-                <div
-                  id={listboxId}
-                  role="listbox"
-                  aria-activedescendant={activeDescendantId}
-                  onScroll={compact ? undefined : updateBottomFade}
-                  className={`relative min-h-0 flex-grow ${compact ? 'px-2 pt-0.5 pb-2' : 'px-1.5 pb-2'} ${showBottomFade && !compact ? 'fade-mask-y-b' : ''}`}
-                >
+              <div
+                ref={listboxRef}
+                id={listboxId}
+                role="listbox"
+                tabIndex={-1}
+                aria-label={t('commandGroupModels')}
+                aria-activedescendant={activeDescendantId}
+                style={{ height: sections.length ? navigation.contentHeight || dropdownPosition.height : undefined }}
+                className={`relative flex min-h-0 flex-col box-content outline-none ${compact ? 'px-2 pt-0.5 pb-2' : 'px-1.5 pb-2'} ${atBottom ? '' : 'fade-mask-y-b'}`}
+              >
+                {sections.length > 0 && (
                   <ModelCatalogList
                     sections={sections}
                     variant={compact ? 'compact-picker' : 'picker'}
@@ -344,52 +333,36 @@ export const ModelPicker: React.FC<ModelPickerProps> = ({
                     renderModelIcon={getModelIcon}
                     isEntrySelected={(entry) => entry.model === selectedModel}
                     activeEntry={activeEntry}
-                    previewEntry={compact ? (hoveredEntry ?? activeEntry) : undefined}
                     onSelectEntry={handleSelectModel}
-                    onHoverEntry={(entry) => {
-                      // Keep the preview while the pointer crosses to its card for reading or scrolling.
-                      if (entry) setHoveredEntry(entry);
-                    }}
-                    onScrollerReady={handleScrollerReady}
-                    virtualRef={virtuosoRef}
+                    onHoverEntry={setHoveredEntry}
+                    onBottomChange={setAtBottom}
+                    {...navigation.listProps}
                   />
-                </div>
-              )}
+                )}
+              </div>
+              {!detailSide && sections.length === 0 && emptyMessage}
+            </div>
+            {detailSide && (
               <div
-                aria-hidden="true"
-                data-testid="model-picker-bottom-fade"
-                className="pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-[var(--theme-bg-secondary)] to-transparent"
-              />
-            </>
-          )}
+                ref={detailRef}
+                data-testid="model-picker-detail-hovercard"
+                className={`${surface.detail} custom-scrollbar shrink-0 overflow-y-auto overscroll-contain`}
+                style={{ width: DETAIL_WIDTH, order: detailSide === 'left' ? -1 : 1 }}
+              >
+                {activeEntry ? (
+                  <ModelDetailCard
+                    model={activeEntry.model}
+                    selectionStatus={activeEntry.model === selectedModel ? 'selected' : 'preview'}
+                    renderModelIcon={getModelIcon}
+                  />
+                ) : (
+                  emptyMessage
+                )}
+              </div>
+            )}
+          </div>
         </div>
       )}
-
-      {isOpen &&
-        detailSide &&
-        !dropdownPosition.above &&
-        dropdownPosition.height >= dropdownMaxHeight &&
-        detailModel && (
-          <div
-            data-testid="model-picker-detail-hovercard"
-            style={{
-              ...(detailSide === 'right'
-                ? { left: dropdownPosition.offset + dropdownPosition.width + 8 }
-                : { right: `calc(100% - ${dropdownPosition.offset}px + 8px)` }),
-              maxHeight: dropdownPosition.detailHeight,
-            }}
-            className={`hidden sm:block absolute top-full mt-1 z-50 transition-all duration-150 animate-in fade-in zoom-in-95 pointer-events-none ${compact ? '[@media(hover:none)]:hidden' : ''} ${
-              detailSide === 'left' ? 'right-[calc(100%+8px)]' : 'left-[328px]'
-            }`}
-          >
-            <ModelDetailCard
-              model={detailModel}
-              selectionStatus={isDetailSelected ? 'selected' : 'preview'}
-              className="max-h-[inherit] overflow-y-auto custom-scrollbar"
-              renderModelIcon={getModelIcon}
-            />
-          </div>
-        )}
     </div>
   );
 };

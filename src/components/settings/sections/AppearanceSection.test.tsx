@@ -7,14 +7,10 @@ import { useSettingsStore } from '@/stores/settingsStore';
 import { setupStoreStateReset } from '@/test/stores/reset';
 import type { AppSettings } from '@/types';
 import { AppearanceSection } from './AppearanceSection';
+import { InterfaceToggles } from './appearance/InterfaceToggles';
 
 vi.mock('@/components/shared/Tooltip', () => ({
-  Tooltip: ({ children, text }: { children: React.ReactNode; text?: string }) => (
-    <>
-      {children}
-      {text && <span className="sr-only">{text}</span>}
-    </>
-  ),
+  InfoTooltip: ({ text }: { text: string }) => <span className="sr-only">{text}</span>,
 }));
 
 const settingsFixture: AppSettings = {
@@ -30,15 +26,20 @@ describe('AppearanceSection', () => {
   const renderAppearanceSection = async ({
     language,
     settings,
+    section = 'appearance',
     onUpdate = vi.fn(),
   }: {
     language: SupportedLanguage;
+    section?: 'chat' | 'appearance';
     settings?: Partial<AppSettings>;
     onUpdate?: (key: keyof AppSettings, value: AppSettings[keyof AppSettings]) => void;
   }) => {
     await act(async () => {
       useSettingsStore.setState({ language });
-      renderer.root.render(<AppearanceSection settings={{ ...settingsFixture, ...settings }} onUpdate={onUpdate} />);
+      const props = { settings: { ...settingsFixture, ...settings }, onUpdate };
+      renderer.root.render(
+        section === 'chat' ? <InterfaceToggles {...props} section="chat" /> : <AppearanceSection {...props} />,
+      );
     });
   };
 
@@ -51,16 +52,8 @@ describe('AppearanceSection', () => {
     expect(renderer.container.textContent).toContain('Reading Size');
     expect(renderer.container.textContent).toContain('OpenUI Base Size');
     expect(renderer.container.textContent).toContain('base font size of OpenUI replies in chat');
-    expect(renderer.container.textContent).toContain('Input Toolbar');
-    expect(renderer.container.textContent).toContain('Chat Behavior');
-    expect(renderer.container.textContent).toContain('Clipboard & Paste');
     expect(renderer.container.textContent).toContain('Rendering & Preview');
     expect(renderer.container.textContent).toContain('Notifications & Feedback');
-    expect(renderer.container.textContent).toContain('Streaming Responses');
-    expect(renderer.container.textContent).toContain('Show Translate Button');
-    expect(renderer.container.textContent).toContain('Show Paste Button');
-    expect(renderer.container.textContent).toContain('Show Clear Input Button');
-    expect(renderer.container.textContent).toContain('Preserve Formatting When Copying Selection');
     expect(renderer.container.textContent).not.toContain('Interaction & Display');
     expect(renderer.container.textContent).not.toContain('File Transfer Method');
 
@@ -74,23 +67,45 @@ describe('AppearanceSection', () => {
     expect(renderer.container.textContent).toContain('阅读字号');
     expect(renderer.container.textContent).toContain('OpenUI 基础字号');
     expect(renderer.container.textContent).toContain('设置聊天中 OpenUI 回复的基础字号');
-    expect(renderer.container.textContent).toContain('输入框工具栏');
-    expect(renderer.container.textContent).toContain('对话行为');
-    expect(renderer.container.textContent).toContain('剪贴板与粘贴');
     expect(renderer.container.textContent).toContain('渲染与预览');
     expect(renderer.container.textContent).toContain('通知与反馈');
-    expect(renderer.container.textContent).toContain('流式输出');
-    expect(renderer.container.textContent).toContain('显示翻译按钮');
-    expect(renderer.container.textContent).toContain('显示粘贴按钮');
-    expect(renderer.container.textContent).toContain('显示清空输入框按钮');
-    expect(renderer.container.textContent).toContain('复制选区时保留格式');
     expect(renderer.container.textContent).not.toContain('交互与显示');
     expect(renderer.container.textContent).not.toContain('文件传输方式');
+    expect(renderer.container.textContent).not.toContain('输入框工具栏');
+    expect(renderer.container.querySelectorAll('details')).toHaveLength(3);
+    expect(renderer.container.querySelector('details[open]')).toBeNull();
+  });
+
+  it('summarizes enabled chat controls and keeps them separate from appearance', async () => {
+    await renderAppearanceSection({ language: 'en', section: 'chat' });
+    expect(renderer.container.querySelectorAll('details')).toHaveLength(3);
+    expect(renderer.container.textContent).not.toContain('Rendering & Preview');
+    expect(renderer.container.querySelector('summary')).toHaveTextContent('Paste, Clear');
+    expect(renderer.container.textContent).toContain('Streaming Responses');
+    act(() => useSettingsStore.setState({ language: 'zh' }));
+    expect(renderer.container.querySelector('summary')).toHaveTextContent('粘贴、清空');
+    expect(renderer.container.textContent).toContain('对话行为');
+    expect(renderer.container.textContent).toContain('剪贴板与粘贴');
+    expect(renderer.container.textContent).toContain('复制选区时保留格式');
+  });
+
+  it('follows the reading size by default and allows independent sizing', async () => {
+    const onUpdate = vi.fn();
+    await renderAppearanceSection({ language: 'zh', onUpdate, settings: { baseFontSize: 18 } });
+    fireEvent.click(within(renderer.container).getByText('OpenUI 基础字号'));
+    const follow = within(renderer.container).getByRole('switch', { name: '跟随阅读字号' });
+    expect(follow).toHaveAttribute('aria-checked', 'true');
+    expect(renderer.container.querySelector('#live-artifacts-custom-font-size')).toBeNull();
+    fireEvent.click(follow);
+    expect(onUpdate).toHaveBeenCalledWith('liveArtifactsFollowReadingSize', false);
+    await renderAppearanceSection({ language: 'zh', onUpdate, settings: { liveArtifactsFollowReadingSize: false } });
+    expect(renderer.container.querySelector('#live-artifacts-custom-font-size')).toHaveValue('16');
   });
 
   it('does not render the legacy tap-to-send reply toggle', async () => {
     await renderAppearanceSection({
       language: 'zh',
+      section: 'chat',
       settings: {
         isSuggestionsEnabled: true,
         isAutoSendOnSuggestionClick: true,
@@ -112,6 +127,7 @@ describe('AppearanceSection', () => {
       onUpdate,
     });
 
+    fireEvent.click(within(renderer.container).getByText('OpenUI 基础字号'));
     const slider = renderer.container.querySelector<HTMLInputElement>('#live-artifacts-custom-font-size');
     expect(slider).not.toBeNull();
     expect(slider?.value).toBe('19');
@@ -129,18 +145,16 @@ describe('AppearanceSection', () => {
 
     await renderAppearanceSection({
       language: 'zh',
+      section: 'chat',
       settings: {
         showInputTranslationButton: false,
       },
       onUpdate,
     });
+    fireEvent.click(within(renderer.container).getByText('输入框工具栏'));
 
-    const toolbarHeading = Array.from(renderer.container.querySelectorAll('label')).find(
-      (element) => element.textContent?.trim() === '输入框工具栏',
-    );
     const toggle = within(renderer.container).getByRole('switch', { name: '显示翻译按钮' });
 
-    expect(toolbarHeading).not.toBeUndefined();
     expect(toggle).toHaveAttribute('aria-checked', 'false');
 
     act(() => {
@@ -155,11 +169,13 @@ describe('AppearanceSection', () => {
 
     await renderAppearanceSection({
       language: 'zh',
+      section: 'chat',
       settings: {
         showInputPasteButton: false,
       },
       onUpdate,
     });
+    fireEvent.click(within(renderer.container).getByText('输入框工具栏'));
 
     const toggle = within(renderer.container).getByRole('switch', { name: '显示粘贴按钮' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -176,11 +192,13 @@ describe('AppearanceSection', () => {
 
     await renderAppearanceSection({
       language: 'zh',
+      section: 'chat',
       settings: {
         showInputClearButton: false,
       },
       onUpdate,
     });
+    fireEvent.click(within(renderer.container).getByText('输入框工具栏'));
 
     const toggle = within(renderer.container).getByRole('switch', { name: '显示清空输入框按钮' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -195,12 +213,14 @@ describe('AppearanceSection', () => {
   it('uses input toolbar defaults when visibility preferences are missing', async () => {
     await renderAppearanceSection({
       language: 'zh',
+      section: 'chat',
       settings: {
         showInputTranslationButton: undefined,
         showInputPasteButton: undefined,
         showInputClearButton: undefined,
       },
     });
+    fireEvent.click(within(renderer.container).getByText('输入框工具栏'));
 
     const findToggle = (name: string) => within(renderer.container).getByRole('switch', { name });
 
@@ -214,11 +234,13 @@ describe('AppearanceSection', () => {
 
     await renderAppearanceSection({
       language: 'zh',
+      section: 'chat',
       settings: {
         isCopySelectionFormattingEnabled: false,
       },
       onUpdate,
     });
+    fireEvent.click(within(renderer.container).getByText('剪贴板与粘贴'));
 
     const toggle = within(renderer.container).getByRole('switch', { name: '复制选区时保留格式' });
     expect(toggle).toHaveAttribute('aria-checked', 'false');
@@ -241,13 +263,10 @@ describe('AppearanceSection', () => {
       onUpdate,
     });
 
-    const serifButton = renderer.container.querySelector<HTMLButtonElement>(
-      '[data-settings-item="interface-reading-font"] button[aria-label="Serif"]',
-    );
-    expect(serifButton).not.toBeNull();
+    const serifButton = within(renderer.container).getByRole('radio', { name: 'Serif' });
 
     act(() => {
-      fireEvent.click(serifButton!);
+      fireEvent.click(serifButton);
     });
 
     expect(onUpdate).toHaveBeenCalledWith('readingFontFamily', 'serif');

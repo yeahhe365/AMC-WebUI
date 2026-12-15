@@ -57,6 +57,5 @@ export type MarkdownPreProps = React.ComponentPropsWithoutRef<'pre'> & {
 export interface MarkdownHandlers {
   onImageClick: (file: UploadedFile, messageId?: string) => void;
   onOpenHtmlPreview: OpenHtmlPreviewHandler;
-  onLiveArtifactFollowUp?: (payload: LiveArtifactFollowupPayload) => void;
   onOpenSidePanel: (content: SideViewContent) => void;
 }

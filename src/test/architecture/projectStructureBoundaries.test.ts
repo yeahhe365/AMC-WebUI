@@ -47,7 +47,7 @@ describe('project structure boundaries', () => {
     const settingsContentSource = readProjectFile('src/components/settings/SettingsContent.tsx');
 
     expect(settingsLogicSource).not.toContain('export type { SettingsTab, SettingsTabDescriptor };');
-    expect(settingsSidebarSource).toContain("from '@/stores/settingsUiStore'");
+    expect(settingsSidebarSource).toContain("from '@/constants/settingsTabs'");
     expect(settingsSidebarSource).not.toContain("from '@/hooks/settings/useSettingsLogic'");
     expect(settingsContentSource).toContain("from '@/stores/settingsUiStore'");
     expect(settingsContentSource).not.toContain("from '@/hooks/settings/useSettingsLogic'");

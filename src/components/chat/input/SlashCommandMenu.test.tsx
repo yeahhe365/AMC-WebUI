@@ -32,6 +32,20 @@ describe('SlashCommandMenu', () => {
     expect(scrollContainer?.className.toString()).not.toContain('overflow-hidden');
   });
 
+  it('highlights only the current model when display names match', () => {
+    const commands = createCommands().slice(0, 2);
+    commands[1].name = commands[0].name;
+    act(() => {
+      renderer.root.render(
+        <SlashCommandMenu isOpen commands={commands} query="model" onSelect={() => {}} selectedIndex={1} />,
+      );
+    });
+
+    const selected = renderer.container.querySelectorAll('[role="option"][aria-selected="true"]');
+    expect(selected).toHaveLength(1);
+    expect(selected[0]).toHaveTextContent(commands[1].description);
+  });
+
   it('selects with a quiet row instead of an accent bar and icon tile', () => {
     act(() => {
       renderer.root.render(

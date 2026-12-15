@@ -207,7 +207,7 @@ export function useProviderDetailLogic({ connection, onUpdateConnection }: UsePr
       if (!isCurrentProbe()) return;
       setConnectionHealthResult(connection.id, {
         connectionId: connection.id,
-        modelId: connection.modelId || connection.models[0]?.id || '',
+        modelId: '',
         status: 'error',
         latencyMs: 0,
         grade: 'error',

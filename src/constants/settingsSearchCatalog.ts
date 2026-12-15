@@ -38,93 +38,93 @@ const interfaceEntries: SettingsSearchEntry[] = [
   },
   {
     id: 'interface-input-toolbar',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsInputToolbar',
     groupKey: 'settingsTabInterface',
   },
   {
     id: 'interface-show-translate',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsShowInputTranslationButtonLabel',
     descriptionKey: 'settingsShowInputTranslationButtonTooltip',
     groupKey: 'settingsInputToolbar',
   },
   {
     id: 'interface-show-paste',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsShowInputPasteButtonLabel',
     descriptionKey: 'settingsShowInputPasteButtonTooltip',
     groupKey: 'settingsInputToolbar',
   },
   {
     id: 'interface-show-clear',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsShowInputClearButtonLabel',
     descriptionKey: 'settingsShowInputClearButtonTooltip',
     groupKey: 'settingsInputToolbar',
   },
   {
     id: 'interface-show-voice',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsShowVoiceInputButtonLabel',
     descriptionKey: 'settingsShowVoiceInputButtonTooltip',
     groupKey: 'settingsInputToolbar',
   },
   {
     id: 'interface-chat-behavior',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsChatBehavior',
     groupKey: 'settingsTabInterface',
   },
   {
     id: 'interface-streaming',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'headerStream',
     groupKey: 'settingsChatBehavior',
   },
   {
     id: 'interface-suggestions',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsEnableSuggestionsLabel',
     descriptionKey: 'settingsEnableSuggestionsTooltip',
     groupKey: 'settingsChatBehavior',
   },
   {
     id: 'interface-auto-scroll',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsAutoScrollOnSendLabel',
     groupKey: 'settingsChatBehavior',
   },
   {
     id: 'interface-token-stats',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsShowMessageTokenStatsLabel',
     descriptionKey: 'settingsShowMessageTokenStatsTooltip',
     groupKey: 'settingsChatBehavior',
   },
   {
     id: 'interface-clipboard',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsClipboardInput',
     groupKey: 'settingsTabInterface',
   },
   {
     id: 'interface-paste-markdown',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsPasteRichTextAsMarkdownLabel',
     descriptionKey: 'settingsPasteRichTextAsMarkdownTooltip',
     groupKey: 'settingsClipboardInput',
   },
   {
     id: 'interface-paste-file',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsPasteAsTextFileLabel',
     descriptionKey: 'settingsPasteAsTextFileTooltip',
     groupKey: 'settingsClipboardInput',
   },
   {
     id: 'interface-copy-format',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsCopySelectionFormattingLabel',
     descriptionKey: 'settingsCopySelectionFormattingTooltip',
     groupKey: 'settingsClipboardInput',
@@ -191,17 +191,18 @@ const interfaceEntries: SettingsSearchEntry[] = [
   },
   {
     id: 'interface-audio-compression',
-    tab: 'interface',
+    tab: 'models',
     labelKey: 'settingsAudioCompressionLabel',
     descriptionKey: 'settingsAudioCompressionTooltip',
-    groupKey: 'settingsNotificationsFeedback',
+    groupKey: 'settingsInputToolbar',
   },
 ];
 
 const modelsEntries: SettingsSearchEntry[] = [
   {
     id: 'models-primary',
-    tab: 'models',
+    tab: 'general',
+    aliasKeys: ['settingsNewChatModel'],
     labelKey: 'settingsDefaultModel',
     descriptionKey: 'settingsGenerationDefaultScope',
     groupKey: 'settingsTabModels',
@@ -302,47 +303,55 @@ const modelsEntries: SettingsSearchEntry[] = [
     groupKey: 'settingsTabModels',
   },
   {
+    id: 'models-transcription-model',
+    tab: 'voice',
+    labelKey: 'chatBehaviorVoiceModelLabel',
+    groupKey: 'settingsVoiceSectionTitle',
+  },
+  {
     id: 'models-tts-voice',
-    tab: 'models',
+    tab: 'voice',
     labelKey: 'settingsTtsVoice',
     groupKey: 'settingsTabLanguageVoice',
   },
   {
     id: 'models-translation',
-    tab: 'models',
+    tab: 'translation',
     labelKey: 'settingsTranslationSectionTitle',
     groupKey: 'settingsTabLanguageVoice',
   },
   {
     id: 'models-translation-input-language',
-    tab: 'models',
+    tab: 'translation',
     labelKey: 'settingsInputTranslationLanguageLabel',
     aliasKeys: ['settingsInputTranslationSectionTitle'],
     groupKey: 'settingsTabLanguageVoice',
   },
   {
     id: 'models-translation-input-model',
-    tab: 'models',
+    tab: 'translation',
     labelKey: 'settingsInputTranslationModelLabel',
     groupKey: 'settingsTabLanguageVoice',
   },
   {
     id: 'models-translation-thought-language',
-    tab: 'models',
+    tab: 'translation',
     labelKey: 'settingsThoughtTranslationTargetLanguageLabel',
     aliasKeys: ['settingsThoughtTranslationSectionTitle'],
     groupKey: 'settingsTabLanguageVoice',
   },
   {
     id: 'models-translation-thought-model',
-    tab: 'models',
+    tab: 'translation',
     labelKey: 'settingsThoughtTranslationModelLabel',
     groupKey: 'settingsTabLanguageVoice',
   },
   {
     id: 'models-live-artifacts',
-    tab: 'models',
-    labelKey: 'settingsTabLiveArtifacts',
+    tab: 'liveUi',
+    labelKey: 'settingsLiveArtifactsSystemPromptLabel',
+    aliasKeys: ['settingsTabLiveArtifacts', 'suggestionHtmlTitle'],
+    descriptionKey: 'settingsLiveArtifactsSystemPromptHelp',
     groupKey: 'settingsTabModels',
   },
   {
@@ -365,9 +374,9 @@ const modelsEntries: SettingsSearchEntry[] = [
 const geminiEntries: SettingsSearchEntry[] = [
   {
     id: 'gemini-models',
-    tab: 'gemini',
+    tab: 'geminiModels',
     labelKey: 'settingsSearchGeminiModels',
-    aliasKeys: ['settingsOpenAICompatibleModelId'],
+    aliasKeys: ['settingsOpenAICompatibleModelId', 'settingsManageModels'],
     groupKey: 'settingsTabGemini',
   },
   {
@@ -410,6 +419,7 @@ const geminiEntries: SettingsSearchEntry[] = [
     id: 'api-connection-test',
     tab: 'gemini',
     labelKey: 'apiConfigTestConnection',
+    aliasKeys: ['settingsTestConnection'],
     descriptionKey: 'settingsApiTestModel',
   },
   {
@@ -455,7 +465,20 @@ const mcpEntries: SettingsSearchEntry[] = [
   },
 ];
 
+export const FILE_STRATEGY_TYPES = [
+  ['images', 'settingsFilesApiImages'],
+  ['pdfs', 'settingsFilesApiPdfs'],
+  ['audio', 'settingsFilesApiAudio'],
+  ['video', 'settingsFilesApiVideo'],
+  ['text', 'settingsFilesApiText'],
+] as const;
+
 const dataEntries: SettingsSearchEntry[] = [
+  {
+    id: 'data-history-privacy',
+    tab: 'data',
+    labelKey: 'historyPrivacyMode',
+  },
   {
     id: 'data-import-export',
     tab: 'data',
@@ -592,6 +615,12 @@ const aboutEntries: SettingsSearchEntry[] = [
 ];
 
 const providerDetailEntries: SettingsSearchEntry[] = [
+  {
+    id: 'providers-api-key',
+    tab: 'providers',
+    labelKey: 'thirdPartyApiKeyLabel',
+    groupKey: 'settingsTabProviders',
+  },
   {
     id: 'providers-api-address',
     tab: 'providers',

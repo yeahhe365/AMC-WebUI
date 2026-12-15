@@ -16,15 +16,10 @@ export const getAvailableSettingsSearchCatalog = (settings: AppSettings): Settin
   const visibility = getGenerationSettingsVisibility(settings.modelId, isThirdParty, settings.mediaResolution);
 
   const availableEntries = SETTINGS_SEARCH_CATALOG.filter(({ tab, id }) => {
-    if (tab !== 'models' || id === 'models-primary') return true;
-    if (
-      id === 'models-tts-voice' ||
-      id.startsWith('models-translation') ||
-      id === 'models-live-artifacts' ||
-      id === 'selectionAskModel'
-    ) {
+    if (tab === 'voice' || tab === 'translation' || tab === 'liveUi' || id === 'selectionAskModel') {
       return !isThirdParty;
     }
+    if (tab !== 'models' || id.startsWith('interface-')) return true;
     if (!visibility.showGeneration) return false;
 
     switch (id) {
@@ -126,15 +121,19 @@ export const searchSettingsCatalog = (
   rawQuery: string,
   resolveText: (key: string) => string,
   catalog: SettingsSearchEntry[] = SETTINGS_SEARCH_CATALOG,
-): SettingsSearchResult[] => {
+): SettingsSearchResult[] => (rawQuery.trim() ? filterSettingsCatalog(rawQuery, resolveText, catalog) : []);
+
+/** A blank query leaves a prefiltered catalog intact. */
+export const filterSettingsCatalog = <Entry extends SettingsSearchEntry>(
+  rawQuery: string,
+  resolveText: (key: string) => string,
+  catalog: Entry[],
+): (Entry & SettingsSearchResult)[] => {
   const terms = normalizeTerms(rawQuery);
-  if (terms.length === 0) {
-    return [];
-  }
 
   return catalog
-    .map((entry) => ({ entry, tier: entryMatchTier(entry, terms, resolveText) }))
-    .filter((match): match is { entry: SettingsSearchEntry; tier: number } => match.tier !== null)
+    .map((entry) => ({ entry, tier: terms.length ? entryMatchTier(entry, terms, resolveText) : 0 }))
+    .filter((match): match is { entry: Entry; tier: number } => match.tier !== null)
     .sort((matchA, matchB) => matchA.tier - matchB.tier)
     .map(({ entry }) => ({
       ...entry,

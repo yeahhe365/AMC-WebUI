@@ -45,7 +45,7 @@ export const useGlobalShortcuts = ({
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.defaultPrevented) return;
+      if (event.defaultPrevented || event.isComposing || event.key === 'Process' || event.keyCode === 229) return;
 
       const targetDocument = event.view?.document || document;
       const activeElement = targetDocument.activeElement as HTMLElement;

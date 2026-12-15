@@ -3,14 +3,14 @@ import { useCallback, useMemo } from 'react';
 import type { AppViewModel } from '@/hooks/app/useApp';
 import { useChatStore } from '@/stores/chatStore';
 import { closeMediaNavPanel } from '@/stores/mediaNavStore';
-import type { ModelOption, TaskSuggestionMode, UploadedFile } from '@/types';
+import type { ChatProviderId, ModelOption, TaskSuggestionMode, UploadedFile } from '@/types';
 import type { ChatInputRuntimeValue } from './chatRuntimeTypes';
 
 interface InputRuntimeValuesOptions {
   app: AppViewModel;
   availableModels: ModelOption[];
   onOpenSettings: () => void;
-  onSelectModel: (modelId: string) => void;
+  onSelectModel: (modelId: string, providerId?: ChatProviderId) => void;
 }
 
 export const useChatInputRuntimeValues = ({
@@ -26,6 +26,7 @@ export const useChatInputRuntimeValues = ({
     handleToggleBBoxMode,
     handleToggleGuideMode,
     handleSuggestionClick,
+    handleLoadLiveArtifactsPromptAndSave,
     handleToggleOpenUiFormatting,
     isOpenUiFormattingActive,
   } = app;
@@ -84,13 +85,6 @@ export const useChatInputRuntimeValues = ({
     [handleSuggestionClick],
   );
 
-  const onOrganizeInfoClick = useCallback(
-    (text: string) => {
-      handleSuggestionClick('organize', text);
-    },
-    [handleSuggestionClick],
-  );
-
   const onToggleTaskSuggestion = useCallback(
     (mode: TaskSuggestionMode) => {
       setCurrentChatSettings((prev) => {
@@ -132,7 +126,7 @@ export const useChatInputRuntimeValues = ({
       onClearChat: handleClearCurrentChat,
       onNewChat: startNewChat,
       onOpenSettings,
-      onToggleLiveArtifactsPrompt: handleToggleOpenUiFormatting,
+      onToggleLiveArtifactsPrompt: handleLoadLiveArtifactsPromptAndSave,
       onTogglePinCurrentSession: handleTogglePinCurrentSession,
       onRetryLastTurn: handleRetryLastTurn,
       onSelectModel,
@@ -143,7 +137,7 @@ export const useChatInputRuntimeValues = ({
       onToggleQuadImages,
       setCurrentChatSettings,
       onSuggestionClick,
-      onOrganizeInfoClick,
+      onOrganizeInfoClick: handleToggleOpenUiFormatting,
       onAddUserMessage: handleAddUserMessage,
       onLiveTranscript: handleLiveTranscript,
       liveClientFunctions,
@@ -164,6 +158,7 @@ export const useChatInputRuntimeValues = ({
       handleClearCurrentChat,
       handleEditLastUserMessage,
       handleLiveTranscript,
+      handleLoadLiveArtifactsPromptAndSave,
       handleToggleOpenUiFormatting,
       handleProcessAndAddFiles,
       handleRetryLastTurn,
@@ -177,7 +172,6 @@ export const useChatInputRuntimeValues = ({
       liveClientFunctions,
       onMessageSent,
       onOpenSettings,
-      onOrganizeInfoClick,
       onSelectModel,
       onSendMessage,
       onSuggestionClick,

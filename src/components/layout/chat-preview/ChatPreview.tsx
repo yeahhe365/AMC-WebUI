@@ -43,13 +43,23 @@ export function ChatPreview({ request, trigger, containerRef, openingReadingPosi
   const docked = isDesktop && canDock;
   const dockRef = useRef<HTMLElement>(null);
   const visualDialogContentRef = useRef<HTMLDivElement>(null);
+  const visualScroll = useRef({ top: 0, left: 0 });
+  // Switching between the dock and the fullscreen modal remounts both scroll containers.
+  const restoreVisualScroll = useCallback((viewport: HTMLDivElement | null) => {
+    if (!viewport) return;
+    viewport.scrollTop = visualScroll.current.top;
+    const table = viewport.querySelector<HTMLElement>('[data-horizontal-scroll]');
+    if (table) table.scrollLeft = visualScroll.current.left;
+  }, []);
   const returnFocusRef = useRef(trigger);
   const [file, setFile] = useState(() => (request.kind === 'file' ? request.file : null));
+  const [pdfPage, setPdfPage] = useState<number | null>(null);
   const [gallery] = useState(() =>
     request.kind === 'file' ? (request.gallery?.filter(canPreviewChatFile) ?? []) : [],
   );
   const selectFile = useCallback((nextFile: typeof file) => {
     if (!nextFile) return;
+    setPdfPage(null);
     setFile(nextFile);
     // Gallery controls remount with each file. Keep focus in the dock while they change.
     dockRef.current?.focus({ preventScroll: true });
@@ -85,33 +95,34 @@ export function ChatPreview({ request, trigger, containerRef, openingReadingPosi
 
   const close = useCallback(() => {
     const readingPosition = docked ? captureReadingPosition?.current?.() : undefined;
+    const scroller =
+      request.kind === 'openui'
+        ? containerRef.current?.querySelector<HTMLElement>('.chat-message-list-scroller')
+        : null;
+    // The modal uses this fallback if its original trigger was virtualized.
+    if (scroller) returnFocusRef.current = scroller;
     onClose();
     if (!docked) return;
 
     targetWindow.requestAnimationFrame(() => {
       readingPosition?.restore();
       if (targetDocument.activeElement !== targetDocument.body) return;
-      const focusTarget =
-        trigger?.isConnected && !trigger.closest('[inert]')
-          ? trigger
-          : containerRef.current?.querySelector<HTMLElement>(CHAT_INPUT_TEXTAREA_SELECTOR);
-      focusTarget?.focus({ preventScroll: true });
+      if (!trigger?.isConnected || trigger.closest('[inert]')) {
+        const fallback = scroller ?? containerRef.current?.querySelector<HTMLElement>(CHAT_INPUT_TEXTAREA_SELECTOR);
+        fallback?.focus({ preventScroll: true });
+        return;
+      }
+      trigger.focus({ preventScroll: true });
+      // Virtuoso can still remove the focused button as it measures the wider rows.
+      if (!scroller) return;
+      const recoverFocus = () => {
+        if (!trigger.isConnected && targetDocument.activeElement === targetDocument.body) {
+          scroller.focus({ preventScroll: true });
+        }
+      };
+      trigger.addEventListener('blur', () => queueMicrotask(recoverFocus), { once: true });
     });
-  }, [captureReadingPosition, containerRef, docked, onClose, targetDocument, targetWindow, trigger]);
-
-  useLayoutEffect(() => {
-    if (!docked) return;
-    const handleEscape = (event: KeyboardEvent) => {
-      if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
-      if (!dockRef.current?.contains(targetDocument.activeElement)) return;
-      const openOverlay = targetDocument.querySelector('[aria-modal="true"], [role="menu"], [role="listbox"]');
-      if (openOverlay) return;
-      event.preventDefault();
-      close();
-    };
-    targetWindow.addEventListener('keydown', handleEscape, true);
-    return () => targetWindow.removeEventListener('keydown', handleEscape, true);
-  }, [close, docked, targetDocument, targetWindow]);
+  }, [captureReadingPosition, containerRef, docked, onClose, request.kind, targetDocument, targetWindow, trigger]);
 
   const loading = (
     <div
@@ -132,6 +143,8 @@ export function ChatPreview({ request, trigger, containerRef, openingReadingPosi
         hasNext={hasNext}
         docked={docked}
         returnFocusRef={returnFocusRef}
+        initialPdfPage={pdfPage}
+        onPdfPageChange={setPdfPage}
       />
     ) : (
       <div
@@ -147,12 +160,29 @@ export function ChatPreview({ request, trigger, containerRef, openingReadingPosi
             onClick={close}
             aria-label={t('sidePanelClose')}
             title={t('sidePanelClose')}
-            className={`grid size-10 shrink-0 place-items-center rounded-lg text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+            className={`grid size-10 pointer-coarse:size-11 shrink-0 place-items-center rounded-lg text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
           >
             <X size={17} aria-hidden="true" />
           </button>
         </header>
-        <div className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 sm:p-6">
+        <div
+          ref={restoreVisualScroll}
+          onScrollCapture={(event) => {
+            // Resizing the modal can clamp both offsets before the dock is mounted.
+            if (
+              !docked &&
+              targetWindow.innerWidth >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX &&
+              (containerRef.current?.clientWidth ?? 0) >= MIN_DOCK_LAYOUT_WIDTH
+            )
+              return;
+            const target = event.target;
+            if (target === event.currentTarget) visualScroll.current.top = event.currentTarget.scrollTop;
+            else if (target instanceof HTMLElement && target.hasAttribute('data-horizontal-scroll')) {
+              visualScroll.current.left = target.scrollLeft;
+            }
+          }}
+          className="min-h-0 flex-1 overflow-auto overscroll-contain p-4 sm:p-6"
+        >
           <div className="markdown-body mx-auto w-full max-w-5xl">
             <Suspense fallback={loading}>
               <LazyOpenUiVisualPreview {...request} />
@@ -186,6 +216,13 @@ export function ChatPreview({ request, trigger, containerRef, openingReadingPosi
       tabIndex={-1}
       aria-label={label}
       data-chat-preview={request.kind}
+      onKeyDown={(event) => {
+        if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+        if (!event.currentTarget.contains(targetDocument.activeElement)) return;
+        if (targetDocument.querySelector('[aria-modal="true"], [role="menu"], [role="listbox"]')) return;
+        event.preventDefault();
+        close();
+      }}
       className="relative z-40 h-full w-[min(46%,42rem)] min-w-0 shrink-0 border-l border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] outline-none"
     >
       <Suspense fallback={loading}>{contents}</Suspense>

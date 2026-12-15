@@ -149,6 +149,34 @@ describe('McpSection', () => {
     ]);
   });
 
+  it('preserves unfinished keys and line breaks while editing multiline server fields', async () => {
+    await renderStatefulMcpSection({
+      ...DEFAULT_APP_SETTINGS,
+      mcpServers: [
+        { id: 'local', name: 'Local', enabled: false, transport: 'stdio', command: 'mock' },
+        { id: 'remote', name: 'Remote', enabled: false, transport: 'http', url: 'https://example.test/mcp' },
+      ],
+    });
+    await expandServerCard(0);
+    await expandServerCard(1);
+
+    const args = screen.getByLabelText('Arguments');
+    fireEvent.change(args, { target: { value: 'one\n' } });
+    expect(args).toHaveValue('one\n');
+    fireEvent.change(args, { target: { value: 'one\ntwo\n' } });
+    fireEvent.blur(args);
+    expect(args).toHaveValue('one\ntwo');
+
+    for (const label of ['Environment', 'Headers']) {
+      const field = screen.getByLabelText(label);
+      fireEvent.change(field, { target: { value: 'A=one\nB' } });
+      expect(field).toHaveValue('A=one\nB');
+      fireEvent.change(field, { target: { value: 'A=one\nB=two\n' } });
+      fireEvent.blur(field);
+      expect(field).toHaveValue('A=one\nB=two');
+    }
+  });
+
   it('tests a server and shows discovered MCP capabilities', async () => {
     fetchMcpServerCapabilitiesMock.mockResolvedValue({
       tools: [{ name: 'read_file' }],
@@ -186,6 +214,39 @@ describe('McpSection', () => {
     expect(renderer.container.textContent).toContain('Tools 1');
     expect(renderer.container.textContent).toContain('Resources 2');
     expect(renderer.container.textContent).toContain('Prompts 1');
+  });
+
+  it('moves focus and selection together across capability tabs with one tab stop', async () => {
+    fetchMcpServerCapabilitiesMock.mockResolvedValue({ tools: [], resources: [], resourceTemplates: [], prompts: [] });
+    fetchMcpLogsMock.mockResolvedValue({ logs: [] });
+    await renderMcpSection({
+      settings: {
+        ...DEFAULT_APP_SETTINGS,
+        mcpServers: [{ id: 'local', name: 'Local', enabled: false, transport: 'stdio', command: 'mock' }],
+      },
+    });
+    await expandServerCard(0);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Test' }));
+    });
+    const tabs = within(screen.getByRole('tablist', { name: 'Local' }));
+    const tools = tabs.getByRole('tab', { name: 'Tools' });
+    const prompts = tabs.getByRole('tab', { name: 'Prompts' });
+    const logs = tabs.getByRole('tab', { name: 'Logs' });
+    tools.focus();
+    fireEvent.keyDown(tools, { key: 'ArrowRight' });
+    expect(prompts).toHaveFocus();
+    expect(prompts).toHaveAttribute('aria-selected', 'true');
+    expect(tabs.getAllByRole('tab').filter((tab) => tab.tabIndex === 0)).toEqual([prompts]);
+    expect(screen.getByRole('tabpanel', { name: 'Prompts' })).toHaveTextContent('No prompts available.');
+    fireEvent.keyDown(prompts, { key: 'Home' });
+    expect(tools).toHaveFocus();
+    await act(async () => {
+      fireEvent.keyDown(tools, { key: 'ArrowLeft' });
+    });
+    expect(logs).toHaveFocus();
+    fireEvent.keyDown(logs, { key: 'ArrowRight' });
+    expect(tools).toHaveFocus();
   });
 
   it('keeps the Chinese add-server action on one line', async () => {

@@ -1,4 +1,5 @@
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import React from 'react';
+import { useHorizontalScroll } from '@/hooks/ui/useHorizontalScroll';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SUGGESTIONS_KEYS } from '@/constants/welcomeSuggestions';
@@ -8,6 +9,7 @@ import { SuggestionIcon } from './SuggestionIcon';
 import { NavChip } from './NavChip';
 import { type translations } from '@/i18n/translations';
 import { focusChatInput } from '@/utils/chat-input/focus';
+import type { collectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import type { TaskSuggestionMode } from '@/types';
 import styles from './ChatSuggestions.module.css';
 
@@ -15,7 +17,7 @@ import styles from './ChatSuggestions.module.css';
 const SUGGESTION_SCROLL_ARROW_CLASSES = `
   absolute top-[calc(50%-2px)] z-10 grid size-8 -translate-y-1/2 place-items-center rounded-full
   border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)]
-  shadow-sm transition-opacity duration-200 pointer-coarse:size-9
+  shadow-sm transition-opacity duration-200
   ${FOCUS_VISIBLE_RING_BASE_CLASS} ${styles.scrollArrow}`;
 
 /** Trailing state dot — separates toggle chips (导航/BBox/Guide) from one-shot actions. */
@@ -23,22 +25,12 @@ const SuggestionToggleDot = () => (
   <span aria-hidden="true" className="h-1 w-1 flex-shrink-0 rounded-full bg-current opacity-50" />
 );
 
-/**
- * Directional edge fade — only the side that actually hides chips fades, so a
- * clipped chip reads as "scrollable" instead of "broken". Correct at both
- * scroll extremes, unlike the old static always-both-sides mask.
- */
-const suggestionFadeClass = (fadeLeft: boolean, fadeRight: boolean): string => {
-  if (fadeLeft && fadeRight) return 'fade-mask-x-both';
-  if (fadeLeft) return 'fade-mask-x-l';
-  if (fadeRight) return 'fade-mask-x-r';
-  return '';
-};
-
 interface ChatSuggestionsProps {
   show: boolean;
   isSessionEmpty?: boolean;
   showMediaControls?: boolean;
+  inline?: boolean;
+  media?: ReturnType<typeof collectSessionMediaFiles>;
   onSuggestionClick?: (suggestion: string) => void;
   onOrganizeInfoClick?: (suggestion: string) => void;
   activeTaskSuggestion?: TaskSuggestionMode | null;
@@ -64,6 +56,8 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
   show,
   isSessionEmpty = true,
   showMediaControls = true,
+  inline = false,
+  media,
   onSuggestionClick,
   onOrganizeInfoClick,
   activeTaskSuggestion,
@@ -85,32 +79,13 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
   onToggleLiveArtifactsPrompt,
 }) => {
   const { t } = useI18n();
-  const suggestionsRef = useRef<HTMLDivElement>(null);
-  const [showLeftArrow, setShowLeftArrow] = useState(false);
-  const [showRightArrow, setShowRightArrow] = useState(false);
-
-  const checkScroll = useCallback(() => {
-    if (suggestionsRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = suggestionsRef.current;
-      setShowLeftArrow(scrollLeft > 1);
-      setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 1);
-    }
-  }, []);
-
-  // The set of chips and their labels can change without resizing the row.
-  useEffect(checkScroll);
-
-  useEffect(() => {
-    const row = suggestionsRef.current;
-    if (!row) return;
-    if (typeof ResizeObserver !== 'undefined') {
-      const observer = new ResizeObserver(checkScroll);
-      observer.observe(row);
-      return () => observer.disconnect();
-    }
-    window.addEventListener('resize', checkScroll);
-    return () => window.removeEventListener('resize', checkScroll);
-  }, [checkScroll, show, isFullscreen]);
+  const {
+    scrollRef: suggestionsRef,
+    checkScroll,
+    fadeClass,
+    canScrollLeft,
+    canScrollRight,
+  } = useHorizontalScroll(show && !isFullscreen);
 
   const handleScroll = (direction: 'left' | 'right') => {
     if (suggestionsRef.current) {
@@ -123,18 +98,34 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
 
   if (!show || isFullscreen) return null;
 
-  const displayedSuggestions = isSessionEmpty
-    ? SUGGESTIONS_KEYS
-    : SUGGESTIONS_KEYS.filter((suggestion) => suggestion.specialAction === 'organize');
+  const related: Partial<Record<TaskSuggestionMode, boolean>> = {
+    ocr: Boolean(media?.images.length),
+    summarize: Boolean(media?.pdfs.length),
+    asr: Boolean(media?.audios.length),
+    srt: Boolean(media?.videos.length),
+  };
+  const priority = (id: (typeof SUGGESTIONS_KEYS)[number]['id']) => {
+    if (id === 'organize') return 0;
+    if (related[id]) return 1;
+    return 2;
+  };
+  const displayedSuggestions = SUGGESTIONS_KEYS.filter(
+    ({ id }) => isSessionEmpty || id === activeTaskSuggestion || priority(id) < 2,
+  ).sort((a, b) => priority(a.id) - priority(b.id));
 
   return (
-    <div className={`relative mb-1.5 sm:mb-2 ${styles.suggestions}`}>
+    <div
+      className={`relative ${
+        inline ? 'min-w-24 flex-1 @max-[28rem]/composer:order-first @max-[28rem]/composer:basis-full' : 'mb-1.5 sm:mb-2'
+      } ${styles.suggestions}`}
+    >
       <div
+        data-horizontal-scroll=""
         ref={suggestionsRef}
         onScroll={checkScroll}
-        className={`flex gap-2 overflow-x-auto pb-1 px-1 no-scrollbar scroll-smooth motion-reduce:scroll-auto ${suggestionFadeClass(showLeftArrow, showRightArrow)}`}
+        className={`flex gap-2 overflow-x-auto overscroll-x-contain ${inline ? '' : 'pb-1'} px-1 no-scrollbar scroll-smooth motion-reduce:scroll-auto ${fadeClass}`}
       >
-        {displayedSuggestions.map((suggestion, index) => {
+        {displayedSuggestions.map((suggestion) => {
           const isOrganize = suggestion.specialAction === 'organize';
           const taskMode = suggestion.taskMode;
           const isChipActive = isOrganize
@@ -162,7 +153,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
               : undefined;
 
           return (
-            <React.Fragment key={index}>
+            <React.Fragment key={suggestion.id}>
               <button
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
@@ -192,21 +183,21 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
                 <span>{chipLabel}</span>
               </button>
 
-              {isOrganize && showMediaControls && (
+              {isOrganize && (
                 <>
                   {onToggleImageNav ? (
                     <NavChip
                       iconName="MousePointer2"
                       labelKey="imageNavChipLabel"
                       missingHintKey="imageNavNoImageHint"
-                      mediaKind="image"
+                      hasMedia={Boolean(media?.images.length)}
                       isEnabled={!!isImageNavEnabled}
                       onToggle={onToggleImageNav}
                       testId="image-nav-chip"
                     />
                   ) : (
                     <>
-                      {onToggleBBox && (
+                      {showMediaControls && onToggleBBox && (
                         <button
                           type="button"
                           onMouseDown={(event) => event.preventDefault()}
@@ -224,7 +215,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
                           <SuggestionToggleDot />
                         </button>
                       )}
-                      {onToggleGuide && (
+                      {showMediaControls && onToggleGuide && (
                         <button
                           type="button"
                           onMouseDown={(event) => event.preventDefault()}
@@ -249,7 +240,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
                       iconName="Pdf"
                       labelKey="pdfNavLabel"
                       missingHintKey="pdfNavNoPdfHint"
-                      mediaKind="pdf"
+                      hasMedia={Boolean(media?.pdfs.length)}
                       isEnabled={!!isPdfNavEnabled}
                       onToggle={onTogglePdfNav}
                       testId="pdf-nav-chip"
@@ -260,7 +251,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
                       iconName="Clapperboard"
                       labelKey="videoNavChipLabel"
                       missingHintKey="videoNavNoVideoHint"
-                      mediaKind="video"
+                      hasMedia={Boolean(media?.videos.length)}
                       isEnabled={!!isVideoNavEnabled}
                       onToggle={onToggleVideoNav}
                       testId="video-nav-chip"
@@ -271,7 +262,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
                       iconName="AudioLines"
                       labelKey="audioNavChipLabel"
                       missingHintKey="audioNavNoAudioHint"
-                      mediaKind="audio"
+                      hasMedia={Boolean(media?.audios.length)}
                       isEnabled={!!isAudioNavEnabled}
                       onToggle={onToggleAudioNav}
                       testId="audio-nav-chip"
@@ -284,7 +275,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
         })}
       </div>
 
-      {showLeftArrow && (
+      {canScrollLeft && (
         <button
           type="button"
           onClick={() => handleScroll('left')}
@@ -294,7 +285,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
           <ChevronLeft size={16} strokeWidth={2} />
         </button>
       )}
-      {showRightArrow && (
+      {canScrollRight && (
         <button
           type="button"
           onClick={() => handleScroll('right')}

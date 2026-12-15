@@ -29,6 +29,10 @@
   line-height: 1.5;
 }
 
+.waiting:not(:only-child) {
+  display: none;
+}
+
 .card {
   margin-block: 0.35rem;
   padding: clamp(0.7rem, 3.2%, 1.25rem);
@@ -76,23 +80,26 @@
 }
 
 .content {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.85rem 0.65rem;
   min-inline-size: 0;
 }
 
 .content > * {
   min-inline-size: 0;
-  grid-column: 1 / -1;
+  flex-basis: 100%;
 }
 
-.metric {
+.content > .metric {
+  flex: 1 0 7.75em;
+  min-inline-size: min-content;
+  max-inline-size: 100%;
   display: grid;
   align-content: start;
   gap: 0.18rem;
   margin: 0;
-  padding: 0.75rem 0.875rem;
+  padding: 0.7rem clamp(0.625rem, 3cqi, 0.875rem);
   border-radius: 0.625rem;
   background: var(--openui-tint);
 }
@@ -101,6 +108,7 @@
 .metricDetail {
   color: var(--theme-text-secondary);
   font-size: 0.84em;
+  text-wrap: balance;
 }
 
 .metricValue,
@@ -109,7 +117,10 @@
 }
 
 .metricValue {
-  font-size: 1.68em;
+  inline-size: max-content;
+  max-inline-size: 100%;
+  min-inline-size: 0;
+  font-size: clamp(1.2em, 6.25cqi, 1.55em);
   font-weight: 650;
   line-height: 1.18;
   letter-spacing: -0.035em;
@@ -137,6 +148,7 @@
 
 .visual .caption {
   padding-inline-end: 2.5rem;
+  min-block-size: 1.5rem;
 }
 
 .visual > .flow {
@@ -224,7 +236,8 @@
   gap: 0.2rem;
   padding: 0.7rem 0.8rem;
   border-radius: 0.625rem;
-  background: var(--theme-bg-secondary);
+  border: 1px solid var(--openui-line);
+  background: color-mix(in srgb, var(--theme-bg-secondary) 55%, var(--theme-bg-primary));
 }
 
 .branchOutcome {
@@ -239,7 +252,7 @@
 
 .barRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) fit-content(60%);
   align-items: center;
   gap: 0.25rem 0.65rem;
   min-inline-size: 0;
@@ -257,7 +270,7 @@
   display: block;
   block-size: 100%;
   border-radius: inherit;
-  background: color-mix(in srgb, var(--theme-text-link) 59%, var(--theme-bg-primary));
+  background: color-mix(in srgb, var(--theme-text-link) 85%, var(--theme-bg-primary));
 }
 
 .barFill[data-max] {
@@ -265,6 +278,7 @@
 }
 
 .barValue {
+  min-inline-size: 0;
   grid-column: 2;
   grid-row: 1;
   justify-self: end;
@@ -273,21 +287,58 @@
   font-variant-numeric: tabular-nums;
 }
 
-.checklist li + li {
-  border-block-start: 1px solid var(--openui-line);
+.progress {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-block: 0.35rem;
+  color: var(--theme-text-secondary);
+  font-size: 0.84em;
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  flex: 1;
+  height: 0.25rem;
+  border-radius: 0.25rem;
+  background: var(--openui-line);
+}
+
+.progressTrack > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--theme-text-link);
+}
+
+.checklist {
+  gap: 0.2rem;
 }
 
 .checklistItem {
+  cursor: pointer;
   display: grid;
   grid-template-columns: 1rem minmax(0, 1fr);
   align-items: start;
   gap: 0.625rem;
   padding: 0.55rem 0.65rem;
   border-radius: 0.4rem;
+  text-wrap: pretty;
 }
 
 .checklistItem:has(:checked) {
   background: var(--openui-tint);
+  color: var(--theme-text-secondary);
+}
+
+.checklistItem:has(:disabled) {
+  cursor: default;
+}
+
+@media (hover: hover) {
+  .checklistItem:has(:enabled):hover {
+    background: var(--theme-bg-tertiary);
+  }
 }
 
 .checklistItem input {
@@ -298,6 +349,8 @@
 }
 
 .followUp {
+  flex-basis: auto;
+  max-inline-size: 100%;
   display: inline-flex;
   align-items: center;
   justify-self: start;
@@ -355,14 +408,12 @@
   letter-spacing: normal;
 }
 
-@container openui (min-width: 17.5rem) {
-  .content > .metric {
-    grid-column: span 1;
-  }
-
-  .content > .metric:only-of-type {
-    grid-column: 1 / -1;
-  }
+.comparison [data-table-actions] > button {
+  display: grid;
+  place-items: center;
+  min-width: 2rem;
+  min-height: 2rem;
+  color: var(--theme-text-secondary);
 }
 
 @container openui (min-width: 29rem) {
@@ -370,8 +421,12 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
+  .branch:last-child:nth-child(3) {
+    grid-column: 1 / -1;
+  }
+
   .bars {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 3fr) minmax(0, 0.85fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr) fit-content(35%);
   }
 
   .barRow {
@@ -389,29 +444,58 @@
   }
 }
 
+@container openui (min-width: 36rem) {
+  .branches:has(> :last-child:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .branch:last-child:nth-child(3) {
+    grid-column: auto;
+  }
+
+  .content [data-openui-form] > fieldset {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1rem;
+  }
+
+  .content [data-openui-form] > fieldset > :is(fieldset, :has(textarea, input[type='checkbox']), :only-child) {
+    grid-column: 1 / -1;
+  }
+}
+
+@container openui (max-width: 25rem) {
+  .content:has(.followUp + .followUp) > .followUp {
+    flex-grow: 1;
+    justify-content: space-between;
+  }
+}
+
 @media (pointer: coarse) {
   .followUp,
   .checklistItem {
     min-block-size: 2.75rem;
   }
 
-  .previewButton {
-    inline-size: 2.5rem;
-    block-size: 2.5rem;
-  }
-
-  .visual:has(.comparison) {
-    padding-block-start: 0.05rem;
+  .previewButton,
+  .comparison [data-table-actions] button {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
   }
 
   .visual .comparison [data-table-actions] {
-    min-block-size: 2.5rem;
-    margin-inline-end: 2.75rem;
+    min-block-size: 2.75rem;
+    margin-inline-end: 3rem;
   }
 
   .visual .caption,
   .visual > .flow {
     padding-inline-end: 2.75rem;
+  }
+
+  .visual .caption {
+    display: flex;
+    align-items: center;
+    min-block-size: 2.25rem;
   }
 }
 

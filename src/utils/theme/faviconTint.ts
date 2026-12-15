@@ -37,7 +37,7 @@ export const getTintedFaviconUrl = async (baseSrc: string, color: string): Promi
 
   try {
     const img = await loadImage(baseSrc);
-    const size = Math.max(img.naturalWidth, img.naturalHeight, 64);
+    const size = Math.min(Math.max(img.naturalWidth, img.naturalHeight, 64), 256);
     const canvas = document.createElement('canvas');
     canvas.width = size;
     canvas.height = size;

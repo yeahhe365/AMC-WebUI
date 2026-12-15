@@ -32,19 +32,16 @@ const PDF_VIEWER_PACKAGES = ['react-pdf'];
 const PDFJS_PACKAGES = ['pdfjs-dist'];
 const GRAPHVIZ_PACKAGES = ['@viz-js/viz'];
 const UI_PACKAGES = [
+  'clsx', // Shared with react-pdf. Keep the PDF viewer off the OpenUI loading path.
   '@formkit/auto-animate',
   'react-virtuoso',
   '@radix-ui',
   '@floating-ui',
   'sonner',
-  'cmdk',
   'react-textarea-autosize',
   'react-remove-scroll',
-  '@iconify/react',
-  'react-h5-audio-player',
-  '@dnd-kit',
 ];
-const DATA_PACKAGES = ['zod', 'dompurify'];
+const DATA_PACKAGES = ['zod'];
 const VITE_PRELOAD_HELPER_ID = 'vite/preload-helper';
 
 export const HEAVY_PRELOAD_PATTERNS = [
@@ -88,10 +85,6 @@ export const getManualChunk = (id: string) => {
     return 'default-scenarios';
   }
 
-  if (id.includes('/src/utils/html-preview/') || id.includes('\\src\\utils\\html-preview\\')) {
-    return 'html-preview-runtime';
-  }
-
   if (
     id.includes('/src/assets/model-icons/') ||
     id.includes('\\src\\assets\\model-icons\\') ||
@@ -101,6 +94,13 @@ export const getManualChunk = (id: string) => {
   }
 
   if (!id.includes('node_modules')) return undefined;
+
+  // Keep language packs under the existing CodeEditor precache exclusion.
+  const editorLanguage = id.match(/[/\\]node_modules[/\\]@codemirror[/\\]lang-([\w-]+)[/\\]/)?.[1];
+  if (editorLanguage) return `CodeEditor-lang-${editorLanguage}`;
+  if (isPackagePath(id, ['@codemirror', 'codemirror', '@lezer/common', '@lezer/lr', '@lezer/highlight'])) {
+    return 'CodeEditor-core';
+  }
 
   if (isPackagePath(id, REACT_PACKAGES)) {
     return 'react-vendor';

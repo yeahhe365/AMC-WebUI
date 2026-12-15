@@ -1,7 +1,7 @@
 import type { FunctionCall, Part, UsageMetadata } from '@google/genai';
 import type { ChatHistoryItem, ModelOption, NonStreamMessageSender, StreamMessageSender } from '@/types';
 import type { TurnStreamCallbacks } from '@/features/standard-chat/standardToolLoop';
-import { readResponseErrorMessage } from '@/utils/errorMessage';
+import { readResponseError } from '@/utils/errorMessage';
 import { buildOpenAICompatibleRequestBody } from './openaiCompatibleMessages';
 import {
   extractOpenAICompatibleFinishReason,
@@ -218,7 +218,7 @@ export const generateOpenAICompatibleTurnApi = async (
 
   const response = await fetch(url, requestInit);
   if (!response.ok) {
-    throw new Error(await readResponseErrorMessage(response, 'OpenAI-compatible'));
+    throw await readResponseError(response, 'OpenAI-compatible');
   }
 
   if (abortSignal.aborted) {
@@ -311,7 +311,7 @@ export const generateOpenAICompatibleTurnStreamApi = async (
 
   const response = await fetch(url, requestInit);
   if (!response.ok) {
-    throw new Error(await readResponseErrorMessage(response, 'OpenAI-compatible'));
+    throw await readResponseError(response, 'OpenAI-compatible');
   }
 
   if (abortSignal.aborted) {

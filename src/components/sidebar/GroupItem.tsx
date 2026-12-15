@@ -162,6 +162,7 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
   };
 
   const isMenuOpenInGroup = activeMenu === group.id || sessions?.some((session) => session.id === activeMenu);
+  const isEditing = editingItem?.type === 'group' && editingItem.id === group.id;
   const isDraggingThisGroup = draggingGroupId === group.id || !!props.isSortableDragging;
   const showGroupBefore = groupDropIndicator?.id === group.id && groupDropIndicator.position === 'before';
   const showGroupAfter = groupDropIndicator?.id === group.id && groupDropIndicator.position === 'after';
@@ -270,7 +271,8 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
         }}
       >
         <summary
-          className={`group flex min-h-9 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-11 ${
+          tabIndex={0}
+          className={`group flex min-h-9 list-none items-center justify-between gap-1 rounded-lg px-2.5 py-0.5 cursor-pointer transition-colors duration-150 [@media(hover:none)]:min-h-11 ${FOCUS_VISIBLE_RING_INSET_CLASS} ${isEditing ? '[&>button]:hidden' : ''} ${
             dragOverId === group.id
               ? 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
               : 'hover:bg-[var(--theme-bg-tertiary)]'
@@ -303,15 +305,14 @@ export const GroupItem: React.FC<GroupItemProps> = (props) => {
                 className="hidden group-open/details:rotate-90 [@media(hover:hover)]:group-hover:block [@media(hover:hover)]:group-focus-visible:block"
               />
             </span>
-            {editingItem?.type === 'group' && editingItem.id === group.id ? (
+            {isEditing ? (
               <InlineRenameInput
                 editInputRef={editInputRef}
+                label={`${t('edit')} ${group.title}`}
                 title={editingItem.title}
                 onTitleChange={(event) => setEditingItem({ ...editingItem, title: event.target.value })}
                 onBlur={handleRenameConfirm}
                 onKeyDown={handleRenameKeyDown}
-                onClick={(event) => event.stopPropagation()}
-                className="bg-transparent border border-[var(--theme-border-focus)] rounded-md px-1 py-0 text-sm w-full font-semibold"
               />
             ) : (
               <>

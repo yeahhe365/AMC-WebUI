@@ -2,6 +2,7 @@ import React from 'react';
 import { type ChatGroup, type SavedChatSession } from '@/types';
 import { ContextMenuContent } from '@/components/shared/ContextMenu';
 import { SessionMenuItems } from './SessionMenuItems';
+import { SIDEBAR_MENU_CLASS } from './sidebarStyles';
 
 export interface SessionItemContextMenuProps {
   session: SavedChatSession;
@@ -39,7 +40,7 @@ export const SessionItemContextMenu: React.FC<SessionItemContextMenuProps> = ({
 
   return (
     <ContextMenuContent
-      className="w-52 p-1.5"
+      className={`${SIDEBAR_MENU_CLASS} w-52 p-1.5`}
       onCloseAutoFocus={(event) => {
         if (isStartingEditRef.current) {
           event.preventDefault();

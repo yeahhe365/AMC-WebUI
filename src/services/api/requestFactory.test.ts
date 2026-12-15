@@ -299,7 +299,7 @@ describe('executeNonStreamChatRequest', () => {
 
     expect(onComplete).not.toHaveBeenCalled();
     expect(onError).toHaveBeenCalledTimes(1);
-    expect((onError.mock.calls[0][0] as Error).message).toBe('bad key');
+    expect(onError.mock.calls[0][0]).toMatchObject({ message: 'bad key', status: 401 });
   });
 
   it('parses the payload once and forwards parts, thoughts, and usage to onComplete', async () => {
@@ -384,10 +384,13 @@ describe('executeStreamChatRequest', () => {
     expect(onComplete).toHaveBeenCalledWith(undefined, undefined, undefined);
   });
 
-  it('reports non-ok responses through onError', async () => {
+  it.each([
+    { status: 500, message: 'stream refused' },
+    { status: 429, message: 'Request rejected' },
+  ])('reports HTTP $status and the provider message through onError', async ({ status, message }) => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => jsonResponse({ error: { message: 'stream refused' } }, 500)),
+      vi.fn(async () => jsonResponse({ error: { message } }, status)),
     );
     const onError = vi.fn();
     const onComplete = vi.fn();
@@ -404,7 +407,7 @@ describe('executeStreamChatRequest', () => {
     });
 
     expect(onComplete).not.toHaveBeenCalled();
-    expect((onError.mock.calls[0][0] as Error).message).toBe('stream refused');
+    expect(onError.mock.calls[0][0]).toMatchObject({ message, status });
   });
 
   it('passes the response to readStream and completes with its final usage', async () => {

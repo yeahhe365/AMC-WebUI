@@ -13,7 +13,7 @@ describe('ShortcutRecorder', () => {
       const onChange = vi.fn();
 
       act(() => {
-        renderer.root.render(<ShortcutRecorder value="" defaultValue="" onChange={onChange} />);
+        renderer.root.render(<ShortcutRecorder actionLabel="New chat" value="" defaultValue="" onChange={onChange} />);
       });
 
       const recordButton = renderer.container.querySelector('button');
@@ -45,6 +45,35 @@ describe('ShortcutRecorder', () => {
     }
   });
 
+  it('cancels a pending shortcut when tapping the recorder again or leaving the window', () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = vi.fn();
+      act(() =>
+        renderer.render(<ShortcutRecorder actionLabel="New chat" value="k" defaultValue="k" onChange={onChange} />),
+      );
+      const button = renderer.container.querySelector('button')!;
+      for (const cancel of [() => button.click(), () => window.dispatchEvent(new Event('blur'))]) {
+        act(() => button.click());
+        act(() => {
+          window.dispatchEvent(new KeyboardEvent('keydown', { key: 't' }));
+        });
+        expect(button).toHaveAttribute('aria-pressed', 'true');
+        act(() => {
+          cancel();
+        });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+        expect(button).toHaveAttribute('aria-pressed', 'false');
+        expect(button).toHaveTextContent('K');
+        expect(onChange).not.toHaveBeenCalled();
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('clears the pending commit when the recorder unmounts', () => {
     vi.useFakeTimers();
 
@@ -52,7 +81,7 @@ describe('ShortcutRecorder', () => {
       const onChange = vi.fn();
 
       act(() => {
-        renderer.root.render(<ShortcutRecorder value="" defaultValue="" onChange={onChange} />);
+        renderer.root.render(<ShortcutRecorder actionLabel="New chat" value="" defaultValue="" onChange={onChange} />);
       });
 
       const recordButton = renderer.container.querySelector('button');
@@ -72,6 +101,29 @@ describe('ShortcutRecorder', () => {
       });
 
       expect(onChange).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the pending key when the parent renders a new change handler', () => {
+    vi.useFakeTimers();
+    try {
+      const latest = vi.fn();
+      act(() =>
+        renderer.root.render(<ShortcutRecorder actionLabel="New chat" value="" defaultValue="" onChange={vi.fn()} />),
+      );
+      act(() => renderer.container.querySelector('button')?.click());
+      act(() => {
+        window.dispatchEvent(new KeyboardEvent('keydown', { key: 'k' }));
+      });
+      act(() =>
+        renderer.root.render(<ShortcutRecorder actionLabel="New chat" value="" defaultValue="" onChange={latest} />),
+      );
+      act(() => {
+        vi.advanceTimersByTime(150);
+      });
+      expect(latest).toHaveBeenCalledWith('k');
     } finally {
       vi.useRealTimers();
     }

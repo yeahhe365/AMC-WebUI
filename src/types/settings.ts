@@ -362,6 +362,7 @@ export interface AppSettings extends Omit<
   liveArtifactsSystemPrompt?: string;
   liveArtifactsSystemPrompts?: LiveArtifactsSystemPrompts;
   liveArtifactsCustomFontSize?: number;
+  liveArtifactsFollowReadingSize?: boolean;
   isPasteRichTextAsMarkdownEnabled?: boolean;
   isPasteAsTextFileEnabled?: boolean;
   showInputPasteButton?: boolean;
@@ -392,6 +393,7 @@ export type MessageAppSettings = Pick<
   | 'isMermaidRenderingEnabled'
   | 'isGraphvizRenderingEnabled'
   | 'liveArtifactsCustomFontSize'
+  | 'liveArtifactsFollowReadingSize'
   | 'systemInstruction'
   | 'liveArtifactsPromptMode'
   | 'liveArtifactsSystemPrompt'

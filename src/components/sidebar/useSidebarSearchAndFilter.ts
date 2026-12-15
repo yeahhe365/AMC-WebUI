@@ -75,19 +75,21 @@ export const useSidebarSearchAndFilter = ({
   useEffect(() => {
     if (!trimmedQuery) return;
 
-    let cancelled = false;
+    const controller = new AbortController();
+    const { signal } = controller;
     const handler = setTimeout(async () => {
       try {
-        const matches = await dbService.searchSessions(trimmedQuery, { includeTitles: false });
-        if (!cancelled) setSearchResults({ query: trimmedQuery, matches });
+        const matches = await dbService.searchSessions(trimmedQuery, { includeTitles: false, signal });
+        if (!signal.aborted) setSearchResults({ query: trimmedQuery, matches });
       } catch (searchError) {
+        if (signal.aborted) return;
         logService.error('Search error', searchError);
-        if (!cancelled) setSearchResults({ query: trimmedQuery, matches: null });
+        setSearchResults({ query: trimmedQuery, matches: null });
       }
     }, 300);
 
     return () => {
-      cancelled = true;
+      controller.abort();
       clearTimeout(handler);
     };
   }, [trimmedQuery]);

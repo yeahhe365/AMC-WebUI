@@ -59,7 +59,7 @@ describe('ChatInputArea default spacing', () => {
     expect(source).not.toContain('const toolbarState =');
     expect(source).not.toContain('const actionState =');
     expect(source).toContain('<ChatInputToolbar />');
-    expect(source).toContain('<ChatInputActions />');
+    expect(source).toContain('<ChatInputActions>{inlineSuggestions && suggestions}</ChatInputActions>');
     expect(source).not.toContain('<ChatInputToolbar {...');
     expect(source).not.toContain('<ChatInputActions {...');
   });
@@ -148,7 +148,7 @@ describe('ChatInputArea default spacing', () => {
     const source = fs.readFileSync(chatInputAreaPath, 'utf8');
 
     expect(source).toContain('shouldShowChatSuggestions');
-    expect(source).toContain('{(showSuggestions || showFormattingControl) && (');
+    expect(source).toContain('(showSuggestions || showFormattingControl) && (');
     expect(source).toContain('showMediaControls={showSuggestions}');
     expect(source).toContain('isSessionEmpty={isSessionEmpty}');
     expect(source).toContain('<ChatSuggestions');

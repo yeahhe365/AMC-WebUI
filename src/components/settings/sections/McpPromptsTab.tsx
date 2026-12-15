@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Check, ChevronDown, ChevronRight, Copy, MessageSquarePlus } from 'lucide-react';
 import { fetchMcpPrompt, type McpPromptDefinition } from '@/services/api/mcpApi';
 import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
@@ -25,8 +25,8 @@ const promptResultToText = (body: { result?: unknown }): string => {
 export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t }) => {
   const [expandedName, setExpandedName] = useState<string | null>(null);
   const [argValues, setArgValues] = useState<Record<string, Record<string, string>>>({});
-  const [loadingName, setLoadingName] = useState<string | null>(null);
-  const [errorFor, setErrorFor] = useState<string | null>(null);
+  const previewRequest = useRef(0);
+  const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [renderedText, setRenderedText] = useState<string | null>(null);
   const [inserted, setInserted] = useState(false);
@@ -37,8 +37,8 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
   }
 
   const runPrompt = async (prompt: McpPromptDefinition) => {
-    setLoadingName(prompt.name);
-    setErrorFor(null);
+    const request = ++previewRequest.current;
+    setLoading(true);
     setErrorMessage(null);
     setRenderedText(null);
     try {
@@ -48,12 +48,11 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
         if (value) args[arg.name] = value;
       }
       const body = await fetchMcpPrompt(server, prompt.name, args);
-      setRenderedText(promptResultToText(body));
+      if (request === previewRequest.current) setRenderedText(promptResultToText(body));
     } catch (promptFetchError) {
-      setErrorFor(prompt.name);
-      setErrorMessage(getErrorMessage(promptFetchError));
+      if (request === previewRequest.current) setErrorMessage(getErrorMessage(promptFetchError));
     } finally {
-      setLoadingName(null);
+      if (request === previewRequest.current) setLoading(false);
     }
   };
 
@@ -72,7 +71,7 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
   };
 
   return (
-    <div className="divide-y">
+    <div className="divide-y wrap-anywhere">
       {prompts.map((prompt) => {
         const expanded = expandedName === prompt.name;
         return (
@@ -80,15 +79,23 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
             <button
               type="button"
               data-testid={`mcp-prompt-row-${prompt.name}`}
-              onClick={() => setExpandedName(expanded ? null : prompt.name)}
-              className="flex w-full items-center gap-2 text-left"
+              aria-expanded={expanded}
+              onClick={() => {
+                ++previewRequest.current;
+                setExpandedName(expanded ? null : prompt.name);
+                setLoading(false);
+                setErrorMessage(null);
+                setRenderedText(null);
+                setInserted(false);
+              }}
+              className="flex w-full items-center gap-2 text-left pointer-coarse:min-h-11"
             >
               {expanded ? (
                 <ChevronDown size={14} className="shrink-0" />
               ) : (
                 <ChevronRight size={14} className="shrink-0" />
               )}
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{prompt.name}</span>
+              <span className={`min-w-0 flex-1 text-sm font-medium ${expanded ? '' : 'truncate'}`}>{prompt.name}</span>
             </button>
             {!expanded && prompt.description && (
               <div className="mt-0.5 pl-6 text-xs text-[var(--theme-text-secondary)]">{prompt.description}</div>
@@ -126,21 +133,19 @@ export const McpPromptsTab: React.FC<McpPromptsTabProps> = ({ server, prompts, t
                 )}
                 <button
                   type="button"
-                  disabled={loadingName === prompt.name}
+                  disabled={loading}
                   onClick={() => void runPrompt(prompt)}
                   className="mt-2 rounded-md border px-2 py-1 text-xs hover:bg-[var(--theme-bg-tertiary)] disabled:opacity-50"
                 >
-                  {loadingName === prompt.name ? t('settingsMcpLoading') : t('settingsMcpPromptsUse')}
+                  {loading ? t('settingsMcpLoading') : t('settingsMcpPromptsUse')}
                 </button>
-                {errorFor === prompt.name && errorMessage && (
-                  <div className="mt-2 text-xs text-red-600 dark:text-red-400">{errorMessage}</div>
-                )}
+                {errorMessage && <div className="mt-2 text-xs text-red-600 dark:text-red-400">{errorMessage}</div>}
                 {renderedText !== null && (
                   <div className="mt-2">
                     <pre className="max-h-[200px] overflow-auto whitespace-pre-wrap rounded border p-2 text-xs">
                       {renderedText}
                     </pre>
-                    <div className="mt-1 flex items-center gap-3">
+                    <div className="mt-1 flex flex-wrap items-center gap-3">
                       <button
                         type="button"
                         data-testid="mcp-prompt-insert"

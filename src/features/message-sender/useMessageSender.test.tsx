@@ -8,6 +8,7 @@ const {
   mockSendImageEditMessage,
   mockSendOmniVideoMessage,
   mockGetModelCapabilities,
+  mockGetKeyForRequest,
   mockCreateMessage,
   mockCreateNewSession,
   mockSenderStoreActions,
@@ -19,8 +20,9 @@ const {
   mockSendImageEditMessage: vi.fn(),
   mockSendOmniVideoMessage: vi.fn(),
   mockGetModelCapabilities: vi.fn(),
+  mockGetKeyForRequest: vi.fn(),
   mockCreateMessage: vi.fn((role: string, content: string, options?: Record<string, unknown>) => ({
-    id: 'error-message-id',
+    id: `${role}-message-id`,
     role,
     content,
     timestamp: new Date('2026-05-04T09:30:00.000Z'),
@@ -30,6 +32,7 @@ const {
   mockSenderStoreActions: {
     updateAndPersistSessions: vi.fn((updater) => updater([])),
     setActiveSessionId: vi.fn(),
+    setActiveMessages: vi.fn(),
     setSessionLoading: vi.fn(),
     activeJobs: { current: new Map() },
   },
@@ -74,7 +77,7 @@ vi.mock('@/utils/chat/ids', () => ({
 }));
 
 vi.mock('@/utils/api/apiKeySelection', () => ({
-  getKeyForRequest: vi.fn(() => ({ key: 'api-key', isNewKey: false })),
+  getKeyForRequest: mockGetKeyForRequest,
   formatApiKeyErrorMessage: vi.fn((error: string, translate: (translationKey: string) => string) => {
     if (error === 'API Key not configured.') return translate('apiRuntimeKeyNotConfigured');
     if (error === 'No valid API keys found.') return translate('apiRuntimeNoValidKeysFound');
@@ -98,6 +101,7 @@ import { createMessageSenderProps, type MessageSenderPropsOverrides } from '@/te
 import {
   createChatMessage,
   createChatSettings,
+  createSavedChatSession,
   createThirdPartyConnection,
   createUploadedFile,
 } from '@/test/data/factories';
@@ -120,6 +124,7 @@ describe('useMessageSender', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockCreateNewSession.mockReturnValue({ id: 'new-session' });
+    mockGetKeyForRequest.mockReturnValue({ key: 'api-key', isNewKey: false });
     mockSenderStoreActions.updateAndPersistSessions.mockImplementation((updater) => updater([]));
     mockGetFileMetadataApi.mockResolvedValue({ state: 'ACTIVE', name: 'files/current', uri: 'https://files/current' });
     mockUploadFileApi.mockResolvedValue({ state: 'ACTIVE', name: 'files/refreshed', uri: 'https://files/refreshed' });
@@ -621,7 +626,7 @@ describe('useMessageSender', () => {
     unmount();
   });
 
-  it('creates a localized error session when no model is selected', async () => {
+  it('saves the prompt with a localized error when no model is selected', async () => {
     mockGetModelCapabilities.mockReturnValue({
       isTtsModel: false,
       isGemini3ImageModel: false,
@@ -640,14 +645,72 @@ describe('useMessageSender', () => {
     expect(mockCreateNewSession).toHaveBeenCalledWith(
       expect.anything(),
       [
+        expect.objectContaining({ role: 'user', content: 'hello' }),
         expect.objectContaining({
           role: 'error',
           content: '未选择模型。',
+          apiError: { kind: 'model', providerId: 'gemini-native' },
         }),
       ],
       '错误',
     );
     expect(mockSenderStoreActions.setActiveSessionId).toHaveBeenCalledWith('new-session');
+    expect(mockSenderStoreActions.setActiveMessages).toHaveBeenCalledWith(mockCreateNewSession.mock.calls[0][1]);
+    expect(mockGetKeyForRequest).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('keeps a blocked edit and its attachments in the conversation without truncating later replies', async () => {
+    mockGetKeyForRequest.mockReturnValue({ error: 'API Key not configured.' });
+    const messages = [createChatMessage(), createChatMessage({ id: 'reply', role: 'model', content: 'Original' })];
+    const session = createSavedChatSession({ messages });
+    const files = [createUploadedFile({ rawFile: new Blob(['image']) })];
+    const setEditingMessageId = vi.fn();
+    const setSelectedFiles = vi.fn();
+    mockSenderStoreActions.updateAndPersistSessions.mockImplementation((updater) => updater([session]));
+    const { result, unmount } = renderMessageSender({
+      activeSessionId: session.id,
+      appSettings: { thirdPartyApi: { connections: [createThirdPartyConnection({ id: 'openai', enabled: true })] } },
+      currentChatSettings: { modelId: 'gpt-5', providerId: 'openai' },
+      messages,
+      editingMessageId: messages[0].id,
+      selectedFiles: files,
+      setEditingMessageId,
+      setSelectedFiles,
+    });
+
+    await act(async () => {
+      await result.current.handleSendMessage({ text: 'Edited' });
+    });
+
+    const [updated] = mockSenderStoreActions.updateAndPersistSessions.mock.results[0].value;
+    expect(updated.messages).toEqual([
+      ...messages,
+      expect.objectContaining({ role: 'user', content: 'Edited', files }),
+      expect.objectContaining({ role: 'error', apiError: { kind: 'key', providerId: 'openai' } }),
+    ]);
+    expect(setEditingMessageId).toHaveBeenCalledWith(null);
+    expect(setSelectedFiles).toHaveBeenCalledWith([]);
+    expect(mockSenderStoreActions.setActiveSessionId).not.toHaveBeenCalled();
+    expect(mockSendStandardMessage).not.toHaveBeenCalled();
+    unmount();
+  });
+
+  it('places a blocked continuation next to its answer so retry finds the correct prompt', async () => {
+    mockGetKeyForRequest.mockReturnValue({ error: 'API Key not configured.' });
+    const first = createChatMessage();
+    const reply = createChatMessage({ id: 'reply', role: 'model', content: 'Partial reply' });
+    const next = createChatMessage({ id: 'next', content: 'Second question' });
+    const session = createSavedChatSession({ messages: [first, reply, next] });
+    mockSenderStoreActions.updateAndPersistSessions.mockImplementation((updater) => updater([session]));
+    const { result, unmount } = renderMessageSender({ activeSessionId: session.id, messages: session.messages });
+
+    await act(async () => {
+      await result.current.handleSendMessage({ isContinueMode: true, editingId: reply.id });
+    });
+
+    const [updated] = mockSenderStoreActions.updateAndPersistSessions.mock.results[0].value;
+    expect(updated.messages).toEqual([first, reply, expect.objectContaining({ role: 'error' }), next]);
     unmount();
   });
 

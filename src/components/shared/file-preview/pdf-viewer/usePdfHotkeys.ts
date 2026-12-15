@@ -61,9 +61,10 @@ export function usePdfHotkeys({
 
       const activeOverlay = activeEl?.closest('[aria-modal="true"], [role="menu"], [role="listbox"]');
       if (activeOverlay && !activeOverlay.contains(currentContainer)) return;
+      const preview = currentContainer.closest('[data-file-preview-shell]');
       const dock = currentContainer.closest('[data-chat-preview]');
       const isContainerFocused =
-        isHovered || currentContainer === activeEl || currentContainer.contains(activeEl) || dock === activeEl;
+        isHovered || currentContainer.contains(activeEl) || preview === activeEl || dock === activeEl;
 
       if (!isContainerFocused) return;
 

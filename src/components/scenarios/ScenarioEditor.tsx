@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { deferToNextTick } from '@/utils/deferToNextTick';
 import { useI18n } from '@/contexts/I18nContext';
 import { ScrollText, Sparkles } from 'lucide-react';
@@ -13,6 +13,7 @@ import { DEFAULT_CATEGORY } from '@/features/scenarios/scenarioCategories';
 interface ScenarioEditorProps {
   initialScenario: SavedScenario | null;
   onSave: (scenario: SavedScenario) => void;
+  onDirtyChange: (dirty: boolean) => void;
   readOnly?: boolean;
 }
 
@@ -31,7 +32,12 @@ const createEmptyScenario = (): SavedScenario => ({
   category: DEFAULT_CATEGORY,
 });
 
-export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({ initialScenario, onSave, readOnly = false }) => {
+export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({
+  initialScenario,
+  onSave,
+  onDirtyChange,
+  readOnly = false,
+}) => {
   const { t } = useI18n();
   const [scenario, setScenario] = useState<SavedScenario>(() => initialScenario || createEmptyScenario());
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -40,6 +46,13 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({ initialScenario,
   const [isSystemPromptExpanded, setIsSystemPromptExpanded] = useState(false);
 
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const promptOnly = readOnly && scenario.messages.length === 0;
+  const hasPendingMessage = editingMessageId !== null || !!newMessageContent.trim();
+  const dirty = hasPendingMessage || scenario !== initialScenario;
+
+  useEffect(() => {
+    onDirtyChange(dirty);
+  }, [dirty, onDirtyChange]);
 
   const handleAddMessage = () => {
     if (!newMessageContent.trim() || readOnly) return;
@@ -84,18 +97,20 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({ initialScenario,
 
   return (
     <div className="flex flex-col h-full bg-[var(--theme-bg-primary)] rounded-xl overflow-hidden border border-[var(--theme-border-secondary)]">
-      <ScenarioEditorHeader
-        title={scenario.title}
-        setTitle={(title) => setScenario((prev) => ({ ...prev, title }))}
-        description={scenario.description}
-        setDescription={(description) => setScenario((prev) => ({ ...prev, description }))}
-        category={scenario.category}
-        setCategory={(category) => setScenario((prev) => ({ ...prev, category }))}
-        onSave={() => onSave(scenario)}
-        onOpenSystemPrompt={() => setIsSystemPromptExpanded(true)}
-        isSaveDisabled={!scenario.title.trim()}
-        readOnly={readOnly}
-      />
+      {!promptOnly && (
+        <ScenarioEditorHeader
+          title={scenario.title}
+          setTitle={(title) => setScenario((prev) => ({ ...prev, title }))}
+          description={scenario.description}
+          setDescription={(description) => setScenario((prev) => ({ ...prev, description }))}
+          category={scenario.category}
+          setCategory={(category) => setScenario((prev) => ({ ...prev, category }))}
+          onSave={() => onSave(scenario)}
+          onOpenSystemPrompt={() => setIsSystemPromptExpanded(true)}
+          isSaveDisabled={!scenario.title.trim() || hasPendingMessage}
+          readOnly={readOnly}
+        />
+      )}
 
       <div className="flex flex-col md:flex-row flex-grow min-h-0 overflow-hidden">
         <ScenarioSystemPrompt
@@ -103,6 +118,8 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({ initialScenario,
           onChange={(systemInstruction) => setScenario((prev) => ({ ...prev, systemInstruction }))}
           onExpand={() => setIsSystemPromptExpanded(true)}
           readOnly={readOnly}
+          fullWidth={promptOnly}
+          description={scenario.description}
         />
 
         <TextEditorModal
@@ -113,43 +130,46 @@ export const ScenarioEditor: React.FC<ScenarioEditorProps> = ({ initialScenario,
           onChange={(systemInstruction) => setScenario((prev) => ({ ...prev, systemInstruction }))}
           placeholder={t('scenariosSystemPromptPlaceholder')}
           readOnly={readOnly}
+          confirmLabel={readOnly ? undefined : t('confirm')}
         />
 
-        <div className="custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--theme-bg-primary)]">
-          <button
-            type="button"
-            onClick={() => setIsSystemPromptExpanded(true)}
-            className="mx-4 mt-3 flex shrink-0 items-center gap-2 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 py-2 text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] md:hidden [@media(max-height:480px)]:hidden"
-          >
-            <ScrollText size={14} />
-            <span>{t('scenariosSystemPromptLabel')}</span>
-            {scenario.systemInstruction?.trim() && (
-              <span className="ml-auto flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[var(--theme-text-link)]">
-                <Sparkles size={10} /> {t('scenariosEditorSet')}
-              </span>
-            )}
-          </button>
+        {!promptOnly && (
+          <div className="custom-scrollbar flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-[var(--theme-bg-primary)]">
+            <button
+              type="button"
+              onClick={() => setIsSystemPromptExpanded(true)}
+              className="mx-4 mt-3 flex shrink-0 items-center gap-2 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-3 py-2 text-xs font-semibold text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] md:hidden [@media(max-height:480px)]:hidden"
+            >
+              <ScrollText size={14} />
+              <span>{t('scenariosSystemPromptLabel')}</span>
+              {scenario.systemInstruction?.trim() && (
+                <span className="ml-auto flex items-center gap-1 text-xs font-bold uppercase tracking-wide text-[var(--theme-text-link)]">
+                  <Sparkles size={10} /> {t('scenariosEditorSet')}
+                </span>
+              )}
+            </button>
 
-          <ScenarioMessageList
-            messages={scenario.messages}
-            editingMessageId={editingMessageId}
-            setEditingMessageId={setEditingMessageId}
-            onUpdateMessage={handleUpdateMessage}
-            onDeleteMessage={handleDeleteMessage}
-            onMoveMessage={handleMoveMessage}
-            readOnly={readOnly}
-          />
+            <ScenarioMessageList
+              messages={scenario.messages}
+              editingMessageId={editingMessageId}
+              setEditingMessageId={setEditingMessageId}
+              onUpdateMessage={handleUpdateMessage}
+              onDeleteMessage={handleDeleteMessage}
+              onMoveMessage={handleMoveMessage}
+              readOnly={readOnly}
+            />
 
-          <ScenarioMessageInput
-            role={newMessageRole}
-            setRole={setNewMessageRole}
-            content={newMessageContent}
-            setContent={setNewMessageContent}
-            onAdd={handleAddMessage}
-            inputRef={inputRef}
-            readOnly={readOnly}
-          />
-        </div>
+            <ScenarioMessageInput
+              role={newMessageRole}
+              setRole={setNewMessageRole}
+              content={newMessageContent}
+              setContent={setNewMessageContent}
+              onAdd={handleAddMessage}
+              inputRef={inputRef}
+              readOnly={readOnly}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

@@ -10,7 +10,7 @@ import {
   useMediaNavStore,
   type MediaNavKind,
 } from '@/stores/mediaNavStore';
-import { collectSessionMediaFiles, formatMediaNavDisplayName } from '@/utils/media-nav/sessionMediaFiles';
+import { formatMediaNavDisplayName, selectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import { useIsMobile } from '@/hooks/ui/useDevice';
 import { useFocusTrap } from '@/hooks/ui/useFocusTrap';
 import { Z_INDEX_SIDE_PANEL_MOBILE, Z_INDEX_TOPMOST_OVERLAY } from '@/constants/layout';
@@ -51,8 +51,7 @@ const MediaNavPanelComponent: React.FC = () => {
   const setActiveFile = useMediaNavStore((state) => state.setActiveFile);
   const setWidth = useMediaNavStore((state) => state.setWidth);
   const close = useMediaNavStore((state) => state.close);
-  const selectedFiles = useChatStore((state) => state.selectedFiles);
-  const activeMessages = useChatStore((state) => state.activeMessages);
+  const media = useChatStore(selectSessionMediaFiles);
   const setCurrentChatSettings = useChatStore((state) => state.setCurrentChatSettings);
 
   const handleClose = useCallback(() => {
@@ -60,7 +59,6 @@ const MediaNavPanelComponent: React.FC = () => {
     focusChatInput(0, { caret: 'end', retries: 4 });
   }, [close]);
 
-  const media = useMemo(() => collectSessionMediaFiles(selectedFiles, activeMessages), [selectedFiles, activeMessages]);
   const entries: MediaEntry[] = useMemo(
     () => [
       ...media.pdfs.map((file) => ({ file, kind: 'pdf' as const })),
@@ -172,6 +170,7 @@ const MediaNavPanelComponent: React.FC = () => {
         setWidth(maxWidth);
       }
     };
+    handleWindowResize();
     window.addEventListener('resize', handleWindowResize);
     return () => window.removeEventListener('resize', handleWindowResize);
   }, [setWidth]);

@@ -84,6 +84,7 @@ export const MarkdownPre: React.FC<MarkdownPreProps> = (props) => {
       diagramRenderDelayMs={ctx.diagramRenderDelayMs}
       previewLabel={ctx.previewLabel}
       handlersRef={ctx.handlersRef}
+      onLiveArtifactFollowUp={ctx.onLiveArtifactFollowUp}
     />
   );
 };

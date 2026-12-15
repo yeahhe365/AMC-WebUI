@@ -33,13 +33,12 @@ export const MarkdownFileViewer: React.FC<MarkdownFileViewerProps> = ({
   const { localContent, isLoading, textareaRef } = useTextFileContent(file, content, onLoad, {
     isEditable,
     errorLogLabel: 'Failed to load markdown content',
-    ignoreStaleResponses: true,
-    fetchTrigger: 'dataUrl',
   });
 
   const displayContent = content ?? localContent ?? '';
 
   const {
+    viewerRef,
     previewContainerRef,
     showSource,
     shouldDefer,
@@ -67,7 +66,7 @@ export const MarkdownFileViewer: React.FC<MarkdownFileViewerProps> = ({
 
   if (isLoading) {
     return (
-      <div className="flex h-full items-center justify-center text-[var(--theme-text-tertiary)]">
+      <div ref={viewerRef} className="flex h-full items-center justify-center text-[var(--theme-text-tertiary)]">
         <Loader2 className="mr-2 animate-spin" /> {t('filePreviewLoadingTextContent')}
       </div>
     );
@@ -86,6 +85,7 @@ export const MarkdownFileViewer: React.FC<MarkdownFileViewerProps> = ({
 
   return (
     <div
+      ref={viewerRef}
       data-layout={layout}
       className="flex h-full min-h-0 flex-col bg-[var(--theme-bg-secondary)] text-[var(--theme-text-primary)]"
     >

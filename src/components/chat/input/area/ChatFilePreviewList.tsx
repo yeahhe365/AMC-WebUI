@@ -32,7 +32,7 @@ const ChatFilePreviewListComponent: React.FC<ChatFilePreviewListProps> = ({
   return (
     <div
       ref={parent}
-      className="flex gap-2 overflow-x-auto pb-2 mb-1 no-scrollbar md:custom-scrollbar px-1 items-start"
+      className="flex shrink-0 gap-2 overflow-x-auto pb-2 mb-1 [@media(max-height:480px)]:pb-1 [@media(max-height:480px)]:mb-0 no-scrollbar md:custom-scrollbar px-1 items-start"
     >
       {selectedFiles.map((file) => (
         <SelectedFileDisplay

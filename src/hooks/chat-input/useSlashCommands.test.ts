@@ -229,6 +229,23 @@ describe('useSlashCommands', () => {
     unmount();
   });
 
+  it('keeps the selected connection for identical model ids with a slash', () => {
+    const props = createProps({
+      availableModels: [
+        { id: 'team/chat', name: 'Chat', providerId: 'alpha', connectionName: 'Alpha' },
+        { id: 'team/chat', name: 'Chat', providerId: 'beta', connectionName: 'Beta' },
+        { id: 'team/chat', name: 'Chat', providerId: 'disabled', unavailable: true },
+      ],
+    });
+    const { result, unmount } = renderHook(() => useSlashCommands(props));
+    act(() => result.current.handleInputChange('/model team/chat'));
+    const commands = result.current.slashCommandState.filteredCommands;
+    expect(commands.map((item) => item.description)).toEqual(['Alpha · team/chat', 'Beta · team/chat']);
+    act(() => result.current.handleCommandSelect(commands[1]));
+    expect(props.onSelectModel).toHaveBeenCalledExactlyOnceWith('team/chat', 'beta');
+    unmount();
+  });
+
   it('matches and executes /model by exact model ID or hyphenated keywords', () => {
     const props = createProps({
       availableModels: [
@@ -243,7 +260,7 @@ describe('useSlashCommands', () => {
       const handled = result.current.handleSlashCommandExecution('/model gemini-2.5-flash');
       expect(handled).toBe(true);
     });
-    expect(props.onSelectModel).toHaveBeenCalledWith('gemini-2.5-flash');
+    expect(props.onSelectModel).toHaveBeenCalledWith('gemini-2.5-flash', 'gemini-native');
     expect(props.setInputText).toHaveBeenCalledWith('');
 
     // Autocomplete filter by ID / hyphenated string

@@ -97,10 +97,10 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
           onSelect={handleModelSelect}
           dropdownClassName="w-full"
           dropdownMaxHeight={320}
-          renderTrigger={({ isOpen, setIsOpen, selectedModel, listboxId, activeDescendantId }) => (
+          renderTrigger={({ isOpen, onTriggerClick, selectedModel, listboxId, activeDescendantId }) => (
             <button
               type="button"
-              onClick={() => setIsOpen(!isOpen)}
+              onClick={onTriggerClick}
               className="flex min-h-10 w-full items-center justify-between gap-2 rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] px-3 py-1.5 text-sm text-[var(--theme-text-primary)] outline-none transition-colors hover:border-[var(--theme-border-focus)] focus-visible:ring-2 focus-visible:ring-[var(--theme-border-focus)]"
               aria-label={`${t('tokenModalModel')} · ${displayModelName}`}
               aria-haspopup="listbox"

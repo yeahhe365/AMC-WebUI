@@ -75,6 +75,29 @@ describe('history import transactions', () => {
     expect(await dbService.getSession(first.id)).toEqual(first);
   });
 
+  it('reads plain sessions once and restores attachments found only in older variants', async () => {
+    const attached = sessionWithAttachment('attached', 'old-file');
+    const previous = attached.messages[0];
+    attached.messages = [{ ...previous, id: 'current', files: undefined, variants: [previous] }];
+    const plain = createSavedChatSession({ id: 'plain', messages: [{ ...previous, files: undefined }] });
+    await dbService.importChatHistory([attached, plain], []);
+
+    const read = vi.spyOn(IDBObjectStore.prototype, 'get');
+    const readFiles = vi.spyOn(IDBIndex.prototype, 'getAll');
+    try {
+      const sessions = await dbService.getAllSessions();
+      expect(read).not.toHaveBeenCalled();
+      expect(readFiles).toHaveBeenCalledExactlyOnceWith(attached.id);
+      const variant = sessions.find(({ id }) => id === attached.id)?.messages[0].variants?.[0];
+      expect(await variant?.files?.[0].rawFile?.text()).toBe('hello');
+      expect(await dbService.getSession(plain.id)).toEqual(plain);
+      expect(readFiles).toHaveBeenCalledTimes(1);
+    } finally {
+      read.mockRestore();
+      readFiles.mockRestore();
+    }
+  });
+
   it('returns body excerpts from full records when sidebars load metadata only', async () => {
     const bodyMatch = createSavedChatSession({
       id: 'body-match',
@@ -92,6 +115,19 @@ describe('history import transactions', () => {
       ]),
     );
     expect(await dbService.searchSessions('missing')).toEqual(new Map());
+  });
+
+  it('stops an in-flight history search when its query is replaced', async () => {
+    const session = createSavedChatSession({ id: 'trip', title: 'Station routes', messages: [] });
+    await dbService.importChatHistory([session], []);
+    const controller = new AbortController();
+    const pending = dbService.searchSessions('station', { signal: controller.signal });
+    // Let the open database schedule the cursor, then cancel before its first result.
+    await Promise.resolve();
+    controller.abort();
+
+    await expect(pending).rejects.toBe(controller.signal.reason);
+    expect(await dbService.searchSessions('routes')).toEqual(new Map([[session.id, null]]));
   });
 
   it('rolls back the whole batch when storing an attachment fails', async () => {

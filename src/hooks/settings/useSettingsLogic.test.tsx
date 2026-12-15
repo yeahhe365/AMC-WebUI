@@ -241,6 +241,42 @@ describe('useSettingsLogic', () => {
     unmount();
   });
 
+  it('restores each tab on entry without rerendering or rolling back a scroll in progress', () => {
+    vi.useFakeTimers();
+    const { result, unmount } = renderHook(() =>
+      useSettingsLogic({
+        isOpen: true,
+        currentSettings: DEFAULT_APP_SETTINGS,
+        onSave: vi.fn(),
+        onClearAllHistory: vi.fn(),
+        onClearCache: vi.fn(),
+        onImportHistory: vi.fn(),
+        t: (key: string) => key,
+      }),
+    );
+    try {
+      const container = document.createElement('div');
+      result.current.scrollContainerRef.current = container;
+      const beforeScroll = result.current;
+      container.scrollTop = 240;
+      act(() => result.current.handleContentScroll({ currentTarget: container } as UIEvent<HTMLDivElement>));
+      container.scrollTop = 260;
+      vi.advanceTimersToNextFrame();
+      expect(container.scrollTop).toBe(260);
+      expect(result.current).toBe(beforeScroll);
+
+      act(() => result.current.setActiveTab('interface'));
+      vi.advanceTimersToNextFrame();
+      expect(container.scrollTop).toBe(0);
+      act(() => result.current.setActiveTab('models'));
+      vi.advanceTimersToNextFrame();
+      expect(container.scrollTop).toBe(240);
+    } finally {
+      unmount();
+      vi.useRealTimers();
+    }
+  });
+
   it('does not save the scroll position while an anchor scroll lock is active', () => {
     vi.useFakeTimers();
     try {
@@ -264,8 +300,7 @@ describe('useSettingsLogic', () => {
         result.current.handleContentScroll(scrollEvent);
       });
 
-      // Mid-animation saves are suppressed so they cannot cancel the smooth
-      // scrollIntoView via the restore effect.
+      // Only the final position of a search jump should persist.
       expect(useSettingsUiStore.getState().scrollPositions.models).toBeUndefined();
 
       act(() => {

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import type { ModelCapabilities, ModelOption, ModelParameters, ThinkingLevel, ThirdPartyApiProtocol } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
-import { copyTextToClipboard } from '@/utils/clipboard';
+import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
 import { toastError, toastSuccess } from '@/stores/toastStore';
 import { getOrInferModelCapabilities } from '@/utils/model/knownModelsCatalog';
 import {
@@ -32,7 +32,7 @@ export function useModelConfigLogic({
 }: UseModelConfigLogicParams) {
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<TabType>('info');
-  const [copiedId, setCopiedId] = useState(false);
+  const { isCopied: copiedId, copyToClipboard } = useCopyToClipboard();
   const [showValidation, setShowValidation] = useState(false);
 
   const [name, setName] = useState('');
@@ -125,10 +125,8 @@ export function useModelConfigLogic({
       : undefined;
 
   const handleCopyId = async () => {
-    await copyTextToClipboard(id);
-    setCopiedId(true);
-    toastSuccess(t('thirdPartyToastCopied') || 'Copied to clipboard');
-    setTimeout(() => setCopiedId(false), 2000);
+    if (await copyToClipboard(id)) toastSuccess(t('thirdPartyToastCopied'));
+    else toastError(t('filePreviewCopyFailed'));
   };
 
   const handleResetParameters = () => {

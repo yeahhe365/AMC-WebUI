@@ -1,4 +1,8 @@
+import { scenarioPresetTranslations } from './scenarioPresets';
+
 export const scenariosTranslations = {
+  ...scenarioPresetTranslations,
+
   // PreloadedMessagesModal.tsx
   scenariosTitle: {
     en: 'Preset Scenarios',
@@ -216,6 +220,24 @@ export const scenariosTranslations = {
     ko: '메시지 업데이트',
     fr: 'Mettre à jour le message',
     de: 'Nachricht aktualisieren',
+  },
+  scenariosEditorMoveUp: {
+    en: 'Move message up',
+    zh: '上移消息',
+    ja: 'メッセージを上に移動',
+    es: 'Mover mensaje hacia arriba',
+    ko: '메시지 위로 이동',
+    fr: 'Déplacer le message vers le haut',
+    de: 'Nachricht nach oben verschieben',
+  },
+  scenariosEditorMoveDown: {
+    en: 'Move message down',
+    zh: '下移消息',
+    ja: 'メッセージを下に移動',
+    es: 'Mover mensaje hacia abajo',
+    ko: '메시지 아래로 이동',
+    fr: 'Déplacer le message vers le bas',
+    de: 'Nachricht nach unten verschieben',
   },
   scenariosEditScenarioTitle: {
     en: 'Edit scenario',
@@ -571,6 +593,15 @@ export const scenariosTranslations = {
     ko: '버리고 닫기',
     fr: 'Ignorer et fermer',
     de: 'Verwerfen und schließen',
+  },
+  scenariosConfirmBackConfirm: {
+    en: 'Discard and go back',
+    zh: '放弃并返回',
+    ja: '破棄して戻る',
+    es: 'Descartar y volver',
+    ko: '변경사항을 버리고 돌아가기',
+    fr: 'Ignorer et revenir',
+    de: 'Verwerfen und zurück',
   },
   scenariosConfirmDeleteTitle: {
     en: 'Delete scenario?',

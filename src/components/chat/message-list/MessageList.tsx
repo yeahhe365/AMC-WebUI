@@ -3,6 +3,8 @@ import React, { useContext, useEffect, useLayoutEffect, useMemo } from 'react';
 import { ArrowDown } from 'lucide-react';
 import { Virtuoso } from 'react-virtuoso';
 import { Message } from '@/components/message/Message';
+import { TranscriptSearchBar } from './TranscriptSearchBar';
+import { useTranscriptSearch, closeTranscriptSearch } from './hooks/useTranscriptSearch';
 import { TurnNavigator } from './TurnNavigator';
 import { useTurnNavigation } from './hooks/useTurnNavigation';
 import { TextSelectionToolbar } from './TextSelectionToolbar';
@@ -73,6 +75,8 @@ const MessageListComponent: React.FC = () => {
   const renderBuffer = useResponsiveValue(PHONE_RENDER_BUFFER, DESKTOP_RENDER_BUFFER);
   const messages = useChatStore((state) => state.activeMessages);
   const { activeSessionId, currentChatSettings, isLoading } = useChatState(appSettings);
+  const isEditing = useChatStore((state) => Boolean(state.editingMessageId));
+  const canFollowUp = !isEditing && !isLoading;
   const chatInputHeight = useUIStore((state) => state.chatInputHeight);
   const { onSendMessage } = useChatInputRuntime();
   const {
@@ -98,7 +102,7 @@ const MessageListComponent: React.FC = () => {
         return;
       }
 
-      onSendMessage(followupPrompt, { isOpenUiFollowUp: true });
+      onSendMessage(followupPrompt, { isOpenUiFollowUp: true, files: [] });
     },
     [language, onSendMessage],
   );
@@ -125,15 +129,6 @@ const MessageListComponent: React.FC = () => {
   const mcpPairMap = useMemo(() => new Map(mcpPairs.map((pair) => [pair.parentId, pair])), [mcpPairs]);
   const userMessageCollapse = useExpandedUserMessages(activeSessionId);
 
-  // Warm the lazily-loaded renderer/diagram chunks at mount so a message's
-  // first render doesn't have to wait on a chunk download (fallback→real DOM
-  // swaps and their height changes are what makes Virtuoso jump).
-  useEffect(() => {
-    void import('@/components/message/MathMarkdownRenderer').catch(() => {});
-    void import('@/components/message/blocks/MermaidBlock').catch(() => {});
-    void import('@/components/message/blocks/GraphvizBlock').catch(() => {});
-  }, []);
-
   const {
     previewFile,
     isHtmlPreviewModalOpen,
@@ -158,15 +153,31 @@ const MessageListComponent: React.FC = () => {
     handleScrollerRef,
     atBottom,
     setAtBottom,
-    onRangeChanged,
     handleTotalListHeightChanged,
     isScrollRestored,
     initialTopMostItemIndex,
     scrollToTurn,
+    scrollToMessage,
     scrollToBottom,
     scrollerRef,
     handleScroll,
-  } = useMessageListScroll({ messages: visibleMessages, setScrollContainerRef, activeSessionId });
+  } = useMessageListScroll({ messages: visibleMessages, setScrollContainerRef, activeSessionId, chatInputHeight });
+
+  const pendingScrollToLatestId = useChatStore((state) => state.pendingScrollToLatestId);
+  const latestMessageId = visibleMessages.at(-1)?.id;
+  useEffect(() => {
+    if (!pendingScrollToLatestId || pendingScrollToLatestId !== latestMessageId) return;
+    useChatStore.setState({ pendingScrollToLatestId: null });
+    scrollToBottom('auto');
+  }, [latestMessageId, pendingScrollToLatestId, scrollToBottom]);
+
+  const search = useTranscriptSearch({
+    messages: visibleMessages,
+    scroller: scrollerRef,
+    scrollToMessage,
+    userMessageCollapse,
+    chatInputHeight,
+  });
 
   const previewScrollRef = useContext(ChatPreviewContext)?.captureReadingPosition;
   useLayoutEffect(() => {
@@ -213,6 +224,7 @@ const MessageListComponent: React.FC = () => {
           <Message
             key={message.id}
             message={message}
+            hasUserPrompt={turn !== undefined}
             sessionTitle={sessionTitle}
             prevMessage={index > 0 ? visibleMessages[index - 1] : undefined}
             messageIndex={index}
@@ -221,12 +233,12 @@ const MessageListComponent: React.FC = () => {
             onRetryMessage={onRetryMessage}
             onImageClick={handleFileClick}
             onOpenHtmlPreview={handleOpenHtmlPreview}
-            onLiveArtifactFollowUp={handleLiveArtifactFollowUp}
+            onLiveArtifactFollowUp={canFollowUp ? handleLiveArtifactFollowUp : undefined}
             showThoughts={currentChatSettings.showThoughts}
             onContinueGeneration={onContinueGeneration}
             onForkMessage={onForkMessage}
             onSwitchVariant={onSwitchVariant}
-            onSuggestionClick={onFollowUpSuggestionClick}
+            onSuggestionClick={canFollowUp ? onFollowUpSuggestionClick : undefined}
             onSuggestionFill={onFollowUpSuggestionFill}
             onOpenSidePanel={onOpenSidePanel}
             onConfigureFile={message.role === 'user' ? handleConfigureFile : undefined}
@@ -238,6 +250,7 @@ const MessageListComponent: React.FC = () => {
       );
     },
     [
+      canFollowUp,
       currentChatSettings.showThoughts,
       handleConfigureFile,
       handleFileClick,
@@ -264,6 +277,7 @@ const MessageListComponent: React.FC = () => {
 
   return (
     <>
+      {search && <TranscriptSearchBar {...search} scroller={scrollerRef} />}
       {visibleMessages.length > 0 && (
         <div
           ref={transcriptRef}
@@ -276,13 +290,12 @@ const MessageListComponent: React.FC = () => {
             ref={virtuosoRef}
             data={visibleMessages}
             defaultItemHeight={160}
-            initialTopMostItemIndex={initialTopMostItemIndex}
+            initialTopMostItemIndex={search?.index ?? initialTopMostItemIndex}
             scrollerRef={handleScrollerRef}
             atBottomStateChange={setAtBottom}
             atBottomThreshold={SCROLL_BOTTOM_THRESHOLD_PX}
             followOutput={isScrollRestored && isLoading && atBottom ? followOutput : false}
             computeItemKey={(_, message) => message.id}
-            rangeChanged={onRangeChanged}
             totalListHeightChanged={handleTotalListHeightChanged}
             increaseViewportBy={renderBuffer}
             minOverscanItemCount={{ top: 2, bottom: 1 }}
@@ -299,16 +312,19 @@ const MessageListComponent: React.FC = () => {
           {isScrollRestored && !atBottom && (
             <button
               type="button"
+              data-searching={search ? true : undefined}
+              aria-label={t('messageJumpToLatest')}
               className={`${css.jumpToLatest} absolute left-1/2 z-20 min-h-11 -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-3 text-xs font-medium text-[var(--theme-text-secondary)] shadow-sm hover:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
               style={{ bottom: chatInputHeight + 8 }}
               onClick={(event) => {
                 if (event.detail === 0) scrollerRef?.focus({ preventScroll: true });
                 const reduceMotion = targetWindow.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                if (search) closeTranscriptSearch();
                 scrollToBottom(reduceMotion ? 'auto' : 'smooth');
               }}
             >
               <ArrowDown size={15} aria-hidden="true" />
-              {t('messageJumpToLatest')}
+              <span>{t('messageJumpToLatest')}</span>
             </button>
           )}
 
@@ -349,7 +365,7 @@ const MessageListComponent: React.FC = () => {
         isHtmlPreviewModalOpen={isHtmlPreviewModalOpen}
         htmlPreview={htmlPreview}
         handleCloseHtmlPreview={handleCloseHtmlPreview}
-        handleLiveArtifactFollowUp={handleLiveArtifactFollowUp}
+        handleLiveArtifactFollowUp={canFollowUp ? handleLiveArtifactFollowUp : undefined}
         configuringFile={configuringFile}
         setConfiguringFile={setConfiguringFile}
         handleSaveFileConfig={handleSaveFileConfig}

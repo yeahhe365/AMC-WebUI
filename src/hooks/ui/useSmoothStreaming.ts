@@ -7,6 +7,7 @@ const FENCED_CODE_BLOCK_REGEX = /(```[\s\S]*?```|```[\s\S]*$)/g;
 /** Matches GitHub Flavored Markdown table delimiter rows (e.g. `|---|---|` or `|:---:|:---|`). */
 const GFM_TABLE_REGEX = /(?:^|\n)\|[^\n]*\|\s*\n\|(?:\s*:?-{3,}:?\s*\|)+/;
 const RENDER_THROTTLE_MS = 60;
+const OPEN_UI_FENCE = new RegExp('^[ \\t]*(?:`{3,}|~{3,})[ \\t]*' + OPEN_UI_FENCE_LANGUAGE + '(?=\\s|$)', 'im');
 const DEFAULT_CHARS_PER_FRAME = 1;
 const CATCH_UP_SPEEDS = [
   { lagThreshold: 200, charsPerFrame: 15 },
@@ -43,132 +44,50 @@ const getCharsToAdd = (lag: number): number =>
 export const useSmoothStreaming = (text: string | undefined | null, isStreaming: boolean) => {
   const safeText = text || '';
   const isDocumentHidden = typeof document !== 'undefined' && document.hidden;
-  // Classify the content once per text value. The table check in particular
-  // splits the whole string (array allocation); memoizing keeps that off the
-  // hot path and avoids running it twice per render (bypass + line-by-line).
-  const textClassification = useMemo(
-    () => ({
-      hasSensitiveTable: hasStreamingSensitiveMarkdownTable(safeText),
-      hasOpenUiFence: safeText.includes(`\`\`\`${OPEN_UI_FENCE_LANGUAGE}`),
-      isHtmlArtifact: isLikelyStreamingHtmlArtifact(safeText) || hasStreamingMarkupFence(safeText),
-    }),
-    [safeText],
-  );
-  const shouldBypassAnimation =
-    isStreaming &&
-    (textClassification.hasSensitiveTable || textClassification.isHtmlArtifact || textClassification.hasOpenUiFence);
-  // Tables grow line-by-line (smooth height) even in bypass mode, because an
-  // artifact must appear atomically (partial HTML cannot render) while a
-  // table only needs its rows to keep arriving. Artifact candidates and a
-  // hidden document must still swap to the full text at once.
-  const shouldGrowLineByLine = isStreaming && textClassification.hasSensitiveTable;
+  // History never animates. Only split a live reply into fenced segments if it could contain a table.
+  const displayMode = useMemo(() => {
+    if (!isStreaming) return 'instant';
+    if (safeText.includes('|') && hasStreamingSensitiveMarkdownTable(safeText)) return 'line';
+    if (OPEN_UI_FENCE.test(safeText) || isLikelyStreamingHtmlArtifact(safeText) || hasStreamingMarkupFence(safeText)) {
+      return 'instant';
+    }
+    return 'character';
+  }, [isStreaming, safeText]);
   const [displayedText, setDisplayedText] = useState(isStreaming ? '' : safeText);
 
   const displayedTextRef = useRef(isStreaming ? '' : safeText);
-  const targetTextRef = useRef(safeText);
-  const animationFrameRef = useRef<number | null>(null);
   const lastRenderTimeRef = useRef<number>(0);
 
   useEffect(() => {
-    targetTextRef.current = safeText;
-
-    // Skip character-by-character animation when the content contains markdown
-    // tables or artifact candidates, because repeatedly reparsing partial
-    // table/artifact states creates visible structural jank in the chat bubble.
-    // Markdown tables still grow displayedText line-by-line (see the animate
-    // loop below) instead of swapping the whole received text at once, so a
-    // mid-stream table never changes the message height abruptly. Artifact
-    // candidates need the full text at once (partial HTML cannot render
-    // meaningfully), so they swap immediately.
-    if (shouldBypassAnimation && !shouldGrowLineByLine) {
+    if (displayMode === 'instant') {
       displayedTextRef.current = safeText;
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
       return;
     }
+    if (displayedTextRef.current === safeText) return;
 
-    if (!isStreaming) {
-      if (displayedTextRef.current !== safeText) {
-        displayedTextRef.current = safeText;
-      }
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-    }
-  }, [safeText, isStreaming, shouldBypassAnimation, shouldGrowLineByLine]);
-
-  useEffect(() => {
-    if (!isStreaming) return;
-
+    let frame: number;
     const animate = (time: DOMHighResTimeStamp) => {
-      if (typeof document !== 'undefined' && document.hidden) {
-        animationFrameRef.current = null;
-        return;
-      }
+      if (typeof document !== 'undefined' && document.hidden) return;
 
-      const currentLength = displayedTextRef.current.length;
-      const targetLength = targetTextRef.current.length;
+      const current = displayedTextRef.current;
+      const lag = safeText.length - current.length;
+      const nextText =
+        displayMode === 'line'
+          ? getBypassNextText(current, safeText)
+          : safeText.slice(0, current.length + getCharsToAdd(lag));
+      displayedTextRef.current = nextText;
 
-      if (currentLength < targetLength) {
-        const lag = targetLength - currentLength;
-
-        // Bypass mode for tables advances to the next whole line so the message
-        // height grows smoothly instead of jumping to the full text.
-        const nextText = shouldGrowLineByLine
-          ? getBypassNextText(displayedTextRef.current, targetTextRef.current)
-          : targetTextRef.current.slice(0, currentLength + getCharsToAdd(lag));
-        displayedTextRef.current = nextText;
-
-        const isFinishedCatchingUp = nextText.length >= targetLength;
-
-        if (isFinishedCatchingUp || time - lastRenderTimeRef.current > RENDER_THROTTLE_MS) {
-          setDisplayedText(nextText);
-          lastRenderTimeRef.current = time;
-        }
-
-        if (isFinishedCatchingUp) {
-          animationFrameRef.current = null;
-        } else {
-          animationFrameRef.current = requestAnimationFrame(animate);
-        }
-      } else if (currentLength > targetLength) {
-        displayedTextRef.current = targetTextRef.current;
-        setDisplayedText(targetTextRef.current);
+      const caughtUp = nextText.length === safeText.length;
+      if (caughtUp || time - lastRenderTimeRef.current > RENDER_THROTTLE_MS) {
+        setDisplayedText(nextText);
         lastRenderTimeRef.current = time;
-        animationFrameRef.current = null;
-      } else {
-        animationFrameRef.current = null;
       }
+      if (!caughtUp) frame = requestAnimationFrame(animate);
     };
 
-    if (!animationFrameRef.current && displayedTextRef.current !== targetTextRef.current) {
-      animationFrameRef.current = requestAnimationFrame(animate);
-    }
+    frame = requestAnimationFrame(animate);
+    return () => cancelAnimationFrame(frame);
+  }, [displayMode, safeText]);
 
-    return () => {
-      if (animationFrameRef.current) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-    };
-  }, [isStreaming, safeText, shouldGrowLineByLine]);
-
-  // While the tab is hidden there are no animation frames to drive the typing
-  // effect, so surface the full text immediately. Non-table bypass modes
-  // (artifact candidates) also swap to the full text at once because a partial
-  // component declaration cannot render meaningfully. Markdown tables return the
-  // incrementally-grown displayedText so the height changes smoothly instead of
-  // jumping.
-  if (isDocumentHidden && isStreaming) {
-    return safeText;
-  }
-
-  if (shouldBypassAnimation && !shouldGrowLineByLine) {
-    return safeText;
-  }
-
-  return isStreaming ? displayedText : safeText;
+  return isDocumentHidden || displayMode === 'instant' ? safeText : displayedText;
 };

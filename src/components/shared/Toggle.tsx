@@ -40,7 +40,7 @@ export const Toggle: React.FC<{
   return (
     <label
       htmlFor={id}
-      className={`inline-flex items-center ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
+      className={`inline-flex items-center pointer-coarse:min-h-11 ${disabled ? 'cursor-not-allowed' : 'cursor-pointer'}`}
       onClick={(event) => {
         if (event.target !== event.currentTarget && (event.target as HTMLElement).tagName !== 'INPUT') {
           event.preventDefault();

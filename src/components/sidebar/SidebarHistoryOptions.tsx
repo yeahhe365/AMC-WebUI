@@ -16,7 +16,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/shared/DropdownMenu';
-import { SIDEBAR_TOOL_BUTTON_CLASS } from './sidebarStyles';
+import { SIDEBAR_MENU_CLASS, SIDEBAR_TOOL_BUTTON_CLASS } from './sidebarStyles';
 import type { HistoryDisplayMode } from './useHistorySidebarLogic';
 
 interface SidebarHistoryOptionsProps {
@@ -57,7 +57,12 @@ export const SidebarHistoryOptions: React.FC<SidebarHistoryOptionsProps> = ({
           )}
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent portalled={false} align="end" className="w-52" aria-label={t('historyOptions')}>
+      <DropdownMenuContent
+        portalled={false}
+        align="end"
+        className={`${SIDEBAR_MENU_CLASS} w-52`}
+        aria-label={t('historyOptions')}
+      >
         <DropdownMenuLabel className={optionLabelClass}>{t('historyViewSection')}</DropdownMenuLabel>
         {onDisplayModeChange && (
           <DropdownMenuRadioGroup aria-label={t('historyViewOptions')} value={displayMode}>

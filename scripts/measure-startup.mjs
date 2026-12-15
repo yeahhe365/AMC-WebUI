@@ -57,11 +57,17 @@ function listFiles(root) {
   });
 }
 const files = listFiles(dist);
-// The shell immediately renders this lazy component. Its closure must survive
-// image cache churn even though it is outside the entry's static JS budget.
+// Offline startup can restore a saved chat. Its sidebar, Markdown and OpenUI cards
+// must survive runtime cache eviction even though they load on demand.
 const offlineRequiredFiles = new Set(visited);
 for (const asset of files) {
-  if (/^assets\/HistorySidebar-.*\.js$/.test(asset.file)) walk(path.join(dist, asset.file), offlineRequiredFiles);
+  if (
+    /^assets\/(HistorySidebar|SidebarGroupSortDnd|MessageText|StandardMarkdownRenderer|OpenUiAnswerBlock)-.*\.js$/.test(
+      asset.file,
+    )
+  ) {
+    walk(path.join(dist, asset.file), offlineRequiredFiles);
+  }
 }
 const serviceWorker = fs.readFileSync(path.join(dist, 'sw.js'), 'utf8');
 const precacheFiles = new Set(

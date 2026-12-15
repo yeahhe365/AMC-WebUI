@@ -21,13 +21,19 @@ export const isNavigableVideoFile = (file: { name?: string; type?: string; fileU
 const partMimeType = (part: ContentPart): string | undefined =>
   'inlineData' in part ? part.inlineData?.mimeType : 'fileData' in part ? part.fileData?.mimeType : undefined;
 
-const collectDeduped = (
-  selectedFiles: UploadedFile[],
-  activeMessages: ChatMessage[],
-  keep: (file: UploadedFile) => boolean,
-): UploadedFile[] => {
+// Pending attachments take precedence over historical files with the same id.
+const sessionAttachments = (selectedFiles: UploadedFile[], activeMessages: ChatMessage[]) => {
+  const files = [...selectedFiles];
+  for (const message of activeMessages) {
+    const attachments = message.files;
+    if (attachments) files.push(...attachments);
+  }
+  return files;
+};
+
+const collectDeduped = (files: UploadedFile[], keep: (file: UploadedFile) => boolean): UploadedFile[] => {
   const byId = new Map<string, UploadedFile>();
-  for (const file of [...selectedFiles, ...activeMessages.flatMap((message) => message.files ?? [])]) {
+  for (const file of files) {
     if (file && keep(file) && !byId.has(file.id)) {
       byId.set(file.id, file);
     }
@@ -35,39 +41,46 @@ const collectDeduped = (
   return [...byId.values()];
 };
 
-/**
- * Collect every PDF of the current session: pending attachments first (they are
- * what the user is about to send), then files attached to historical messages.
- * Deduplicated by file id, order preserved.
- */
-const collectSessionPdfFiles = (selectedFiles: UploadedFile[], activeMessages: ChatMessage[]): UploadedFile[] =>
-  collectDeduped(selectedFiles, activeMessages, isPdfFile);
-
-/** Collect every video attachment of the current session, same ordering rules (including YouTube). */
-const collectSessionVideoFiles = (selectedFiles: UploadedFile[], activeMessages: ChatMessage[]): UploadedFile[] =>
-  collectDeduped(selectedFiles, activeMessages, isNavigableVideoFile);
-
 /** Collect every audio attachment of the current session, same ordering rules. */
 export const collectSessionAudioFiles = (
   selectedFiles: UploadedFile[],
   activeMessages: ChatMessage[],
-): UploadedFile[] => collectDeduped(selectedFiles, activeMessages, isAudioFile);
+): UploadedFile[] => collectDeduped(sessionAttachments(selectedFiles, activeMessages), isAudioFile);
 
 /** Collect every image attachment of the current session, same ordering rules. */
 export const collectSessionImageFiles = (
   selectedFiles: UploadedFile[],
   activeMessages: ChatMessage[],
-): UploadedFile[] => collectDeduped(selectedFiles, activeMessages, isImageFile);
+): UploadedFile[] => collectDeduped(sessionAttachments(selectedFiles, activeMessages), isImageFile);
 
-export const collectSessionMediaFiles = (
-  selectedFiles: UploadedFile[],
-  activeMessages: ChatMessage[],
-): { pdfs: UploadedFile[]; videos: UploadedFile[]; audios: UploadedFile[]; images: UploadedFile[] } => ({
-  pdfs: collectSessionPdfFiles(selectedFiles, activeMessages),
-  videos: collectSessionVideoFiles(selectedFiles, activeMessages),
-  audios: collectSessionAudioFiles(selectedFiles, activeMessages),
-  images: collectSessionImageFiles(selectedFiles, activeMessages),
-});
+export const collectSessionMediaFiles = (selectedFiles: UploadedFile[], activeMessages: ChatMessage[]) => {
+  const files = sessionAttachments(selectedFiles, activeMessages);
+  return {
+    pdfs: collectDeduped(files, isPdfFile),
+    videos: collectDeduped(files, isNavigableVideoFile),
+    audios: collectDeduped(files, isAudioFile),
+    images: collectDeduped(files, isImageFile),
+  };
+};
+
+// All inline locators read the same immutable store arrays. Weak keys let old
+// sessions and discarded drafts go when the store releases them.
+type SessionMedia = ReturnType<typeof collectSessionMediaFiles>;
+const mediaByMessages = new WeakMap<ChatMessage[], WeakMap<UploadedFile[], SessionMedia>>();
+
+export const selectSessionMediaFiles = (state: { activeMessages: ChatMessage[]; selectedFiles: UploadedFile[] }) => {
+  const { activeMessages, selectedFiles } = state;
+  let byDraft = mediaByMessages.get(activeMessages);
+  if (!byDraft) {
+    byDraft = new WeakMap();
+    mediaByMessages.set(activeMessages, byDraft);
+  }
+  const cached = byDraft.get(selectedFiles);
+  if (cached) return cached;
+  const media = collectSessionMediaFiles(selectedFiles, activeMessages);
+  byDraft.set(selectedFiles, media);
+  return media;
+};
 
 /** True when any API part carries a PDF payload (inline or Files-API reference). */
 export const partsContainPdf = (parts: ContentPart[] | undefined): boolean =>

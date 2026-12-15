@@ -8,6 +8,7 @@ import {
   type ChatSettings,
 } from '@/types';
 import type { File as GeminiFile } from '@google/genai';
+import { useHasOpened } from '@/hooks/ui/useHasOpened';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 
 const LazyFileConfigModal = lazyNamedComponent(() => import('@/components/modals/FileConfigModal'), 'FileConfigModal');
@@ -103,6 +104,8 @@ export const ChatInputFileModals: React.FC<ChatInputFileModalsProps> = ({
   onSaveFileConfig,
   previewNavigation,
 }) => {
+  const hasOpenedTokenModal = useHasOpened(showTokenModal);
+
   return (
     <>
       {configuringFile && (
@@ -118,17 +121,19 @@ export const ChatInputFileModals: React.FC<ChatInputFileModalsProps> = ({
         </Suspense>
       )}
 
-      <Suspense fallback={null}>
-        <LazyTokenCountModal
-          isOpen={showTokenModal}
-          onClose={() => setShowTokenModal(false)}
-          initialText={inputText}
-          initialFiles={selectedFiles}
-          appSettings={appSettings}
-          availableModels={availableModels}
-          currentModelId={currentModelId}
-        />
-      </Suspense>
+      {hasOpenedTokenModal && (
+        <Suspense fallback={null}>
+          <LazyTokenCountModal
+            isOpen={showTokenModal}
+            onClose={() => setShowTokenModal(false)}
+            initialText={inputText}
+            initialFiles={selectedFiles}
+            appSettings={appSettings}
+            availableModels={availableModels}
+            currentModelId={currentModelId}
+          />
+        </Suspense>
+      )}
 
       {showLibraryPicker && setShowLibraryPicker && onImportFromLibrary && (
         <Suspense fallback={null}>
@@ -165,22 +170,24 @@ export const ChatInputFileModals: React.FC<ChatInputFileModalsProps> = ({
         </Suspense>
       )}
 
-      <Suspense fallback={null}>
-        <LazyFilePreviewModal
-          file={previewFile}
-          onClose={onClosePreview}
-          onPrev={previewNavigation.handlePrevImage}
-          onNext={previewNavigation.handleNextImage}
-          hasPrev={previewNavigation.currentImageIndex > 0}
-          hasNext={
-            previewNavigation.currentImageIndex !== -1 &&
-            previewNavigation.currentImageIndex < previewNavigation.inputImages.length - 1
-          }
-          onSaveText={onSaveTextFile}
-          onConvertToContext={onConvertToContext}
-          initialEditMode={isPreviewEditable}
-        />
-      </Suspense>
+      {previewFile && (
+        <Suspense fallback={null}>
+          <LazyFilePreviewModal
+            file={previewFile}
+            onClose={onClosePreview}
+            onPrev={previewNavigation.handlePrevImage}
+            onNext={previewNavigation.handleNextImage}
+            hasPrev={previewNavigation.currentImageIndex > 0}
+            hasNext={
+              previewNavigation.currentImageIndex !== -1 &&
+              previewNavigation.currentImageIndex < previewNavigation.inputImages.length - 1
+            }
+            onSaveText={onSaveTextFile}
+            onConvertToContext={onConvertToContext}
+            initialEditMode={isPreviewEditable}
+          />
+        </Suspense>
+      )}
     </>
   );
 };

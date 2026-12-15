@@ -6,6 +6,4 @@ export type SettingsUpdateHandler = <K extends keyof AppSettings>(key: K, value:
 export interface SettingsTransferProps {
   onInstallPwa: () => void;
   installState: PwaInstallState;
-  onImportScenarios: (file: File) => void;
-  onExportScenarios: () => void;
 }

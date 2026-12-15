@@ -4,15 +4,12 @@ import { type UploadedFile } from '@/types';
 import { ChevronLeft, ChevronRight, FileCode2 } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { FilePreviewHeader, type FilePreviewHeaderHandle } from '@/components/shared/file-preview/FilePreviewHeader';
 import { ToolbarButton } from '@/components/shared/file-preview/FloatingToolbar';
 import { ImageViewer } from '@/components/shared/file-preview/ImageViewer';
-import { TextFileViewer } from '@/components/shared/file-preview/TextFileViewer';
-import { VideoPlayer, type VideoPlayerHandle } from '@/components/shared/file-preview/VideoPlayer';
-import { AudioPreviewViewer, type AudioPreviewViewerRef } from '@/components/shared/file-preview/AudioPreviewViewer';
-import { DocxViewer } from '@/components/shared/file-preview/DocxViewer';
-import { SpreadsheetViewer } from '@/components/shared/file-preview/SpreadsheetViewer';
-import { ZipViewer } from '@/components/shared/file-preview/ZipViewer';
+import type { VideoPlayerHandle } from '@/components/shared/file-preview/VideoPlayer';
+import type { AudioPreviewViewerRef } from '@/components/shared/file-preview/AudioPreviewViewer';
 import { IconYoutube } from '@/components/icons';
 import { copyFileToClipboard } from '@/utils/file/fileClipboard';
 import { cleanupFilePreviewUrl, fileToBlobUrl } from '@/utils/file/filePreviewUrls';
@@ -35,7 +32,48 @@ import { VideoSubtitlesDrawer } from '@/components/shared/file-preview/video/Vid
 import { useFileSubtitles } from './useFileSubtitles';
 import { ConfirmationModal } from './ConfirmationModal';
 
+const TextFileViewer = lazyNamedComponent(
+  () => import('@/components/shared/file-preview/TextFileViewer'),
+  'TextFileViewer',
+);
+const DocxViewer = lazyNamedComponent(() => import('@/components/shared/file-preview/DocxViewer'), 'DocxViewer');
+const SpreadsheetViewer = lazyNamedComponent(
+  () => import('@/components/shared/file-preview/SpreadsheetViewer'),
+  'SpreadsheetViewer',
+);
+const ZipViewer = lazyNamedComponent(() => import('@/components/shared/file-preview/ZipViewer'), 'ZipViewer');
+const VideoPlayer = lazyNamedComponent(() => import('@/components/shared/file-preview/VideoPlayer'), 'VideoPlayer');
+const AudioPreviewViewer = lazyNamedComponent(
+  () => import('@/components/shared/file-preview/AudioPreviewViewer'),
+  'AudioPreviewViewer',
+);
 const LazyPdfViewer = lazyNamedComponent(() => import('@/components/shared/file-preview/PdfViewerEntry'), 'PdfViewer');
+
+function FilePreviewBody({ children, loadingLabel }: { children: React.ReactNode; loadingLabel: string }) {
+  const { t } = useI18n();
+  const statusClass = 'flex h-full w-full items-center justify-center text-white/70';
+  return (
+    <div className="flex-grow w-full min-h-0 overflow-hidden relative">
+      <ErrorBoundary
+        fallback={
+          <div role="alert" className={statusClass}>
+            {t('filePreviewFailedTextContent')}
+          </div>
+        }
+      >
+        <Suspense
+          fallback={
+            <div role="status" className={statusClass}>
+              {loadingLabel}
+            </div>
+          }
+        >
+          {children}
+        </Suspense>
+      </ErrorBoundary>
+    </div>
+  );
+}
 
 interface FilePreviewModalProps {
   file: UploadedFile | null;
@@ -49,6 +87,8 @@ interface FilePreviewModalProps {
   onConvertToContext?: (contextFile: File) => void | Promise<void>;
   docked?: boolean;
   returnFocusRef?: RefObject<HTMLElement | null>;
+  initialPdfPage?: number | null;
+  onPdfPageChange?: (page: number) => void;
 }
 
 interface FilePreviewModalContentProps extends Omit<FilePreviewModalProps, 'file'> {
@@ -67,6 +107,8 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   onConvertToContext,
   docked = false,
   returnFocusRef,
+  initialPdfPage,
+  onPdfPageChange,
 }) => {
   const { t } = useI18n();
   const { document: targetDocument, window: targetWindow } = useWindowContext();
@@ -75,6 +117,8 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   const currentThemeId = useSettingsStore((state) => state.currentTheme.id);
   const isDocxCandidate = isDocxFile(file);
   const [isEditing, setIsEditing] = useState(initialEditMode);
+  // Switching between a dock and a dialog remounts the viewer. Restore the page once per mount.
+  const [restorePdfPage, setRestorePdfPage] = useState(initialPdfPage);
   const [loadedText, setLoadedText] = useState<string>();
   const [textDraft, setTextDraft] = useState<string>();
   const [nameDraft, setNameDraft] = useState<string>();
@@ -89,7 +133,6 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   const [docxPreviewError, setDocxPreviewError] = useState<string | null>(
     isDocxCandidate && file.textContent === undefined && !file.rawFile ? t('filePreviewWordUnavailable') : null,
   );
-  const [isDocxPreviewLoading, setIsDocxPreviewLoading] = useState(false);
   const [docxViewMode, setDocxViewMode] = useState<'rich' | 'text'>('rich');
   const [localPreviewUrl, setLocalPreviewUrl] = useState<string | null>(null);
   const [videoAspect, setVideoAspect] = useState<number | null>(null);
@@ -261,42 +304,22 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
   const isMarkdown = isText && isMarkdownFile(file);
   const youtubeEmbedUrl = isYoutube ? toYoutubeEmbedUrl(file.fileUri || file.name) : null;
 
+  const showRichDocx = docxViewMode === 'rich' && file.rawFile && !isEditing;
+  const needsDocxText = isDocx && !showRichDocx && docxPreviewContent === null && !docxPreviewError;
   useEffect(() => {
+    if (!needsDocxText || !file.rawFile) return;
     let cancelled = false;
-
-    if (!isDocx || file.textContent !== undefined) {
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    if (!file.rawFile) {
-      return () => {
-        cancelled = true;
-      };
-    }
-
-    setIsDocxPreviewLoading(true);
-
     void extractDocxText(file.rawFile)
       .then(({ text }) => {
-        if (cancelled) return;
-        setDocxPreviewContent(text);
+        if (!cancelled) setDocxPreviewContent(text);
       })
       .catch(() => {
-        if (cancelled) return;
-        setDocxPreviewError(t('filePreviewWordUnavailable'));
-      })
-      .finally(() => {
-        if (!cancelled) {
-          setIsDocxPreviewLoading(false);
-        }
+        if (!cancelled) setDocxPreviewError(t('filePreviewWordUnavailable'));
       });
-
     return () => {
       cancelled = true;
     };
-  }, [file, isDocx, t]);
+  }, [file.rawFile, needsDocxText, t]);
 
   const canNavigate = !isEditing && Boolean((hasPrev && onPrev) || (hasNext && onNext));
   const isNavigationHidden = (isVideo && !areControlsVisible) || isSubtitlesDrawerOpen;
@@ -315,6 +338,7 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
     <>
       <div
         ref={modalShellRef}
+        data-file-preview-shell=""
         tabIndex={-1}
         className="@container/file-preview relative flex h-full w-full flex-col outline-none"
         onMouseMove={handleModalMouseMove}
@@ -368,11 +392,11 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
           }`}
         />
 
-        <div className="flex-grow w-full min-h-0 overflow-hidden relative">
+        <FilePreviewBody loadingLabel={isPdf ? t('filePreviewLoadingPdfViewer') : t('loading')}>
           {isImage ? (
             <ImageViewer file={previewFile} />
           ) : isDocx ? (
-            docxViewMode === 'rich' && file.rawFile && !isEditing ? (
+            showRichDocx ? (
               <div className="w-full h-full flex flex-col relative">
                 <div className="flex-shrink-0 flex items-center justify-end px-4 py-2 border-b border-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-secondary)]/40 backdrop-blur-xs z-20">
                   <button
@@ -387,7 +411,7 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
                   <DocxViewer file={previewFile} />
                 </div>
               </div>
-            ) : isDocxPreviewLoading ? (
+            ) : needsDocxText ? (
               <div className="w-full h-full flex items-center justify-center text-white/70">
                 {t('filePreviewLoadingWord')}
               </div>
@@ -435,15 +459,12 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
               content={isEditing ? (textDraft ?? savedText) : savedText}
             />
           ) : isPdf ? (
-            <Suspense
-              fallback={
-                <div className="w-full h-full flex items-center justify-center text-white/70">
-                  {t('filePreviewLoadingPdfViewer')}
-                </div>
-              }
-            >
-              <LazyPdfViewer file={previewFile} />
-            </Suspense>
+            <LazyPdfViewer
+              file={previewFile}
+              targetPage={restorePdfPage}
+              onTargetPageConsumed={() => setRestorePdfPage(null)}
+              onCurrentPageChange={restorePdfPage ? undefined : onPdfPageChange}
+            />
           ) : isVideo ? (
             <div className="w-full h-full flex flex-row overflow-hidden relative">
               <div className="flex-1 min-w-0 h-full flex items-center justify-center p-2 sm:p-6 lg:p-8">
@@ -534,7 +555,7 @@ const FilePreviewModalContent: React.FC<FilePreviewModalContentProps> = ({
               <p>{t('filePreviewNotSupported')}</p>
             </div>
           )}
-        </div>
+        </FilePreviewBody>
       </div>
       <ConfirmationModal
         isOpen={discardAction !== null}
@@ -580,6 +601,8 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
   initialEditMode = false,
   docked,
   returnFocusRef,
+  initialPdfPage,
+  onPdfPageChange,
   onConvertToContext,
 }) => {
   if (!file) {
@@ -600,6 +623,8 @@ export const FilePreviewModal: React.FC<FilePreviewModalProps> = ({
       onConvertToContext={onConvertToContext}
       docked={docked}
       returnFocusRef={returnFocusRef}
+      initialPdfPage={initialPdfPage}
+      onPdfPageChange={onPdfPageChange}
     />
   );
 };

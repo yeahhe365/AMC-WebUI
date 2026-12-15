@@ -3,14 +3,18 @@ import { useI18n } from '@/contexts/I18nContext';
 import { type AppSettings, type ChatSettings, type ModelOption } from '@/types';
 import { Modal } from '@/components/shared/Modal';
 import { useResponsiveValue } from '@/hooks/ui/useDevice';
+import { DESKTOP_BREAKPOINT_PX } from '@/constants/layout';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { useSettingsLogic } from '@/hooks/settings/useSettingsLogic';
 import { PROVIDER_DETAIL_SETTINGS_ITEM_IDS } from '@/constants/settingsSearchCatalog';
+import { getSettingsCategory, SETTINGS_TAB_LABEL_KEYS, type SettingsTab } from '@/constants/settingsTabs';
 import { SettingsSidebar } from './SettingsSidebar';
 import { SettingsContent } from './SettingsContent';
 import { SettingsSearchResults } from './SettingsSearchResults';
+import { ModifiedSettingsList } from './ModifiedSettingsList';
 import { type SettingsTransferProps } from './settingsTypes';
 import type { LogViewerProps } from '@/components/log-viewer/LogViewer';
+import type { ScenarioStorage } from '@/hooks/scenarios/usePreloadedScenarios';
 import { useSettingsTransferActions } from '@/hooks/data-management/useSettingsTransferActions';
 import { useSettingsModalSearch } from './modal/useSettingsModalSearch';
 import { SettingsModalHeader } from './modal/SettingsModalHeader';
@@ -25,11 +29,10 @@ const findSettingsTrigger = (label: string): HTMLElement | null => {
   );
 };
 
-interface SettingsModalProps extends SettingsTransferProps {
+interface SettingsModalProps extends SettingsTransferProps, ScenarioStorage {
   isOpen: boolean;
   onClose: () => void;
   currentSettings: AppSettings;
-  currentThemeId: string;
   currentChatSettings?: ChatSettings;
   hasActiveSession?: boolean;
   availableModels: ModelOption[];
@@ -47,9 +50,8 @@ interface SettingsModalProps extends SettingsTransferProps {
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({
   isOpen,
-  onClose,
+  onClose: closeSettings,
   currentSettings,
-  currentThemeId,
   currentChatSettings: _currentChatSettings,
   hasActiveSession: _hasActiveSession = false,
   availableModels,
@@ -60,13 +62,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
   onOpenLogViewer,
   onInstallPwa,
   installState,
-  onImportScenarios,
-  onExportScenarios,
+  getScenariosWhenReady,
+  handleSaveAllScenarios,
   setAvailableModels,
 }) => {
   const { t } = useI18n();
   const panelId = useId();
-  const isCompact = useResponsiveValue(true, false, 767);
+  const isCompact = useResponsiveValue(true, false, DESKTOP_BREAKPOINT_PX - 1);
   const [liveSettings, setLiveSettings] = useState(currentSettings);
   const settingsReturnFocusRef = useRef<HTMLElement | null>(null);
   const prevIsOpenRef = useRef(isOpen);
@@ -93,7 +95,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     [onSave],
   );
 
-  const settingsTransferActions = useSettingsTransferActions();
+  const settingsTransferActions = useSettingsTransferActions({ getScenariosWhenReady, handleSaveAllScenarios });
 
   const {
     activeTab,
@@ -125,6 +127,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
 
   const {
     searchQuery,
+    modifiedOnly,
+    handleModifiedChange,
+    modifiedResults,
     setSearchQuery,
     isSearching,
     searchResults,
@@ -145,6 +150,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     isCompact,
     activeTab,
     settings: liveSettings,
+    availableModels,
     setActiveTab,
     scrollContainerRef,
     beginAnchorScroll,
@@ -152,8 +158,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
     t,
   });
 
-  const displayedTab = activeTab === 'api' ? 'gemini' : activeTab;
-  const activeTabLabelKey = tabs.find((tab) => tab.id === displayedTab)?.labelKey;
+  const displayedTab = getSettingsCategory(activeTab);
+  const activeTabLabelKey = SETTINGS_TAB_LABEL_KEYS[activeTab];
+  const navigate = (tab: SettingsTab) => {
+    handleTabChange(tab);
+    const returning = tab === 'general' || tab === displayedTab;
+    window.requestAnimationFrame(() => {
+      const trigger =
+        returning &&
+        scrollContainerRef.current?.querySelector<HTMLButtonElement>(`[data-settings-page="${activeTab}"]`);
+      if (trigger && trigger.offsetHeight) trigger.focus({ preventScroll: true });
+      else if (isCompact || tab !== getSettingsCategory(tab)) activeTabRef.current?.focus({ preventScroll: true });
+    });
+  };
+
+  const onClose = useCallback(() => {
+    // Escape removes the panel before React can deliver blur to draft fields.
+    scrollContainerRef.current?.querySelector<HTMLElement>('input:focus, textarea:focus')?.blur();
+    closeSettings();
+  }, [closeSettings, scrollContainerRef]);
 
   if (!isOpen) return null;
 
@@ -165,14 +188,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
         noPadding
         enterAnimationClassName=""
         ariaLabel={t('settingsTitle')}
-        contentClassName="flex h-dvh w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl sm:h-[min(86dvh,52rem)] sm:w-[90vw] sm:rounded-2xl md:flex-row [@media(max-height:480px)]:h-dvh [@media(max-height:480px)]:w-full [@media(max-height:480px)]:rounded-none"
+        backdropClassName="bg-black/45 backdrop-blur-sm"
+        contentClassName="group/settings flex h-dvh w-full max-w-6xl flex-col overflow-hidden bg-[var(--theme-bg-primary)] shadow-2xl md:flex-row lg:h-[min(88dvh,52rem)] lg:w-[94vw] lg:rounded-2xl [@media(max-height:480px)]:h-dvh [@media(max-height:480px)]:w-full [@media(max-height:480px)]:rounded-none"
         initialFocusRef={activeTabRef}
         returnFocusRef={settingsReturnFocusRef}
       >
         <SettingsSidebar
           tabs={tabs}
           activeTab={activeTab}
-          setActiveTab={handleTabChange}
+          setActiveTab={navigate}
           onClose={onClose}
           activeTabRef={activeTabRef}
           panelId={panelId}
@@ -184,6 +208,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           onCloseSearch={handleCloseSearch}
           searchQuery={searchQuery}
           onSearchChange={setSearchQuery}
+          modifiedOnly={modifiedOnly}
+          onModifiedChange={handleModifiedChange}
           searchExpanded={searchResults.length > 0}
           searchResultsId={searchResultsId}
           searchActiveOptionId={activeSearchOptionId}
@@ -193,40 +219,54 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
           data-settings-main-container="true"
           className="flex-1 flex flex-col min-w-0 min-h-0 bg-[var(--theme-bg-primary)] relative overflow-hidden"
         >
-          <SettingsModalHeader
-            activeTab={activeTab}
-            activeTabLabelKey={activeTabLabelKey}
-            isSearching={isSearching}
-            searchResultsCount={searchResults.length}
-            onClose={onClose}
-            liveSettings={liveSettings}
-          />
+          {(!isCompact || isSearching) && (
+            <SettingsModalHeader
+              isCompact={isCompact}
+              activeTab={activeTab}
+              activeTabLabelKey={activeTabLabelKey}
+              onBack={activeTab !== displayedTab && activeTab !== 'api' ? () => navigate(displayedTab) : undefined}
+              isSearching={isSearching}
+              modifiedOnly={modifiedOnly}
+              searchResultsCount={modifiedOnly ? modifiedResults.length : searchResults.length}
+              onClose={onClose}
+            />
+          )}
           <div
-            key={isSearching ? 'search-results' : 'settings-content'}
+            key={modifiedOnly ? 'modified-settings' : isSearching ? 'search-results' : 'settings-content'}
             ref={scrollContainerRef}
             onScroll={isSearching ? undefined : handleContentScroll}
             id={isSearching ? undefined : panelId}
             role={isSearching || isCompact ? undefined : 'tabpanel'}
             aria-labelledby={isSearching || isCompact ? undefined : `${panelId}-${displayedTab}`}
-            className={`min-h-0 flex-1 ${activeTab === 'providers' && !isSearching ? 'flex flex-col overflow-hidden' : 'custom-scrollbar overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 md:px-7 md:py-5'}`}
+            className={`min-h-0 flex-1 ${(activeTab === 'general' || (displayedTab === 'gemini' && activeTab !== 'providers' && activeTab !== 'geminiModels')) && isCompact && !isSearching ? 'bg-[var(--theme-bg-secondary)]' : ''} ${activeTab === 'providers' && !isSearching ? 'flex flex-col overflow-hidden' : 'custom-scrollbar overflow-x-hidden overflow-y-auto px-4 py-4 sm:px-6 md:px-7 md:py-5'}`}
           >
             {isSearching ? (
               <div className="max-w-3xl mx-auto w-full">
-                <SettingsSearchResults
-                  results={searchResults}
-                  onSelect={handleSelectSearchResult}
-                  selectedIndex={clampedSearchSelectedIndex}
-                  query={searchQuery}
-                />
+                {modifiedOnly ? (
+                  <ModifiedSettingsList
+                    results={modifiedResults}
+                    query={searchQuery}
+                    onSelect={handleSelectSearchResult}
+                    onReset={updateSettings}
+                    searchInputRef={searchInputRef}
+                  />
+                ) : (
+                  <SettingsSearchResults
+                    results={searchResults}
+                    onSelect={handleSelectSearchResult}
+                    selectedIndex={clampedSearchSelectedIndex}
+                    query={searchQuery}
+                  />
+                )}
               </div>
             ) : (
               <SettingsContent
+                onNavigate={navigate}
                 activeTab={activeTab}
                 initialShowProviderDetails={
                   pendingFocusId !== null && PROVIDER_DETAIL_SETTINGS_ITEM_IDS.has(pendingFocusId)
                 }
                 currentSettings={liveSettings}
-                currentThemeId={currentThemeId}
                 availableModels={availableModels}
                 updateSetting={updateSetting}
                 updateSettings={updateSettings}
@@ -234,8 +274,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 setAvailableModels={setAvailableModels}
                 onClearHistory={handleRequestClearHistory}
                 onClearCache={handleRequestClearCache}
-                onOpenLogViewer={() => {
-                  onOpenLogViewer();
+                onOpenLogViewer={(state) => {
+                  onOpenLogViewer(state);
                   onClose();
                 }}
                 onClearLogs={handleClearLogs}
@@ -246,10 +286,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({
                 onExportSettings={settingsTransferActions.onExportSettings}
                 onImportHistory={handleRequestImportHistory}
                 onExportHistory={settingsTransferActions.onExportHistory}
-                onImportScenarios={onImportScenarios}
-                onExportScenarios={onExportScenarios}
+                onImportScenarios={settingsTransferActions.onImportScenarios}
+                onExportScenarios={settingsTransferActions.onExportScenarios}
                 onCloseModal={onClose}
-                activeModelBadgeLabel={t('settingsDefaultModelBadge')}
               />
             )}
           </div>

@@ -280,6 +280,7 @@ export function useChatInputExpandSizing({
   );
   const compactEditorContentStyle = useMemo(() => getEditorContentStyle(fontSize, false, null, true), [fontSize]);
   return {
+    isShortViewport: viewportHeight <= 480,
     frameRef,
     frameStyle,
     compactFrameStyle,

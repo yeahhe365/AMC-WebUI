@@ -39,24 +39,23 @@ export function readOpenUiForm(value: unknown) {
 export const answerComponents = {
   Text: {
     props: z.object({ text }),
-    description:
-      'A short answer or explanation in plain text. Use Markdown outside the block for rich prose, links and code.',
+    description: 'A short answer in plain text.',
   },
   KeyPoints: {
     props: z.object({ heading: label, points: z.array(text).min(2).max(6) }),
-    description: 'A short set of key points that explain a concept, each adding a different idea.',
+    description: 'Explain a concept in 2–6 distinct points.',
   },
   Metric: {
     props: z.object({ label, value: label, detail: cell.optional() }),
-    description: 'A meaningful number or measurement, with a short optional explanation.',
+    description: 'A single measurement. Quote the value and include its unit when applicable.',
   },
   Comparison: {
     props: z.object({ columns: z.array(label).min(2).max(6), rows: z.array(z.array(cell).max(6)).min(1).max(30) }),
-    description: 'A table comparing choices on shared criteria. Each row must have one cell per column.',
+    description: 'Compare choices in 2–6 columns and 1–30 rows. Use one quoted cell per column, even for numbers.',
   },
   Flow: {
     props: z.object({ steps: z.array(label).min(2).max(12) }),
-    description: 'A simple diagram showing an ordered process or chain of causes.',
+    description: 'Show a process in 2–12 ordered steps.',
   },
   Branches: {
     props: z.object({
@@ -66,7 +65,7 @@ export const answerComponents = {
         .min(2)
         .max(4),
     }),
-    description: 'A diagram showing different outcomes of the same event or starting point.',
+    description: 'Show 2–4 possible outcomes of one event.',
   },
   Bars: {
     props: z.object({
@@ -77,20 +76,20 @@ export const answerComponents = {
         .min(2)
         .max(12),
     }),
-    description: 'Horizontal bars for comparing supplied nonnegative measurements in the same unit.',
+    description: 'Compare 2–12 nonnegative numbers in one unit (up to 24 characters). Use Comparison for larger sets.',
   },
   Checklist: {
     props: z.object({ items: z.array(text).min(1).max(24) }),
-    description: 'A checklist for steps the reader can mark complete independently.',
+    description: 'List 1–24 tasks the reader can mark complete.',
   },
   FollowUp: {
     props: z.object({ label, instruction: z.string().trim().min(1).max(2000) }),
-    description: 'A button that sends the given follow-up question when the reader clicks it.',
+    description: 'Offer a relevant question the reader can click to send.',
   },
   Form: {
     props: openUiFormSchema,
     description:
-      'Collect values and submit a follow-up. Each field has a unique ASCII key, a label and a kind. Use options only for select fields.',
+      'Describe how to use the submitted values. Give 1–12 fields unique keys matching [A-Za-z][A-Za-z0-9_.-]{0,79}. Supply 2–16 distinct options for each select only. A required select needs an explicit choice. A required checkbox must be checked.',
   },
 };
 
@@ -117,8 +116,7 @@ export function createAnswerLibrary<Component>(
         .max(MAX_OPEN_UI_COMPONENTS),
       ...answerHeaderSchema.shape,
     }),
-    description:
-      'Components in reading order, with an optional heading and one-sentence takeaway for structured replies.',
+    description: `Arrange 1–${MAX_OPEN_UI_COMPONENTS} components in reading order. Group related metrics together.`,
     component: getRenderer(ANSWER_ROOT_NAME),
   });
 

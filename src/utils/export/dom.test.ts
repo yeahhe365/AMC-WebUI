@@ -163,6 +163,40 @@ describe('wrapGetComputedStyleWithColorSanitizer', () => {
 });
 
 describe('prepareElementForExport', () => {
+  it('keeps OpenUI checklist states, follow-ups and form choices as static content without exporting drafts', async () => {
+    const container = document.createElement('div');
+    container.innerHTML = `
+      <section data-openui-answer>
+        <label><input type="checkbox"><span>Back up</span></label>
+        <label><input type="checkbox"><span>Test restore</span></label>
+        <button class="openui-follow-up-item"><span>Compare plans</span><svg></svg></button>
+        <form data-openui-form>
+          <label>Location<select><option value="">Select...</option><option>Local</option><option>Cloud</option></select><span aria-hidden="true">Local</span></label>
+          <span id="field-error">Required field</span>
+          <label>Notes<textarea>Personal draft</textarea></label>
+          <button type="submit"><span>Plan backup</span></button>
+        </form>
+        <button>Open preview</button>
+      </section>
+    `;
+    const checked = container.querySelector('input')!;
+    checked.checked = true;
+
+    const clone = await prepareElementForExport(container);
+
+    expect(clone.querySelector('form, input, textarea, select, button')).toBeNull();
+    expect(clone).toHaveTextContent('☑ Back up');
+    expect(clone).toHaveTextContent('☐ Test restore');
+    expect(clone).toHaveTextContent('Compare plans');
+    expect(clone).toHaveTextContent('Location (Local, Cloud)');
+    expect(clone.textContent?.match(/Local/g)).toHaveLength(1);
+    expect(clone).not.toHaveTextContent('Required field');
+    expect(clone).toHaveTextContent('Plan backup');
+    expect(clone).not.toHaveTextContent('Personal draft');
+    expect(clone).not.toHaveTextContent('Open preview');
+    expect(checked).toBeChecked();
+  });
+
   it('keeps previewable images, filenames, and folded source links in export snapshots', async () => {
     const container = document.createElement('div');
     container.innerHTML = `

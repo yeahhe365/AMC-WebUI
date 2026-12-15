@@ -1,13 +1,17 @@
 import React, { Suspense } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { LibraryItem, UploadedFile } from '@/types';
-import { FilePreviewModal } from '@/components/modals/FilePreviewModal';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 
 const LazyCreateTextFileEditor = lazyNamedComponent(
   () => import('@/components/modals/create-file/CreateTextFileEditor'),
   'CreateTextFileEditor',
+);
+
+const LazyFilePreviewModal = lazyNamedComponent(
+  () => import('@/components/modals/FilePreviewModal'),
+  'FilePreviewModal',
 );
 
 interface LibraryModalsProps {
@@ -46,14 +50,16 @@ export const LibraryModals: React.FC<LibraryModalsProps> = ({
   return (
     <>
       {previewFile && (
-        <FilePreviewModal
-          file={previewFile}
-          onClose={onClosePreview}
-          onPrev={onPrevPreview}
-          onNext={onNextPreview}
-          hasPrev={hasPrevPreview}
-          hasNext={hasNextPreview}
-        />
+        <Suspense fallback={null}>
+          <LazyFilePreviewModal
+            file={previewFile}
+            onClose={onClosePreview}
+            onPrev={onPrevPreview}
+            onNext={onNextPreview}
+            hasPrev={hasPrevPreview}
+            hasNext={hasNextPreview}
+          />
+        </Suspense>
       )}
 
       {deleteConfirmTarget && (

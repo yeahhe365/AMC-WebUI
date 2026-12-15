@@ -165,6 +165,18 @@ describe('createSyncedPersist', () => {
     expect(area.setItem).not.toHaveBeenCalled();
   });
 
+  it('cancels a pending draft when sending restores the saved empty state before flush', () => {
+    const empty = '{"drafts":{}}';
+    const area = makeArea(empty);
+    const { storage } = createSyncedPersist('k', { debounceMs: 300, storageArea: area });
+    storage.setItem('k', '{"drafts":{"chat":"Compare both options"}}');
+    storage.setItem('k', empty);
+    window.dispatchEvent(new Event('pagehide'));
+    vi.advanceTimersByTime(300);
+    expect(area.getItem('k')).toBe(empty);
+    expect(area.setItem).not.toHaveBeenCalled();
+  });
+
   it('removes item via removeItem and handles try/catch silently', () => {
     const area = {
       getItem: vi.fn(() => '{"a":1}'),

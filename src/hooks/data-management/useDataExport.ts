@@ -7,18 +7,18 @@ import { serializeSessionForPortableExport } from '@/utils/chat/session';
 import { triggerDownload } from '@/utils/export/core';
 import { redactExportedAppSettings } from '@/utils/secretRedaction';
 import { dbService } from '@/services/db/dbService';
-import { buildScenarioExportPayload } from '@/features/scenarios/scenarioLibrary';
+import { buildScenarioExportPayload } from '@/features/scenarios/scenarioData';
 import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import { modelPreferencesBackupSchema } from '@/schemas/modelPreferencesBackupSchema';
 
 interface UseDataExportProps {
   appSettings: AppSettings;
   savedGroups: ChatGroup[];
-  savedScenarios: SavedScenario[];
+  getScenariosWhenReady: () => Promise<SavedScenario[]>;
   t: (key: string) => string;
 }
 
-export const useDataExport = ({ appSettings, savedGroups, savedScenarios, t }: UseDataExportProps) => {
+export const useDataExport = ({ appSettings, savedGroups, getScenariosWhenReady, t }: UseDataExportProps) => {
   const handleExportSettings = useCallback(() => {
     logService.info(`Exporting settings.`);
     try {
@@ -64,10 +64,11 @@ export const useDataExport = ({ appSettings, savedGroups, savedScenarios, t }: U
     }
   }, [savedGroups, t]);
 
-  const handleExportAllScenarios = useCallback(() => {
+  const handleExportAllScenarios = useCallback(async () => {
     logService.info(`Exporting all scenarios.`);
     try {
-      const dataToExport = buildScenarioExportPayload(savedScenarios);
+      const scenarios = await getScenariosWhenReady();
+      const dataToExport = buildScenarioExportPayload(scenarios);
       const jsonString = JSON.stringify(dataToExport, null, 2);
       const blob = new Blob([jsonString], { type: 'application/json' });
       const date = new Date().toISOString().slice(0, 10);
@@ -76,7 +77,7 @@ export const useDataExport = ({ appSettings, savedGroups, savedScenarios, t }: U
       logService.error('Failed to export scenarios', { error: scenarioExportError });
       toastError(t('exportFailedTitle'));
     }
-  }, [savedScenarios, t]);
+  }, [getScenariosWhenReady, t]);
 
   return {
     handleExportSettings,

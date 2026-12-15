@@ -17,9 +17,13 @@ const RESTORE_SETTLE_MS = 200;
 const RESTORE_TIMEOUT_MS = 2800;
 const INITIAL_BOTTOM_INDEX = { index: 'LAST', align: 'end' } as const;
 
-type ScrollTarget = { messageId: string; topOffset: number };
+type ScrollTarget = {
+  messageId: string;
+  topOffset: number;
+  getMatchPosition?: () => { top: number; minOffset: number } | undefined;
+};
 
-const restoreMeasuredPosition = (
+export const restoreMeasuredPosition = (
   view: Window,
   scroller: HTMLElement,
   target: ScrollTarget,
@@ -30,6 +34,7 @@ const restoreMeasuredPosition = (
   let nextSeek = start;
   let alignedSince: number | undefined;
   let previousMaxScrollTop: number | undefined;
+  let measuredSearchRow: HTMLElement | undefined;
   let frame = 0;
 
   const align = (now: number) => {
@@ -40,13 +45,16 @@ const restoreMeasuredPosition = (
     const maxScrollTop = Math.max(0, scroller.scrollHeight - viewportHeight);
     const listResized = previousMaxScrollTop !== maxScrollTop;
     previousMaxScrollTop = maxScrollTop;
-    // A saved reading offset needs a visible, measured row before it can be applied.
-    if (bounds && bounds.height > 0 && bounds.bottom > viewportTop && bounds.top < viewportTop + viewportHeight) {
-      const savedOffset = Math.max(1 - bounds.height, Math.min(viewportHeight - 1, target.topOffset));
-      const desiredTop = Math.max(
-        0,
-        Math.min(maxScrollTop, scroller.scrollTop + bounds.top - viewportTop - savedOffset),
-      );
+    // Virtuoso may move a long row just outside the viewport after it measures
+    // adjacent messages. Keep adjusting from the range instead of restarting at the row top.
+    const visible = bounds && bounds.bottom > viewportTop && bounds.top < viewportTop + viewportHeight;
+    if (visible && target.getMatchPosition) measuredSearchRow = anchor;
+    if (bounds && bounds.height > 0 && (visible || anchor === measuredSearchRow)) {
+      const match = target.getMatchPosition?.();
+      const matchTop = match?.top ?? bounds.top;
+      const offset = match ? Math.max(target.topOffset, match.minOffset) : target.topOffset;
+      const savedOffset = Math.max(1 - bounds.height, Math.min(viewportHeight - 1, offset));
+      const desiredTop = Math.max(0, Math.min(maxScrollTop, scroller.scrollTop + matchTop - viewportTop - savedOffset));
       if (Math.abs(scroller.scrollTop - desiredTop) > 1) {
         scroller.scrollTop = desiredTop;
         alignedSince = undefined;
@@ -78,7 +86,7 @@ interface UseMessageListScrollRestorationOptions {
   messages: ChatMessage[];
   scrollerRef: RefObject<HTMLElement | null>;
   virtuosoRef: RefObject<VirtuosoHandle | null>;
-  scrollToRealBottom: (behavior?: 'auto' | 'smooth') => void;
+  scrollToRealBottom: (behavior?: 'auto' | 'smooth', source?: 'layout') => void;
 }
 
 export const useMessageListScrollRestoration = ({
@@ -200,7 +208,7 @@ export const useMessageListScrollRestoration = ({
       cancelScrollRestoration();
       if ('atBottom' in snapshot) {
         cancel();
-        scrollToRealBottom('auto');
+        scrollToRealBottom('auto', 'layout');
         return;
       }
 
@@ -238,14 +246,6 @@ export const useMessageListScrollRestoration = ({
       const seekMessage = () => virtuosoRef.current?.scrollToIndex({ index: anchorIndex, align: 'start' });
       if (restoreAtBottom) {
         scrollToRealBottom();
-        const fonts = view?.document.fonts;
-        if (fonts && typeof fonts.ready?.then === 'function') {
-          void fonts.ready.then(() => {
-            if (lastRestoredSessionIdRef.current === activeSessionId && scrollerRef.current?.isConnected) {
-              scrollToRealBottom('auto');
-            }
-          });
-        }
       } else if (savedAnchor && anchorIndex >= 0 && scroller?.isConnected && view) {
         stopMeasuring = restoreMeasuredPosition(view, scroller, savedAnchor, seekMessage, cancelScrollRestoration);
         return;

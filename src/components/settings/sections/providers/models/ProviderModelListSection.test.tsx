@@ -60,6 +60,69 @@ describe('ProviderModelListSection', () => {
 
     expect(screen.queryByText('Model One')).not.toBeInTheDocument();
     expect(screen.getByText('Model Two')).toBeInTheDocument();
+
+    fireEvent.keyDown(searchInput, { key: 'Escape' });
+    expect(searchBtn).toHaveFocus();
+    expect(searchBtn).toHaveAttribute('aria-expanded', 'false');
+    expect(searchInput).not.toBeInTheDocument();
+    expect(screen.getByText('Model One')).toBeInTheDocument();
+  });
+
+  it('uses the latest provider callbacks and catalog for a retained model row', () => {
+    const first = {
+      providerId: 'first',
+      providerName: 'Provider',
+      models: mockModels,
+      onUpdateModels: vi.fn(),
+      onProbeSingleModel: vi.fn(),
+      onProbeBatchModels: vi.fn(),
+    };
+    const next = {
+      ...first,
+      providerId: 'next',
+      models: [mockModels[0], { id: 'm3', name: 'Model Three' }],
+      onUpdateModels: vi.fn(),
+      onProbeSingleModel: vi.fn(),
+    };
+    const { rerender } = render(<ProviderModelListSection {...first} />);
+    rerender(<ProviderModelListSection {...next} />);
+
+    const row = within(screen.getByRole('group', { name: 'Model One' }));
+    fireEvent.click(row.getByTitle(/visible in chat selector/i));
+    expect(next.onUpdateModels).toHaveBeenCalledWith([{ ...mockModels[0], visibleInSelector: false }, next.models[1]]);
+    const probe = row.getByTitle(/test this model individually/i);
+    fireEvent.click(probe);
+    expect(next.onProbeSingleModel).toHaveBeenCalledWith('m1');
+    expect(first.onProbeSingleModel).not.toHaveBeenCalled();
+    expect(first.onUpdateModels).not.toHaveBeenCalled();
+
+    rerender(<ProviderModelListSection {...next} probingModelIds={new Set(['m1'])} />);
+    expect(probe).toBeDisabled();
+    rerender(<ProviderModelListSection {...next} modelProbeResults={{ m1: { status: 'skipped' } }} />);
+    expect(probe).toBeEnabled();
+    expect(row.getByText('Skipped')).toBeInTheDocument();
+  });
+
+  it('shows the total selection across filters while select all acts on matching models', () => {
+    render(
+      <ProviderModelListSection
+        providerId="test-provider"
+        providerName="Test Provider"
+        models={[mockModels[0], { ...mockModels[1], capabilities: { vision: true } }]}
+        onUpdateModels={vi.fn()}
+        onProbeSingleModel={vi.fn()}
+        onProbeBatchModels={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Batch Manage Models' }));
+    const actions = within(screen.getByTestId('batch-action-bar'));
+    fireEvent.click(actions.getByRole('button', { name: 'Select all' }));
+    fireEvent.click(screen.getByRole('button', { name: /Vision/ }));
+    expect(screen.queryByText('Model One')).not.toBeInTheDocument();
+    expect(actions.getByText('Selected 2 / 2 items')).toBeVisible();
+    fireEvent.click(actions.getByRole('button', { name: 'Deselect all' }));
+    expect(actions.getByText('Selected 1 / 2 items')).toBeVisible();
   });
 
   it('opens ModelConfigModal when clicking model settings button', () => {

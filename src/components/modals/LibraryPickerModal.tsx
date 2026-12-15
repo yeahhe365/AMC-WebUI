@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FolderOpen, Library, Loader2, Upload, X } from 'lucide-react';
 import { Modal } from '@/components/shared/Modal';
 import { useI18n } from '@/contexts/I18nContext';
@@ -6,7 +6,7 @@ import { interpolate } from '@/i18n/interpolate';
 import { filterAndSortLibraryItems } from '@/utils/library/libraryFiles';
 import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
 import { logService } from '@/services/logService';
-import { FilePreviewModal } from './FilePreviewModal';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import { useLibraryPickerFiles } from './library-picker/useLibraryPickerFiles';
 import { LibraryPickerToolbar } from './library-picker/LibraryPickerToolbar';
 import { LibraryPickerGrid } from './library-picker/LibraryPickerGrid';
@@ -19,6 +19,8 @@ import type {
   LibrarySortOption,
   LibrarySourceFilter,
 } from '@/types';
+
+const LazyFilePreviewModal = lazyNamedComponent(() => import('./FilePreviewModal'), 'FilePreviewModal');
 
 interface LibraryPickerModalProps {
   isOpen: boolean;
@@ -447,14 +449,16 @@ export const LibraryPickerModal: React.FC<LibraryPickerModalProps> = ({
         </div>
 
         {previewFile && (
-          <FilePreviewModal
-            file={previewFile}
-            onClose={handleClosePreview}
-            onPrev={handlePrevPreview}
-            onNext={handleNextPreview}
-            hasPrev={hasPrevPreview}
-            hasNext={hasNextPreview}
-          />
+          <Suspense fallback={null}>
+            <LazyFilePreviewModal
+              file={previewFile}
+              onClose={handleClosePreview}
+              onPrev={handlePrevPreview}
+              onNext={handleNextPreview}
+              hasPrev={hasPrevPreview}
+              hasNext={hasNextPreview}
+            />
+          </Suspense>
         )}
       </div>
     </Modal>

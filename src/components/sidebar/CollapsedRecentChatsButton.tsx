@@ -134,7 +134,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
     const leftCandidate = buttonRect.right + PANEL_GAP;
     const fitsRight = leftCandidate + PANEL_WIDTH <= viewportWidth - PANEL_MARGIN;
     const left = fitsRight ? leftCandidate : Math.max(PANEL_MARGIN, buttonRect.left - PANEL_WIDTH - PANEL_GAP);
-    const top = Math.min(Math.max(PANEL_MARGIN, buttonRect.top), viewportHeight - PANEL_MARGIN * 2);
+    const top = Math.max(PANEL_MARGIN, Math.min(buttonRect.top, viewportHeight / 2));
 
     return {
       position: 'fixed',
@@ -301,7 +301,18 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
             id={panelId}
             tabIndex={-1}
             style={panelPosition}
-            className="overflow-hidden rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-premium outline-none"
+            className="flex flex-col overflow-hidden rounded-xl border border-[var(--theme-border-primary)] bg-[var(--theme-bg-primary)] shadow-premium outline-none"
+            onKeyDown={(event) => {
+              if (event.key !== 'Tab' || event.altKey || event.ctrlKey || event.metaKey) return;
+              const links = event.currentTarget.querySelectorAll('a');
+              const atStart = event.target === event.currentTarget || event.target === links[0];
+              const atEnd = !links.length || event.target === links[links.length - 1];
+              if (event.shiftKey ? !atStart : !atEnd) return;
+              // Resume the rail's tab order when leaving the portalled list.
+              if (event.shiftKey) event.preventDefault();
+              buttonRef.current?.focus({ preventScroll: true });
+              closePopover();
+            }}
             onMouseEnter={() => {
               if (openMode === 'click') {
                 clearCloseTimer();
@@ -319,7 +330,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
             role="dialog"
             aria-label={t('historyRecentChats')}
           >
-            <div className="flex items-center justify-between gap-3 border-b border-[color-mix(in_srgb,var(--theme-border-secondary)_60%,transparent)] px-4 py-3">
+            <div className="flex shrink-0 items-center justify-between gap-3 border-b border-[color-mix(in_srgb,var(--theme-border-secondary)_60%,transparent)] px-4 py-3">
               <span className="text-sm font-semibold text-[var(--theme-text-primary)]">{t('historyRecentChats')}</span>
               {recentSessions.length > 0 && (
                 <span className="text-micro tabular-nums text-[var(--theme-text-tertiary)]">
@@ -327,7 +338,7 @@ export const CollapsedRecentChatsButton: React.FC<CollapsedRecentChatsButtonProp
                 </span>
               )}
             </div>
-            <div className="max-h-[min(420px,calc(100vh-120px))] overflow-y-auto p-1 custom-scrollbar">
+            <div className="min-h-0 max-h-[420px] overflow-y-auto overscroll-contain p-1 custom-scrollbar">
               {recentSessions.length > 0 ? (
                 recentSessions.map((session) => (
                   <a

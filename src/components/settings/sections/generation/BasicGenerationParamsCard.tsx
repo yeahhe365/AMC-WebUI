@@ -1,14 +1,19 @@
 import React from 'react';
-import { Info } from 'lucide-react';
 import {
-  SETTINGS_SECTION_CARD_CLASS,
-  SETTINGS_SECTION_LABEL_CLASS,
+  SETTINGS_SEGMENTED_ACTIVE_CLASS,
+  SETTINGS_SEGMENTED_IDLE_CLASS,
   SETTINGS_VALUE_BADGE_CLASS,
 } from '@/constants/designTokens';
 import { useI18n } from '@/contexts/I18nContext';
-import { Tooltip } from '@/components/shared/Tooltip';
+import { InfoTooltip } from '@/components/shared/Tooltip';
 import { Slider } from '@/components/shared/Slider';
 import type { AppSettings } from '@/types';
+
+const TEMPERATURE_PRESETS = [
+  { label: 'settingsTemperatureStrict', value: 0 },
+  { label: 'settingsTemperatureBalanced', value: 1 },
+  { label: 'settingsTemperatureCreative', value: 2 },
+];
 
 interface BasicGenerationParamsCardProps {
   temperature: number;
@@ -22,24 +27,13 @@ export const BasicGenerationParamsCard: React.FC<BasicGenerationParamsCardProps>
   const { t } = useI18n();
 
   return (
-    <div className={`${SETTINGS_SECTION_CARD_CLASS} space-y-2.5`} data-settings-item="models-temperature">
+    <div className="space-y-3 py-3" data-settings-item="models-temperature">
       <div className="flex items-center justify-between">
-        <label htmlFor="temperature-slider" className={`${SETTINGS_SECTION_LABEL_CLASS} flex items-center gap-2`}>
-          {t('settingsTemperature')}
-          <Tooltip text={t('chatBehaviorTempTooltip')}>
-            <Info size={14} className="text-[var(--theme-text-secondary)] cursor-help" strokeWidth={1.5} />
-          </Tooltip>
-        </label>
-        <div className="flex items-center gap-2">
-          <span className={SETTINGS_VALUE_BADGE_CLASS}>{Number(temperature).toFixed(2)}</span>
-          <span className="text-micro font-medium text-[var(--theme-text-secondary)] hidden sm:inline">
-            {temperature < 0.4
-              ? t('settingsTemperatureStrict')
-              : temperature > 1.2
-                ? t('settingsTemperatureCreative')
-                : t('settingsTemperatureBalanced')}
-          </span>
+        <div className="flex items-center text-sm font-medium text-[var(--theme-text-primary)]">
+          <label htmlFor="temperature-slider">{t('settingsTemperature')}</label>
+          <InfoTooltip label={t('settingsTemperature')} text={t('chatBehaviorTempTooltip')} />
         </div>
+        <span className={SETTINGS_VALUE_BADGE_CLASS}>{Number(temperature).toFixed(2)}</span>
       </div>
       <Slider
         id="temperature-slider"
@@ -50,10 +44,23 @@ export const BasicGenerationParamsCard: React.FC<BasicGenerationParamsCardProps>
         onChange={(val) => onUpdateSetting('temperature', val)}
         ariaLabel={t('settingsTemperature')}
       />
-      <div className="flex justify-between text-micro font-medium text-[var(--theme-text-tertiary)] pt-0.5 select-none">
-        <span>{t('settingsTemperatureStrict')}</span>
-        <span>{t('settingsTemperatureBalanced')}</span>
-        <span>{t('settingsTemperatureCreative')}</span>
+      <div
+        className="grid grid-cols-3 gap-1 rounded-xl bg-[var(--theme-bg-tertiary)] p-1"
+        role="group"
+        aria-label={t('settingsTemperature')}
+      >
+        {TEMPERATURE_PRESETS.map(({ label, value }) => (
+          <button
+            key={value}
+            type="button"
+            aria-pressed={value === temperature}
+            onClick={() => onUpdateSetting('temperature', value)}
+            className={`${value === temperature ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS} min-h-8 min-w-0 px-1! wrap-anywhere [@media(pointer:coarse)]:min-h-11`}
+          >
+            {t(label)}
+            <span className="sr-only"> ({value.toFixed(1)})</span>
+          </button>
+        ))}
       </div>
     </div>
   );

@@ -1,6 +1,11 @@
 import { act, type ComponentProps } from 'react';
+import { fireEvent } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render/providerRenderer';
+import { initializeScenarioState } from '@/features/scenarios/scenarioLibrary';
+import { getScenarioPresentation } from '@/features/scenarios/scenarioPresentation';
+import { SUPPORTED_LANGUAGES } from '@/i18n/languageRegistry';
+import { getTranslator } from '@/i18n/coreTranslations';
 import type { SavedScenario } from '@/types';
 import { ScenarioList } from './ScenarioList';
 
@@ -40,6 +45,23 @@ const renderList = (overrides: Partial<ComponentProps<typeof ScenarioList>> = {}
   );
 
 describe('ScenarioList', () => {
+  it('presents every bundled preset in each language and leaves custom text intact', () => {
+    const { savedScenarios } = initializeScenarioState([], { getItem: () => null });
+    for (const lang of SUPPORTED_LANGUAGES) {
+      const t = getTranslator(lang);
+      for (const original of savedScenarios) {
+        const { scenario, icon } = getScenarioPresentation(original, t);
+        expect(icon).toBeDefined();
+        expect(scenario.title).not.toMatch(/scenarioPreset|\p{Extended_Pictographic}/u);
+        expect(scenario.description).not.toMatch(/scenarioPreset|LiveUI/);
+        expect(scenario.systemInstruction).toBe(original.systemInstruction);
+      }
+      const edited = { ...savedScenarios[4], title: '💡 User title', description: '自定义说明' };
+      expect(getScenarioPresentation(edited, t).scenario).toEqual(edited);
+      expect(getScenarioPresentation(userScenario, t).scenario).toBe(userScenario);
+    }
+  });
+
   it('labels the library scopes as Mine and Built-in', () => {
     const { getByRole } = renderList();
 
@@ -54,6 +76,16 @@ describe('ScenarioList', () => {
 
     expect(search.getAttribute('placeholder')).toBe('Search scenarios...');
     expect(search.getAttribute('placeholder')).not.toBe('Search history...');
+  });
+
+  it('clears a search on Escape before the dialog closes and leaves composition alone', () => {
+    const setSearchQuery = vi.fn();
+    const { getByRole } = renderList({ searchQuery: 'hello', setSearchQuery });
+    const input = getByRole('searchbox');
+    expect(fireEvent.keyDown(input, { key: 'Escape', isComposing: true })).toBe(true);
+    expect(setSearchQuery).not.toHaveBeenCalled();
+    expect(fireEvent.keyDown(input, { key: 'Escape' })).toBe(false);
+    expect(setSearchQuery).toHaveBeenCalledWith('');
   });
 
   it('renders a list rather than a marketplace card grid', () => {

@@ -22,7 +22,6 @@ describe('ModelListView', () => {
             { id: 'gemma-4-31b-it', name: 'Gemma 4 31B IT' },
             { id: 'gemini-3-pro-image', name: 'Gemini 3 Pro Image Preview' },
           ]}
-          selectedModelId="gemini-3-flash-preview"
           onSelectModel={vi.fn()}
         />,
       );
@@ -44,10 +43,14 @@ describe('ModelListView', () => {
         <ModelListView
           availableModels={[
             { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', apiMode: 'gemini-native' },
-            { id: 'gpt-5.6-sol', name: 'GPT-5.6 Sol', apiMode: 'third-party' },
+            {
+              id: 'gpt-5.6-sol',
+              name: 'GPT-5.6 Sol',
+              apiMode: 'third-party',
+              providerId: 'office',
+              connectionName: 'Office',
+            },
           ]}
-          selectedModelId="gemini-3-flash-preview"
-          selectedApiMode="gemini-native"
           onSelectModel={onSelectModel}
         />,
       );
@@ -58,28 +61,22 @@ describe('ModelListView', () => {
 
     expect(geminiSection?.textContent).toContain('Gemini');
     expect(geminiSection?.textContent).toContain('Gemini 3 Flash Preview');
-    expect(openaiSection?.textContent).toContain('Third-Party');
+    expect(openaiSection?.textContent).toContain('Office');
     expect(openaiSection?.textContent).toContain('GPT-5.6 Sol');
 
     act(() => {
       renderer.container
-        .querySelector('[data-testid="settings-model-option-gemini-native:gpt-5.6-sol"]')
+        .querySelector('[data-testid="settings-model-option-office:gpt-5.6-sol"]')
         ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(onSelectModel).toHaveBeenCalledWith('gpt-5.6-sol', 'third-party');
+    expect(onSelectModel).toHaveBeenCalledWith(expect.objectContaining({ id: 'gpt-5.6-sol', providerId: 'office' }));
   });
 
-  it('labels the selected model with the provided scope-aware badge text', () => {
+  it('labels the selected model with the new chat default badge', () => {
+    const model = { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview' };
     act(() => {
-      renderer.root.render(
-        <ModelListView
-          availableModels={[{ id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview' }]}
-          selectedModelId="gemini-3-flash-preview"
-          onSelectModel={vi.fn()}
-          activeBadgeLabel="New chat default"
-        />,
-      );
+      renderer.root.render(<ModelListView availableModels={[model]} selectedModel={model} onSelectModel={vi.fn()} />);
     });
 
     expect(renderer.container.textContent).toContain('New chat default');
@@ -103,7 +100,6 @@ describe('ModelListView', () => {
               unavailable: true,
             },
           ]}
-          selectedModelId="gemini-3-flash-preview"
           onSelectModel={onSelectModel}
         />,
       );
@@ -118,20 +114,25 @@ describe('ModelListView', () => {
     expect(onSelectModel).not.toHaveBeenCalled();
   });
 
-  it('filters out models with visibleInSelector false unless currently selected', () => {
+  it('only keeps the hidden model on the selected connection when multiple providers offer the same id', () => {
+    const selectedModel = {
+      id: 'gemini-hidden',
+      name: 'Selected model',
+      visibleInSelector: false,
+      apiMode: 'third-party' as const,
+      providerId: 'one',
+    };
     act(() => {
       renderer.root.render(
         <ModelListView
-          availableModels={[
-            { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview' },
-            { id: 'gemini-hidden', name: 'Hidden Model', visibleInSelector: false },
-          ]}
-          selectedModelId="gemini-3-flash-preview"
+          availableModels={[selectedModel, { ...selectedModel, providerId: 'two', name: 'Hidden Model' }]}
+          selectedModel={selectedModel}
           onSelectModel={vi.fn()}
         />,
       );
     });
 
+    expect(renderer.container.textContent).toContain('Selected model');
     expect(renderer.container.textContent).not.toContain('Hidden Model');
   });
 });

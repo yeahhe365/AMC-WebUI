@@ -1,6 +1,7 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useEffectEvent, useRef, useCallback } from 'react';
 import { MoreHorizontal, Pencil, X, RotateCcw } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { useWindowContext } from '@/contexts/WindowContext';
 import { SETTINGS_KBD_KEY_CLASS } from '@/constants/designTokens';
 import { SETTINGS_TOUCH_ICON_TARGET_CLASS, SMALL_ICON_BUTTON_CLASS } from '@/constants/buttonClasses';
 import {
@@ -12,6 +13,7 @@ import {
 import { formatShortcut, recordKeyCombination } from '@/utils/platform/keyboardShortcuts';
 
 interface ShortcutRecorderProps {
+  actionLabel: string;
   value: string;
   isPaused?: boolean;
   defaultValue: string;
@@ -20,6 +22,7 @@ interface ShortcutRecorderProps {
 }
 
 export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
+  actionLabel,
   value,
   isPaused,
   defaultValue,
@@ -27,6 +30,7 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
   onChange,
 }) => {
   const { t } = useI18n();
+  const { window: targetWindow } = useWindowContext();
   const [isRecording, setIsRecording] = useState(false);
   const [tempKey, setTempKey] = useState<string | null>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -44,6 +48,14 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
 
   useEffect(() => () => clearCommitTimer(), [clearCommitTimer]);
 
+  const cancelRecording = useCallback(() => {
+    clearCommitTimer();
+    setIsRecording(false);
+    setTempKey(null);
+  }, [clearCommitTimer]);
+
+  const commitShortcut = useEffectEvent((combo: string) => onChange(combo));
+
   useEffect(() => {
     if (!isRecording) return;
 
@@ -52,9 +64,7 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
       event.stopPropagation();
 
       if (event.key === 'Escape') {
-        clearCommitTimer();
-        setIsRecording(false);
-        setTempKey(null);
+        cancelRecording();
         return;
       }
 
@@ -65,62 +75,65 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
         setTempKey(combo);
         commitTimerRef.current = setTimeout(() => {
           commitTimerRef.current = null;
-          onChange(combo);
+          commitShortcut(combo);
           setIsRecording(false);
           setTempKey(null);
         }, 150);
       }
     };
 
-    const handleMouseDown = (event: MouseEvent) => {
+    const handlePointerDown = (event: PointerEvent) => {
       if (buttonRef.current && !buttonRef.current.contains(event.target as Node)) {
-        clearCommitTimer();
-        setIsRecording(false);
-        setTempKey(null);
+        cancelRecording();
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown, { capture: true });
-    window.addEventListener('mousedown', handleMouseDown);
+    targetWindow.addEventListener('keydown', handleKeyDown, { capture: true });
+    targetWindow.addEventListener('pointerdown', handlePointerDown, { capture: true });
+    targetWindow.addEventListener('blur', cancelRecording);
 
     return () => {
       clearCommitTimer();
-      window.removeEventListener('keydown', handleKeyDown, { capture: true });
-      window.removeEventListener('mousedown', handleMouseDown);
+      targetWindow.removeEventListener('keydown', handleKeyDown, { capture: true });
+      targetWindow.removeEventListener('pointerdown', handlePointerDown, { capture: true });
+      targetWindow.removeEventListener('blur', cancelRecording);
     };
-  }, [clearCommitTimer, isRecording, onChange]);
+  }, [cancelRecording, clearCommitTimer, isRecording, targetWindow]);
 
   const hasChanged = value !== defaultValue;
   const isBound = Boolean(displayValue);
+  const action = isRecording ? t('cancel') : t('shortcutsClickRecord');
+  const keyLabel = isRecording ? t('shortcutsRecording') : formattedKeys.join(' + ') || t('shortcutsNone');
 
   return (
-    <div className="flex min-w-0 items-center gap-1 @min-[32rem]/shortcuts:justify-end">
+    <div className="contents min-w-0 items-center justify-end gap-1 @min-[32rem]/shortcuts:flex">
       <button
         type="button"
         ref={buttonRef}
-        onClick={() => setIsRecording(true)}
-        className={`flex min-h-8 min-w-0 items-center gap-1.5 rounded-lg border border-[var(--theme-border-secondary)] px-2 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
+        onClick={() => (isRecording ? cancelRecording() : setIsRecording(true))}
+        className={`col-start-1 row-start-2 flex min-h-8 min-w-0 max-w-full items-center justify-self-start gap-1.5 rounded-lg pointer-coarse:min-h-11 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] @min-[32rem]/shortcuts:px-1 ${
           isRecording
             ? 'bg-[var(--theme-bg-accent)]/10 text-[var(--theme-text-link)]'
             : 'bg-[var(--theme-bg-primary)] text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)]'
         }`}
-        title={isRecording ? t('shortcutsPressKeys') : t('shortcutsClickRecord')}
+        title={action}
+        aria-pressed={isRecording}
         aria-describedby={descriptionId}
-        aria-label={
-          isRecording
-            ? t('shortcutsRecording')
-            : `${t('shortcutsClickRecord')} · ${formattedKeys.join(' + ') || t('shortcutsNone')}`
-        }
+        aria-label={`${actionLabel} · ${action} · ${keyLabel}`}
       >
         {isRecording ? (
-          <span className="font-medium wrap-anywhere">
-            {tempKey ? formatShortcut(tempKey).join(' + ') : t('shortcutsRecording')}
-          </span>
+          <>
+            <span className="px-1 font-medium wrap-anywhere">
+              {tempKey ? formatShortcut(tempKey).join(' + ') : t('shortcutsRecording')}
+            </span>
+            <X size={14} className="mr-1 shrink-0" aria-hidden="true" />
+          </>
         ) : (
           <>
-            <Pencil size={12} aria-hidden="true" className="shrink-0" />
             {isBound ? (
-              <span className={`flex min-w-0 flex-wrap items-center gap-1 py-1 ${isPaused ? 'opacity-60' : ''}`}>
+              <span
+                className={`flex min-w-0 flex-wrap items-center gap-1 py-1 [&>kbd]:text-xs ${isPaused ? 'opacity-60' : ''}`}
+              >
                 {formattedKeys.map((keyName, keyIndex) => (
                   <kbd className={SETTINGS_KBD_KEY_CLASS} key={keyIndex}>
                     {keyName}
@@ -130,6 +143,7 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
             ) : (
               <span>{t('shortcutsNone')}</span>
             )}
+            <Pencil size={12} aria-hidden="true" className="shrink-0 text-[var(--theme-text-tertiary)]" />
           </>
         )}
       </button>
@@ -138,13 +152,16 @@ export const ShortcutRecorder: React.FC<ShortcutRecorderProps> = ({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label={t('shortcutsMoreActionsAria')}
-              className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS}`}
+              aria-label={`${actionLabel} · ${t('shortcutsMoreActionsAria')}`}
+              className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} col-start-2 row-start-1 row-span-2`}
             >
               <MoreHorizontal size={15} aria-hidden="true" />
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
+          <DropdownMenuContent
+            align="end"
+            className="max-w-[calc(100vw-1rem)] pointer-coarse:[&>[role=menuitem]]:min-h-11"
+          >
             {isBound && (
               <DropdownMenuItem onSelect={() => onChange('')}>
                 <X size={14} aria-hidden="true" />

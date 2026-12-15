@@ -5,7 +5,6 @@ import type { SyncMessage } from '@/types/sync';
 import {
   createPersistedStateStorage,
   PERSISTED_STATE_ORIGIN_ID,
-  getDefaultStorageArea,
   getChatSyncChannel,
   type StorageArea,
 } from './persistentStorage';
@@ -79,15 +78,11 @@ export const createSyncedPersist = <T>(
   const enableCrossTabSync = opts.enableCrossTabSync ?? true;
   const baseStorage = createPersistedStateStorage({
     debounceMs: opts.debounceMs,
+    isValueEqual: isPersistedValueEqual,
     storageArea: opts.storageArea,
     // Tab-private stores disable broadcast to avoid cross-tab rehydrate
     ...(enableCrossTabSync ? {} : { notifyUpdate: () => {} }),
   });
-
-  const resolveStorageArea = (): StorageArea | null => opts.storageArea ?? getDefaultStorageArea();
-
-  // Track pending parsed values for debounced dedup (isEqual against pending)
-  const pendingParsedCache = new Map<string, unknown>();
 
   const storage: StateStorage = {
     getItem: (key) => {
@@ -134,82 +129,8 @@ export const createSyncedPersist = <T>(
       }
     },
 
-    setItem: (key, value) => {
-      const resolvedStorageArea = resolveStorageArea();
-      if (!resolvedStorageArea) return;
-
-      // isEqual dedup against existing stored value
-      try {
-        const existing = (() => {
-          try {
-            return resolvedStorageArea.getItem(key);
-          } catch {
-            return null;
-          }
-        })();
-        // Fallback to baseStorage when area is mocked not to reflect base's internal pending
-        if (isPersistedValueEqual(existing, value)) return;
-
-        // Dedup against pending parsed cache (covers debounced consecutive writes with same deep value)
-        const pendingParsed = pendingParsedCache.get(key);
-        if (pendingParsed !== undefined) {
-          try {
-            const nextParsed = JSON.parse(value);
-            if (isEqual(pendingParsed, nextParsed)) return;
-          } catch {
-            // if not JSON, fallback to string compare already handled
-          }
-        }
-
-        try {
-          pendingParsedCache.set(key, JSON.parse(value));
-        } catch {
-          pendingParsedCache.set(key, value as unknown);
-        }
-        // Schedule cache eviction after debounce window (or immediately if no debounce)
-        if ((opts.debounceMs ?? 0) > 0) {
-          setTimeout(
-            () => {
-              // Only clear if cache still equals this value's parsed form
-              try {
-                const currentCachedValue = pendingParsedCache.get(key);
-                const thisParsed = JSON.parse(value);
-                if (currentCachedValue !== undefined && isEqual(currentCachedValue, thisParsed)) {
-                  pendingParsedCache.delete(key);
-                }
-              } catch {
-                pendingParsedCache.delete(key);
-              }
-            },
-            (opts.debounceMs ?? 0) + 20,
-          );
-        } else {
-          // Immediate write will clear via base flush; remove after tick
-          pendingParsedCache.delete(key);
-        }
-      } catch {
-        // silent, proceed to write
-      }
-
-      try {
-        baseStorage.setItem(key, value);
-      } catch {
-        // silent
-      }
-      // For immediate mode, ensure cache cleared
-      if ((opts.debounceMs ?? 0) <= 0) {
-        pendingParsedCache.delete(key);
-      }
-    },
-
-    removeItem: (key) => {
-      pendingParsedCache.delete(key);
-      try {
-        baseStorage.removeItem(key);
-      } catch {
-        // silent
-      }
-    },
+    setItem: baseStorage.setItem,
+    removeItem: baseStorage.removeItem,
   };
 
   const sync = (store: PersistedStoreApi): (() => void) => {

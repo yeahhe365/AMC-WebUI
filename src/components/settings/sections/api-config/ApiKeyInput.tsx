@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useLayoutEffect, useRef, useState } from 'react';
 import { Eye, EyeOff } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
+import { SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
 import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { interpolate } from '@/i18n/interpolate';
@@ -31,29 +32,40 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
   clearable = false,
 }) => {
   const { t } = useI18n();
-  const [isFocused, setIsFocused] = useState(false);
   const [showKey, setShowKey] = useState(false);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const fieldsRef = useRef<HTMLDivElement>(null);
+  const pendingCaret = useRef<{ row: number; column: number } | null>(null);
 
   const helpId = `${inputId}-help`;
   const resolvedLabel = label || t('settingsApiKey');
-  const isMultiLine = (apiKey || '').includes('\n');
-
-  const apiKeyBlurClass =
-    !isFocused && apiKey && showKey
-      ? 'text-transparent [text-shadow:0_0_6px_var(--theme-text-primary)] tracking-widest'
-      : '';
-  const inputBaseClasses =
-    'w-full py-2 px-3 rounded-lg border transition-all duration-200 focus:ring-2 focus:ring-offset-0 text-sm no-scrollbar md:custom-scrollbar font-mono';
-
-  const lineCount = (apiKey || '').split('\n').length;
-  const rows = Math.min(Math.max(lineCount, 1), 4);
-
+  const lines = (apiKey ?? '').split(/\r\n?|\n/);
+  const inputClass = `${SETTINGS_INPUT_CLASS} block w-full rounded-lg border py-2 pl-3 pr-10 font-mono text-sm transition-colors focus:ring-2 pointer-coarse:min-h-11 pointer-coarse:pr-12`;
   const toggleLabel = showKey ? t('settingsHidePassword') : t('settingsShowPassword');
+
+  useLayoutEffect(() => {
+    const caret = pendingCaret.current;
+    if (!caret) return;
+    pendingCaret.current = null;
+    const field = fieldsRef.current?.querySelectorAll('input')[caret.row];
+    field?.focus();
+    field?.setSelectionRange(caret.column, caret.column);
+  }, [apiKey]);
+
+  // Password inputs discard line breaks, so split before the browser normalizes pasted text.
+  const insertLines = (field: HTMLInputElement, row: number, text: string) => {
+    const inserted = text.split(/\r\n?|\n/);
+    const last = inserted.length - 1;
+    pendingCaret.current = { row: row + last, column: inserted[last].length };
+    inserted[0] = field.value.slice(0, field.selectionStart ?? 0) + inserted[0];
+    inserted[last] += field.value.slice(field.selectionEnd ?? field.value.length);
+    lines.splice(row, 1, ...inserted);
+    setApiKey(lines.join('\n'));
+  };
 
   return (
     <div className="space-y-1.5" data-settings-item={settingsItemId}>
-      <div className="flex items-baseline justify-between gap-2">
+      <div className="flex items-center justify-between gap-2">
         <label htmlFor={inputId} className="text-xs font-medium text-[var(--theme-text-secondary)]">
           {resolvedLabel}
         </label>
@@ -62,50 +74,74 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
             type="button"
             onClick={() => setIsClearConfirmOpen(true)}
             aria-label={t('clear') + ' ' + resolvedLabel}
-            className="shrink-0 rounded px-1 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-danger)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]"
+            className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded px-1 text-xs text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-danger)] hover:underline focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)]`}
           >
             {t('clear')}
           </button>
         )}
       </div>
-      <div className="relative">
-        {isMultiLine ? (
+      <div
+        ref={fieldsRef}
+        className="relative"
+        onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) setShowKey(false);
+        }}
+      >
+        {showKey ? (
           <textarea
             id={inputId}
-            rows={rows}
+            rows={Math.min(lines.length, 4)}
             value={apiKey || ''}
-            onChange={(event) => {
-              setApiKey(event.target.value || null);
-            }}
-            onFocus={() => {
-              setIsFocused(true);
-              onFocus?.();
-            }}
-            onBlur={() => setIsFocused(false)}
+            onChange={(event) => setApiKey(event.target.value || null)}
+            onFocus={onFocus}
             aria-describedby={helpId}
-            className={`${inputBaseClasses} ${SETTINGS_INPUT_CLASS} block resize-y min-h-[38px] pr-10 ${apiKeyBlurClass}`}
-            placeholder={placeholder || t('apiConfigKeyPlaceholder')}
-            spellCheck={false}
-          />
-        ) : (
-          <input
-            id={inputId}
-            type={showKey ? 'text' : 'password'}
-            value={apiKey || ''}
-            onChange={(event) => {
-              setApiKey(event.target.value || null);
-            }}
-            onFocus={() => {
-              setIsFocused(true);
-              onFocus?.();
-            }}
-            onBlur={() => setIsFocused(false)}
-            aria-describedby={helpId}
-            className={`${inputBaseClasses} ${SETTINGS_INPUT_CLASS} block h-[38px] pr-10 ${apiKeyBlurClass}`}
+            className={`${inputClass} custom-scrollbar resize-y`}
             placeholder={placeholder || t('apiConfigKeyPlaceholder')}
             spellCheck={false}
             autoComplete="off"
+            wrap="off"
           />
+        ) : (
+          <div className="custom-scrollbar max-h-48 space-y-1 overflow-y-auto overscroll-contain">
+            {lines.map((line, row) => (
+              <input
+                key={row}
+                id={row === 0 ? inputId : undefined}
+                aria-label={row === 0 ? undefined : `${resolvedLabel} ${row + 1}`}
+                type="password"
+                value={line}
+                onChange={(event) => {
+                  lines[row] = event.target.value;
+                  setApiKey(lines.join('\n') || null);
+                }}
+                onPaste={(event) => {
+                  const text = event.clipboardData.getData('text/plain');
+                  if (!/[\r\n]/.test(text)) return;
+                  event.preventDefault();
+                  insertLines(event.currentTarget, row, text);
+                }}
+                onKeyDown={(event) => {
+                  if (event.nativeEvent.isComposing) return;
+                  const field = event.currentTarget;
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    insertLines(field, row, '\n');
+                  } else if (event.key === 'Backspace' && row > 0 && field.selectionEnd === 0) {
+                    event.preventDefault();
+                    pendingCaret.current = { row: row - 1, column: lines[row - 1].length };
+                    lines.splice(row - 1, 2, lines[row - 1] + line);
+                    setApiKey(lines.join('\n') || null);
+                  }
+                }}
+                onFocus={onFocus}
+                aria-describedby={helpId}
+                className={`${inputClass} focus:ring-inset`}
+                placeholder={placeholder || t('apiConfigKeyPlaceholder')}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            ))}
+          </div>
         )}
         <button
           type="button"
@@ -113,7 +149,7 @@ export const ApiKeyInput: React.FC<ApiKeyInputProps> = ({
           aria-label={toggleLabel}
           title={toggleLabel}
           aria-pressed={showKey}
-          className="absolute inset-y-0 right-1 my-auto grid size-8 place-items-center rounded-md text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2"
+          className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} absolute right-1 top-[3px] size-8 rounded-md text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2 pointer-coarse:top-0`}
         >
           {showKey ? <EyeOff size={15} /> : <Eye size={15} />}
         </button>

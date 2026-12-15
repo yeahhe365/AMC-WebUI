@@ -80,20 +80,23 @@ export const Modal: React.FC<ModalProps> = ({
       if (!modalNode.contains(targetDocument.activeElement)) focusTarget();
     });
 
+    const originalTrigger = previouslyFocusedElementRef.current;
+    const restoreFocus = () => {
+      // Responsive layouts can replace the trigger while the dialog is open.
+      const previousElement = originalTrigger?.isConnected ? originalTrigger : returnFocusRef?.current;
+      const focused = targetDocument.activeElement;
+      if (
+        previousElement?.isConnected &&
+        previousElement.ownerDocument === targetDocument &&
+        !previousElement.closest('[inert]') &&
+        (focused === targetDocument.body || modalNode.contains(focused))
+      ) {
+        previousElement.focus({ preventScroll: true });
+      }
+    };
+
     return () => {
       if (focusFrame !== undefined) targetWindow?.cancelAnimationFrame(focusFrame);
-      const previousElement = previouslyFocusedElementRef.current;
-      if (!previousElement?.isConnected) return;
-      const restoreFocus = () => {
-        const focused = targetDocument.activeElement;
-        if (
-          previousElement.isConnected &&
-          !previousElement.closest('[inert]') &&
-          (focused === targetDocument.body || modalNode.contains(focused))
-        ) {
-          previousElement.focus({ preventScroll: true });
-        }
-      };
       restoreFocus();
       targetWindow?.requestAnimationFrame(restoreFocus);
     };
@@ -130,7 +133,7 @@ export const Modal: React.FC<ModalProps> = ({
         return;
       }
 
-      if (event.defaultPrevented) {
+      if (event.defaultPrevented || targetDocument.activeElement?.closest('[data-toast-viewport]')) {
         return;
       }
 
@@ -188,7 +191,11 @@ export const Modal: React.FC<ModalProps> = ({
 
     const siblingStates = allBodyChildren
       .filter((element): element is InertElement => {
-        if (element === backdropNode || !(element instanceof targetWindow.HTMLElement)) {
+        if (
+          element === backdropNode ||
+          !(element instanceof targetWindow.HTMLElement) ||
+          element.hasAttribute('data-toast-viewport')
+        ) {
           return false;
         }
         // Do not mark other modal backdrops as inert if they were mounted after this one (stacked on top)

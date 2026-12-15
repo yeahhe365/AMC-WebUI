@@ -17,7 +17,10 @@ const getCurrentRelativeUrl = () => `${window.location.pathname}${window.locatio
 
 const isInteractiveFormElement = (target: EventTarget | null) =>
   target instanceof Element &&
-  (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || (target as HTMLElement).isContentEditable);
+  (target.tagName === 'INPUT' ||
+    target.tagName === 'TEXTAREA' ||
+    (target as HTMLElement).isContentEditable ||
+    target.closest('[data-horizontal-scroll]') !== null);
 
 const triggerHapticFeedback = () => {
   if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {

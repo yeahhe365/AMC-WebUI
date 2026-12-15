@@ -1,8 +1,14 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useLayoutEffect, useState } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { type PreloadedMessage } from '@/types';
 import { User, Bot, ArrowUp, ArrowDown, Edit3, Trash2, MessageSquare } from 'lucide-react';
-import { SMALL_ICON_BUTTON_CLASS, SMALL_ICON_DANGER_BUTTON_CLASS } from '@/constants/buttonClasses';
+import {
+  SMALL_ICON_BUTTON_CLASS,
+  SMALL_ICON_DANGER_BUTTON_CLASS,
+  SETTINGS_TOUCH_ICON_TARGET_CLASS,
+} from '@/constants/buttonClasses';
+import { useSettingsStore } from '@/stores/settingsStore';
+import { isShortcutPressed } from '@/utils/platform/keyboardShortcuts';
 
 interface ScenarioMessageListProps {
   messages: PreloadedMessage[];
@@ -24,24 +30,26 @@ export const ScenarioMessageList: React.FC<ScenarioMessageListProps> = ({
   readOnly,
 }) => {
   const { t } = useI18n();
+  const appSettings = useSettingsStore((state) => state.appSettings);
   const listRef = useRef<HTMLDivElement>(null);
+  const editButtonRef = useRef<HTMLButtonElement | null>(null);
   const [draft, setDraft] = useState('');
   const hasMessages = messages.length > 0;
 
   useEffect(() => {
-    if (listRef.current && !editingMessageId) {
+    if (listRef.current) {
       listRef.current.scrollTop = listRef.current.scrollHeight;
     }
-  }, [messages.length, editingMessageId]);
+  }, [messages.length]);
 
-  useEffect(() => {
-    if (!editingMessageId) return;
-    const target = messages.find((message) => message.id === editingMessageId);
-
-    setDraft(target ? target.content : '');
-  }, [editingMessageId, messages]);
+  useLayoutEffect(() => {
+    if (editingMessageId !== null) return;
+    editButtonRef.current?.focus();
+    editButtonRef.current = null;
+  }, [editingMessageId]);
 
   const handleUpdate = (id: string) => {
+    if (!draft.trim()) return;
     onUpdateMessage(id, draft);
   };
 
@@ -88,10 +96,13 @@ export const ScenarioMessageList: React.FC<ScenarioMessageListProps> = ({
                 {isUser ? <User size={14} strokeWidth={2.5} /> : <Bot size={14} strokeWidth={2.5} />}
               </div>
 
-              <div className={`relative max-w-[85%] sm:max-w-[75%]`}>
+              <div
+                className={`relative flex min-w-0 flex-col gap-1 ${isEditing ? 'flex-1' : 'max-w-[85%] sm:max-w-[75%]'}`}
+              >
                 <div
                   className={`
-                                    rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 text-sm shadow-sm whitespace-pre-wrap break-words border transition-all
+                                    rounded-2xl px-4 py-3 sm:px-5 sm:py-3.5 text-sm shadow-sm whitespace-pre-wrap wrap-anywhere border transition-all
+                                    ${isEditing ? '' : 'w-fit max-w-full'} ${isUser && !isEditing ? 'self-end' : ''}
                                     ${
                                       isUser
                                         ? 'bg-[var(--theme-bg-user-message)] text-[var(--theme-bg-user-message-text)] border-[var(--theme-border-secondary)]/40'
@@ -100,25 +111,26 @@ export const ScenarioMessageList: React.FC<ScenarioMessageListProps> = ({
                                 `}
                 >
                   {isEditing ? (
-                    <div className="flex flex-col gap-2 min-w-[240px] sm:min-w-[280px]">
+                    <div className="flex min-w-0 flex-col gap-2">
                       <textarea
+                        aria-label={t('edit')}
                         className="w-full bg-[var(--theme-bg-primary)] text-[var(--theme-text-primary)] border border-[var(--theme-border-focus)] rounded-md p-3 text-inherit outline-none resize-y focus:ring-2 focus:ring-[var(--theme-border-focus)]/20"
                         value={draft}
                         autoFocus
                         rows={4}
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => {
-                          if (event.key === 'Enter' && (event.metaKey || event.ctrlKey)) {
+                          if (event.nativeEvent.isComposing) return;
+                          if (isShortcutPressed(event, 'global.saveConfirm', appSettings)) {
                             event.preventDefault();
                             handleUpdate(message.id);
-                          }
-                          if (event.key === 'Escape') {
+                          } else if (event.key === 'Escape') {
                             event.preventDefault();
                             handleCancelEdit();
                           }
                         }}
                       />
-                      <div className="flex items-center justify-end gap-2">
+                      <div className="flex flex-wrap items-center justify-end gap-2">
                         <button
                           onClick={handleCancelEdit}
                           className="px-2.5 py-1 text-xs font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] rounded-md transition-colors"
@@ -139,38 +151,48 @@ export const ScenarioMessageList: React.FC<ScenarioMessageListProps> = ({
                   )}
                 </div>
 
-                {!isEditing && !readOnly && (
+                {!readOnly && (
                   <div
+                    hidden={editingMessageId !== null}
                     className={`
-                                        absolute -top-3 ${isUser ? 'right-0' : 'left-0'}
-                                        flex items-center gap-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-[opacity,transform] duration-200
-                                        bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] shadow-lg rounded-full px-1.5 py-1 z-10 translate-y-1 group-hover:translate-y-0
+                                        order-first flex max-w-full flex-wrap items-center gap-1 ${isUser ? 'right-0 self-end' : 'left-0 self-start'}
+                                        [@media(hover:hover)]:absolute [@media(hover:hover)]:-top-3 [@media(hover:hover)]:max-w-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:pointer-events-none
+                                        group-hover:opacity-100 group-hover:pointer-events-auto focus-within:opacity-100 focus-within:pointer-events-auto transition-opacity duration-200
+                                        bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] shadow-sm rounded-full px-1.5 py-1 z-10
                                     `}
                   >
                     <button
                       onClick={() => onMoveMessage(index, -1)}
+                      aria-label={t('scenariosEditorMoveUp')}
                       disabled={index === 0}
-                      className={`${SMALL_ICON_BUTTON_CLASS} rounded-full disabled:opacity-30`}
+                      className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded-full disabled:opacity-30`}
                     >
                       <ArrowUp size={12} />
                     </button>
                     <button
                       onClick={() => onMoveMessage(index, 1)}
+                      aria-label={t('scenariosEditorMoveDown')}
                       disabled={index === messages.length - 1}
-                      className={`${SMALL_ICON_BUTTON_CLASS} rounded-full disabled:opacity-30`}
+                      className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded-full disabled:opacity-30`}
                     >
                       <ArrowDown size={12} />
                     </button>
                     <div className="w-px h-3 bg-[var(--theme-border-secondary)] mx-0.5"></div>
                     <button
-                      onClick={() => setEditingMessageId(message.id)}
-                      className={`${SMALL_ICON_BUTTON_CLASS} rounded-full hover:text-[var(--theme-text-link)]`}
+                      onClick={(event) => {
+                        editButtonRef.current = event.currentTarget;
+                        setDraft(message.content);
+                        setEditingMessageId(message.id);
+                      }}
+                      aria-label={t('edit')}
+                      className={`${SMALL_ICON_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded-full hover:text-[var(--theme-text-link)]`}
                     >
                       <Edit3 size={12} />
                     </button>
                     <button
                       onClick={() => onDeleteMessage(message.id)}
-                      className={`${SMALL_ICON_DANGER_BUTTON_CLASS} rounded-full`}
+                      aria-label={t('delete')}
+                      className={`${SMALL_ICON_DANGER_BUTTON_CLASS} ${SETTINGS_TOUCH_ICON_TARGET_CLASS} rounded-full`}
                     >
                       <Trash2 size={12} />
                     </button>

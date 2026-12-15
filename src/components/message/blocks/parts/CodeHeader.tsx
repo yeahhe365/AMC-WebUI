@@ -64,8 +64,9 @@ export const CodeHeader: React.FC<CodeHeaderProps> = ({
 
   return (
     <div
-      className={`sticky top-0 z-10 flex min-h-11 select-none flex-wrap items-center justify-between gap-x-2 rounded-t-lg border-b border-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-code-block-header)] px-2.5 transition-colors sm:pointer-fine:min-h-8 ${
-        isOverflowing ? 'cursor-pointer hover:bg-[var(--theme-bg-tertiary)]/50 group/header' : ''
+      data-code-header=""
+      className={`@container/code-header sticky top-0 z-10 flex min-h-11 select-none flex-wrap items-center justify-between gap-x-2 rounded-t-lg border-b border-[var(--theme-border-secondary)]/50 bg-[var(--theme-bg-code-block)] before:absolute before:inset-0 before:-z-10 before:rounded-[inherit] before:bg-[var(--theme-bg-code-block-header)] px-2.5 before:transition-colors sm:pointer-fine:min-h-8 ${
+        isOverflowing ? 'cursor-pointer hover:before:bg-[var(--theme-bg-tertiary)] group/header' : ''
       }`}
       onClick={isOverflowing ? onToggleExpand : undefined}
       title={isOverflowing ? (isExpanded ? t('codeCollapseBlock') : t('codeShowMore')) : undefined}
@@ -83,7 +84,11 @@ export const CodeHeader: React.FC<CodeHeaderProps> = ({
           : undefined
       }
     >
-      <div className="flex min-h-7 min-w-0 max-w-full items-center gap-2 pl-0.5 font-mono text-xs font-medium text-[var(--theme-text-secondary)]">
+      <div
+        className={`flex min-h-7 min-w-0 max-w-full items-center gap-2 pl-0.5 font-mono text-xs font-medium text-[var(--theme-text-secondary)] ${
+          showPreview && isOverflowing ? '@max-[16rem]/code-header:min-h-10 @max-[16rem]/code-header:pe-10' : ''
+        }`}
+      >
         <LanguageIcon language={language} />
         {filename && (
           <span
@@ -176,7 +181,11 @@ export const CodeHeader: React.FC<CodeHeaderProps> = ({
               e.stopPropagation();
               onToggleExpand();
             }}
-            className={`${headerButtonClass} group-hover/header:text-[var(--theme-text-primary)]`}
+            className={`${headerButtonClass} group-hover/header:text-[var(--theme-text-primary)] ${
+              showPreview
+                ? '@max-[16rem]/code-header:absolute @max-[16rem]/code-header:top-0 @max-[16rem]/code-header:end-2.5'
+                : ''
+            }`}
             aria-expanded={isExpanded}
             title={isExpanded ? t('collapse') : t('expand')}
           >

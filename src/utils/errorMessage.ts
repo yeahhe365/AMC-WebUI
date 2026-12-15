@@ -2,6 +2,12 @@ import { safeJsonParse } from './safeJsonParse';
 
 export { getErrorMessage } from '../../shared/errorMessage';
 
+export const redactApiErrorMessage = (message: string, keys: string[], accessPassword?: string | null): string => {
+  const secrets = [...keys, accessPassword?.trim()].filter((secret): secret is string => Boolean(secret));
+  secrets.sort((a, b) => b.length - a.length);
+  return secrets.reduce((text, secret) => text.replaceAll(secret, '•••'), message);
+};
+
 /**
  * Normalizes an unknown thrown value into a standard JavaScript Error instance.
  *
@@ -33,4 +39,9 @@ export const extractApiErrorMessage = (text: string): string => {
 export const readResponseErrorMessage = async (response: Response, fallbackLabel: string): Promise<string> => {
   const text = await response.text();
   return text ? extractApiErrorMessage(text) : `${fallbackLabel} failed with status ${response.status}`;
+};
+
+export const readResponseError = async (response: Response, fallbackLabel: string) => {
+  const message = await readResponseErrorMessage(response, fallbackLabel);
+  return Object.assign(new Error(message), { status: response.status });
 };

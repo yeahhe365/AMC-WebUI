@@ -57,6 +57,7 @@ export const extractRawThinkingBlocks = (
   if (!text) {
     return { content: '', hasOpenThinkingBlock: false };
   }
+  if (!/<think(?:ing)?>/i.test(text)) return { content: text, hasOpenThinkingBlock: false };
 
   const thoughts: string[] = [];
   let hasOpenThinkingBlock = false;

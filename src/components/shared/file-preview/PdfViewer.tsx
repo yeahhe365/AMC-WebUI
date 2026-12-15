@@ -64,6 +64,11 @@ const PdfViewerContent: React.FC<PdfViewerProps> = ({
     defaultFitToWidth: true,
   });
 
+  const dismissSidebar = () => {
+    closeSidebar();
+    viewerWrapperRef.current?.focus({ preventScroll: true });
+  };
+
   usePdfHotkeys({
     containerRef: viewerWrapperRef,
     onPrevPage: previousPage,
@@ -74,7 +79,7 @@ const PdfViewerContent: React.FC<PdfViewerProps> = ({
     onZoomOut: handleZoomOut,
     onRotate: handleRotate,
     onFitToWidth: handleFitToWidth,
-    onToggleSidebar: toggleSidebar,
+    onToggleSidebar: showSidebar ? dismissSidebar : toggleSidebar,
   });
 
   const isHighlightForCurrentFile =
@@ -107,6 +112,18 @@ const PdfViewerContent: React.FC<PdfViewerProps> = ({
     <div
       ref={viewerWrapperRef}
       tabIndex={0}
+      onKeyDown={(event) => {
+        if (
+          !isCompact ||
+          !showSidebar ||
+          event.key !== 'Escape' ||
+          event.defaultPrevented ||
+          event.nativeEvent.isComposing
+        )
+          return;
+        event.preventDefault();
+        dismissSidebar();
+      }}
       className="w-full h-full relative flex flex-row bg-gray-900 overflow-hidden focus:outline-none"
     >
       <PdfSidebar
@@ -114,10 +131,13 @@ const PdfViewerContent: React.FC<PdfViewerProps> = ({
         numPages={numPages}
         currentPage={currentPage}
         showSidebar={showSidebar}
-        onPageClick={scrollToPage}
+        onPageClick={(page) => {
+          scrollToPage(page);
+          if (isCompact) dismissSidebar();
+        }}
         sidebarRef={sidebarRef}
         isOverlay={isCompact}
-        onClose={closeSidebar}
+        onClose={dismissSidebar}
       />
 
       <div className="flex-grow h-full relative flex flex-col min-w-0">

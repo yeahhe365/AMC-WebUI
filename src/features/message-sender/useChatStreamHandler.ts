@@ -1,6 +1,12 @@
 import { type MutableRefObject, useCallback } from 'react';
 import { deferToNextTick } from '@/utils/deferToNextTick';
-import { type AppSettings, type ChatSettings as IndividualChatSettings, type UploadedFile } from '@/types';
+import {
+  GEMINI_PROVIDER_ID,
+  type AppSettings,
+  type ChatSettings as IndividualChatSettings,
+  type UploadedFile,
+} from '@/types';
+import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
 import type { Part, UsageMetadata } from '@google/genai';
 import { useApiErrorHandler } from './useApiErrorHandler';
 import { logService } from '@/services/logService';
@@ -62,24 +68,19 @@ export const useChatStreamHandler = ({
       // reducer stays pure).
       const inlineThinkingParser = createInlineThinkingParserState();
 
-      // Record the thinking provenance (Gemini-native vs third-party) on the
-      // message the first time a thought arrives, so the renderer can force
-      // third-party thinking into the flat strip. The patch is idempotent and
-      // cheap; streaming calls it on every chunk via onFirstPart.
-      const syncThinkingSource = (source?: 'gemini' | 'third-party') => {
-        if (!source) {
+      // Only remember a source after finding this generation's message. If the
+      // first chunk arrives before the message, the next one can try again.
+      let syncedThinkingSource: StreamHandlerOptions['source'];
+      const syncThinkingSource = (source: StreamHandlerOptions['source']) => {
+        if (!source || source === syncedThinkingSource) {
           return;
         }
         updateAndPersistSessions(
           (prev) =>
-            updateMessageInSession(prev, currentSessionId, generationId, (message) =>
-              message.thinkingSource === source
-                ? message
-                : {
-                    ...message,
-                    thinkingSource: source,
-                  },
-            ),
+            updateMessageInSession(prev, currentSessionId, generationId, (message) => {
+              syncedThinkingSource = source;
+              return message.thinkingSource === source ? message : { ...message, thinkingSource: source };
+            }),
           { persist: false },
         );
       };
@@ -156,7 +157,17 @@ export const useChatStreamHandler = ({
 
       const streamOnError = (error: Error) => {
         // Pass accumulated content so it can be saved even on error/abort
-        handleApiError(error, currentSessionId, generationId, 'Error', streamState.content, streamState.thoughts, true);
+        const route = resolveChatApiRoute(appSettings, currentChatSettings);
+        handleApiError(
+          error,
+          currentSessionId,
+          generationId,
+          'Error',
+          streamState.content,
+          streamState.thoughts,
+          true,
+          route.providerId ?? GEMINI_PROVIDER_ID,
+        );
         finishActiveGenerationJob({
           activeJobs,
           setSessionLoading,
@@ -368,9 +379,6 @@ export const useChatStreamHandler = ({
         const previousLastContentPartTime = streamState.lastContentPartTime;
         const previousFiles = streamState.files;
 
-        // Stamp thinking provenance as soon as the stream produces anything —
-        // the very first part/thought decides whether third-party thinking is
-        // forced into the flat strip.
         syncThinkingSource(options?.source);
 
         // Split inline reasoning tags out of text deltas. Third-party providers
@@ -442,16 +450,7 @@ export const useChatStreamHandler = ({
 
       return { streamOnError, streamOnComplete, streamOnPart, onThoughtChunk };
     },
-    [
-      appSettings.isCompletionNotificationEnabled,
-      appSettings.isCompletionSoundEnabled,
-      appSettings.isCompletionSoundBackgroundOnly,
-      appSettings.language,
-      updateAndPersistSessions,
-      handleApiError,
-      setSessionLoading,
-      activeJobs,
-    ],
+    [appSettings, updateAndPersistSessions, handleApiError, setSessionLoading, activeJobs],
   );
 
   return { getStreamHandlers };

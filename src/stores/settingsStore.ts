@@ -10,6 +10,7 @@ import { resolveSupportedModelId } from '@/utils/model/modelSorting';
 import { normalizeModelId } from '@/utils/model/modelId';
 import { dbService } from '@/services/db/dbService';
 import { normalizeLiveArtifactsSystemPrompts } from '@/utils/live-ui/liveUiPromptSettings';
+import { followsReadingSize } from '@/utils/live-ui/liveUiFontSize';
 import { sanitizeThirdPartyApiSettings } from '@/utils/third-party/thirdPartyApiProviders';
 import { migrateLegacyAutoOpenHtmlPreview, migrateLegacyOpenAICompatibleInput } from '@/schemas/appSettingsSchema';
 import { type ConcreteThemeId } from '@/utils/theme/themeMode';
@@ -24,11 +25,13 @@ interface SettingsState {
   currentTheme: Theme;
   language: SupportedLanguage;
   isSettingsLoaded: boolean;
+  saveStatus: 'idle' | 'saving' | 'saved' | 'error';
   pendingPreloadSettingsOverrides: Partial<AppSettings> | null;
 }
 
 interface SettingsActions {
   setAppSettings: (value: UpdaterOrValue<AppSettings>) => void;
+  retrySave: () => void;
   loadSettings: () => Promise<void>;
   broadcastSettingsUpdate: () => void;
 }
@@ -92,6 +95,7 @@ function sanitizeAppSettings(settings: AppSettings): AppSettings {
       });
     })(),
     liveArtifactsSystemPrompts: normalizeLiveArtifactsSystemPrompts(settings),
+    liveArtifactsFollowReadingSize: followsReadingSize(settings),
     liveTranslateTargetLanguageCode:
       settings.liveTranslateTargetLanguageCode ?? defaultSettings.liveTranslateTargetLanguageCode,
     liveTranslateEchoTargetLanguage:
@@ -106,12 +110,12 @@ function sanitizeAppSettings(settings: AppSettings): AppSettings {
   };
 }
 
-function collectChangedSettings(previous: AppSettings, next: AppSettings): Partial<AppSettings> {
-  const changedEntries = Object.keys(next)
+function collectChangedSettings(previous: AppSettings, next: AppSettings): Partial<AppSettings> | null {
+  const changedEntries = Object.keys({ ...previous, ...next })
     .filter((key) => !Object.is(previous[key as keyof AppSettings], next[key as keyof AppSettings]))
     .map((key) => [key, next[key as keyof AppSettings]]);
 
-  return Object.fromEntries(changedEntries) as Partial<AppSettings>;
+  return changedEntries.length ? Object.fromEntries(changedEntries) : null;
 }
 
 function getSettingsChannel(): BroadcastChannel | null {
@@ -164,63 +168,73 @@ function buildLoadedAppSettings(
   return appSettings;
 }
 
-function persistLoadedPreloadOverrides(newSettings: AppSettings, preloadOverrides: Partial<AppSettings> | null) {
-  if (!preloadOverrides) {
+async function persistSettings(snapshot: AppSettings) {
+  // A subscriber can make a newer edit synchronously, even before this write starts.
+  if (useSettingsStore.getState().appSettings !== snapshot) return;
+  try {
+    await dbService.setAppSettings(snapshot);
+  } catch (error) {
+    if (useSettingsStore.getState().appSettings === snapshot) {
+      useSettingsStore.setState({ saveStatus: 'error' });
+    }
+    logService.error('Failed to save settings', { error });
     return;
   }
 
-  dbService
-    .setAppSettings(newSettings)
-    .then(() => getSettingsChannel()?.postMessage({ type: 'SETTINGS_UPDATED' }))
-    .catch((settingsSaveError) => logService.error('Failed to save settings', { error: settingsSaveError }));
+  if (useSettingsStore.getState().appSettings !== snapshot) return;
+  useSettingsStore.setState({ saveStatus: 'saved' });
+  useSettingsStore.getState().broadcastSettingsUpdate();
 }
 
-export const useSettingsStore = create<SettingsState & SettingsActions>((set) => ({
+let latestLoadVersion = 0;
+
+export const useSettingsStore = create<SettingsState & SettingsActions>((set, get) => ({
   ...buildDefaultSettingsState(),
   isSettingsLoaded: false,
+  saveStatus: 'idle',
   pendingPreloadSettingsOverrides: null,
 
   setAppSettings: (value) => {
-    set((state) => {
-      const next = resolveUpdaterOrValue(value, state.appSettings);
-      const sanitizedNext = sanitizeAppSettings(next);
-      const currentTheme = computeTheme(sanitizedNext.themeId);
-      const language = resolveLanguage(sanitizedNext.language);
-
-      // Mirror the toggle into the log gate on every save path (loaded and
-      // preload branches both land here).
-      logService.setEnabled(sanitizedNext.isLoggingEnabled ?? false);
-
-      if (state.isSettingsLoaded) {
-        dbService
-          .setAppSettings(sanitizedNext)
-          .then(() => getSettingsChannel()?.postMessage({ type: 'SETTINGS_UPDATED' }))
-          .catch((settingsSaveError) => logService.error('Failed to save settings', { error: settingsSaveError }));
-        return {
-          appSettings: sanitizedNext,
-          currentTheme,
-          language,
-          pendingPreloadSettingsOverrides: null,
-        };
-      } else {
-        const changedSettings = collectChangedSettings(state.appSettings, sanitizedNext);
-        return {
-          appSettings: sanitizedNext,
-          currentTheme,
-          language,
-          pendingPreloadSettingsOverrides: {
-            ...(state.pendingPreloadSettingsOverrides ?? {}),
-            ...changedSettings,
-          },
-        };
-      }
+    const state = get();
+    const next = resolveUpdaterOrValue(value, state.appSettings);
+    // Compare before sanitizing, which recreates arrays and provider objects.
+    const changes = collectChangedSettings(state.appSettings, next);
+    if (!changes) return;
+    const appSettings = sanitizeAppSettings(next);
+    const needsLoad = !state.isSettingsLoaded || state.pendingPreloadSettingsOverrides !== null;
+    logService.setEnabled(appSettings.isLoggingEnabled ?? false);
+    set({
+      appSettings,
+      currentTheme: computeTheme(appSettings.themeId),
+      language: resolveLanguage(appSettings.language),
+      saveStatus: 'saving',
+      pendingPreloadSettingsOverrides: needsLoad ? { ...state.pendingPreloadSettingsOverrides, ...changes } : null,
     });
+    if (!needsLoad) void persistSettings(appSettings);
+    else if (state.isSettingsLoaded && state.saveStatus !== 'saving') void state.loadSettings();
+  },
+
+  retrySave: () => {
+    const state = get();
+    if (state.saveStatus !== 'error') return;
+    set({ saveStatus: 'saving' });
+    if (state.pendingPreloadSettingsOverrides) void state.loadSettings();
+    else void persistSettings(state.appSettings);
   },
 
   loadSettings: async () => {
+    const before = get();
+    // A cross-tab refresh must not replace an in-flight write or a failed edit.
+    if (!before.pendingPreloadSettingsOverrides && (before.saveStatus === 'saving' || before.saveStatus === 'error'))
+      return;
+    const loadVersion = ++latestLoadVersion;
     try {
       const storedSettings = await dbService.getAppSettings();
-      const preloadOverrides = useSettingsStore.getState().pendingPreloadSettingsOverrides;
+      if (loadVersion !== latestLoadVersion) return;
+      const current = get();
+      const pending = current.pendingPreloadSettingsOverrides;
+      const preloadOverrides = pending && Object.keys(pending).length ? pending : null;
+      if (!preloadOverrides && current.appSettings !== before.appSettings) return;
       const newSettings = buildLoadedAppSettings(storedSettings, preloadOverrides);
 
       set({
@@ -228,6 +242,7 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set) =>
         currentTheme: computeTheme(newSettings.themeId),
         language: resolveLanguage(newSettings.language),
         isSettingsLoaded: true,
+        saveStatus: preloadOverrides ? 'saving' : 'idle',
         pendingPreloadSettingsOverrides: null,
       });
       // Open/close the logging gate to match the loaded setting. The gate
@@ -235,20 +250,35 @@ export const useSettingsStore = create<SettingsState & SettingsActions>((set) =>
       // omitted the field (schema backfills false) stays silent until the
       // user opts in.
       logService.setEnabled(newSettings.isLoggingEnabled ?? false);
-      persistLoadedPreloadOverrides(newSettings, preloadOverrides);
+      if (preloadOverrides) void persistSettings(newSettings);
     } catch (loadError) {
+      if (loadVersion !== latestLoadVersion) return;
       logService.error('Failed to load settings from IndexedDB', { error: loadError });
+      const current = get();
+      if (current.isSettingsLoaded && !current.pendingPreloadSettingsOverrides) return;
       logService.setEnabled(false);
-      set({ isSettingsLoaded: true });
+      // Retry the read before ever writing defaults over an unread profile.
+      set({
+        isSettingsLoaded: true,
+        saveStatus: current.saveStatus === 'saving' || current.saveStatus === 'error' ? 'error' : 'idle',
+        pendingPreloadSettingsOverrides: current.pendingPreloadSettingsOverrides ?? {},
+      });
     }
   },
 
   broadcastSettingsUpdate: () => {
-    getSettingsChannel()?.postMessage({ type: 'SETTINGS_UPDATED' });
+    try {
+      getSettingsChannel()?.postMessage({ type: 'SETTINGS_UPDATED' });
+    } catch (error) {
+      logService.error('Failed to broadcast settings update', { error });
+    }
   },
 }));
 
-useSettingsStore.subscribe(({ appSettings }, { appSettings: previous }) => {
+useSettingsStore.subscribe(({ appSettings, isSettingsLoaded }, previousState) => {
+  // Restoring the saved profile over startup defaults isn't a credentials edit.
+  if (!previousState.isSettingsLoaded && isSettingsLoaded && !previousState.pendingPreloadSettingsOverrides) return;
+  const previous = previousState.appSettings;
   const providerUi = useProviderUiStore.getState();
   if (
     appSettings.apiKey !== previous.apiKey ||

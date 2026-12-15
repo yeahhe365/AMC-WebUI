@@ -241,13 +241,34 @@
   display: inline-flex;
 }
 
-@container transcript (max-width: 640px) {
-  .slot {
+@media (max-height: 420px) {
+  .jumpToLatest[data-searching] {
     display: none;
   }
 
-  .jumpToLatest {
-    display: inline-flex;
+  @container transcript (width >= 480px) {
+    /* Reserve the same gutters before and after the turn rail appears. */
+    .messageRow {
+      width: calc(100% - 2 * var(--turn-rail-gutter));
+    }
+
+    .jumpToLatest {
+      left: 4px;
+      width: var(--turn-rail-gutter);
+      justify-content: center;
+      padding: 0;
+      translate: none;
+    }
+
+    .jumpToLatest span {
+      display: none;
+    }
+  }
+}
+
+@container transcript (max-width: 640px) {
+  .slot {
+    display: none;
   }
 }
 

@@ -8,6 +8,18 @@ import { createThirdPartyConnection } from '@/test/data/factories';
 import { getAvailableSettingsSearchCatalog, searchSettingsCatalog } from './settingsSearch';
 
 describe('searchSettingsCatalog', () => {
+  it('finds the OpenUI editor by prompt label, layout shortcut and language marker', async () => {
+    await ensureFeatureTranslations('settings');
+    const catalog = getAvailableSettingsSearchCatalog(DEFAULT_APP_SETTINGS);
+    for (const query of ['OpenUI 提示词', 'OpenUI Prompt', '可视化排版', 'Visual layout', 'openui-lang']) {
+      expect(searchSettingsCatalog(query, getTranslator('zh'), catalog)[0]).toMatchObject({
+        id: 'models-live-artifacts',
+        label: 'OpenUI 提示词',
+        tab: 'liveUi',
+      });
+    }
+  });
+
   it('finds Gemini keys and the new-chat default using the names people see', async () => {
     await ensureFeatureTranslations('settings');
     const t = getTranslator('zh');
@@ -33,7 +45,7 @@ describe('searchSettingsCatalog', () => {
       ['推理内容翻译语言', 'models-translation-thought-language'],
       ['推理内容翻译模型', 'models-translation-thought-model'],
     ]) {
-      expect(searchSettingsCatalog(label, t, catalog)[0]).toMatchObject({ id, tab: 'models' });
+      expect(searchSettingsCatalog(label, t, catalog)[0]).toMatchObject({ id, tab: 'translation' });
     }
   });
 
@@ -43,7 +55,7 @@ describe('searchSettingsCatalog', () => {
     const results = searchSettingsCatalog('模型目录', t, getAvailableSettingsSearchCatalog(DEFAULT_APP_SETTINGS));
 
     expect(results.slice(0, 2)).toMatchObject([
-      { id: 'gemini-models', tab: 'gemini', label: 'Google 原生模型' },
+      { id: 'gemini-models', tab: 'geminiModels', label: 'Google 原生模型' },
       { id: 'providers-models', tab: 'providers', label: '第三方模型', targetId: 'providers-add' },
     ]);
     expect(searchSettingsCatalog('清空日志', t)[0]?.id).toBe('data-clear-logs');

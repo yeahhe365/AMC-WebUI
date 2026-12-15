@@ -5,6 +5,7 @@ export type StorageArea = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
 interface CreatePersistedStateStorageOptions {
   debounceMs?: number;
+  isValueEqual?: (existing: string | null, next: string) => boolean;
   notifyUpdate?: (storageKey: string) => void;
   storageArea?: StorageArea;
 }
@@ -92,6 +93,7 @@ export const _resetFlushRegistryForTests = (): void => {
 
 export const createPersistedStateStorage = ({
   debounceMs = 0,
+  isValueEqual = (existing, next) => existing === next,
   notifyUpdate = notifyPersistedStateUpdate,
   storageArea,
 }: CreatePersistedStateStorageOptions = {}): StateStorage => {
@@ -116,11 +118,10 @@ export const createPersistedStateStorage = ({
       return;
     }
 
-    pendingTimers.delete(key);
-    pendingWrites.delete(key);
+    clearPendingWrite(key);
 
     try {
-      if (resolvedStorageArea.getItem(key) === value) {
+      if (isValueEqual(resolvedStorageArea.getItem(key), value)) {
         return;
       }
       resolvedStorageArea.setItem(key, value);
@@ -154,22 +155,15 @@ export const createPersistedStateStorage = ({
         return;
       }
 
-      if (debounceMs <= 0) {
-        clearPendingWrite(key);
-        try {
-          if (resolvedStorageArea.getItem(key) === value) {
-            return;
-          }
-          resolvedStorageArea.setItem(key, value);
-          notifyUpdate(key);
-        } catch {
-          // Ignore storage failures in restricted browser contexts.
-        }
-        return;
-      }
-
+      // A quick edit and revert must replace the pending value even when storage already has the final value.
+      const pending = pendingWrites.get(key);
+      if (pending !== undefined && isValueEqual(pending, value)) return;
       clearPendingWrite(key);
       pendingWrites.set(key, value);
+      if (debounceMs <= 0) {
+        flushWrite(key);
+        return;
+      }
       pendingTimers.set(
         key,
         setTimeout(() => {

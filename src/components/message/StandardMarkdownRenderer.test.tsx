@@ -12,6 +12,41 @@ describe('StandardMarkdownRenderer', () => {
   const renderer = setupTestRenderer();
   const renderMarkdown = (props: StandardMarkdownRendererTestProps) => renderStandardMarkdown(renderer.root, props);
 
+  it('keeps a streamed table mounted as text, math and markup arrive after it', () => {
+    const content = `${'x'.repeat(510)}\n\n|A|B|\n|---|---|\n|1|2|`;
+    renderMarkdown({ content, isLoading: true, allowHtml: true });
+    const table = renderer.container.querySelector('table');
+    expect(table).not.toBeNull();
+    for (const suffix of ['More', 'More <b>text</b>', 'More <b>text</b>\n\n$$\nx^2\n$$']) {
+      renderMarkdown({ content: `${content}\n\n${suffix}`, isLoading: true, allowHtml: true });
+      expect(renderer.container.querySelector('table')).toBe(table);
+    }
+  });
+
+  it('resolves late definitions and discards cached sections on a same-length rewrite', () => {
+    const body = `${'x'.repeat(600)}\n\n[original][id]\n\n${'y'.repeat(600)}\n\nMore`;
+    renderMarkdown({ content: body, isLoading: true });
+    expect(renderer.container.querySelector('a')).toBeNull();
+    const content = `${body}\n\n[id]: https://example.com`;
+    renderMarkdown({ content, isLoading: true });
+    expect(renderer.container.querySelector('a')?.textContent).toBe('original');
+    renderMarkdown({ content: body.replace('original', 'modified'), isLoading: true });
+    expect(renderer.container.textContent).toContain('[modified][id]');
+    expect(renderer.container.querySelector('a')).toBeNull();
+  });
+
+  it('preserves loose lists, blank lines inside fences and leading format characters in a stream', () => {
+    const longLine = 'a'.repeat(600);
+    const content = `1. ${longLine}\n\n2. second\n\n~~~text\n${longLine}\n\n# literal\n~~~\n\n${longLine}\n\n\uFEFF# text`;
+    renderMarkdown({ content: content.slice(0, content.indexOf('2. second') + 1), isLoading: true });
+    renderMarkdown({ content, isLoading: true });
+    expect(renderer.container.querySelectorAll('ol')).toHaveLength(1);
+    expect(renderer.container.querySelectorAll('li')).toHaveLength(2);
+    expect(renderer.container.querySelector('pre code')?.textContent).toContain('\n\n# literal');
+    expect(renderer.container.querySelector('h1')).toBeNull();
+    expect(renderer.container.textContent).toContain('\uFEFF# text');
+  });
+
   it('renders bold text when quoted emphasis is adjacent to surrounding CJK text', () => {
     renderMarkdown({ content: '遇到的**“不定式”**问题。' });
 

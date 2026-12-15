@@ -1,5 +1,6 @@
 import { useCallback } from 'react';
 import { closeMediaNavPanel } from '@/stores/mediaNavStore';
+import { getCachedModelCapabilities } from '@/stores/modelCapabilitiesStore';
 import { focusChatInput } from '@/utils/chat-input/focus';
 import { applyMediaNavKindToSettings } from '@/utils/media-nav/mediaNavSettings';
 import type { ChatSettings } from '@/types';
@@ -33,9 +34,12 @@ export const useLiveUiPromptMode = ({ currentChatSettings, setCurrentChatSetting
     [currentChatSettings.isOpenUiFormattingEnabled, setCurrentChatSettings],
   );
 
+  const openUiActive =
+    currentChatSettings.isOpenUiEnabled === true &&
+    getCachedModelCapabilities(currentChatSettings.modelId).permissions.canGenerateSuggestions;
   return {
-    isLiveArtifactsPromptActive: currentChatSettings.isOpenUiEnabled === true,
-    isOpenUiFormattingActive: currentChatSettings.isOpenUiFormattingEnabled === true,
+    isLiveArtifactsPromptActive: openUiActive,
+    isOpenUiFormattingActive: openUiActive && currentChatSettings.isOpenUiFormattingEnabled === true,
     toggleLiveArtifactsPrompt,
   };
 };

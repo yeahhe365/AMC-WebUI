@@ -1,11 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Filter, Download, Trash2, RefreshCw, Terminal } from 'lucide-react';
+import { Search, Download, Trash2, RefreshCw, Terminal } from 'lucide-react';
 import { Virtuoso } from 'react-virtuoso';
 import type { LogEntry, LogLevel, LogCategory } from '@/types/logging';
 import { LOG_LEVEL_COLORS, CATEGORY_COLORS } from './logColorClasses';
 import { LogRow } from './LogRow';
 import { useI18n } from '@/contexts/I18nContext';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
+import { SETTINGS_SEARCH_INPUT_CLASS } from '@/constants/designTokens';
 import { createManagedObjectUrl } from '@/services/objectUrlManager';
 import { triggerDownload } from '@/utils/export/core';
 
@@ -83,23 +84,27 @@ export const ConsoleTab: React.FC<ConsoleTabProps> = ({
 
   return (
     <>
-      <div className="p-3 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] flex flex-wrap items-center gap-3">
-        <input
-          type="text"
-          placeholder={t('logViewerSearchPlaceholder')}
-          value={filterText}
-          onChange={(event) => setFilterText(event.target.value)}
-          className="flex-grow min-w-[150px] px-3 py-1.5 text-sm bg-[var(--theme-bg-input)] border border-[var(--theme-border-secondary)] rounded-md focus:ring-1 focus:ring-[var(--theme-border-focus)] text-[var(--theme-text-primary)]"
-        />
-
-        <div className="h-6 w-px bg-[var(--theme-border-secondary)] mx-1" />
-
-        <div className="flex items-center gap-2">
-          <Filter size={14} className="text-[var(--theme-text-tertiary)]" />
+      <div className="custom-scrollbar flex max-h-[55%] shrink-0 flex-wrap items-center gap-2 overflow-y-auto border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] p-3 sm:gap-x-3 [@media(max-height:480px)]:py-2">
+        <div className="flex w-full min-w-0 items-center gap-2 lg:w-auto lg:flex-1">
+          <div className="relative min-w-0 flex-1">
+            <Search
+              size={16}
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--theme-text-tertiary)]"
+            />
+            <input
+              type="search"
+              aria-label={t('logViewerSearchPlaceholder')}
+              placeholder={t('logViewerSearchPlaceholder')}
+              value={filterText}
+              onChange={(event) => setFilterText(event.target.value)}
+              className={`${SETTINGS_SEARCH_INPUT_CLASS} [@media(pointer:coarse)]:min-h-11`}
+            />
+          </div>
           <select
+            aria-label={t('logViewerAllCategories')}
             value={activeCategory}
             onChange={(event) => setActiveCategory(event.target.value as LogCategory | 'ALL')}
-            className="bg-[var(--theme-bg-input)] text-[var(--theme-text-primary)] text-xs rounded border border-[var(--theme-border-secondary)] px-2 py-1 focus:outline-none"
+            className={`h-10 max-w-[52%] rounded-lg border border-[var(--theme-border-secondary)] bg-[var(--theme-bg-input)] px-2 text-sm text-[var(--theme-text-primary)] [@media(pointer:coarse)]:min-h-11 ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
           >
             <option value="ALL">{t('logViewerAllCategories')}</option>
             {Object.keys(CATEGORY_COLORS).map((cat) => (
@@ -110,47 +115,52 @@ export const ConsoleTab: React.FC<ConsoleTabProps> = ({
           </select>
         </div>
 
-        <div className="flex items-center gap-2 text-xs select-none">
+        <div className="flex w-full flex-wrap items-center gap-1 text-xs select-none sm:w-auto sm:flex-1 lg:flex-none">
           {Object.keys(visibleLevels).map((level) => (
             <label
               key={level}
-              className="flex items-center gap-1 cursor-pointer bg-[var(--theme-bg-tertiary)]/50 px-2 py-1 rounded hover:bg-[var(--theme-bg-tertiary)] transition-colors"
+              className="flex min-h-9 flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[var(--theme-bg-tertiary)]/50 px-2 py-1 transition-colors hover:bg-[var(--theme-bg-tertiary)] sm:flex-initial [@media(pointer:coarse)]:min-h-11"
             >
               <input
                 type="checkbox"
                 checked={visibleLevels[level as LogLevel]}
                 onChange={() => toggleLevel(level as LogLevel)}
-                className="accent-[var(--theme-bg-accent)]"
+                className="size-4 accent-[var(--theme-bg-accent)]"
               />
               <span className={LOG_LEVEL_COLORS[level as LogLevel]}>{levelLabel(level as LogLevel)}</span>
             </label>
           ))}
         </div>
 
-        <div className="flex-grow" />
-
-        <button
-          onClick={handleExport}
-          className={`flex items-center gap-1.5 text-xs bg-[var(--theme-bg-tertiary)] hover:bg-[var(--theme-bg-input)] text-[var(--theme-text-primary)] px-3 py-1.5 rounded-md transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
-          title={t('logViewerExportJson')}
-        >
-          <Download size={14} /> {t('logViewerExportJson')}
-        </button>
-        <button
-          onClick={onClear}
-          className={`flex items-center gap-1.5 text-xs bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-danger)] hover:bg-[var(--theme-bg-danger)]/20 px-3 py-1.5 rounded-md transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
-        >
-          <Trash2 size={14} /> {t('logViewerClearButton')}
-        </button>
+        <div className="ml-auto flex items-center gap-2">
+          <button
+            onClick={handleExport}
+            className={`flex min-h-9 items-center justify-center gap-1.5 text-xs [@media(pointer:coarse)]:min-h-11 bg-[var(--theme-bg-tertiary)] hover:bg-[var(--theme-bg-input)] text-[var(--theme-text-primary)] px-3 py-1.5 rounded-md transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+            title={t('logViewerExportJson')}
+          >
+            <Download size={14} /> {t('logViewerExportJson')}
+          </button>
+          <button
+            onClick={onClear}
+            className={`flex min-h-9 items-center justify-center gap-1.5 text-xs [@media(pointer:coarse)]:min-h-11 bg-[var(--theme-bg-danger)]/10 text-[var(--theme-text-danger)] hover:bg-[var(--theme-bg-danger)]/20 px-3 py-1.5 rounded-md transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS}`}
+          >
+            <Trash2 size={14} /> {t('logViewerClearButton')}
+          </button>
+        </div>
       </div>
 
       {filteredLogs.length === 0 ? (
         <div className="flex-grow overflow-y-auto overflow-x-hidden custom-scrollbar bg-[var(--theme-bg-primary)]">
-          <div className="flex min-h-full flex-col items-center justify-center px-4 py-6 text-center">
-            <Terminal size={48} className="mb-2 shrink-0 text-[var(--theme-text-tertiary)] opacity-60" />
+          <div className="flex min-h-full flex-col items-center justify-center px-4 py-6 text-center [@media(max-height:480px)]:py-2">
+            <Terminal
+              size={48}
+              className="mb-2 shrink-0 text-[var(--theme-text-tertiary)] opacity-60 [@media(max-height:480px)]:hidden"
+            />
             <p className="text-sm font-medium text-[var(--theme-text-primary)]">{t('logViewerNoLogs')}</p>
             {loggingDisabled && (
-              <p className="mt-2 text-xs text-[var(--theme-text-secondary)]">{t('logViewerLoggingDisabledHint')}</p>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-[var(--theme-text-secondary)]">
+                {t('logViewerLoggingDisabledHint')}
+              </p>
             )}
           </div>
         </div>

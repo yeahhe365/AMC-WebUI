@@ -4,7 +4,10 @@ import { DndContext, closestCenter } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
 import { type ThirdPartyConnection } from '@/types';
 import type { TemplatePresetMeta } from '@/utils/third-party/thirdPartyApiProviders';
+import { TEMPLATE_DEFAULTS } from '@/utils/third-party/presets';
 import { useI18n } from '@/contexts/I18nContext';
+import { SETTINGS_NAV_ACTIVE_CLASS, SETTINGS_NAV_IDLE_CLASS } from '@/constants/designTokens';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { SortableProviderItem } from './provider-list/SortableProviderItem';
 import type { useProviderListLogic } from './provider-list/useProviderListLogic';
 import { ProviderListSearchAndFilter } from './provider-list/ProviderListSearchAndFilter';
@@ -98,9 +101,8 @@ export const ProviderList: React.FC<ProviderListProps> = ({
       }
       if (row.kind === 'preset-header') {
         return (
-          <h3 className="flex items-center gap-1.5 px-2 py-0.5 text-xs font-medium text-[var(--theme-text-secondary)] border-t border-[var(--theme-border-secondary)]/30 pt-1 mt-1">
+          <h3 className="px-2 py-1.5 text-xs font-medium text-[var(--theme-text-secondary)]">
             {t('thirdPartyTabPresets')}
-            <span className="text-nano tabular-nums">{filteredPresets.length}</span>
           </h3>
         );
       }
@@ -108,27 +110,26 @@ export const ProviderList: React.FC<ProviderListProps> = ({
         const preset = row.preset;
         const presetKey = `preset:${preset.id}`;
         const isSelected = selectedConnectionId === presetKey;
+        const { models, modelId } = TEMPLATE_DEFAULTS[preset.id];
+        const defaultModel = models.find((model) => model.id === modelId);
         return (
           <button
             type="button"
             data-testid={`preset-item-${preset.id}`}
             onClick={() => onSelectConnection(presetKey)}
             aria-current={isSelected || undefined}
-            className={`relative flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-[var(--theme-border-focus)] ${
-              isSelected
-                ? 'bg-[var(--theme-bg-secondary)] shadow-xs ring-1 ring-[var(--theme-border-focus)]/40 font-medium'
-                : 'hover:bg-[var(--theme-bg-secondary)]/50'
+            className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left transition-colors ${FOCUS_VISIBLE_RING_INSET_CLASS} ${
+              isSelected ? SETTINGS_NAV_ACTIVE_CLASS : SETTINGS_NAV_IDLE_CLASS
             }`}
           >
-            <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div aria-hidden="true">
               <ProviderAvatar name={preset.name} templateId={preset.id} size={26} />
-              <div className="min-w-0 flex-1">
-                <span className="block wrap-anywhere text-sm text-[var(--theme-text-primary)]">{preset.name}</span>
-                {preset.description && (
-                  <div className="mt-0.5 wrap-anywhere text-xs leading-snug text-[var(--theme-text-secondary)]">
-                    {preset.description}
-                  </div>
-                )}
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block wrap-anywhere text-sm text-[var(--theme-text-primary)]">{preset.name}</span>
+              <div className="mt-0.5 flex gap-1.5 text-xs font-normal text-[var(--theme-text-secondary)]">
+                <span className="truncate">{defaultModel?.name || modelId}</span>
+                {models.length > 1 && <span className="shrink-0 tabular-nums">+{models.length - 1}</span>}
               </div>
             </div>
           </button>
@@ -150,7 +151,6 @@ export const ProviderList: React.FC<ProviderListProps> = ({
       );
     },
     [
-      filteredPresets.length,
       healthResults,
       onDeleteConnection,
       onDuplicateConnection,
@@ -185,7 +185,7 @@ export const ProviderList: React.FC<ProviderListProps> = ({
 
       <div className="flex min-h-0 flex-1 flex-col px-2 pt-2 pb-2">
         {isEmptySetup && (
-          <p className="px-2 py-1.5 text-xs leading-relaxed text-[var(--theme-text-secondary)]">
+          <p className="px-2 py-1.5 text-xs leading-relaxed text-[var(--theme-text-secondary)] [@media(max-height:480px)]:sr-only">
             {t('thirdPartyConnectionsEmpty')}
           </p>
         )}

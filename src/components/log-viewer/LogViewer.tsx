@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { logService } from '@/services/logService';
 import type { LogEntry, TokenUsageStats } from '@/types/logging';
 import { type AppSettings, type ChatSettings } from '@/types';
-import { X, Terminal, KeyRound, Coins } from 'lucide-react';
+import { X, Terminal, Coins } from 'lucide-react';
 import { Modal } from '@/components/shared/Modal';
 import { ConsoleTab } from './ConsoleTab';
 import { TokenUsageTab } from './TokenUsageTab';
@@ -11,7 +11,20 @@ import { ConfirmationModal } from '@/components/modals/ConfirmationModal';
 import { UsageOverviewTab } from './UsageOverviewTab';
 import { useI18n } from '@/contexts/I18nContext';
 import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
-import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
+import {
+  SETTINGS_SEGMENTED_ACTIVE_CLASS,
+  SETTINGS_SEGMENTED_IDLE_CLASS,
+  SETTINGS_SEGMENTED_TRACK_CLASS,
+} from '@/constants/designTokens';
+
+const mainTabClass = `flex min-h-11 items-center justify-center gap-2 border-b-2 border-transparent px-3 text-sm font-medium text-[var(--theme-text-secondary)] transition-colors hover:text-[var(--theme-text-primary)] aria-pressed:border-[var(--theme-border-focus)] aria-pressed:text-[var(--theme-text-primary)] ${FOCUS_VISIBLE_RING_INSET_CLASS}`;
+
+const usageTabs = [
+  { id: 'overview', label: 'logViewerOverviewTab' },
+  { id: 'tokens', label: 'logViewerTokensTab' },
+  { id: 'api', label: 'logViewerApiKeysTab' },
+] as const;
 
 export interface LogViewerProps {
   isOpen: boolean;
@@ -31,6 +44,7 @@ export const LogViewer: React.FC<LogViewerProps> = ({
   initialUsageTab = 'overview',
 }) => {
   const { t } = useI18n();
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const [logs, setLogs] = useState<LogEntry[]>([]);
   const [apiKeyUsage, setApiKeyUsage] = useState<Map<string, number>>(new Map());
   const [tokenUsage, setTokenUsage] = useState<Map<string, TokenUsageStats>>(new Map());
@@ -137,35 +151,43 @@ export const LogViewer: React.FC<LogViewerProps> = ({
         isOpen={isOpen}
         onClose={onClose}
         noPadding
+        initialFocusRef={closeButtonRef}
         ariaLabel={t('logViewerTitle')}
-        contentClassName="w-full h-[100dvh] sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] max-w-6xl sm:rounded-xl overflow-hidden flex flex-col shadow-2xl bg-[var(--theme-bg-primary)]"
+        contentClassName="w-full h-[100dvh] sm:h-[85vh] sm:max-h-[800px] sm:w-[90vw] max-w-6xl sm:rounded-xl [@media(max-height:480px)]:h-dvh [@media(max-height:480px)]:w-full [@media(max-height:480px)]:rounded-none overflow-hidden flex flex-col shadow-2xl bg-[var(--theme-bg-primary)]"
       >
         <div className="flex h-full min-h-0 flex-col overflow-hidden">
-          <header className="flex flex-shrink-0 items-center justify-between border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-secondary)] px-4 py-2">
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-[var(--theme-text-primary)]">
-              <Terminal size={18} className="text-[var(--theme-text-tertiary)]" /> {t('logViewerTitle')}
+          <header className="grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-4 border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-3 sm:grid-cols-[auto_1fr_auto] sm:gap-x-6 sm:px-4">
+            <h2 className="flex min-h-12 items-center gap-2 text-lg font-semibold text-[var(--theme-text-primary)]">
+              {t('logViewerTitle')}
             </h2>
-            <button onClick={onClose} className={MODAL_CLOSE_BUTTON_CLASS} aria-label={t('close')}>
-              <X size={20} />
-            </button>
-          </header>
-
-          <div className="border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-4 flex-shrink-0">
-            <nav className="flex space-x-4">
+            <nav
+              aria-label={t('logViewerTitle')}
+              className="col-span-2 row-start-2 grid grid-cols-2 self-stretch sm:col-span-1 sm:row-start-1 sm:col-start-2 sm:flex sm:gap-2"
+            >
               <button
                 onClick={() => setActiveTab('console')}
-                className={`flex items-center gap-2 px-2 py-3 text-sm font-medium border-b-2 transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} ${activeTab === 'console' ? 'border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]' : 'border-transparent text-[var(--theme-text-tertiary)]'}`}
+                aria-pressed={activeTab === 'console'}
+                className={mainTabClass}
               >
-                <Terminal size={14} /> {t('logViewerConsoleTab')}
+                <Terminal size={16} /> {t('logViewerConsoleTab')}
               </button>
               <button
                 onClick={() => setActiveTab('usage')}
-                className={`flex items-center gap-2 px-2 py-3 text-sm font-medium border-b-2 transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} ${activeTab === 'usage' ? 'border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]' : 'border-transparent text-[var(--theme-text-tertiary)]'}`}
+                aria-pressed={activeTab === 'usage'}
+                className={mainTabClass}
               >
-                <Coins size={14} /> {t('logViewerUsageTab')}
+                <Coins size={16} /> {t('logViewerUsageTab')}
               </button>
             </nav>
-          </div>
+            <button
+              ref={closeButtonRef}
+              onClick={onClose}
+              className={`${MODAL_CLOSE_BUTTON_CLASS} grid place-items-center`}
+              aria-label={t('close')}
+            >
+              <X size={20} />
+            </button>
+          </header>
 
           <div className="flex-grow min-h-0 bg-[var(--theme-bg-secondary)] flex flex-col">
             {activeTab === 'console' && (
@@ -181,30 +203,25 @@ export const LogViewer: React.FC<LogViewerProps> = ({
 
             {activeTab === 'usage' && (
               <>
-                <div className="border-b border-[var(--theme-border-secondary)] bg-[var(--theme-bg-primary)] px-4 flex-shrink-0">
-                  <nav className="flex space-x-4">
-                    <button
-                      onClick={() => setActiveUsageTab('overview')}
-                      className={`flex items-center gap-2 px-2 py-3 text-sm font-medium border-b-2 transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} ${activeUsageTab === 'overview' ? 'border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]' : 'border-transparent text-[var(--theme-text-tertiary)]'}`}
-                    >
-                      <Coins size={14} /> {t('logViewerOverviewTab')}
-                    </button>
-                    <button
-                      onClick={() => setActiveUsageTab('tokens')}
-                      className={`flex items-center gap-2 px-2 py-3 text-sm font-medium border-b-2 transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} ${activeUsageTab === 'tokens' ? 'border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]' : 'border-transparent text-[var(--theme-text-tertiary)]'}`}
-                    >
-                      <Coins size={14} /> {t('logViewerTokensTab')}
-                    </button>
-                    {appSettings.useCustomApiConfig && (
+                <nav
+                  aria-label={t('logViewerUsageTab')}
+                  className={`${SETTINGS_SEGMENTED_TRACK_CLASS} mx-3 mt-3 shrink-0 sm:mx-4 sm:self-start [@media(max-height:480px)]:mt-1`}
+                >
+                  {usageTabs.map(({ id, label }) => {
+                    if (id === 'api' && !appSettings.useCustomApiConfig) return null;
+                    const isActive = activeUsageTab === id;
+                    return (
                       <button
-                        onClick={() => setActiveUsageTab('api')}
-                        className={`flex items-center gap-2 px-2 py-3 text-sm font-medium border-b-2 transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} ${activeUsageTab === 'api' ? 'border-[var(--theme-border-focus)] text-[var(--theme-text-primary)]' : 'border-transparent text-[var(--theme-text-tertiary)]'}`}
+                        key={id}
+                        aria-pressed={isActive}
+                        onClick={() => setActiveUsageTab(id)}
+                        className={`min-w-0 flex-1 wrap-anywhere max-sm:px-1 sm:flex-none [@media(pointer:coarse)]:min-h-11 ${isActive ? SETTINGS_SEGMENTED_ACTIVE_CLASS : SETTINGS_SEGMENTED_IDLE_CLASS}`}
                       >
-                        <KeyRound size={14} /> {t('logViewerApiKeysTab')}
+                        {t(label)}
                       </button>
-                    )}
-                  </nav>
-                </div>
+                    );
+                  })}
+                </nav>
 
                 {activeUsageTab === 'overview' && <UsageOverviewTab />}
 

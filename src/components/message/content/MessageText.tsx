@@ -26,7 +26,7 @@ import { useChatStore } from '@/stores/chatStore';
 import { linkifyTimestamps } from '@/utils/media-nav/timestampLinks';
 import { linkifyPdfLocates } from '@/utils/media-nav/pdfLinks';
 import { linkifyImageLocates } from '@/utils/media-nav/imageLinks';
-import { collectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
+import { selectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 
 interface MessageTextProps {
   message: ChatMessage;
@@ -75,74 +75,28 @@ export const MessageText: React.FC<MessageTextProps> = ({
   // 流式期间本组件每帧重渲染，extraction 对全文跑正则，必须 memo；
   // 字符串相等时 React 保留上一次结果，避免每帧重复解析。
   const rawThinkingExtraction = useMemo(() => extractRawThinkingBlocks(fullStreamingText), [fullStreamingText]);
-  // PDF locate markers (<pdf-locate …>) live in the raw content but must never
-  // reach the markdown renderer; parse is memoized like thinking extraction.
-  const locateExtraction = useMemo(
-    () =>
-      message.role === 'model'
-        ? parseLocateMarkers(rawThinkingExtraction.content)
-        : {
-            cleanContent: rawThinkingExtraction.content,
-            pdfLocates: [],
-            videoLocates: [],
-            audioLocates: [],
-            imageLocates: [],
-          },
-    [rawThinkingExtraction.content, message.role],
-  );
   const allowOpenUi = message.role === 'model' && message.responseFormat === 'live-ui';
   const isRetiredArtifact = message.role === 'model' && isRetiredHtmlReply(message.responseFormat);
 
-  const { hasNavigableVideoOrAudio, hasPdfInSession, hasImageInSession } = useMemo(() => {
-    if (message.role !== 'model') {
-      return { hasNavigableVideoOrAudio: false, hasPdfInSession: false, hasImageInSession: false };
-    }
-    const hasVideoOrAudioLocate = locateExtraction.videoLocates.length > 0 || locateExtraction.audioLocates.length > 0;
-    const hasPdfLocate = locateExtraction.pdfLocates.length > 0;
-    const hasImageLocate = locateExtraction.imageLocates.length > 0;
-
-    const { selectedFiles, activeMessages } = useChatStore.getState();
-    const { videos, audios, pdfs, images } = collectSessionMediaFiles(selectedFiles, activeMessages);
-
-    return {
-      hasNavigableVideoOrAudio: hasVideoOrAudioLocate || videos.length > 0 || audios.length > 0,
-      hasPdfInSession: hasPdfLocate || pdfs.length > 0,
-      hasImageInSession: hasImageLocate || images.length > 0,
-    };
-  }, [
-    locateExtraction.audioLocates.length,
-    locateExtraction.imageLocates.length,
-    locateExtraction.pdfLocates.length,
-    locateExtraction.videoLocates.length,
-    message.role,
-  ]);
-
   const effectiveContent = useMemo(() => {
-    if (!hasNavigableVideoOrAudio && !hasPdfInSession && !hasImageInSession) {
-      return locateExtraction.cleanContent;
+    const text = rawThinkingExtraction.content;
+    // Plain replies need neither attachment lookup nor Markdown segmentation.
+    if (message.role !== 'model' || !/(?:\d:\d{2}|-locate)/i.test(text)) return text;
+
+    const markers = parseLocateMarkers(text);
+    const { videos, audios, pdfs, images } = selectSessionMediaFiles(useChatStore.getState());
+    const hasTimedMedia = videos.length || audios.length || markers.videoLocates.length || markers.audioLocates.length;
+    const hasPdf = pdfs.length || markers.pdfLocates.length;
+    const hasImage = images.length || markers.imageLocates.length;
+    if (!hasTimedMedia && !hasPdf && !hasImage) {
+      return markers.cleanContent;
     }
-    let result = rawThinkingExtraction.content;
-    if (hasPdfInSession) {
-      result = linkifyPdfLocates(result);
-    }
-    if (hasImageInSession) {
-      result = linkifyImageLocates(result);
-    }
-    if (hasNavigableVideoOrAudio) {
-      result = linkifyTimestamps(result);
-    }
-    return result;
-  }, [
-    hasImageInSession,
-    hasNavigableVideoOrAudio,
-    hasPdfInSession,
-    locateExtraction.cleanContent,
-    rawThinkingExtraction.content,
-  ]);
-  const effectiveThoughts = useMemo(
-    () => [thoughts, streamThoughts, rawThinkingExtraction.thoughts].filter(Boolean).join('\n\n'),
-    [thoughts, streamThoughts, rawThinkingExtraction.thoughts],
-  );
+    let result = text;
+    if (hasPdf) result = linkifyPdfLocates(result);
+    if (hasImage) result = linkifyImageLocates(result);
+    return hasTimedMedia ? linkifyTimestamps(result) : result;
+  }, [message.role, rawThinkingExtraction.content]);
+  const hasThoughts = Boolean(thoughts || streamThoughts || rawThinkingExtraction.thoughts);
 
   const shouldSmooth = isLoading && message.role === 'model';
   const displayedContent = useSmoothStreaming(effectiveContent, shouldSmooth);
@@ -172,11 +126,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
   const isUserMessageCollapsed = shouldOfferUserMessageCollapse && !isUserMessageExpanded;
   const userMessageCollapseRegionId = `${message.id}-message-text`;
   const collapsedMaxHeight = baseFontSize * USER_MESSAGE_COLLAPSED_LINE_HEIGHT * USER_MESSAGE_COLLAPSE_LINE_THRESHOLD;
-  const liveArtifactsCustomFontSize = appSettings.liveArtifactsCustomFontSize;
-  const liveArtifactFontSize = useMemo(
-    () => resolveLiveUiFontSize({ liveArtifactsCustomFontSize }),
-    [liveArtifactsCustomFontSize],
-  );
+  const liveArtifactFontSize = resolveLiveUiFontSize(appSettings);
 
   const prevIsLoadingRef = useRef(isLoading);
   useEffect(() => {
@@ -209,7 +159,7 @@ export const MessageText: React.FC<MessageTextProps> = ({
 
   // Avoid showing the primary spinner when content, audio, or MessageThoughts already covers the loading state.
   const showPrimaryThinkingIndicator =
-    isLoading && !effectiveContent && !audioSrc && !hasToolActivity && (!showThoughts || !effectiveThoughts);
+    isLoading && !effectiveContent && !audioSrc && !hasToolActivity && (!showThoughts || !hasThoughts);
 
   return (
     <>

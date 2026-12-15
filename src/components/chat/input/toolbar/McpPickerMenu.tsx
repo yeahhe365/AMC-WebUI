@@ -22,6 +22,9 @@ export interface McpPickerMenuProps {
   disabledReason?: string;
 }
 
+const PICKER_ROW_CLASS =
+  'w-full text-left px-3.5 py-2 pointer-coarse:min-h-10 text-sm hover:bg-[var(--theme-bg-tertiary)] focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)] flex items-center justify-between transition-colors rounded-lg cursor-pointer';
+
 /**
  * Composer-level MCP control: master on/off plus per-server narrowing for the
  * next message. Persisted across page refreshes so user selections remain active.
@@ -112,7 +115,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
       <button
         key={server.id}
         type="button"
-        role="menuitemcheckbox"
+        role="checkbox"
         aria-checked={checked}
         data-testid={`mcp-picker-server-${server.id}`}
         onClick={() => {
@@ -122,7 +125,7 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
           }
           toggleServer(server.id, allServerIds);
         }}
-        className="w-full text-left px-3.5 py-2 text-sm hover:bg-[var(--theme-bg-tertiary)] focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)] flex items-center justify-between transition-colors rounded-lg cursor-pointer"
+        className={PICKER_ROW_CLASS}
       >
         <div className="flex items-center gap-2 min-w-0 pr-2">
           <span className="min-w-0 truncate text-[var(--theme-text-primary)]">
@@ -179,18 +182,19 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
             side="top"
             align="start"
             sideOffset={8}
-            className="w-72 sm:w-80 max-h-[70vh] overflow-y-auto custom-scrollbar p-1.5 shadow-premium"
+            aria-label={t('mcpPickerTitle')}
+            className="w-72 sm:w-80 max-w-[var(--radix-popover-content-available-width)] max-h-[min(70dvh,var(--radix-popover-content-available-height))] overflow-y-auto overscroll-contain custom-scrollbar p-1.5 shadow-premium"
           >
             <div className="px-3.5 pb-1.5 pt-1 text-micro font-semibold uppercase tracking-wider text-[var(--theme-text-tertiary)]">
               {t('mcpPickerTitle')}
             </div>
             <button
               type="button"
-              role="menuitemcheckbox"
+              role="checkbox"
               aria-checked={masterEnabled}
               data-testid="mcp-picker-master"
               onClick={() => toggleMaster()}
-              className="w-full text-left px-3.5 py-2 text-sm hover:bg-[var(--theme-bg-tertiary)] focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)] flex items-center justify-between transition-colors rounded-lg cursor-pointer"
+              className={PICKER_ROW_CLASS}
             >
               <span className="font-medium text-[var(--theme-text-primary)]">{t('mcpPickerMaster')}</span>
               {masterEnabled && <Check size={16} className="text-[var(--theme-text-link)] shrink-0" strokeWidth={2} />}
@@ -210,11 +214,11 @@ export const McpPickerMenu: React.FC<McpPickerMenuProps> = ({ disabled, disabled
             {allAvailableServers.length > 1 && (
               <button
                 type="button"
-                role="menuitemcheckbox"
+                role="checkbox"
                 aria-checked={allActive}
                 data-testid="mcp-picker-all"
                 onClick={() => toggleAllServers()}
-                className="w-full text-left px-3.5 py-2 text-sm hover:bg-[var(--theme-bg-tertiary)] focus:outline-none focus-visible:bg-[var(--theme-bg-tertiary)] flex items-center justify-between transition-colors rounded-lg cursor-pointer"
+                className={PICKER_ROW_CLASS}
               >
                 <span className="font-medium text-[var(--theme-text-secondary)]">
                   {interpolate(t('mcpPickerAllServers'), { count: allAvailableServers.length })}

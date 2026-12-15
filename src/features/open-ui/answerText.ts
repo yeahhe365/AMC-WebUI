@@ -41,12 +41,12 @@ function formatPart(node: ElementNode): string {
     case 'FollowUp':
       return answerComponents.FollowUp.props.parse(node.props).label;
     case 'Form': {
-      const { title, fields } = answerComponents.Form.props.parse(node.props);
-      return (
-        title +
-        '\n' +
-        list(fields.map(({ label, options }) => (options ? label + ' (' + options.join(', ') + ')' : label)))
-      );
+      const { title, fields, submitLabel } = answerComponents.Form.props.parse(node.props);
+      const labels = fields.map(({ label, required, options }) => {
+        const field = required ? label + ' *' : label;
+        return options ? field + ' (' + options.join(', ') + ')' : field;
+      });
+      return [title, list(labels), submitLabel].filter(Boolean).join('\n');
     }
     default:
       return '';
@@ -56,11 +56,26 @@ function formatPart(node: ElementNode): string {
 export function formatOpenUiAsText(content: string): string {
   let formatted = content;
   for (const block of getMarkdownCodeBlocks(content).toReversed()) {
-    if (!block.topLevel || !block.closed || block.language.toLowerCase() !== OPEN_UI_FENCE_LANGUAGE) continue;
+    if (block.language.toLowerCase() !== OPEN_UI_FENCE_LANGUAGE) continue;
     const answer = readAnswerProgram(block.code);
     if (!answer) continue;
     const text = [answer.title, answer.summary, ...answer.children.map(formatPart)].filter(Boolean).join('\n\n');
-    formatted = formatted.slice(0, block.start) + text + formatted.slice(block.end);
+    // The first line already has its Markdown prefix. Continue quotes and indent under list markers.
+    const before = formatted.slice(0, block.start);
+    const lineStart = Math.max(before.lastIndexOf('\n'), before.lastIndexOf('\r')) + 1;
+    const prefix = before.slice(lineStart).replace(/[^\t >]/g, ' ');
+    const source = content.slice(block.start, block.end);
+    const newline = source.match(/\r\n?|\n/)?.[0] ?? '\n';
+    const replacement = text
+      .split(/\r\n?|\n/)
+      .map((line, index) => {
+        if (index === 0) return line;
+        return line ? prefix + line : prefix.trimEnd();
+      })
+      .join(newline);
+    // Without a closing fence the parser includes trailing line breaks in the block.
+    const end = block.closed ? block.end : block.start + source.trimEnd().length;
+    formatted = before + replacement + formatted.slice(end);
   }
   return formatted;
 }

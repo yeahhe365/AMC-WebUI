@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { sanitizeImportedAppSettings } from './appSettingsSchema';
+import { parseAppSettingsBackup, sanitizeImportedAppSettings } from './appSettingsSchema';
+import { resolveLiveUiFontSize } from '@/utils/live-ui/liveUiFontSize';
 import { createAppSettings } from '@/test/data/factories';
 import { redactExportedAppSettings, restoreRedactedSecrets } from '@/utils/secretRedaction';
 
@@ -94,6 +95,20 @@ describe('appSettingsSchema', () => {
     });
 
     expect(settings.liveArtifactsCustomFontSize).toBe(16);
+  });
+
+  it('uses the reading size by default and preserves legacy and explicit OpenUI sizes', () => {
+    const profile = sanitizeImportedAppSettings({ baseFontSize: 19, liveArtifactsFollowReadingSize: true });
+    expect(resolveLiveUiFontSize(profile)).toBe(19);
+    expect(resolveLiveUiFontSize({ ...profile, ...parseAppSettingsBackup({ liveArtifactsCustomFontSize: 23 }) })).toBe(
+      23,
+    );
+    const fixed = parseAppSettingsBackup({ liveArtifactsCustomFontSize: 16, liveArtifactsFollowReadingSize: false });
+    expect(resolveLiveUiFontSize({ ...profile, ...fixed })).toBe(16);
+    expect(
+      resolveLiveUiFontSize({ ...profile, ...fixed, ...parseAppSettingsBackup({ liveArtifactsCustomFontSize: 16 }) }),
+    ).toBe(19);
+    expect(parseAppSettingsBackup({ baseFontSize: 17 })).toEqual({ baseFontSize: 17 });
   });
 
   it('preserves valid MCP server settings from imported settings', () => {

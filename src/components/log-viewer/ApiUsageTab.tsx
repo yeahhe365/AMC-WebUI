@@ -40,6 +40,11 @@ export const ApiUsageTab: React.FC<ApiUsageTabProps> = ({ apiKeyUsage, appSettin
         <KeyRound size={16} className="text-[var(--theme-text-tertiary)]" /> {t('logViewerApiUsageTitle')}
       </h4>
       <ul className="divide-y divide-[var(--theme-border-secondary)]/40 rounded-xl border border-[var(--theme-border-secondary)]/60 bg-[var(--theme-bg-secondary)]/35">
+        {usageRows.length === 0 && (
+          <li className="px-3 py-8 text-center text-sm text-[var(--theme-text-secondary)]">
+            {t('logViewerApiUsageEmpty')}
+          </li>
+        )}
         {usageRows.map(([key, count], index) => {
           const percentage = totalApiUsage > 0 ? (count / totalApiUsage) * 100 : 0;
           const isActive = lockedKeyMasked === key;

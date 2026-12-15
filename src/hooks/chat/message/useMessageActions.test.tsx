@@ -1,7 +1,7 @@
 import { act } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage, SavedChatSession } from '@/types';
-import { createChatSettings } from '@/test/data/factories';
+import { createChatMessage, createChatSettings, createUploadedFile } from '@/test/data/factories';
 
 import { useMessageActions } from './useMessageActions';
 import { finishActiveGenerationJob, startActiveGenerationJob } from '@/features/message-sender/activeGenerationJobs';
@@ -167,7 +167,7 @@ describe('useMessageActions', () => {
 
     expect(handleSendMessage).toHaveBeenCalledWith({
       text: 'retry this',
-      files: undefined,
+      files: [],
       editingId: 'user-1',
       retryModelMessageId: 'model-1',
     });
@@ -368,6 +368,32 @@ describe('useMessageActions', () => {
     expect(forkedMessages[1].toolParentMessageId).toBe(forkedMessages[3].id);
     expect(forkedMessages[2].toolParentMessageId).toBe(forkedMessages[3].id);
 
+    unmount();
+  });
+
+  it('retries a text-only error with an explicit empty file list and keeps draft files selected', async () => {
+    const handleSendMessage = vi.fn();
+    const draftFiles = [createUploadedFile()];
+    const prompt = createChatMessage({ content: 'Text only' });
+    const error = createChatMessage({ id: 'error', role: 'error', content: 'Key missing' });
+    useChatStore.setState({
+      activeSessionId: 'session-current',
+      activeMessages: [prompt, error],
+      selectedFiles: draftFiles,
+    });
+    const { result, unmount } = renderHook(() => useMessageActions(createStoreWiredOptions({ handleSendMessage })));
+
+    await act(async () => {
+      await result.current.handleRetryMessage(error.id);
+    });
+
+    expect(handleSendMessage).toHaveBeenCalledWith({
+      text: prompt.content,
+      files: [],
+      editingId: prompt.id,
+      retryModelMessageId: error.id,
+    });
+    expect(useChatStore.getState().selectedFiles).toBe(draftFiles);
     unmount();
   });
 

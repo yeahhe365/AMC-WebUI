@@ -152,8 +152,8 @@ describe('useSmoothStreaming', () => {
     expect(animationFrames.scheduledFrameCount).toBe(0);
   });
 
-  it('bypasses character-by-character animation for streaming OpenUI components', () => {
-    const partialInteraction = '```openui-lang\nroot = Answer([Metric("Total", "2")])';
+  it.each(['```openui-lang', '  ~~~ OpenUI-Lang'])('streams OpenUI components immediately for %s', (fence) => {
+    const partialInteraction = fence + '\nroot = Answer([Metric("Total", "2")])';
 
     act(() => {
       renderer.root.render(<TestComponent text={partialInteraction} isStreaming />);

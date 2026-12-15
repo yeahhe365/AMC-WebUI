@@ -2,6 +2,7 @@ import { logService } from '@/services/logService';
 import { type ChangeEvent, useState, useEffect, useRef, useCallback } from 'react';
 import { type SavedScenario } from '@/types';
 import { type translations } from '@/i18n/translations';
+import { useStateWithRef } from '@/hooks/core/useStateWithRef';
 import { generateUniqueId } from '@/utils/chat/ids';
 import { createManagedObjectUrl } from '@/services/objectUrlManager';
 import { triggerDownload, sanitizeFilename } from '@/utils/export/core';
@@ -24,20 +25,19 @@ type ModalView = 'list' | 'editor';
 interface UseScenarioManagerProps {
   isOpen: boolean;
   savedScenarios: SavedScenario[];
-  onSaveAllScenarios: (scenarios: SavedScenario[]) => void;
+  onSaveAllScenarios: (scenarios: SavedScenario[]) => Promise<void>;
   t: (key: keyof typeof translations, fallback?: string) => string;
 }
 
 export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios, t }: UseScenarioManagerProps) => {
-  const [scenarios, setScenarios] = useState<SavedScenario[]>(savedScenarios);
+  const [scenarios, setScenarios, scenariosRef] = useStateWithRef(savedScenarios);
+  const [isSaving, setIsSaving, isSavingRef] = useStateWithRef(false);
   const [view, setView] = useState<ModalView>('list');
   const [editingScenario, setEditingScenario] = useState<SavedScenario | null>(null);
   const searchQuery = useScenarioUiStore((state) => state.searchQuery);
   const setSearchQuery = useScenarioUiStore((state) => state.setSearchQuery);
 
   const importInputRef = useRef<HTMLInputElement>(null);
-  const scenariosRef = useRef(scenarios);
-  scenariosRef.current = scenarios;
 
   useEffect(() => {
     if (!isOpen) return;
@@ -53,12 +53,28 @@ export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios,
   const hasUnsavedChanges = view === 'editor' && !isEditingSystemScenario;
 
   const commitUserScenarios = useCallback(
-    (userScenarios: SavedScenario[]) => {
-      const next = buildSavedScenarios(userScenarios);
-      setScenarios(next);
-      onSaveAllScenarios(next);
+    async (
+      userScenarios: SavedScenario[] | (() => Promise<SavedScenario[]>),
+      action: 'save' | 'duplicate' | 'delete' | 'import',
+    ) => {
+      if (isSavingRef.current) return false;
+      setIsSaving(true);
+      try {
+        const next = buildSavedScenarios(typeof userScenarios === 'function' ? await userScenarios() : userScenarios);
+        await onSaveAllScenarios(next);
+        setScenarios(next);
+        return true;
+      } catch (error) {
+        // ConfirmationModal handles failed deletions inline and keeps the retry action available.
+        if (action === 'delete') throw error;
+        logService.error(`Scenario ${action} failed`, { error });
+        toastError(t(action === 'import' ? 'scenariosFeedbackImportFailed' : 'confirmationActionFailed'));
+        return false;
+      } finally {
+        setIsSaving(false);
+      }
     },
-    [onSaveAllScenarios],
+    [isSavingRef, onSaveAllScenarios, setIsSaving, setScenarios, t],
   );
 
   const handleStartAddNew = useCallback(() => {
@@ -72,7 +88,7 @@ export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios,
   }, []);
 
   const handleDuplicateScenario = useCallback(
-    (scenario: SavedScenario) => {
+    async (scenario: SavedScenario) => {
       const newScenario: SavedScenario = {
         ...scenario,
         id: generateUniqueId(),
@@ -80,10 +96,13 @@ export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios,
         messages: scenario.messages.map((message) => ({ ...message, id: generateUniqueId() })),
       };
 
-      commitUserScenarios([newScenario, ...getExportableUserScenarios(scenariosRef.current)]);
-      toastSuccess(t('scenariosFeedbackDuplicated'));
+      const saved = await commitUserScenarios(
+        [newScenario, ...getExportableUserScenarios(scenariosRef.current)],
+        'duplicate',
+      );
+      if (saved) toastSuccess(t('scenariosFeedbackDuplicated'));
     },
-    [commitUserScenarios, t],
+    [commitUserScenarios, scenariosRef, t],
   );
 
   const handleCancelEdit = useCallback(() => {
@@ -92,33 +111,47 @@ export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios,
   }, []);
 
   const handleSaveScenario = useCallback(
-    (scenarioToSave: SavedScenario) => {
+    async (scenarioToSave: SavedScenario) => {
       if (!scenarioToSave.title.trim()) {
         toastError(t('scenariosTitleRequired'));
         return;
       }
       const nextUserScenarios = getExportableUserScenarios(scenariosRef.current);
       const existing = nextUserScenarios.find((scenario) => scenario.id === scenarioToSave.id);
-      commitUserScenarios(
+      // Editing a prompt must not freeze an untouched built-in label in the current language.
+      if (existing && editingScenario?.id === existing.id) {
+        scenarioToSave = {
+          ...scenarioToSave,
+          title: scenarioToSave.title === editingScenario.title ? existing.title : scenarioToSave.title,
+          description:
+            scenarioToSave.description === editingScenario.description
+              ? existing.description
+              : scenarioToSave.description,
+        };
+      }
+      const saved = await commitUserScenarios(
         existing
           ? nextUserScenarios.map((scenario) => (scenario.id === scenarioToSave.id ? scenarioToSave : scenario))
           : [...nextUserScenarios, scenarioToSave],
+        'save',
       );
+      if (!saved) return;
       toastSuccess(t('scenariosFeedbackSaved'));
       setView('list');
       setEditingScenario(null);
     },
-    [commitUserScenarios, t],
+    [commitUserScenarios, editingScenario, scenariosRef, t],
   );
 
   const handleDeleteScenario = useCallback(
-    (scenarioId: string) => {
-      commitUserScenarios(
+    async (scenarioId: string) => {
+      const saved = await commitUserScenarios(
         getExportableUserScenarios(scenariosRef.current).filter((scenario) => scenario.id !== scenarioId),
+        'delete',
       );
-      toastInfo(t('scenariosFeedbackDeleted'));
+      if (saved) toastInfo(t('scenariosFeedbackDeleted'));
     },
-    [commitUserScenarios, t],
+    [commitUserScenarios, scenariosRef, t],
   );
 
   const handleExportScenarios = useCallback(() => {
@@ -158,35 +191,21 @@ export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios,
       const file = event.target.files?.[0];
       if (!file) return;
 
-      try {
-        const text = await fileToString(file);
-        const importPayload = JSON.parse(text);
-
-        if (
-          importPayload &&
-          importPayload.type === 'AllModelChat-Scenarios' &&
-          Array.isArray(importPayload.scenarios)
-        ) {
-          const importedScenarios = importPayload.scenarios as SavedScenario[];
-          commitUserScenarios(
-            mergeImportedScenarios({
-              existingScenarios: scenariosRef.current,
-              importedScenarios,
-              createId: generateUniqueId,
-            }),
-          );
-          toastSuccess(t('scenariosFeedbackImported'));
-        } else {
+      event.target.value = '';
+      const saved = await commitUserScenarios(async () => {
+        const importPayload = JSON.parse(await fileToString(file));
+        if (importPayload?.type !== 'AllModelChat-Scenarios' || !Array.isArray(importPayload.scenarios)) {
           throw new Error('Invalid format');
         }
-      } catch (importError) {
-        logService.error('Import failed', importError);
-        toastError(t('scenariosFeedbackImportFailed'));
-      } finally {
-        if (importInputRef.current) importInputRef.current.value = '';
-      }
+        return mergeImportedScenarios({
+          existingScenarios: scenariosRef.current,
+          importedScenarios: importPayload.scenarios,
+          createId: generateUniqueId,
+        });
+      }, 'import');
+      if (saved) toastSuccess(t('scenariosFeedbackImported'));
     },
-    [commitUserScenarios, t],
+    [commitUserScenarios, scenariosRef, t],
   );
 
   return {
@@ -199,6 +218,7 @@ export const useScenarioManager = ({ isOpen, savedScenarios, onSaveAllScenarios,
     systemScenarioIds: SYSTEM_SCENARIO_IDS,
     builtInScenarioIds: BUILT_IN_SCENARIO_IDS,
     hasUnsavedChanges,
+    isSaving,
     actions: {
       handleStartAddNew,
       handleStartEdit,

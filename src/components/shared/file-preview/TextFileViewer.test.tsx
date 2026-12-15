@@ -50,6 +50,22 @@ describe('TextFileViewer', () => {
     expect(renderer.container.textContent).toContain('Source');
   });
 
+  it('reads a Markdown attachment once and reports its contents once', async () => {
+    const fetchFile = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('# Loaded'));
+    const onLoad = vi.fn();
+    const file = { ...createMarkdownFile(), dataUrl: 'blob:notes' };
+    try {
+      await act(async () => {
+        renderer.root.render(<TextFileViewer file={file} onLoad={onLoad} renderMode="markdown" />);
+      });
+      expect(fetchFile).toHaveBeenCalledTimes(1);
+      expect(onLoad).toHaveBeenCalledExactlyOnceWith('# Loaded');
+      expect(renderer.container.textContent).toContain('# Loaded');
+    } finally {
+      fetchFile.mockRestore();
+    }
+  });
+
   it('falls back to plain text for large markdown files until the user opts in to rich rendering', () => {
     const largeMarkdown = `${'# Heading\n\n'}${'Paragraph line\n'.repeat(5000)}`;
 

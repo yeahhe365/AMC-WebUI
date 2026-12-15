@@ -10,7 +10,6 @@ import { toastError } from '@/stores/toastStore';
 import { getTranslator } from '@/i18n/translations';
 import { applyThemeToDocument } from '@/utils/theme/themeDom';
 import { useUIStore } from '@/stores/uiStore';
-import { useChatStore } from '@/stores/chatStore';
 import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import {
   type AppSettings,
@@ -23,8 +22,6 @@ import {
 } from '@/types';
 import { buildProviderAwareModelList } from '@/utils/third-party/thirdPartyApiProviders';
 import { resolveChatApiRoute } from '@/utils/chat/chatApiRoute';
-import { useDataExport } from '@/hooks/data-management/useDataExport';
-import { useDataImport } from '@/hooks/data-management/useDataImport';
 import { useChatSessionExport } from '@/hooks/data-management/useChatSessionExport';
 import { useAppInitialization } from './useAppInitialization';
 import { useAppTitle } from './useAppTitle';
@@ -45,6 +42,7 @@ type AppSuggestionSource = 'homepage' | 'organize' | 'follow-up' | 'follow-up-fi
 
 export interface AppViewModel {
   appSettings: AppSettings;
+  providerAwareModels: ModelOption[];
   setAppSettings: Dispatch<SetStateAction<AppSettings>>;
   currentTheme: Theme;
   language: SupportedLanguage;
@@ -73,8 +71,6 @@ export interface AppViewModel {
   isOpenUiFormattingActive: boolean;
   handleSetThinkingLevel: (level: ThinkingLevel) => void;
   getCurrentModelDisplayName: () => string;
-  handleExportAllScenarios: () => void;
-  handleImportAllScenarios: (file: File) => void;
 }
 
 export const useApp = (): AppViewModel => {
@@ -89,15 +85,12 @@ export const useApp = (): AppViewModel => {
     activeSessionId,
     apiModels,
     currentChatSettings,
-    handleSaveAllScenarios,
     handleSelectModelInHeader,
     handleSendMessage,
     handleStopGenerating,
     isLoading,
     isSwitchingModel,
     messages,
-    savedGroups,
-    savedScenarios,
     setCommandedInput,
     setCurrentChatSettings,
     startNewChat,
@@ -163,21 +156,6 @@ export const useApp = (): AppViewModel => {
   });
 
   useAppFavicon({ activeSessionId });
-
-  const dataExport = useDataExport({
-    appSettings,
-    savedGroups,
-    savedScenarios,
-    t,
-  });
-
-  const dataImport = useDataImport({
-    setAppSettings,
-    importHistory: useChatStore.getState().importHistory,
-    savedScenarios,
-    handleSaveAllScenarios,
-    t,
-  });
 
   const { exportChatLogic } = useChatSessionExport({
     activeChat,
@@ -359,6 +337,7 @@ export const useApp = (): AppViewModel => {
 
   return {
     appSettings,
+    providerAwareModels,
     setAppSettings,
     currentTheme,
     language,
@@ -387,7 +366,5 @@ export const useApp = (): AppViewModel => {
     isOpenUiFormattingActive,
     handleSetThinkingLevel,
     getCurrentModelDisplayName,
-    handleExportAllScenarios: dataExport.handleExportAllScenarios,
-    handleImportAllScenarios: dataImport.handleImportAllScenarios,
   };
 };

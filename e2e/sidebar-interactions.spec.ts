@@ -364,7 +364,8 @@ test('opens the group menu once per click and edits the group without expanding 
   await page.getByRole('menuitem', { name: 'Edit', exact: true }).click();
   const input = history.locator('summary input');
   await expect(input).toBeFocused();
-  await input.fill('Shipping archives');
+  await input.pressSequentially('Shipping archives');
+  await expect(input).toHaveValue('Shipping archives');
   await input.press('Enter');
   await expect(history.locator('details[open]')).toHaveCount(0);
   await expect(history.locator('summary')).toContainText('Shipping archives');
@@ -411,6 +412,84 @@ test('shows content matches from closed groups and gives feedback for an empty s
   await page.keyboard.press('ControlOrMeta+k');
   await expect(query).toBeFocused();
   await expect(query).toHaveValue('another unmatched term');
+});
+
+test('navigates sidebar search hits within a reply and inside a collapsed user message', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const active = createSession('search-start', 'Reading list', Date.now());
+  const trip = createSession('search-trip', 'Travel checklist', Date.now() - 1_000);
+  const messages = Array.from({ length: 32 }, (_, index) => {
+    const turn = index + 1;
+    return [
+      {
+        id: `question-${turn}`,
+        role: 'user' as const,
+        content:
+          turn === 20
+            ? 'Check the departure time and baggage allowance.\n\n'.repeat(24) + 'Bring your boarding pass.'
+            : `Is item ${turn} ready?`,
+      },
+      {
+        id: `reply-${turn}`,
+        role: 'model' as const,
+        content:
+          turn === 3
+            ? 'Your **boarding pass** is in your email.\n\nBoarding pass copies are available at the gate.'
+            : `Item ${turn} is ready.`,
+      },
+    ];
+  }).flat();
+  await seedAppState(page, {
+    session: active,
+    additionalSessions: [{ ...trip, messages }],
+    appSettings: { language: 'en', isAutoTitleEnabled: false },
+  });
+  await page.goto(`/chat/${active.id}`);
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  await history.getByRole('button', { name: 'Search chat history' }).click();
+  await history.getByRole('textbox', { name: 'Search chat history' }).fill('boarding pass');
+  const result = history.locator(`a[href="/chat/${trip.id}"]`);
+  await expect(result.locator('mark').first()).toHaveText('boarding pass');
+  await result.click();
+  await expect(page).toHaveURL(`/chat/${trip.id}`);
+
+  const navigation = page.getByRole('navigation', { name: 'Chat search results' });
+  const next = navigation.getByRole('button', { name: 'Next match' });
+  const expectMatch = async (position: number, messageId: string, text: string) => {
+    await expect(navigation.getByRole('status')).toHaveText(`${position} / 3`);
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const range = CSS.highlights.get('amc-search-match')?.values().next().value;
+          const scroller = document.querySelector('.chat-message-list-scroller');
+          const composer = document.querySelector('[data-composer-inputbar]');
+          if (!(range instanceof Range) || !scroller || !composer) return null;
+          const box = range.getBoundingClientRect();
+          const viewport = scroller.getBoundingClientRect();
+          const bottom = Math.min(viewport.bottom, composer.getBoundingClientRect().top);
+          const row = range.startContainer.parentElement?.closest<HTMLElement>('[data-message-id]');
+          return {
+            messageId: row?.dataset.messageId,
+            text: range.toString(),
+            visible: box.height > 0 && box.top >= viewport.top && box.bottom <= bottom,
+          };
+        }),
+      )
+      .toEqual({ messageId, text, visible: true });
+  };
+
+  await expectMatch(1, 'reply-3', 'boarding pass');
+  await next.click();
+  await expectMatch(2, 'reply-3', 'Boarding pass');
+  await next.click();
+  await expectMatch(3, 'question-20', 'boarding pass');
+  await next.click();
+  await expectMatch(1, 'reply-3', 'boarding pass');
+  await navigation.getByRole('button', { name: 'Previous match' }).click();
+  await expectMatch(3, 'question-20', 'boarding pass');
+  await navigation.getByRole('button', { name: 'Close search' }).click();
+  await expect(navigation).toBeHidden();
+  await expect.poll(() => page.evaluate(() => CSS.highlights.has('amc-search-match'))).toBe(false);
 });
 
 test('opens the matching group and reveals the selected conversation when leaving search', async ({ page }) => {
@@ -460,7 +539,8 @@ test('updates title matches immediately after renaming while retaining body matc
   await page.getByRole('menuitem', { name: /^Edit/ }).click();
   const rename = row.locator('input');
   await expect(rename).toBeFocused();
-  await rename.fill('Annual freight charges');
+  await rename.pressSequentially('Annual freight charges');
+  await expect(rename).toHaveValue('Annual freight charges');
   await rename.press('Enter');
   await expect(row).toBeHidden();
   await expect(bodyMatch).toBeVisible();
@@ -754,6 +834,35 @@ test.describe('mobile sidebar tap targets', () => {
   delete (mobileDevice as { defaultBrowserType?: string }).defaultBrowserType;
 
   test.use(mobileDevice);
+
+  test('fits pinned chats and scrollable menus in a short landscape drawer', async ({ page }) => {
+    await page.setViewportSize({ width: 667, height: 320 });
+    const { activeSession, targetSession, extraSession } = await seedSidebarFixture(page, { mobileOpen: true });
+    await addSessions(page, [
+      { ...targetSession, isPinned: true },
+      { ...extraSession, isPinned: true },
+    ]);
+    await page.goto(`/chat/${activeSession.id}`);
+    const history = page.getByRole('dialog', { name: 'History', exact: true });
+    for (const session of [targetSession, extraSession, activeSession]) {
+      await expect(history.getByRole('link', { name: session.title })).toBeInViewport({ ratio: 0.99 });
+    }
+
+    await history.getByRole('button', { name: 'History options' }).tap();
+    await expect(history.getByRole('menu')).toBeInViewport({ ratio: 0.99 });
+    await expect(history.getByRole('menuitemradio', { name: 'By group' })).toBeInViewport({ ratio: 0.99 });
+    await history.getByRole('menuitem', { name: 'Create new group' }).scrollIntoViewIfNeeded();
+    await expect(history.getByRole('menuitem', { name: 'Create new group' })).toBeInViewport({ ratio: 0.99 });
+    await page.keyboard.press('Escape');
+
+    const row = history.locator(`[data-row-key="session:${targetSession.id}"]`);
+    await row.getByRole('button', { name: 'Session options' }).tap();
+    await expect(page.getByRole('menu')).toBeInViewport({ ratio: 0.99 });
+    await page.getByRole('menuitem', { name: 'Unpin' }).tap();
+    await expect(row.getByTestId('session-pinned-indicator')).toHaveCount(0);
+    await history.getByRole('button', { name: 'Settings', exact: true }).tap();
+    await expect(page.getByRole('dialog', { name: 'Settings', exact: true })).toBeVisible();
+  });
 
   test('privacy mode masks an inactive draft title in the mobile drawer', async ({ page }) => {
     const { activeSession, targetSession } = await seedSidebarFixture(page, { mobileOpen: true });

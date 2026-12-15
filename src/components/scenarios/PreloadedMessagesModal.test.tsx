@@ -1,4 +1,5 @@
 import React, { act } from 'react';
+import { fireEvent, screen } from '@testing-library/react';
 import { setupTestRenderer } from '@/test/render/renderer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PreloadedMessagesModal } from './PreloadedMessagesModal';
@@ -11,8 +12,8 @@ const { loadableScenario, scenarioManagerState } = vi.hoisted(() => ({
   },
   scenarioManagerState: {
     scenarios: [],
-    view: 'list' as const,
-    editingScenario: null,
+    view: 'list' as 'list' | 'editor',
+    editingScenario: { id: 'draft', title: 'Draft', messages: [] },
     searchQuery: '',
     setSearchQuery: vi.fn(),
     importInputRef: { current: null },
@@ -51,15 +52,22 @@ vi.mock('@/components/shared/Modal', () => ({
 }));
 
 vi.mock('./ScenarioList', () => ({
-  ScenarioList: ({ onLoad }: { onLoad: (scenario: typeof loadableScenario) => void }) => (
-    <button data-testid="scenario-list" type="button" onClick={() => onLoad(loadableScenario)}>
-      Load scenario
-    </button>
+  ScenarioList: ({
+    onLoad,
+    onDelete,
+  }: {
+    onLoad: (scenario: typeof loadableScenario) => void;
+    onDelete: (id: string) => void;
+  }) => (
+    <>
+      <button data-testid="scenario-list" type="button" onClick={() => onLoad(loadableScenario)}>
+        Load scenario
+      </button>
+      <button type="button" onClick={() => onDelete(loadableScenario.id)}>
+        Remove scenario
+      </button>
+    </>
   ),
-}));
-
-vi.mock('./ScenarioEditor', () => ({
-  ScenarioEditor: () => <div data-testid="scenario-editor" />,
 }));
 
 describe('PreloadedMessagesModal', () => {
@@ -102,6 +110,7 @@ describe('PreloadedMessagesModal', () => {
 
   it('asks for confirmation before closing with unsaved editor changes', () => {
     const onClose = vi.fn();
+    scenarioManagerState.view = 'editor';
 
     act(() => {
       renderer.root.render(
@@ -115,15 +124,9 @@ describe('PreloadedMessagesModal', () => {
       );
     });
 
-    const closeButton = Array.from(renderer.container.querySelectorAll('button')).find(
-      (button) => button.getAttribute('aria-label') === 'Close scenarios manager',
-    );
-
-    expect(closeButton).not.toBeUndefined();
-
-    act(() => {
-      closeButton?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    });
+    const closeButton = screen.getByRole('button', { name: 'Close scenarios manager' });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Scenario Title' }), { target: { value: 'Modified' } });
+    fireEvent.click(closeButton);
 
     expect(onClose).not.toHaveBeenCalled();
 
@@ -138,6 +141,36 @@ describe('PreloadedMessagesModal', () => {
     });
 
     expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('preserves pending messages on cancel and returns to the list only on discard', () => {
+    scenarioManagerState.view = 'editor';
+    const onClose = vi.fn();
+    renderer.render(
+      <PreloadedMessagesModal
+        isOpen
+        onClose={onClose}
+        savedScenarios={[]}
+        onSaveAllScenarios={vi.fn()}
+        onLoadScenario={vi.fn()}
+      />,
+    );
+
+    const input = screen.getByPlaceholderText('Enter message content...');
+    const back = screen.getByRole('button', { name: 'Back' });
+    const save = screen.getByRole('button', { name: 'Save Scenario' });
+    fireEvent.change(input, { target: { value: 'Pending message' } });
+    expect(save).toBeDisabled();
+    fireEvent.click(back);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(input).toHaveValue('Pending message');
+    expect(scenarioManagerState.actions.handleCancelEdit).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Add' }));
+    expect(save).toBeEnabled();
+    fireEvent.click(back);
+    fireEvent.click(screen.getByRole('button', { name: 'Discard and go back' }));
+    expect(scenarioManagerState.actions.handleCancelEdit).toHaveBeenCalledOnce();
+    expect(onClose).not.toHaveBeenCalled();
   });
 
   it('does not render a deferred save-all action', () => {
@@ -158,6 +191,34 @@ describe('PreloadedMessagesModal', () => {
     );
 
     expect(saveAllButton).toBeUndefined();
+  });
+
+  it('keeps the deletion confirmation open until storage succeeds', async () => {
+    const write = Promise.withResolvers<void>();
+    const remove = scenarioManagerState.actions.handleDeleteScenario;
+    remove.mockReturnValueOnce(write.promise).mockResolvedValueOnce(undefined);
+    act(() => {
+      renderer.root.render(
+        <PreloadedMessagesModal
+          isOpen
+          onClose={vi.fn()}
+          savedScenarios={[]}
+          onSaveAllScenarios={vi.fn()}
+          onLoadScenario={vi.fn()}
+        />,
+      );
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Remove scenario' }));
+    const confirm = screen.getByRole('button', { name: 'Delete' });
+    fireEvent.click(confirm);
+    expect(screen.getByRole('alertdialog')).toHaveAttribute('aria-busy', 'true');
+    await act(async () => write.reject(new Error('Storage full')));
+    expect(screen.getByRole('alert')).toHaveTextContent('Please try again');
+    await act(async () => {
+      fireEvent.click(confirm);
+    });
+    expect(remove).toHaveBeenCalledTimes(2);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 
   it('uses compact desktop spacing in the scenario list content area', () => {

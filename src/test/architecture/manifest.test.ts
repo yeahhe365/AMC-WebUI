@@ -22,6 +22,10 @@ describe('web manifest', () => {
     expect(manifest.icons.length).toBeGreaterThanOrEqual(3);
     expect(indexHtml).toContain('rel="icon" id="favicon" href="/favicon.png" type="image/png"');
     expect(fs.existsSync(path.join(projectRoot, 'public', 'favicon.png'))).toBe(true);
+    const favicon = fs.readFileSync(path.join(projectRoot, 'public', 'favicon.png'));
+    expect(favicon.readUInt32BE(16)).toBeLessThanOrEqual(256);
+    expect(favicon.readUInt32BE(20)).toBeLessThanOrEqual(256);
+    expect(favicon.byteLength).toBeLessThan(40_000);
     expect(indexHtml).toContain('rel="apple-touch-icon" id="apple-touch-icon" href="/apple-touch-icon.png"');
     expect(fs.existsSync(path.join(projectRoot, 'public', 'apple-touch-icon.png'))).toBe(true);
 

@@ -1,11 +1,20 @@
 import { useCallback } from 'react';
-import type { AppSettings, ChatMessage, ChatSettings as IndividualChatSettings, UploadedFile } from '@/types';
+import {
+  GEMINI_PROVIDER_ID,
+  type AppSettings,
+  type ChatApiError,
+  type ChatMessage,
+  type ChatSettings as IndividualChatSettings,
+  type UploadedFile,
+} from '@/types';
 import { DEFAULT_CHAT_SETTINGS } from '@/constants/settingsDefaults';
 import { logService } from '@/services/logService';
 import { getKeyForRequest } from '@/utils/api/apiKeySelection';
 import type { ChatApiRoute } from '@/utils/chat/chatApiRoute';
 import { generateUniqueId } from '@/utils/chat/ids';
 import { createMessage, createNewSession } from '@/utils/chat/session';
+import { appendModelVariant } from '@/utils/chat/messageVariants';
+import { insertMessageAfter, updateMessageInSession, updateSessionById } from '@/utils/chat/sessionMutations';
 import { sessionHasGeminiFilesApiReferences, usesGeminiFilesApiReference } from '@/utils/chat/geminiFilesApi';
 import type { SessionsUpdater } from './messageSenderTypes';
 
@@ -35,6 +44,12 @@ interface PrepareModelRequestParams {
   activeModelId: string;
   apiRoute?: ChatApiRoute;
   files: UploadedFile[];
+  turn?: {
+    activeSessionId: string | null;
+    text: string;
+    retryModelMessageId?: string;
+    continueMessageId?: string;
+  };
   historyMessages?: ChatMessage[];
   messages: ModelRequestMessages;
   keySettings?: IndividualChatSettings;
@@ -48,6 +63,7 @@ interface UseModelRequestRunnerParams {
   currentChatSettings: IndividualChatSettings;
   updateAndPersistSessions: SessionsUpdater;
   setActiveSessionId: (id: string | null) => void;
+  setActiveMessages?: (messages: ChatMessage[]) => void;
   translateApiKeyError: (error: string) => string;
 }
 
@@ -59,34 +75,73 @@ export const useModelRequestRunner = ({
   currentChatSettings,
   updateAndPersistSessions,
   setActiveSessionId,
+  setActiveMessages,
   translateApiKeyError,
 }: UseModelRequestRunnerParams) => {
   const createErrorSession = useCallback(
-    (content: string, title: string) => {
-      const errorMessage = createMessage('error', content);
-      const newSession = createNewSession({ ...DEFAULT_CHAT_SETTINGS, ...appSettings }, [errorMessage], title);
+    (content: string, title: string, apiError?: ChatApiError, request?: PrepareModelRequestParams) => {
+      const { turn, files } = request ?? {};
+      const { activeSessionId, retryModelMessageId, continueMessageId } = turn ?? {};
+      const errorMessage = createMessage('error', content, { apiError });
+      if (activeSessionId && retryModelMessageId) {
+        updateAndPersistSessions((prev) =>
+          updateMessageInSession(prev, activeSessionId, retryModelMessageId, (reply) =>
+            reply.role === 'error' && reply.content === content && reply.apiError?.providerId === apiError?.providerId
+              ? reply
+              : appendModelVariant(reply, errorMessage),
+          ),
+        );
+        return;
+      }
+      if (activeSessionId && continueMessageId) {
+        updateAndPersistSessions((prev) => insertMessageAfter(prev, activeSessionId, continueMessageId, errorMessage));
+        return;
+      }
+
+      // Keep blocked edits as a new turn so a failed preflight never truncates later replies.
+      const messages = turn
+        ? [createMessage('user', turn.text, { files: files?.length ? files : undefined }), errorMessage]
+        : [errorMessage];
+      if (activeSessionId) {
+        updateAndPersistSessions(
+          (prev) =>
+            updateSessionById(prev, activeSessionId, (session) => ({
+              ...session,
+              messages: [...session.messages, ...messages],
+              blank: false,
+              timestamp: Date.now(),
+            })),
+          appSettings.isAutoScrollOnSendEnabled !== false ? { scrollToLatestId: errorMessage.id } : undefined,
+        );
+        return;
+      }
+      const settings = { ...DEFAULT_CHAT_SETTINGS, ...appSettings, ...request?.keySettings };
+      const newSession = createNewSession(settings, messages, title);
 
       updateAndPersistSessions((prev) => [newSession, ...prev]);
       setActiveSessionId(newSession.id);
+      setActiveMessages?.(messages);
     },
-    [appSettings, setActiveSessionId, updateAndPersistSessions],
+    [appSettings, setActiveMessages, setActiveSessionId, updateAndPersistSessions],
   );
 
   const prepareModelRequest = useCallback(
-    ({
-      activeModelId,
-      apiRoute,
-      files,
-      historyMessages,
-      messages,
-      keySettings = currentChatSettings,
-      keyOptions,
-      generationId,
-      generationStartTime,
-    }: PrepareModelRequestParams): ModelRequestPreparation => {
+    (request: PrepareModelRequestParams): ModelRequestPreparation => {
+      const {
+        activeModelId,
+        apiRoute,
+        files,
+        historyMessages,
+        messages,
+        keySettings = currentChatSettings,
+        keyOptions,
+        generationId,
+        generationStartTime,
+      } = request;
+      const providerId = apiRoute?.providerId ?? keySettings.providerId ?? GEMINI_PROVIDER_ID;
       if (!activeModelId) {
         logService.error('Send message failed: No model selected.');
-        createErrorSession(messages.noModelSelected, messages.noModelTitle);
+        createErrorSession(messages.noModelSelected, messages.noModelTitle, { kind: 'model', providerId }, request);
         return { ok: false };
       }
 
@@ -97,7 +152,8 @@ export const useModelRequestRunner = ({
       });
       if ('error' in keyResult) {
         logService.error('Send message failed: API Key not configured.');
-        createErrorSession(translateApiKeyError(keyResult.error), messages.apiKeyTitle);
+        const kind = apiRoute?.unavailable ? 'model' : 'key';
+        createErrorSession(translateApiKeyError(keyResult.error), messages.apiKeyTitle, { kind, providerId }, request);
         return { ok: false };
       }
 

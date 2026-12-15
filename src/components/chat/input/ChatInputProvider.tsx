@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { useChatInput } from '@/hooks/chat-input/useChatInput';
+import { useLatestCallback } from '@/hooks/ui/useLatestCallback';
 import { INITIAL_TEXTAREA_HEIGHT_PX } from './chatInputTextAreaMetrics';
 import {
   ChatInputActionsContext,
@@ -13,16 +14,6 @@ import {
   type ChatInputToolbarContextValue,
 } from './ChatInputContext';
 import { GEMINI_PROVIDER_ID } from '@/types';
-
-const useLatestCallback = <Args extends unknown[], ReturnValue>(callback: (...args: Args) => ReturnValue) => {
-  const callbackRef = React.useRef(callback);
-
-  React.useLayoutEffect(() => {
-    callbackRef.current = callback;
-  }, [callback]);
-
-  return React.useCallback((...args: Args) => callbackRef.current(...args), []);
-};
 
 export const ChatInputProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { t } = useI18n();

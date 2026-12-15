@@ -20,7 +20,7 @@ export interface MultimodalSearchResultsViewProps {
   onToggleSelect: (id: string, e?: MouseEvent) => void;
   onInsertSingleItem: (result: MultimodalSearchResult) => void | Promise<void>;
   onDownloadItem: (result: MultimodalSearchResult) => void | Promise<void>;
-  onJumpToSession: (sessionId?: string) => void;
+  onJumpToSession: (sessionId?: string, messageId?: string) => void;
 }
 
 export const MultimodalSearchResultsView: React.FC<MultimodalSearchResultsViewProps> = ({

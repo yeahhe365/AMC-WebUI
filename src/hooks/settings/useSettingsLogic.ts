@@ -1,6 +1,6 @@
 import { useCallback, useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import { type AppSettings } from '@/types';
-import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
+import { DEFAULT_APP_SETTINGS, getDefaultSettingsModelId } from '@/constants/settingsDefaults';
 import { logService } from '@/services/logService';
 import { resolveModelSwitchSettings } from '@/utils/model/modelSwitchSettings';
 import { type translations } from '@/i18n/translations';
@@ -8,7 +8,6 @@ import { useSettingsUiStore, type SettingsTabDescriptor } from '@/stores/setting
 import { SETTINGS_TABS, SETTINGS_TAB_LABEL_KEYS } from '@/constants/settingsTabs';
 import { APP_SETTINGS_CREDENTIAL_FIELDS } from '@/utils/secretRedaction';
 import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
-import { getCatalogModelId } from '@/utils/model/modelSorting';
 
 interface UseSettingsLogicProps {
   isOpen: boolean;
@@ -22,10 +21,8 @@ interface UseSettingsLogicProps {
 
 /**
  * Window during which a programmatic anchor scroll (settings search
- * "navigate + highlight") owns the scroll container. Saving or restoring the
- * per-tab scroll position inside this window would write `scrollTop`
- * mid-animation, which cancels the smooth `scrollIntoView` and leaves the
- * highlighted row off-screen.
+ * "navigate + highlight") owns the scroll container. Avoid restoring a tab
+ * over the animation or saving an intermediate position.
  */
 export const ANCHOR_SCROLL_LOCK_MS = 1200;
 
@@ -63,7 +60,6 @@ export const useSettingsLogic = ({
 
   const activeTab = useSettingsUiStore((state) => state.activeTab);
   const setActiveTab = useSettingsUiStore((state) => state.setActiveTab);
-  const activeTabScrollTop = useSettingsUiStore((state) => state.scrollPositions[activeTab] ?? 0);
   const setScrollPosition = useSettingsUiStore((state) => state.setScrollPosition);
 
   const [confirmConfig, setConfirmConfig] = useState<{
@@ -92,20 +88,22 @@ export const useSettingsLogic = ({
   }, [activeTab, setScrollPosition]);
 
   useLayoutEffect(() => {
-    if (isOpen && scrollContainerRef.current) {
-      requestAnimationFrame(() => {
-        // Skip the restore while an anchor scroll owns the container.
-        if (scrollContainerRef.current && Date.now() >= anchorScrollLockUntilRef.current) {
-          scrollContainerRef.current.scrollTop = activeTab === 'providers' ? 0 : activeTabScrollTop;
-        }
-      });
-    }
-  }, [activeTab, activeTabScrollTop, isOpen]);
+    const container = scrollContainerRef.current;
+    if (!isOpen || !container) return;
+
+    // Restore once on entry. Subscribing to scrollTop would rerender the whole
+    // dialog and write the previous position back during the next scroll frame.
+    const savedTop = useSettingsUiStore.getState().scrollPositions[activeTab] ?? 0;
+    const frame = requestAnimationFrame(() => {
+      if (scrollContainerRef.current === container && Date.now() >= anchorScrollLockUntilRef.current) {
+        container.scrollTop = activeTab === 'providers' ? 0 : savedTop;
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [activeTab, isOpen]);
 
   const handleContentScroll = (event: React.UIEvent<HTMLDivElement>) => {
-    // Skip saving while an anchor scroll animates: writing the intermediate
-    // position re-triggers the restore effect, whose scrollTop write cancels
-    // the smooth scrollIntoView before it reaches the target row.
+    // The search jump saves its final position when the animation settles.
     if (Date.now() < anchorScrollLockUntilRef.current) {
       return;
     }
@@ -122,15 +120,13 @@ export const useSettingsLogic = ({
           SETTINGS_RESET_PRESERVED_KEYS.map((key) => [key, latestSettingsRef.current[key]]),
         ) as Pick<AppSettings, (typeof SETTINGS_RESET_PRESERVED_KEYS)[number]>;
         const { customModels } = useModelPreferencesStore.getState();
-        const modelId = customModels
-          ? (getCatalogModelId(customModels, DEFAULT_APP_SETTINGS.modelId) ?? '')
-          : DEFAULT_APP_SETTINGS.modelId;
+        const modelId = getDefaultSettingsModelId(customModels);
         const nextSettings = { ...DEFAULT_APP_SETTINGS, ...preserved, modelId };
         latestSettingsRef.current = nextSettings;
         onSave(nextSettings);
       },
       isDanger: true,
-      confirmLabel: t('settingsReset'),
+      confirmLabel: t('settingsResetAction'),
     });
   };
 
@@ -165,7 +161,7 @@ export const useSettingsLogic = ({
       message: t('settingsClearCacheConfirm'),
       onConfirm: onClearCache,
       isDanger: true,
-      confirmLabel: t('delete'),
+      confirmLabel: t('clear'),
     });
   };
 
@@ -194,15 +190,17 @@ export const useSettingsLogic = ({
   const updateSetting = <K extends keyof AppSettings>(key: K, value: AppSettings[K]) =>
     updateSettings({ [key]: value });
 
-  const handleModelChange = (newModelId: string) => {
+  const handleModelChange = (newModelId: string, providerId = latestSettingsRef.current.providerId) => {
     const latestSettings = latestSettingsRef.current;
 
     if (latestSettings.modelId === newModelId) {
+      updateSetting('providerId', providerId);
       return;
     }
 
     const nextSettings = {
       ...latestSettings,
+      providerId,
       ...resolveModelSwitchSettings({
         currentSettings: latestSettings,
         sourceSettings: latestSettings,

@@ -3,23 +3,33 @@ import { useI18n } from '@/contexts/I18nContext';
 import { Check, ClipboardCopy } from 'lucide-react';
 import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
 
-import { toastSuccess } from '@/stores/toastStore';
+import { toastError, toastSuccess } from '@/stores/toastStore';
 
 interface MessageCopyButtonProps {
   textToCopy?: string;
+  isOpenUi?: boolean;
   className?: string;
   iconSize?: number;
 }
 
-export const MessageCopyButton: React.FC<MessageCopyButtonProps> = ({ textToCopy, className, iconSize = 14 }) => {
+export const MessageCopyButton: React.FC<MessageCopyButtonProps> = ({
+  textToCopy,
+  isOpenUi,
+  className,
+  iconSize = 14,
+}) => {
   const { t } = useI18n();
   const { isCopied, copyToClipboard } = useCopyToClipboard();
 
-  const handleCopy = () => {
-    if (textToCopy) {
-      copyToClipboard(textToCopy);
-      toastSuccess(t('copiedButtonTitle') || 'Copied to clipboard');
-    }
+  const handleCopy = async () => {
+    if (!textToCopy) return;
+    const text = isOpenUi
+      ? await import('@/features/open-ui/answerText')
+          .then(({ formatOpenUiAsText }) => formatOpenUiAsText(textToCopy))
+          .catch(() => textToCopy)
+      : textToCopy;
+    if (await copyToClipboard(text)) toastSuccess(t('copiedButtonTitle'));
+    else toastError(t('filePreviewCopyFailed'));
   };
 
   return (

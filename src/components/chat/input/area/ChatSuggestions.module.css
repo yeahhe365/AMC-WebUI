@@ -1,6 +1,52 @@
+/* A single formatting toggle belongs in the toolbar. Media and task shortcuts keep their scrollable row. */
+@container composer (width < 36rem) {
+  .suggestions:has(button:only-child) {
+    order: 0;
+    flex: none;
+    min-width: 0;
+  }
+
+  .suggestions:has(button:only-child) [data-horizontal-scroll] {
+    padding-inline: 0;
+  }
+
+  .suggestions button:only-child {
+    width: 2.25rem;
+    height: 2.25rem;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .suggestions button:only-child:not([aria-pressed='true'], :hover) {
+    background: transparent;
+  }
+
+  .suggestions button:only-child[aria-pressed='true'] {
+    color: var(--theme-text-link);
+  }
+
+  .suggestions button:only-child > span {
+    display: none;
+  }
+
+  .suggestions button:only-child > svg {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+}
+
 @media (min-width: 40rem) and (hover: hover) and (pointer: fine) {
   .suggestions:not(:hover) .scrollArrow:not(:focus-visible) {
     opacity: 0;
     pointer-events: none;
+  }
+}
+
+@media (pointer: coarse), (hover: none) {
+  .suggestions .scrollArrow {
+    display: none;
   }
 }

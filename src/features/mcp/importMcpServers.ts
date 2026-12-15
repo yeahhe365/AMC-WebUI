@@ -107,7 +107,14 @@ export const parseMcpShareParam = (value: string): McpServerConfig[] => {
   try {
     const normalized = value.replace(/-/g, '+').replace(/_/g, '/');
     const padded = normalized + '='.repeat((4 - (normalized.length % 4)) % 4);
-    const decoded = atob(padded);
+    const binary = atob(padded);
+    let decoded: string;
+    try {
+      decoded = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)));
+    } catch {
+      // Older links used btoa directly on a Latin-1 JSON string.
+      decoded = binary;
+    }
     const parsed: unknown = JSON.parse(decoded);
     return serversFromParsed(parsed).map((server) => ({ ...server, enabled: false, isTrusted: false }));
   } catch {

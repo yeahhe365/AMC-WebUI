@@ -1,5 +1,17 @@
-import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { useWindowContext } from '@/contexts/WindowContext';
+import { HISTORY_SIDEBAR_DEFAULT_WIDTH_PX, HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX } from '@/constants/layout';
+import { useUIStore } from '@/stores/uiStore';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import { ChatPreviewContext, type CapturedReadingPosition, type ChatPreviewRequest } from './ChatPreviewContext';
@@ -29,12 +41,49 @@ export function ChatPreviewProvider({
   isCodePanelOpen,
   onCloseCodePanel,
 }: ChatPreviewProviderProps) {
-  const { document: targetDocument } = useWindowContext();
+  const { document: targetDocument, window: targetWindow } = useWindowContext();
   const [preview, setPreview] = useState<ActivePreview | null>(null);
   const nextId = useRef(0);
   const captureReadingPosition = useRef<(() => CapturedReadingPosition | undefined) | null>(null);
   const isMediaPanelOpen = useMediaNavStore((state) => state.isOpen);
   const anotherPanelIsOpen = isMediaPanelOpen || isCodePanelOpen;
+  const showingPreview = preview !== null && preview.sessionId === sessionId && !anotherPanelIsOpen;
+
+  useLayoutEffect(() => {
+    if (!showingPreview) return;
+    let inNarrowDock = false;
+    let autoCollapsed = false;
+    const restore = () => {
+      if (autoCollapsed) useUIStore.getState().syncHistorySidebarForViewport();
+      autoCollapsed = false;
+    };
+    const fitPreview = () => {
+      // Measure the expanded pane even when the sidebar is folded or animating.
+      const pane = targetDocument.querySelector<HTMLElement>('[data-history-sidebar-expanded-pane]');
+      const sidebarWidth = pane?.offsetWidth || HISTORY_SIDEBAR_DEFAULT_WIDTH_PX;
+      const width = targetWindow.innerWidth;
+      // The dock takes 46%. Leave about 510px for the conversation and toolbar.
+      const narrow = width >= HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX && width - sidebarWidth < 944;
+      if (narrow === inNarrowDock) return;
+      inNarrowDock = narrow;
+      if (!narrow) return restore();
+
+      const ui = useUIStore.getState();
+      if (ui.isHistorySidebarOpen) {
+        autoCollapsed = true;
+        ui.setIsHistorySidebarOpenTransient(false);
+      }
+    };
+    fitPreview();
+    if (typeof ResizeObserver === 'undefined') return restore;
+    // Observe after the viewport change has restored the desktop/mobile preference.
+    const observer = new ResizeObserver(fitPreview);
+    observer.observe(targetDocument.documentElement);
+    return () => {
+      observer.disconnect();
+      restore();
+    };
+  }, [showingPreview, targetDocument, targetWindow]);
 
   useEffect(() => {
     setPreview((current) => (current && current.sessionId === sessionId && !anotherPanelIsOpen ? current : null));
@@ -62,7 +111,7 @@ export function ChatPreviewProvider({
   return (
     <ChatPreviewContext.Provider value={controls}>
       {children}
-      {preview && preview.sessionId === sessionId && !anotherPanelIsOpen && (
+      {showingPreview && (
         <Suspense fallback={null}>
           <LazyChatPreview
             key={preview.id}

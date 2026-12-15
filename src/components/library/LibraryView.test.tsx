@@ -163,6 +163,33 @@ describe('LibraryView', () => {
     expect(screen.queryByText('demo_video.mp4')).not.toBeInTheDocument();
   });
 
+  it.each(['list', 'grid'] as const)(
+    'resets %s scroll on search and sorting but keeps it on selection',
+    async (viewMode) => {
+      useChatStore.setState({ savedSessions: [mockSession] });
+      useLibraryStore.setState({ viewMode });
+      await act(async () => {
+        renderer.root.render(<LibraryView />);
+      });
+
+      const file = screen.getByLabelText('Select quarterly_report.pdf');
+      const scroller = file.closest<HTMLElement>('.overflow-y-auto')!;
+      scroller.scrollTop = 650;
+      act(() => {
+        fireEvent.click(file);
+      });
+      expect(scroller.scrollTop).toBe(650);
+
+      act(() => {
+        fireEvent.change(screen.getByPlaceholderText(/Search/i), { target: { value: 'Q3' } });
+      });
+      expect(scroller.scrollTop).toBe(0);
+      scroller.scrollTop = 240;
+      act(() => useLibraryStore.getState().setSortOption('size_asc'));
+      expect(scroller.scrollTop).toBe(0);
+    },
+  );
+
   it('selects items and starts a new chat with selected files', async () => {
     const onNewChat = vi.fn();
     useChatStore.setState({ savedSessions: [mockSession] });

@@ -1,4 +1,5 @@
-import { useCallback } from 'react';
+import { useCallback, useContext } from 'react';
+import { AnswerDraftContext } from '@/features/open-ui/answerDrafts';
 import type { SupportedLanguage } from '@/i18n/languageRegistry';
 import { type SavedChatSession, type Theme } from '@/types';
 import { logService } from '@/services/logService';
@@ -19,6 +20,7 @@ interface UseChatSessionExportProps {
 }
 
 export const useChatSessionExport = ({ activeChat, currentTheme, language, t }: UseChatSessionExportProps) => {
+  const checklists = useContext(AnswerDraftContext)?.checklists;
   const exportChatLogic = useCallback(
     async (format: 'png' | 'html' | 'txt' | 'json'): Promise<boolean> => {
       if (!activeChat) return false;
@@ -33,12 +35,14 @@ export const useChatSessionExport = ({ activeChat, currentTheme, language, t }: 
         const { exportHtmlStringAsFile, prepareElementForExport, generateSnapshotPng, buildHtmlDocument } =
           await loadExportRuntime();
 
-        const { element: exportElement, cleanup } = await createChatExportElement(activeChat, currentTheme.id);
-        const chatClone = await prepareElementForExport(exportElement, {
-          expandDetails: format === 'png',
-        });
+        const { element: exportElement, cleanup } = await createChatExportElement(
+          activeChat,
+          currentTheme.id,
+          checklists,
+        );
 
         try {
+          const chatClone = await prepareElementForExport(exportElement, { expandDetails: format === 'png' });
           if (format === 'png') {
             const didExport = await generateSnapshotPng(
               chatClone,
@@ -117,7 +121,7 @@ export const useChatSessionExport = ({ activeChat, currentTheme, language, t }: 
       }
       return true;
     },
-    [activeChat, currentTheme, language, t],
+    [activeChat, currentTheme, language, t, checklists],
   );
 
   return { exportChatLogic };

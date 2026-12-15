@@ -3,9 +3,12 @@ import { Loader2, PencilLine } from 'lucide-react';
 import { type ChatMessage } from '@/types';
 import { PerformanceMetrics } from '@/components/message/PerformanceMetrics';
 import { MessageVariantSwitcher } from './MessageVariantSwitcher';
-import { AudioPlayer } from '@/components/shared/AudioPlayer';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import { useI18n } from '@/contexts/I18nContext';
 import { useSettingsStore } from '@/stores/settingsStore';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
+
+const AudioPlayer = lazyNamedComponent(() => import('@/components/shared/AudioPlayer'), 'AudioPlayer');
 
 export interface MessageFooterProps {
   message: ChatMessage;
@@ -35,7 +38,9 @@ export const MessageFooter: React.FC<MessageFooterProps> = ({
     <>
       {audioSrc && (
         <div className="mt-2 animate-in fade-in slide-in-from-bottom-1 duration-300">
-          <AudioPlayer src={audioSrc} autoPlay={audioAutoplay ?? false} />
+          <React.Suspense fallback={<Loader2 className="animate-spin" aria-label={t('loading')} />}>
+            <AudioPlayer src={audioSrc} autoPlay={audioAutoplay ?? false} />
+          </React.Suspense>
         </div>
       )}
 
@@ -50,53 +55,36 @@ export const MessageFooter: React.FC<MessageFooterProps> = ({
       )}
 
       {suggestions && suggestions.length > 0 && (
-        <div className="mt-3.5 pt-0.5 flex flex-wrap gap-2 animate-in fade-in slide-in-from-bottom-1 duration-300">
+        <div className="mt-4 flex flex-wrap gap-2 animate-in fade-in slide-in-from-bottom-1 duration-300">
           {suggestions.map((suggestion, index) => (
-            <div key={index} className="group/suggestion relative -mt-3 pt-3">
+            <div
+              key={index}
+              className="flex min-w-0 max-w-full max-sm:grow rounded-xl border border-[var(--theme-border-secondary)] text-[var(--theme-text-secondary)] has-disabled:opacity-50"
+            >
+              <button
+                type="button"
+                disabled={!onSuggestionClick}
+                onClick={() => onSuggestionClick?.(suggestion)}
+                className={`min-w-0 grow rounded-xl not-last:rounded-r-none px-2.5 py-2 text-left text-sm max-[360px]:px-2 max-[360px]:text-xs sm:px-3 transition-colors enabled:hover:bg-[var(--theme-bg-tertiary)] enabled:hover:text-[var(--theme-text-link)] pointer-coarse:min-h-11 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
+              >
+                <span className="line-clamp-2 wrap-anywhere text-balance">{suggestion}</span>
+              </button>
               {onSuggestionFill && (
                 <button
                   type="button"
+                  disabled={!onSuggestionClick}
                   onClick={(event) => {
                     event.stopPropagation();
                     onSuggestionFill(suggestion);
                   }}
-                  className="
-                                    absolute right-1 top-0 z-10 p-1 rounded-full
-                                    border border-[var(--theme-border-secondary)]
-                                    bg-[var(--theme-bg-primary)]/95
-                                    text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-link)]
-                                    shadow-md
-                                    opacity-0 pointer-events-none
-                                    transition-all duration-200 ease-out
-                                    group-hover/suggestion:opacity-100 group-hover/suggestion:pointer-events-auto
-                                    group-focus-within/suggestion:opacity-100 group-focus-within/suggestion:pointer-events-auto
-                                    focus:opacity-100 focus:pointer-events-auto focus:outline-none focus:ring-2 focus:ring-[var(--theme-border-focus)]
-                                "
+                  className={`flex w-9 shrink-0 items-center justify-center rounded-r-xl border-l border-[var(--theme-border-secondary)] text-[var(--theme-text-tertiary)] transition-colors enabled:hover:bg-[var(--theme-bg-tertiary)] enabled:hover:text-[var(--theme-text-link)] pointer-coarse:w-11 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
                   aria-label={t('suggestionFillInput')}
+                  aria-description={suggestion}
                   title={t('suggestionFillInput')}
                 >
-                  <PencilLine size={12} strokeWidth={2} />
+                  <PencilLine size={15} aria-hidden />
                 </button>
               )}
-
-              <button
-                type="button"
-                onClick={() => onSuggestionClick && onSuggestionClick(suggestion)}
-                className="
-                                    relative
-                                    text-xs sm:text-sm font-medium
-                                    px-3 py-2 sm:px-3.5 sm:py-2 rounded-xl
-                                    border border-[var(--theme-border-secondary)]
-                                    bg-[var(--theme-bg-tertiary)]/20
-                                    hover:bg-[var(--theme-bg-tertiary)]
-                                    hover:border-[var(--theme-border-focus)]
-                                    text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-link)]
-                                    transition-all duration-200 ease-out
-                                    text-left shadow-sm hover:shadow-md
-                                "
-              >
-                <span className="line-clamp-2">{suggestion}</span>
-              </button>
             </div>
           ))}
         </div>

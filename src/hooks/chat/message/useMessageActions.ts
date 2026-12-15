@@ -226,7 +226,8 @@ export const useMessageActions = ({
 
         await handleSendMessage({
           text: userMessageToResend.content,
-          files: rehydratedFiles,
+          // Undefined tells the sender to take attachments from the current draft.
+          files: rehydratedFiles ?? [],
           editingId: userMessageToResend.id,
           retryModelMessageId: modelMessageIdToRetry,
         });

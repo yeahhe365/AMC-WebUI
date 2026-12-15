@@ -14,23 +14,17 @@ describe('ModelSelector', () => {
     { id: 'gemma-4-31b-it', name: 'Gemma 4 31B IT' },
   ];
 
-  it('renders the compact model card with the selected model details and closed dropdown by default', () => {
+  it('renders the new chat model row with the selected model details and closed dropdown by default', () => {
     act(() => {
       renderer.root.render(
-        <ModelSelector
-          availableModels={mockModels}
-          selectedModelId="gemini-3-flash-preview"
-          onSelectModel={vi.fn()}
-          setAvailableModels={vi.fn()}
-        />,
+        <ModelSelector availableModels={mockModels} selectedModelId="gemini-3-flash-preview" onSelectModel={vi.fn()} />,
       );
     });
 
     const nameEl = renderer.container.querySelector('[data-testid="settings-default-model-name"]');
     expect(nameEl?.textContent).toBe('Gemini 3 Flash Preview');
 
-    const badgeEl = renderer.container.querySelector('[data-testid="settings-default-model-badge"]');
-    expect(badgeEl?.textContent).toContain('New chat default');
+    expect(screen.getByRole('button', { name: /New chat model/ })).toHaveTextContent('Gemini 3 Flash Preview');
 
     expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).toBeNull();
   });
@@ -38,12 +32,7 @@ describe('ModelSelector', () => {
   it('opens and closes the floating dropdown when clicking the change model button', () => {
     act(() => {
       renderer.root.render(
-        <ModelSelector
-          availableModels={mockModels}
-          selectedModelId="gemini-3-flash-preview"
-          onSelectModel={vi.fn()}
-          setAvailableModels={vi.fn()}
-        />,
+        <ModelSelector availableModels={mockModels} selectedModelId="gemini-3-flash-preview" onSelectModel={vi.fn()} />,
       );
     });
 
@@ -73,7 +62,6 @@ describe('ModelSelector', () => {
           availableModels={mockModels}
           selectedModelId="gemini-3-flash-preview"
           onSelectModel={onSelectModel}
-          setAvailableModels={vi.fn()}
         />,
       );
     });
@@ -89,7 +77,7 @@ describe('ModelSelector', () => {
       fireEvent.click(option!);
     });
 
-    expect(onSelectModel).toHaveBeenCalledWith('gemma-4-31b-it', undefined);
+    expect(onSelectModel).toHaveBeenCalledWith('gemma-4-31b-it', 'gemini-native');
     expect(screen.queryByTestId('settings-model-dropdown')).toBeNull();
   });
 
@@ -101,7 +89,6 @@ describe('ModelSelector', () => {
           availableModels={mockModels}
           selectedModelId="gemini-3-flash-preview"
           onSelectModel={onSelectModel}
-          setAvailableModels={vi.fn()}
         />,
       );
     });
@@ -115,7 +102,7 @@ describe('ModelSelector', () => {
     expect(search).toHaveAttribute('aria-activedescendant', screen.getByRole('option').id);
     fireEvent.keyDown(search, { key: 'Enter' });
 
-    expect(onSelectModel).toHaveBeenCalledWith('gemma-4-31b-it', undefined);
+    expect(onSelectModel).toHaveBeenCalledWith('gemma-4-31b-it', 'gemini-native');
     await vi.waitFor(() => expect(trigger).toHaveFocus());
   });
 
@@ -130,7 +117,6 @@ describe('ModelSelector', () => {
             availableModels={mockModels}
             selectedModelId="gemini-3-flash-preview"
             onSelectModel={vi.fn()}
-            setAvailableModels={vi.fn()}
           />
         </div>,
       );
@@ -154,26 +140,36 @@ describe('ModelSelector', () => {
     await vi.waitFor(() => expect(screen.queryByTestId('settings-model-dropdown')).toBeNull());
   });
 
-  it('switches to editor mode when edit model list is clicked', () => {
+  it('distinguishes identical model ids across connections and routes each selection to its provider', () => {
+    const onSelectModel = vi.fn();
+    const model = { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen' };
     act(() => {
       renderer.root.render(
         <ModelSelector
-          availableModels={mockModels}
-          selectedModelId="gemini-3-flash-preview"
-          onSelectModel={vi.fn()}
-          setAvailableModels={vi.fn()}
+          availableModels={[
+            { ...model, apiMode: 'gemini-native' },
+            { ...model, apiMode: 'third-party', providerId: 'one', connectionName: 'Office' },
+            { ...model, apiMode: 'third-party', providerId: 'two', connectionName: 'Personal' },
+          ]}
+          selectedModelId={model.id}
+          selectedProviderId="two"
+          onSelectModel={onSelectModel}
         />,
       );
     });
 
-    const editBtn = renderer.container.querySelector('button:has(svg.lucide-pencil)');
-    expect(editBtn).not.toBeNull();
+    const trigger = screen.getByTestId('settings-change-model-button');
+    expect(trigger).toHaveTextContent('Personal');
+    fireEvent.click(trigger);
+    const selected = screen.getByRole('option', { selected: true });
+    expect(selected).toHaveAttribute('data-testid', 'settings-model-option-two:gemini-4-hydrogen');
+    expect(screen.getByRole('combobox')).toHaveAttribute('aria-activedescendant', selected.id);
+    fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Office' } });
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Enter' });
+    expect(onSelectModel).toHaveBeenCalledWith(model.id, 'one');
 
-    act(() => {
-      fireEvent.click(editBtn!);
-    });
-
-    expect(renderer.container.querySelector('[data-testid="settings-selected-model-card"]')).toBeNull();
-    expect(renderer.container.textContent).toContain('Save List');
+    fireEvent.click(trigger);
+    fireEvent.click(screen.getByTestId('settings-model-option-gemini-native:gemini-4-hydrogen'));
+    expect(onSelectModel).toHaveBeenLastCalledWith(model.id, 'gemini-native');
   });
 });

@@ -13,7 +13,7 @@ This page lists native models in AMC's registry and indicates default availabili
 
 ## Thinking controls
 
-Thinking options follow each model's capabilities. Gemini 3 / 4 use levels. Some earlier models, including Gemini 2.5, use token budgets. Set a model default in Google Gemini model parameters or adjust the current conversation with the composer menu. [Thinking guide](/en/models/thinking/)
+Thinking options follow each model's capabilities. Gemini 3 / 4 use levels. Some earlier models, including Gemini 2.5, use token budgets. Set a model default under **Settings → Models & connections → Manage models** or adjust the current conversation with the composer menu. [Thinking guide](/en/models/thinking/)
 
 ## Image generation
 
@@ -33,6 +33,6 @@ Lyria, TTS, transcription, Live Translate, Robotics, Decision, Deep Research, an
 | Omni (video generation & editing) | Uses the Interactions API to generate video (`gemini-omni-1.2-flash`). Reference attachments are images only, up to 6 reference images. Interactions are stored (`store: true`), and the next turn continues editing through the saved interaction ID. If the API key or upstream address changes, expired continuations cannot be resumed and AMC prompts you to start over |
 | Decision                          | Uses `/v1beta/decisions` with judgment, classification, or scoring templates and displays the returned answers as JSON                                                                                                                                                                                                                                                       |
 | Deep Research / Max               | Creates and polls background tasks through `/v1beta/interactions` and sends a cancellation request when stopped                                                                                                                                                                                                                                                              |
-| Robotics Streaming                | Requires a compatible `/v1/robotics/stream` WebSocket proxy. Docker deployments set the server's `GEMINI_API_BASE` and enable `ENABLE_LIVE_WS_PROXY`. Static deployments configure a compatible proxy URL and key in Gemini settings                                                                                                                                         |
+| Robotics Streaming                | Requires a compatible `/v1/robotics/stream` WebSocket proxy. Docker deployments set the server's `GEMINI_API_BASE` and enable `ENABLE_LIVE_WS_PROXY`. Static deployments configure a compatible proxy URL and key under **Settings → Models & connections**                                                                                                                  |
 
 Google has deprecated `gemini-4-argon`. Its announcement specifies that, from December 15, 2026, API requests using this ID will route to `gemini-4-carbon` at Carbon rates. [Google model lifecycle announcement](https://ai.google.dev/gemini-api/docs/deprecations)

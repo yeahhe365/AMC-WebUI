@@ -1,5 +1,7 @@
 import { act } from 'react';
+import { fireEvent } from '@testing-library/react';
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as selectionAsk from '@/hooks/text-selection/useSelectionAsk';
 import { renderWithProviders, setupProviderTestRenderer } from '@/test/render/providerRenderer';
 import { resolveAskPanelDockSide } from '@/utils/text-selection/askPanelDocking';
 import { SelectionAskPanel } from './SelectionAskPanel';
@@ -49,6 +51,7 @@ describe('SelectionAskPanel edge docking', () => {
 
   afterEach(() => {
     localStorage.clear();
+    vi.restoreAllMocks();
   });
 
   const renderPanel = async () => {
@@ -69,6 +72,31 @@ describe('SelectionAskPanel edge docking', () => {
       window.dispatchEvent(pointer('pointermove', 400 + dx, 200 + dy));
     });
   };
+
+  it('leaves Enter and Escape to the IME before accepting ordinary shortcuts', async () => {
+    const ask = vi.fn();
+    const useOriginalAsk = selectionAsk.useSelectionAsk;
+    vi.spyOn(selectionAsk, 'useSelectionAsk').mockImplementation(function useTestAsk() {
+      return { ...useOriginalAsk(), ask };
+    });
+    const onClose = await renderPanel();
+    const textarea = document.querySelector<HTMLTextAreaElement>('[role="dialog"] textarea')!;
+    textarea.focus();
+    fireEvent.change(textarea, { target: { value: '什么意思' } });
+    for (const composition of [{ isComposing: true }, { keyCode: 229 }]) {
+      expect(fireEvent.keyDown(textarea, { key: 'Enter', ...composition })).toBe(true);
+      fireEvent.keyDown(textarea, { key: 'Escape', ...composition });
+      fireEvent.keyDown(document, { key: 'Escape', ...composition });
+    }
+    expect(fireEvent.keyDown(textarea, { key: 'Enter', shiftKey: true })).toBe(true);
+    expect(ask).not.toHaveBeenCalled();
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(textarea, { key: 'Enter' });
+    expect(ask).toHaveBeenCalledExactlyOnceWith('hello world', '什么意思');
+    fireEvent.keyDown(textarea, { key: 'Escape' });
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
 
   it('fits the visual viewport while the keyboard is open and restores the preferred size afterward', async () => {
     const viewport = Object.assign(new EventTarget(), { width: 320, height: 200, offsetLeft: 24, offsetTop: 180 });

@@ -119,6 +119,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
     currentChatSettings,
     updateAndPersistSessions,
     setActiveSessionId,
+    setActiveMessages: senderStoreActions.setActiveMessages,
     translateApiKeyError,
   });
 
@@ -224,6 +225,7 @@ export const useMessageSender = (props: MessageSenderProps) => {
         activeModelId,
         apiRoute,
         files: filesToUse,
+        turn: { activeSessionId, text: textToUse, retryModelMessageId, continueMessageId: continueTargetMessage?.id },
         historyMessages: specializedMode ? undefined : historyMessagesForTurn,
         keySettings: sessionToUpdate,
         generationId: continueTargetMessage ? (effectiveEditingId ?? undefined) : undefined,
@@ -240,6 +242,9 @@ export const useMessageSender = (props: MessageSenderProps) => {
       });
 
       if (!request.ok) {
+        if (appSettings.isAutoScrollOnSendEnabled) userScrolledUpRef.current = false;
+        if (!isContinueMode && !retryModelMessageId && overrideOptions?.files === undefined) setSelectedFiles([]);
+        if (isResendingEdit) setEditingMessageId(null);
         return;
       }
       const { keyToUse, shouldLockKey, generationId, abortController: newAbortController } = request;

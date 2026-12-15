@@ -12,10 +12,6 @@ vi.mock('@/components/modals/TextEditorModal', () => ({
   TextEditorModal: () => null,
 }));
 
-vi.mock('@/components/shared/Tooltip', () => ({
-  Tooltip: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-}));
-
 describe('GenerationSection', () => {
   const renderer = setupTestRenderer({ providers: { language: 'en' } });
   setupStoreStateReset();
@@ -42,6 +38,12 @@ describe('GenerationSection', () => {
       );
     });
 
+    const promptDetails = renderer.container.querySelector<HTMLDetailsElement>(
+      '[data-settings-item="models-system-prompt"]',
+    )!;
+    expect(promptDetails.open).toBe(false);
+    fireEvent.click(promptDetails.querySelector('summary')!);
+    expect(promptDetails.open).toBe(true);
     const textarea = renderer.container.querySelector<HTMLTextAreaElement>('#system-prompt-input');
     const clearButton = renderer.container.querySelector<HTMLButtonElement>('[aria-label="Clear system prompt"]');
     const expandButton = renderer.container.querySelector<HTMLButtonElement>('[aria-label="Full editor"]');
@@ -69,6 +71,54 @@ describe('GenerationSection', () => {
     expect(textarea?.value).toBe('');
     expect(renderer.container.textContent).toContain('Not set');
     expect(renderer.container.querySelector<HTMLButtonElement>('[aria-label="Clear system prompt"]')).toBeNull();
+  });
+
+  it('commits inline edits on blur even when focus moves to the full editor', async () => {
+    const onUpdateSetting = vi.fn();
+    await act(async () => {
+      renderer.root.render(
+        <GenerationSection
+          modelId="gemini-4-hydrogen"
+          currentSettings={baseSettings}
+          onUpdateSetting={onUpdateSetting}
+        />,
+      );
+    });
+
+    fireEvent.click(renderer.container.querySelector('[data-settings-item="models-system-prompt"] summary')!);
+    const prompt = renderer.container.querySelector<HTMLTextAreaElement>('#system-prompt-input')!;
+    const expand = renderer.container.querySelector<HTMLButtonElement>('[aria-label="Full editor"]')!;
+    fireEvent.change(prompt, { target: { value: 'Answer in English.' } });
+    fireEvent.pointerDown(expand);
+    fireEvent.blur(prompt, { relatedTarget: expand });
+    expect(onUpdateSetting).toHaveBeenCalledWith('systemInstruction', 'Answer in English.');
+  });
+
+  it('applies precise, balanced, and creative presets without rounding a custom temperature', async () => {
+    const onUpdateSetting = vi.fn();
+    await act(async () => {
+      renderer.root.render(
+        <GenerationSection
+          modelId="gemini-4-hydrogen"
+          currentSettings={{ ...baseSettings, temperature: 0.65 }}
+          onUpdateSetting={onUpdateSetting}
+        />,
+      );
+    });
+    const presets = renderer.container.querySelectorAll<HTMLButtonElement>(
+      '[data-settings-item="models-temperature"] button[aria-pressed]',
+    );
+    expect(presets).toHaveLength(3);
+    expect(renderer.container.querySelector('#temperature-slider')).toHaveValue('0.65');
+    for (const preset of presets) {
+      expect(preset).toHaveAttribute('aria-pressed', 'false');
+      fireEvent.click(preset);
+    }
+    expect(onUpdateSetting.mock.calls).toEqual([
+      ['temperature', 0],
+      ['temperature', 1],
+      ['temperature', 2],
+    ]);
   });
 
   it('does not expose ultra-high in the global media resolution setting', async () => {
@@ -227,6 +277,7 @@ describe('GenerationSection', () => {
     const seedInput = renderer.container.querySelector<HTMLInputElement>('#seed-input');
 
     expect(maxTokensInput?.value).toBe('2048');
+    expect(maxTokensInput?.validity.stepMismatch).toBe(false);
     expect(stopSequencesInput?.value).toBe('STOP, END');
     expect(presenceSlider?.value).toBe('0.5');
     expect(frequencySlider?.value).toBe('-0.5');
@@ -349,8 +400,12 @@ describe('GenerationSection', () => {
       );
     });
 
-    const autoTitleCard = renderer.container.querySelector('[data-settings-item="models-auto-title"]');
-    expect(autoTitleCard).not.toBeNull();
+    const autoTitleCard = renderer.container.querySelector<HTMLDetailsElement>(
+      '[data-settings-item="models-auto-title"]',
+    )!;
+    expect(autoTitleCard.open).toBe(false);
+    fireEvent.click(autoTitleCard.querySelector('summary')!);
+    expect(autoTitleCard.open).toBe(true);
     expect(autoTitleCard?.textContent).toContain('Session Auto-Titling');
 
     const emojiToggle = renderer.container.querySelector<HTMLButtonElement>(
@@ -363,7 +418,7 @@ describe('GenerationSection', () => {
     expect(lengthTrigger).not.toBeNull();
     expect(lengthTrigger?.textContent).toContain('Standard');
 
-    const promptInput = renderer.container.querySelector<HTMLInputElement>('#auto-title-custom-prompt');
+    const promptInput = renderer.container.querySelector<HTMLTextAreaElement>('#auto-title-custom-prompt');
     expect(promptInput).not.toBeNull();
     expect(promptInput?.value).toBe('No questions');
 

@@ -67,8 +67,4 @@ export async function probeGeminiTextModelWithFallback(
   throw lastError;
 }
 
-export const redactGeminiProbeMessage = (message: string, keys: string[], accessPassword?: string | null): string => {
-  const secrets = [...keys, accessPassword?.trim()].filter((secret): secret is string => Boolean(secret));
-  secrets.sort((a, b) => b.length - a.length);
-  return secrets.reduce((text, secret) => text.replaceAll(secret, '•••'), message);
-};
+export { redactApiErrorMessage as redactGeminiProbeMessage } from '@/utils/errorMessage';

@@ -36,6 +36,7 @@ const PdfToolbarHarnessInner: React.FC<{ file: UploadedFile }> = ({ file }) => {
     handlePageInputCommit,
     handleZoomIn,
     handleZoomOut,
+    handleFitToWidth,
     handleRotate,
     toggleSidebar,
   } = usePdfViewer(file);
@@ -69,6 +70,7 @@ const PdfToolbarHarnessInner: React.FC<{ file: UploadedFile }> = ({ file }) => {
         onNextPage={nextPage}
         onZoomIn={handleZoomIn}
         onZoomOut={handleZoomOut}
+        onFitToWidth={handleFitToWidth}
         onRotate={handleRotate}
         onToggleSidebar={toggleSidebar}
       />
@@ -169,6 +171,41 @@ describe('PdfToolbar', () => {
 
     input = renderer.container.querySelector('input[aria-label="Page number"]') as HTMLInputElement | null;
     expect(input?.value).toBe('1');
+  });
+
+  it('commits the page once and keeps focus in the toolbar after Enter', () => {
+    act(() => renderer.root.render(<PdfToolbarHarness file={file} />));
+    const input = renderer.container.querySelector<HTMLInputElement>('input[aria-label="Page number"]')!;
+    act(() => input.focus());
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '3');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => {
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    });
+    expect(input.value).toBe('3');
+    expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(document.activeElement).toBe(input.closest('[data-pdf-toolbar]'));
+  });
+
+  it('tracks the page after fitting to the existing scale', async () => {
+    act(() => renderer.root.render(<PdfToolbarHarness file={file} />));
+    const fitButton = renderer.container.querySelector<HTMLButtonElement>('button[title="Fit to Width"]')!;
+    const pages = renderer.container.querySelectorAll<HTMLElement>('[data-testid^="page-"]');
+    const scroller = pages[0].parentElement!;
+    const scale = Number.parseFloat(fitButton.textContent!) / 100;
+    Object.defineProperty(scroller, 'clientWidth', { value: Math.round(595 * scale) + 32 });
+    vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 500, 500));
+    pages.forEach((page, index) => {
+      vi.spyOn(page, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, (index - 3) * 600, 500, 600));
+    });
+    act(() => fitButton.click());
+    await act(async () => {
+      scroller.dispatchEvent(new Event('scroll'));
+      await new Promise(requestAnimationFrame);
+    });
+    expect(renderer.container.querySelector<HTMLInputElement>('input[aria-label="Page number"]')?.value).toBe('4');
   });
 
   it('includes the PDF parser failure detail in the visible load error', async () => {

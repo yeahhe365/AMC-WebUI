@@ -28,6 +28,7 @@ describe('settingsStore', () => {
       currentTheme: createTheme(),
       language: 'en',
       isSettingsLoaded: false,
+      saveStatus: 'idle',
       pendingPreloadSettingsOverrides: null,
     });
   });
@@ -140,16 +141,49 @@ describe('settingsStore', () => {
       });
     });
 
-    it('broadcasts settings update after persist', async () => {
+    it('only announces a save after the latest write commits and retries the failed snapshot', async () => {
+      const first = Promise.withResolvers<void>();
+      const second = Promise.withResolvers<void>();
+      vi.mocked(dbService.setAppSettings).mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+      const broadcast = vi.spyOn(useSettingsStore.getState(), 'broadcastSettingsUpdate');
       useSettingsStore.setState({ isSettingsLoaded: true });
-      useSettingsStore.getState().setAppSettings((prev) => ({
-        ...prev,
-        temperature: 0.3,
-      }));
-      await vi.waitFor(() => {
-        expect(dbService.setAppSettings).toHaveBeenCalled();
-      });
-      expect(useSettingsStore.getState().appSettings.temperature).toBe(0.3);
+      const { setAppSettings, retrySave, loadSettings } = useSettingsStore.getState();
+      setAppSettings((prev) => ({ ...prev, temperature: 0.3 }));
+      setAppSettings((prev) => ({ ...prev, temperature: 0.4 }));
+      first.resolve();
+      await first.promise;
+      expect(useSettingsStore.getState().saveStatus).toBe('saving');
+      second.reject(new Error('Storage full'));
+      await vi.waitFor(() => expect(useSettingsStore.getState().saveStatus).toBe('error'));
+      expect(broadcast).not.toHaveBeenCalled();
+      await loadSettings();
+      expect(useSettingsStore.getState().appSettings.temperature).toBe(0.4);
+      retrySave();
+      retrySave();
+      expect(useSettingsStore.getState().saveStatus).toBe('saving');
+      expect(dbService.setAppSettings).toHaveBeenCalledTimes(3);
+      expect(dbService.setAppSettings).toHaveBeenLastCalledWith(expect.objectContaining({ temperature: 0.4 }));
+      await vi.waitFor(() => expect(useSettingsStore.getState().saveStatus).toBe('saved'));
+      expect(broadcast).toHaveBeenCalledOnce();
+      broadcast.mockRestore();
+    });
+
+    it('ignores a late failure and a cross-tab read that started before a local edit', async () => {
+      const slowWrite = Promise.withResolvers<void>();
+      const slowRead = Promise.withResolvers<AppSettings>();
+      vi.mocked(dbService.setAppSettings).mockReturnValueOnce(slowWrite.promise);
+      vi.mocked(dbService.getAppSettings).mockReturnValueOnce(slowRead.promise);
+      useSettingsStore.setState({ isSettingsLoaded: true });
+      const { setAppSettings, loadSettings } = useSettingsStore.getState();
+      const refresh = loadSettings();
+      setAppSettings((prev) => ({ ...prev, temperature: 0.3 }));
+      setAppSettings((prev) => ({ ...prev, temperature: 0.4 }));
+      await vi.waitFor(() => expect(useSettingsStore.getState().saveStatus).toBe('saved'));
+      slowWrite.reject(new Error('Old failure'));
+      slowRead.resolve(DEFAULT_APP_SETTINGS);
+      await refresh;
+      expect(useSettingsStore.getState().saveStatus).toBe('saved');
+      expect(useSettingsStore.getState().appSettings.temperature).toBe(0.4);
     });
 
     it('does not persist when settings are not loaded yet', () => {
@@ -173,6 +207,80 @@ describe('settingsStore', () => {
   });
 
   describe('loadSettings', () => {
+    it('keeps the saved model test on first load and clears it when reloaded credentials change', async () => {
+      const { loadSettings } = useSettingsStore.getState();
+      const modelId = 'gemini-fixture';
+      useProviderUiStore
+        .getState()
+        .setGeminiTestResult({ modelId, status: 'success', grade: 'fast', latencyMs: 98, message: null });
+      const stored = { ...DEFAULT_APP_SETTINGS, useCustomApiConfig: true, apiKey: 'fixture-key' };
+      vi.mocked(dbService.getAppSettings)
+        .mockResolvedValueOnce(stored)
+        .mockResolvedValueOnce({ ...stored, apiKey: 'changed-key' });
+      await loadSettings();
+      expect(useProviderUiStore.getState().modelProbeResultsByConnection.gemini?.[modelId]).toMatchObject({
+        status: 'success',
+        latencyMs: 98,
+      });
+      await loadSettings();
+      expect(useProviderUiStore.getState().modelProbeResultsByConnection.gemini).toBeUndefined();
+      expect(useProviderUiStore.getState().geminiTestResult).toBeNull();
+    });
+
+    it('finishes the initial read when a setter repeats the current values', async () => {
+      const read = Promise.withResolvers<AppSettings>();
+      vi.mocked(dbService.getAppSettings).mockReturnValueOnce(read.promise);
+      const { setAppSettings, loadSettings } = useSettingsStore.getState();
+      const loading = loadSettings();
+      setAppSettings((settings) => ({ ...settings }));
+      setAppSettings((settings) => ({ ...settings, transcriptionSystemInstruction: undefined }));
+      expect(useSettingsStore.getState().saveStatus).toBe('idle');
+      read.resolve(createStoredSettingsSnapshot({ temperature: 0.6 }));
+      await loading;
+      expect(useSettingsStore.getState()).toMatchObject({
+        isSettingsLoaded: true,
+        appSettings: { temperature: 0.6 },
+        saveStatus: 'idle',
+      });
+      expect(dbService.setAppSettings).not.toHaveBeenCalled();
+    });
+
+    it('applies the latest of two overlapping cross-tab refreshes', async () => {
+      useSettingsStore.setState({ isSettingsLoaded: true });
+      const { loadSettings } = useSettingsStore.getState();
+      vi.mocked(dbService.getAppSettings)
+        .mockResolvedValueOnce(createStoredSettingsSnapshot({ temperature: 0.4 }))
+        .mockResolvedValueOnce(createStoredSettingsSnapshot({ temperature: 0.6 }));
+      await Promise.all([loadSettings(), loadSettings()]);
+      expect(useSettingsStore.getState().appSettings.temperature).toBe(0.6);
+      expect(dbService.setAppSettings).not.toHaveBeenCalled();
+    });
+
+    it('keeps ordinary loads idle and merges edits with the stored profile after a failed initial read', async () => {
+      const stored = createStoredSettingsSnapshot({ temperature: 0.7, tabModelCycleIds: ['my-model'] });
+      const retryRead = Promise.withResolvers<AppSettings>();
+      vi.mocked(dbService.getAppSettings)
+        .mockRejectedValueOnce(new Error('Busy'))
+        .mockReturnValueOnce(retryRead.promise)
+        .mockResolvedValue(stored);
+      const { setAppSettings, loadSettings, retrySave } = useSettingsStore.getState();
+      setAppSettings((settings) => ({ ...settings, baseFontSize: 17 }));
+      await loadSettings();
+      expect(useSettingsStore.getState().saveStatus).toBe('error');
+      expect(dbService.setAppSettings).not.toHaveBeenCalled();
+      retrySave();
+      setAppSettings((settings) => ({ ...settings, baseFontSize: 18 }));
+      expect(dbService.getAppSettings).toHaveBeenCalledTimes(2);
+      retryRead.resolve(stored);
+      await vi.waitFor(() => expect(useSettingsStore.getState().saveStatus).toBe('saved'));
+      expect(dbService.setAppSettings).toHaveBeenCalledWith(
+        expect.objectContaining({ temperature: 0.7, tabModelCycleIds: ['my-model'], baseFontSize: 18 }),
+      );
+      await loadSettings();
+      expect(useSettingsStore.getState().saveStatus).toBe('idle');
+      expect(dbService.setAppSettings).toHaveBeenCalledOnce();
+    });
+
     it('mirrors the loaded isLoggingEnabled value into the log gate', async () => {
       vi.mocked(dbService.getAppSettings).mockResolvedValue(createStoredSettingsSnapshot({ isLoggingEnabled: true }));
 

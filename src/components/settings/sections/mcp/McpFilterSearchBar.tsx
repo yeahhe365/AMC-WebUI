@@ -34,7 +34,7 @@ export const McpFilterSearchBar: React.FC<McpFilterSearchBarProps> = ({
           placeholder={t('settingsMcpSearchPlaceholder')}
           value={search}
           onChange={(event) => onSearchChange(event.target.value)}
-          className={SETTINGS_SEARCH_INPUT_CLASS}
+          className={`${SETTINGS_SEARCH_INPUT_CLASS} pointer-coarse:min-h-11`}
         />
       </div>
       <Select
@@ -44,8 +44,9 @@ export const McpFilterSearchBar: React.FC<McpFilterSearchBarProps> = ({
         value={filter}
         onChange={(event) => onFilterChange(event.target.value as ServerFilter)}
         size="compact"
-        triggerClassName="h-10"
+        triggerClassName="h-10 pointer-coarse:min-h-11"
         wrapperClassName="min-w-28"
+        className="max-w-full"
       >
         <option value="all">{t('settingsMcpFilterAll')}</option>
         <option value="enabled">{t('settingsMcpFilterEnabled')}</option>

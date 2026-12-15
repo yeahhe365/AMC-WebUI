@@ -5,7 +5,7 @@ import { seekSessionImage } from '@/utils/media-nav/seekImage';
 import { extractTextFromNode } from '@/utils/format/reactNodeText';
 import { useChatStore } from '@/stores/chatStore';
 import { useMediaNavStore } from '@/stores/mediaNavStore';
-import { collectSessionMediaFiles, resolveNamedFile } from '@/utils/media-nav/sessionMediaFiles';
+import { resolveNamedFile, selectSessionMediaFiles } from '@/utils/media-nav/sessionMediaFiles';
 import { Tooltip } from '@/components/shared/Tooltip';
 import { focusChatInput } from '@/utils/chat-input/focus';
 
@@ -43,7 +43,7 @@ export const InlineImageLocateButton: React.FC<InlineImageLocateButtonProps> = (
   const imageFile = useChatStore(
     useCallback(
       (state) => {
-        const { images } = collectSessionMediaFiles(state.selectedFiles, state.activeMessages);
+        const { images } = selectSessionMediaFiles(state);
         return resolveNamedFile(images, fileName ?? imageName);
       },
       [fileName, imageName],

@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Route } from '@playwright/test';
 import { seedAppState } from './helpers/appHarness';
 
 // Full MCP tool-loop e2e: the real API server (started by the playwright
@@ -185,4 +185,21 @@ test('skips the approval dialog for a tool the server allowlists', async ({ page
   await expect(messageList.getByText('echo: loop-test (env=loop-env-ok)')).toBeVisible();
   // The allowlist is the whole point of this case.
   expect(await page.getByRole('alertdialog').count()).toBe(0);
+});
+
+test('keeps the shared MCP server when the chat route replaces the URL before the dialog loads', async ({ page }) => {
+  const server = { name: '共享文档', url: 'https://example.org/mcp' };
+  const share = Buffer.from(JSON.stringify(server)).toString('base64url');
+  const gate = Promise.withResolvers<Route>();
+  await page.route('**/McpShareInstallGate.tsx*', (route) => gate.resolve(route));
+
+  await page.goto(`/?mcp=${share}`, { waitUntil: 'domcontentloaded' });
+  const request = await gate.promise;
+  await expect(page).toHaveURL((url) => url.pathname.startsWith('/chat/') && !url.searchParams.has('mcp'));
+  await request.continue();
+
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText(server.name);
+  await page.getByTestId('mcp-share-cancel').click();
+  await expect(dialog).toBeHidden();
 });

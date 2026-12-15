@@ -327,9 +327,7 @@ export const useChat = (
     handleSwitchMessageVariant: messageActions.handleSwitchMessageVariant,
 
     // Scenarios
-    savedScenarios: scenarioHandler.savedScenarios,
-    handleSaveAllScenarios: scenarioHandler.handleSaveAllScenarios,
-    handleLoadPreloadedScenario: scenarioHandler.handleLoadPreloadedScenario,
+    ...scenarioHandler,
 
     handleTranscribeAudio: chatActions.handleTranscribeAudio,
     setCommandedInput,

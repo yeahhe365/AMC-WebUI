@@ -32,7 +32,7 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
   const localInputRef = React.useRef<HTMLInputElement | null>(null);
   const searchRef = inputRef ?? localInputRef;
   const hasValue = value.length > 0;
-  const sizeClass = compact ? 'h-9 text-base' : 'h-10 text-base';
+  const sizeClass = compact ? 'h-11 text-base md:h-10 md:text-sm' : 'h-10 text-base';
   const iconLeftClass = compact ? 'left-2.5' : 'left-3';
   const iconSize = compact ? 16 : 18;
 
@@ -50,7 +50,7 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
         value={value}
         onChange={(event) => onChange(event.target.value)}
         onKeyDown={(event) => {
-          if (event.key === 'Escape' && value) {
+          if (event.key === 'Escape' && !event.nativeEvent.isComposing && value) {
             event.preventDefault();
             event.stopPropagation();
             onChange('');
@@ -67,22 +67,22 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
         spellCheck={false}
         enterKeyHint="search"
         className={[
-          'settings-search-input w-full rounded-lg border border-transparent',
-          'bg-[var(--theme-bg-tertiary)]/45 text-[var(--theme-text-primary)]',
+          'settings-search-input w-full rounded-lg border border-[var(--theme-border-secondary)]/60',
+          'bg-[var(--theme-bg-input)] text-[var(--theme-text-primary)]',
           'placeholder:text-[var(--theme-text-tertiary)]',
-          'hover:bg-[var(--theme-bg-tertiary)]/70',
-          'focus:outline-none focus:bg-[var(--theme-bg-tertiary)]',
-          'focus:ring-2 focus:ring-inset focus:ring-[var(--theme-border-focus)]/35',
+          'hover:border-[var(--theme-border-secondary)]',
+          'focus:outline-none focus:border-[var(--theme-border-focus)]',
+          'focus:ring-2 focus:ring-[var(--theme-border-focus)]/15',
           'transition-colors',
           sizeClass,
-          // Right padding always reserves room for the clear button / kbd hint.
           compact ? 'pl-8 pr-8' : 'pl-9 pr-9',
+          hasValue ? 'pointer-coarse:pr-11' : 'pointer-coarse:pr-2',
         ].join(' ')}
       />
       {!hasValue && (
         <kbd
           aria-hidden
-          className={`absolute right-2.5 top-1/2 -translate-y-1/2 hidden group-hover:block group-focus-within:block ${SETTINGS_KBD_KEY_CLASS}`}
+          className={`absolute right-2.5 top-1/2 -translate-y-1/2 hidden pointer-fine:group-hover:block pointer-fine:group-focus-within:block ${SETTINGS_KBD_KEY_CLASS}`}
         >
           /
         </kbd>
@@ -90,11 +90,12 @@ export const SettingsSearchBar: React.FC<SettingsSearchBarProps> = ({
       {hasValue && (
         <button
           type="button"
+          data-settings-control="clear"
           onClick={() => {
             onChange('');
             searchRef.current?.focus();
           }}
-          className="absolute right-1 top-1/2 -translate-y-1/2 rounded-md p-1 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-primary)]/60 hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)]"
+          className="absolute right-1 top-1/2 grid size-7 -translate-y-1/2 place-items-center rounded-md [@media(pointer:coarse)]:right-0 [@media(pointer:coarse)]:size-11 text-[var(--theme-text-secondary)] transition-colors hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--theme-border-focus)]"
           aria-label={t('settingsSearchClearAria')}
         >
           <X size={14} strokeWidth={2} />

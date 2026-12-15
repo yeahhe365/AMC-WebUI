@@ -1,12 +1,14 @@
-import React, { Suspense, type RefObject } from 'react';
+import React, { Suspense, useContext, type RefObject } from 'react';
+import { MarkdownCodeTail, MarkdownSourceOffset } from './MarkdownComponentsContext';
 import type { UploadedFile } from '@/types';
 import { extractTextFromNode, findCodeElement } from '@/utils/format/reactNodeText';
 import { lazyNamedComponent, loadNamedComponent } from '@/utils/lazyNamedComponent';
 import { OPEN_UI_FENCE_LANGUAGE } from '@/utils/live-ui/openUiProtocol';
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary';
 import { CodeBlock } from '@/components/message/blocks/CodeBlock';
 import { CodeExecutionBlock } from '@/components/message/blocks/CodeExecutionBlock';
 import { DeferredDiagramBlock } from '@/components/message/blocks/DeferredDiagramBlock';
-import type { MarkdownHandlers, MarkdownPreProps } from './markdownTypes';
+import type { MarkdownHandlers, MarkdownPreProps, MarkdownRendererProps } from './markdownTypes';
 
 const loadMermaidBlock = () =>
   loadNamedComponent(() => import('@/components/message/blocks/MermaidBlock'), 'MermaidBlock');
@@ -33,6 +35,7 @@ interface MarkdownPreElementProps extends MarkdownPreProps {
   diagramRenderDelayMs?: number;
   previewLabel: string;
   handlersRef: RefObject<MarkdownHandlers>;
+  onLiveArtifactFollowUp?: MarkdownRendererProps['onLiveArtifactFollowUp'];
 }
 
 export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
@@ -53,12 +56,24 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
   diagramRenderDelayMs = diagramLoadMode === 'eager' ? 0 : 500,
   previewLabel,
   handlersRef,
+  onLiveArtifactFollowUp,
   ...rest
 }) => {
-  const codeElement = findCodeElement(children);
+  const tail = useContext(MarkdownCodeTail);
+  let codeChildren = children;
+  if (
+    tail &&
+    tail.offset === node?.position?.start?.offset &&
+    React.isValidElement<React.ComponentProps<'code'>>(children)
+  ) {
+    const tokens = children.props.children;
+    codeChildren = React.cloneElement(children, {
+      children: Array.isArray(tokens) ? [...tokens, tail.text] : [tokens, tail.text],
+    });
+  }
+  const codeElement = findCodeElement(codeChildren);
   const codeClassName = codeElement?.props.className || '';
   const codeContent = codeElement?.props.children;
-  const rawCode = extractTextFromNode(codeContent);
 
   const langMatch = codeClassName.match(/language-(\S+)/);
   const language = langMatch ? langMatch[1] : '';
@@ -66,7 +81,8 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
 
   const isServerCodeExecution = typeof rest.className === 'string' && rest.className.includes('code-exec-code');
 
-  const cacheKey = messageId ? `${messageId}:${node?.position?.start?.offset ?? 0}` : undefined;
+  const sourceOffset = useContext(MarkdownSourceOffset);
+  const cacheKey = messageId ? `${messageId}:${sourceOffset + (node?.position?.start?.offset ?? 0)}` : undefined;
 
   const codeBlock = (
     <CodeBlock
@@ -83,7 +99,7 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
       onOpenSidePanel={(content) => handlersRef.current?.onOpenSidePanel(content)}
       disableRun={isServerCodeExecution}
     >
-      {codeElement || children}
+      {codeElement || codeChildren}
     </CodeBlock>
   );
 
@@ -93,31 +109,30 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
 
   if (allowOpenUi && language.toLowerCase() === OPEN_UI_FENCE_LANGUAGE) {
     return (
-      <Suspense fallback={<div data-export-pending="true" />}>
-        <OpenUiAnswerBlock
-          key={cacheKey}
-          code={rawCode}
-          isLoading={isLoading}
-          isInteractive={isInteractive}
-          baseFontSize={liveArtifactFontSize}
-          onFollowUp={
-            handlersRef.current?.onLiveArtifactFollowUp
-              ? (payload) => handlersRef.current?.onLiveArtifactFollowUp?.(payload)
-              : undefined
-          }
-          fallback={codeBlock}
-        />
-      </Suspense>
+      <ErrorBoundary fallback={codeBlock}>
+        <Suspense fallback={<div data-export-pending="true" />}>
+          <OpenUiAnswerBlock
+            key={cacheKey}
+            cacheKey={cacheKey}
+            code={extractTextFromNode(codeContent)}
+            isLoading={isLoading}
+            isInteractive={isInteractive}
+            baseFontSize={liveArtifactFontSize}
+            onFollowUp={onLiveArtifactFollowUp}
+            fallback={codeBlock}
+          />
+        </Suspense>
+      </ErrorBoundary>
     );
   }
 
-  if (isMermaidRenderingEnabled && language === 'mermaid' && typeof rawCode === 'string') {
+  if (isMermaidRenderingEnabled && language === 'mermaid') {
     return (
       <DeferredDiagramBlock
         label={`Mermaid ${previewLabel}`}
         load={loadMermaidBlock}
         componentProps={{
-          code: rawCode,
+          code: extractTextFromNode(codeContent),
           onImageClick: (file) => handlersRef.current?.onImageClick(file),
           isLoading,
           renderDelayMs: diagramRenderDelayMs,
@@ -129,13 +144,13 @@ export const MarkdownPreElement: React.FC<MarkdownPreElementProps> = ({
     );
   }
 
-  if (isGraphvizRenderingEnabled && isGraphviz && typeof rawCode === 'string') {
+  if (isGraphvizRenderingEnabled && isGraphviz) {
     return (
       <DeferredDiagramBlock
         label={`Graphviz ${previewLabel}`}
         load={loadGraphvizBlock}
         componentProps={{
-          code: rawCode,
+          code: extractTextFromNode(codeContent),
           onImageClick: (file) => handlersRef.current?.onImageClick(file),
           isLoading,
           renderDelayMs: diagramRenderDelayMs,

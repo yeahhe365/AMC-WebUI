@@ -27,6 +27,7 @@ export const LibraryHeader: React.FC<LibraryHeaderProps> = ({ onUploadFiles, onC
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const imageInputRef = useRef<HTMLInputElement>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     if (event.target.files && event.target.files.length > 0) {
@@ -37,39 +38,46 @@ export const LibraryHeader: React.FC<LibraryHeaderProps> = ({ onUploadFiles, onC
   };
 
   return (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-8 pt-6 pb-4 flex-shrink-0">
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 px-4 sm:px-8 pt-4 sm:pt-6 pb-4 flex-shrink-0 [@media(max-height:480px)]:py-2">
       <div className="flex items-center gap-2 sm:gap-3">
         {onClose && (
           <button
             onClick={onClose}
-            className="p-1.5 -ml-1 rounded-full text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
+            className="inline-flex items-center justify-center p-1.5 -ml-1 pointer-coarse:size-11 rounded-full text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors"
             title={t('back')}
             aria-label={t('back')}
           >
             <ChevronLeft size={22} strokeWidth={2} />
           </button>
         )}
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--theme-text-primary)]">
+        <h1 className="text-xl sm:text-2xl font-semibold tracking-tight text-[var(--theme-text-primary)]">
           {t('libraryTitle')}
         </h1>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
-        <div className="relative flex-1 sm:w-64 sm:flex-initial">
+      <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+        <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-initial">
           <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-[var(--theme-text-tertiary)]">
             <Search size={16} strokeWidth={2} />
           </div>
           <input
+            ref={searchInputRef}
             type="text"
             value={searchQuery}
             onChange={(event) => setSearchQuery(event.target.value)}
+            aria-label={t('librarySearchPlaceholder')}
             placeholder={t('librarySearchPlaceholder')}
-            className="w-full pl-9 pr-8 py-1.5 text-sm bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-tertiary)] rounded-full border border-transparent focus:border-[var(--theme-border-focus)] focus:bg-[var(--theme-bg-primary)] outline-none transition-all"
+            className="w-full pl-9 pr-11 pointer-coarse:min-h-11 placeholder-shown:pr-2 py-1.5 text-ellipsis text-sm bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)] placeholder:text-[var(--theme-text-tertiary)] rounded-full border border-transparent focus:border-[var(--theme-border-focus)] focus:bg-[var(--theme-bg-primary)] outline-none transition-colors"
           />
           {searchQuery && (
             <button
-              onClick={() => setSearchQuery('')}
-              className="absolute inset-y-0 right-0 pr-3 flex items-center text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)]"
+              type="button"
+              aria-label={t('historySearchClearAria')}
+              onClick={() => {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              }}
+              className="absolute inset-y-0 right-0 flex w-11 items-center justify-center rounded-full text-[var(--theme-text-tertiary)] hover:text-[var(--theme-text-primary)]"
             >
               <X size={14} />
             </button>
@@ -78,17 +86,17 @@ export const LibraryHeader: React.FC<LibraryHeaderProps> = ({ onUploadFiles, onC
 
         <button
           onClick={() => openMultimodalSearch(searchQuery)}
-          className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-sm font-medium rounded-full border border-[var(--theme-border-primary)] bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
+          className="flex shrink-0 items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 pointer-coarse:min-h-11 pointer-coarse:min-w-11 text-sm font-medium rounded-full border border-[var(--theme-border-primary)] bg-[var(--theme-bg-secondary)] text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] active:scale-95 transition-all cursor-pointer whitespace-nowrap"
           title={t('multimodalSearchButtonTooltip')}
           aria-label={t('multimodalSearchTitle')}
         >
           <Sparkles size={15} strokeWidth={2} />
-          <span className="hidden md:inline">{t('multimodalSearchTitle')}</span>
+          <span className="hidden @min-[52rem]/library:inline">{t('multimodalSearchTitle')}</span>
         </button>
 
         <DropdownMenu open={isNewDropdownOpen} onOpenChange={setIsNewDropdownOpen}>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-1.5 px-3.5 py-1.5 text-sm font-medium rounded-full bg-[var(--theme-text-primary)] text-[var(--theme-bg-primary)] hover:opacity-90 active:scale-95 transition-all shadow-sm cursor-pointer">
+            <button className="flex shrink-0 items-center gap-1.5 px-3.5 py-1.5 pointer-coarse:min-h-11 text-sm font-medium rounded-full bg-[var(--theme-text-primary)] text-[var(--theme-bg-primary)] hover:opacity-90 active:scale-95 transition-all shadow-sm cursor-pointer">
               <span>{t('libraryNew')}</span>
               <ChevronDown
                 size={14}
@@ -102,7 +110,7 @@ export const LibraryHeader: React.FC<LibraryHeaderProps> = ({ onUploadFiles, onC
             align="end"
             sideOffset={6}
             portalled={false}
-            className="w-44 rounded-2xl bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] shadow-xl p-1.5 text-sm"
+            className="w-44 rounded-2xl bg-[var(--theme-bg-primary)] border border-[var(--theme-border-secondary)] shadow-xl p-1.5 text-sm pointer-coarse:[&>[role=menuitem]]:min-h-11"
           >
             <DropdownMenuItem
               onClick={() => {

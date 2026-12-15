@@ -11,6 +11,7 @@ type ModelCatalogProviderKey = ApiMode;
 
 export interface ModelCatalogSection {
   entries: ModelCatalogEntry[];
+  duplicateNames?: ReadonlySet<string>;
   key: string;
   providerKey?: ModelCatalogProviderKey;
   label?: string;
@@ -108,10 +109,19 @@ const getBadgeKeys = (model: ModelOption): ModelBadgeKey[] => {
 const buildSearchText = (model: ModelOption, category: ModelCatalogCategory, badgeKeys: ModelBadgeKey[]) =>
   [model.name, model.id, model.connectionName, category, ...badgeKeys].join(' ').toLowerCase();
 
-export const buildModelCatalog = (models: ModelOption[]): ModelCatalogEntry[] => {
+export const buildModelCatalog = (models: ModelOption[], translate?: (key: string) => string): ModelCatalogEntry[] => {
+  const labels = new Map<ModelCatalogCategory, string>();
+  if (translate) {
+    for (const { categories, labelKey } of PICKER_CATEGORIES) {
+      const label = translate(labelKey).toLowerCase();
+      for (const category of categories) labels.set(category, label);
+    }
+  }
   return sortModels(models).map((model) => {
     const category = getCategory(model);
     const badgeKeys = getBadgeKeys(model);
+    const categoryLabel = labels.get(category);
+    const searchText = buildSearchText(model, category, badgeKeys);
 
     return {
       badgeKeys,
@@ -120,17 +130,16 @@ export const buildModelCatalog = (models: ModelOption[]): ModelCatalogEntry[] =>
       id: model.id,
       model,
       name: model.name,
-      searchText: buildSearchText(model, category, badgeKeys),
+      searchText: categoryLabel ? `${searchText} ${categoryLabel}` : searchText,
     };
   });
 };
 
 export const filterModelCatalog = (entries: ModelCatalogEntry[], query: string): ModelCatalogEntry[] => {
-  if (!query.trim()) {
-    return entries;
-  }
-
-  return entries.filter((entry) => entry.searchText.includes(query.trim().toLowerCase()));
+  const normalized = query.trim().toLowerCase();
+  if (!normalized) return entries;
+  const words = normalized.split(/\s+/);
+  return entries.filter((entry) => words.every((word) => entry.searchText.includes(word)));
 };
 
 export const buildModelCatalogSections = (entries: ModelCatalogEntry[]): ModelCatalogSection[] => {
@@ -148,35 +157,37 @@ export const buildModelCatalogSections = (entries: ModelCatalogEntry[]): ModelCa
 
     // Split third-party models into per-provider subsections so OpenAI / Anthropic /
     // Qwen ... stay distinguishable instead of collapsing into one merged bucket.
-    const thirdPartyEntries = entries.filter((entry) => entry.model.apiMode === 'third-party');
-    if (thirdPartyEntries.length > 0) {
-      const seenConnectionIds = new Set<string>();
-      for (const entry of thirdPartyEntries) {
-        const connectionId = entry.model.providerId;
-        if (!connectionId || seenConnectionIds.has(connectionId)) {
-          continue;
-        }
-        seenConnectionIds.add(connectionId);
-        const providerEntries = thirdPartyEntries.filter((candidate) => candidate.model.providerId === connectionId);
-        const label =
-          providerEntries[0]?.model.connectionName ||
-          THIRD_PARTY_PROVIDER_LABELS[connectionId as keyof typeof THIRD_PARTY_PROVIDER_LABELS] ||
-          THIRD_PARTY_TEMPLATE_LABELS[connectionId as keyof typeof THIRD_PARTY_TEMPLATE_LABELS] ||
-          connectionId;
-        sections.push({
-          key: `third-party:${connectionId}`,
-          providerKey: 'third-party',
-          label,
-          unavailable: providerEntries.every((candidate) => candidate.model.unavailable),
-          missingApiKey: providerEntries.some((candidate) => candidate.model.missingApiKey),
-          entries: providerEntries,
-        });
+    const connections = new Map<string, ModelCatalogEntry[]>();
+    const orphanEntries: ModelCatalogEntry[] = [];
+    for (const entry of entries) {
+      if (entry.model.apiMode !== 'third-party') continue;
+      const connectionId = entry.model.providerId;
+      if (!connectionId) {
+        orphanEntries.push(entry);
+        continue;
       }
+      const group = connections.get(connectionId);
+      if (group) group.push(entry);
+      else connections.set(connectionId, [entry]);
+    }
+    for (const [connectionId, providerEntries] of connections) {
+      const label =
+        providerEntries[0]?.model.connectionName ||
+        THIRD_PARTY_PROVIDER_LABELS[connectionId as keyof typeof THIRD_PARTY_PROVIDER_LABELS] ||
+        THIRD_PARTY_TEMPLATE_LABELS[connectionId as keyof typeof THIRD_PARTY_TEMPLATE_LABELS] ||
+        connectionId;
+      sections.push({
+        key: `third-party:${connectionId}`,
+        providerKey: 'third-party',
+        label,
+        unavailable: providerEntries.every((candidate) => candidate.model.unavailable),
+        missingApiKey: providerEntries.some((candidate) => candidate.model.missingApiKey),
+        entries: providerEntries,
+      });
+    }
 
-      const orphanEntries = thirdPartyEntries.filter((entry) => !entry.model.providerId);
-      if (orphanEntries.length > 0) {
-        sections.push({ key: 'third-party', providerKey: 'third-party', entries: orphanEntries });
-      }
+    if (orphanEntries.length > 0) {
+      sections.push({ key: 'third-party', providerKey: 'third-party', entries: orphanEntries });
     }
 
     return sections;
@@ -228,7 +239,16 @@ export const buildChatModelPickerSections = (entries: ModelCatalogEntry[]): Mode
     return categoryEntries.length ? [{ key: labelKey, labelKey, entries: categoryEntries }] : [];
   });
   const providerSections = buildModelCatalogSections(entries.filter((entry) => entry.model.apiMode === 'third-party'));
-  return [...nativeSections, ...providerSections];
+  // Keep version IDs visible even when a search narrows two matching names to one result.
+  return [...nativeSections, ...providerSections].map((section) => {
+    const names = new Set<string>();
+    const duplicateNames = new Set<string>();
+    for (const { name } of section.entries) {
+      if (names.has(name)) duplicateNames.add(name);
+      names.add(name);
+    }
+    return { ...section, duplicateNames };
+  });
 };
 
 export const getModelProviderSectionLabelKey = (providerKey: ModelCatalogProviderKey): string => {

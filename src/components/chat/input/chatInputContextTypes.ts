@@ -11,6 +11,7 @@ import type {
   AttachmentConfiguration,
   AppSettings,
   AttachmentAction,
+  ChatProviderId,
   ChatSettings,
   ChatSettingsUpdater,
   CommandInfo,
@@ -65,7 +66,7 @@ export interface ChatInputRuntimeState {
   onNewChat: () => void;
   onOpenSettings: () => void;
   onToggleLiveArtifactsPrompt: () => void;
-  onSelectModel: (modelId: string) => void;
+  onSelectModel: (modelId: string, providerId?: ChatProviderId) => void;
   availableModels: ModelOption[];
   onTogglePinCurrentSession: () => void;
   onRetryLastTurn: () => void;

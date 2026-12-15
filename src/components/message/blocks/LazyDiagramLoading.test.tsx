@@ -92,9 +92,9 @@ describe('lazy diagram loading', () => {
     });
 
     try {
-      const { MathMarkdownRenderer } = await import('@/components/message/MathMarkdownRenderer');
+      const { StandardMarkdownRenderer } = await import('@/components/message/StandardMarkdownRenderer');
       const { container } = renderIntoDom(
-        <MathMarkdownRenderer
+        <StandardMarkdownRenderer
           content={'```mermaid\ngraph TD\n  A --> B\n```'}
           isLoading={false}
           onImageClick={vi.fn()}
@@ -143,9 +143,9 @@ describe('lazy diagram loading', () => {
     });
 
     try {
-      const { MathMarkdownRenderer } = await import('@/components/message/MathMarkdownRenderer');
+      const { StandardMarkdownRenderer } = await import('@/components/message/StandardMarkdownRenderer');
       const { container } = renderIntoDom(
-        <MathMarkdownRenderer
+        <StandardMarkdownRenderer
           content={'```dot\ndigraph G {\n  A -> B;\n}\n```'}
           isLoading={false}
           onImageClick={vi.fn()}

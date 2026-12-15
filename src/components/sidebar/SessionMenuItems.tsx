@@ -15,11 +15,13 @@ import {
 } from 'lucide-react';
 import { type ChatGroup, type SavedChatSession } from '@/types';
 import { useCopyToClipboard } from '@/hooks/ui/useCopyToClipboard';
+import { cycleTabFocus } from '@/hooks/ui/useFocusTrap';
+import { FOCUS_VISIBLE_RING_INSET_CLASS } from '@/constants/focusClasses';
 import { toastSuccess } from '@/stores/toastStore';
+import { SIDEBAR_MENU_CLASS } from './sidebarStyles';
 import {
   DropdownMenuItem,
   DropdownMenuSeparator,
-  DropdownMenuShortcut,
   DropdownMenuSub,
   DropdownMenuSubTrigger,
   DropdownMenuSubContent,
@@ -27,7 +29,6 @@ import {
 import {
   ContextMenuItem,
   ContextMenuSeparator,
-  ContextMenuShortcut,
   ContextMenuSub,
   ContextMenuSubTrigger,
   ContextMenuSubContent,
@@ -62,6 +63,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
 }) => {
   const { t } = useI18n();
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+  const deleteItemRef = React.useRef<HTMLDivElement>(null);
   const { copyToClipboard } = useCopyToClipboard();
 
   const handleCopyLink = async () => {
@@ -74,7 +76,6 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
 
   const Item = variant === 'dropdown' ? DropdownMenuItem : ContextMenuItem;
   const Separator = variant === 'dropdown' ? DropdownMenuSeparator : ContextMenuSeparator;
-  const Shortcut = variant === 'dropdown' ? DropdownMenuShortcut : ContextMenuShortcut;
   const Sub = variant === 'dropdown' ? DropdownMenuSub : ContextMenuSub;
   const SubTrigger = variant === 'dropdown' ? DropdownMenuSubTrigger : ContextMenuSubTrigger;
   const SubContent = variant === 'dropdown' ? DropdownMenuSubContent : ContextMenuSubContent;
@@ -84,7 +85,6 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
       <Item onSelect={onStartEdit} disabled={!onStartEdit}>
         <SquarePen size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         <span>{t('edit')}</span>
-        <Shortcut>Enter</Shortcut>
       </Item>
 
       {onRegenerateTitle && (
@@ -113,13 +113,11 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
       <Item onSelect={onDuplicate}>
         <Copy size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         <span>{t('historyDuplicate')}</span>
-        <Shortcut>⌘D</Shortcut>
       </Item>
 
       <Item onSelect={onExport} title={t('exportChat')}>
         <Download size={14} className="text-[var(--theme-text-secondary)] shrink-0" />
         <span>{t('exportChat')}</span>
-        <Shortcut>⌘E</Shortcut>
       </Item>
 
       <Sub>
@@ -129,7 +127,10 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
             <span>{t('historyMoveToGroup')}</span>
           </span>
         </SubTrigger>
-        <SubContent className="w-48 p-1 max-h-56 overflow-y-auto custom-scrollbar">
+        <SubContent
+          className={`${SIDEBAR_MENU_CLASS} w-48 p-1 data-[side=right]:translate-x-[min(0px,calc(var(--radix-popper-available-width)-100%))] data-[side=left]:translate-x-[max(0px,calc(100%-var(--radix-popper-available-width)))]`}
+          style={{ maxHeight: 'min(14rem, var(--radix-popper-available-height))' }}
+        >
           <Item onSelect={() => onMoveSessionToGroup(session.id, null)}>
             <Folder size={13} className="text-[var(--theme-text-secondary)] shrink-0" />
             <span className="truncate">{t('historyMoveToUngrouped')}</span>
@@ -137,7 +138,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
           </Item>
           {groups.map((group) => (
             <Item key={group.id} onSelect={() => onMoveSessionToGroup(session.id, group.id)} title={group.title}>
-              <Folder size={13} className="shrink-0 text-[var(--theme-text-secondary)] shrink-0" />
+              <Folder size={13} className="shrink-0 text-[var(--theme-text-secondary)]" />
               <span className="truncate">{group.title}</span>
               {session.groupId === group.id && <Check className="ml-auto h-3.5 w-3.5 text-[var(--theme-text-link)]" />}
             </Item>
@@ -150,19 +151,28 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
       {isConfirmingDelete ? (
         <div
           data-testid="inline-delete-confirm"
-          className="flex items-center justify-between gap-1.5 px-2 py-1.5 rounded-lg bg-[var(--theme-bg-danger)]/15 border border-[var(--theme-text-danger)]/30 text-xs animate-in fade-in zoom-in-95 duration-100"
+          role="group"
+          aria-label={t('historyConfirmDelete')}
+          className="flex flex-col gap-1.5 px-2 py-1.5 rounded-lg bg-[var(--theme-bg-danger)]/15 border border-[var(--theme-text-danger)]/30 text-xs animate-in fade-in zoom-in-95 duration-100"
           onClick={(event) => event.stopPropagation()}
+          onKeyDown={(event) => {
+            if (!['Tab', 'ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+            event.preventDefault();
+            event.stopPropagation();
+            cycleTabFocus(event.currentTarget, event.shiftKey || event.key === 'ArrowLeft');
+          }}
         >
-          <span className="font-medium text-[var(--theme-text-danger)] truncate pr-1">{t('historyConfirmDelete')}</span>
-          <div className="flex items-center gap-1 shrink-0">
+          <span className="font-medium text-[var(--theme-text-danger)]">{t('historyConfirmDelete')}</span>
+          <div className="grid grid-cols-2 gap-1.5">
             <button
               type="button"
               autoFocus
               onClick={(event) => {
                 event.stopPropagation();
                 setIsConfirmingDelete(false);
+                requestAnimationFrame(() => deleteItemRef.current?.focus());
               }}
-              className="px-1.5 py-0.5 rounded text-micro font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer"
+              className={`min-h-7 rounded-md font-medium text-[var(--theme-text-secondary)] hover:text-[var(--theme-text-primary)] hover:bg-[var(--theme-bg-tertiary)] transition-colors cursor-pointer [@media(hover:none)]:min-h-10 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             >
               {t('cancel')}
             </button>
@@ -172,7 +182,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
                 event.stopPropagation();
                 onDelete();
               }}
-              className="px-2 py-0.5 rounded text-micro font-semibold bg-[var(--theme-text-danger)] text-white hover:opacity-90 transition-opacity cursor-pointer shadow-xs"
+              className={`min-h-7 rounded-md font-semibold bg-[var(--theme-text-danger)] text-white hover:opacity-90 transition-opacity cursor-pointer shadow-xs [@media(hover:none)]:min-h-10 ${FOCUS_VISIBLE_RING_INSET_CLASS}`}
             >
               {t('delete')}
             </button>
@@ -180,6 +190,7 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
         </div>
       ) : (
         <Item
+          ref={deleteItemRef}
           variant="danger"
           onSelect={(event: Event) => {
             event.preventDefault();
@@ -188,7 +199,6 @@ export const SessionMenuItems: React.FC<SessionMenuItemsProps> = ({
         >
           <Trash2 size={14} className="shrink-0" />
           <span>{t('delete')}</span>
-          <Shortcut>⌫</Shortcut>
         </Item>
       )}
     </>

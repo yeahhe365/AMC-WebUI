@@ -86,6 +86,8 @@ test('opens the message menu without jumping when it is level with the landscape
     .toBe(true);
   const more = moreActions(row);
   await expect(row).toBeInViewport();
+  // Replacing text placeholders with Markdown above this turn moves the tap target.
+  await expect(transcript(page).locator('[data-export-pending="true"]')).toHaveCount(0);
   await expect
     .poll(async () => {
       const track = (await rail.boundingBox())!;
@@ -102,6 +104,11 @@ test('opens the message menu without jumping when it is level with the landscape
   const railBox = (await rail.boundingBox())!;
   const composerBox = (await page.locator('[data-composer-inputbar]').boundingBox())!;
   expect(railBox.y + railBox.height).toBeLessThanOrEqual(composerBox.y);
+  const jump = page.getByRole('button', { name: '回到最新消息', exact: true });
+  await expect(jump).toBeInViewport({ ratio: 0.99 });
+  const jumpBox = (await jump.boundingBox())!;
+  const replyCopy = messageRow(page, 'reply-28').getByRole('button', { name: '复制内容', exact: true });
+  expect(jumpBox.x + jumpBox.width).toBeLessThanOrEqual((await replyCopy.boundingBox())!.x);
   const track = rail.locator('div').first();
   expect(await track.evaluate((node) => node.scrollHeight)).toBeGreaterThan(
     await track.evaluate((node) => node.clientHeight),
@@ -132,6 +139,9 @@ for (const width of [320, 390]) {
       });
 
     await expect(latestParagraph).toBeInViewport();
+    // Overscanned rows above the reply can still be plain-text placeholders.
+    // Their Markdown layout changes the offset used to calculate the wheel delta.
+    await expect(scroller.locator('[data-export-pending="true"]')).toHaveCount(0);
     await expect
       .poll(() => scroller.evaluate((node) => node.scrollHeight - node.clientHeight - node.scrollTop))
       .toBeLessThanOrEqual(1);

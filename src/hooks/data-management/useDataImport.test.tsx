@@ -1,9 +1,11 @@
 import { act } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { waitFor } from '@testing-library/react';
 import {
   type AppSettings,
   type ChatGroup,
   type SavedChatSession,
+  type SavedScenario,
   HarmBlockThreshold,
   HarmCategory,
   MediaResolution,
@@ -76,7 +78,7 @@ describe('useDataImport', () => {
       useDataImport({
         setAppSettings: vi.fn(),
         importHistory,
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -91,6 +93,36 @@ describe('useDataImport', () => {
     expect(typeof groups[0].timestamp).toBe('number');
     expect(groups[0].timestamp).toBe(new Date('2026-04-17T08:30:00.000Z').getTime());
 
+    unmount();
+  });
+
+  it('waits for existing scenarios before merging an imported scenario file', async () => {
+    const existingScenario: SavedScenario = { id: 'existing', title: 'Existing', messages: [] };
+    const importedScenario: SavedScenario = { id: 'imported', title: 'Imported', messages: [] };
+    const getScenariosWhenReady = vi.fn(async () => [existingScenario]);
+    const handleSaveAllScenarios = vi.fn();
+    fileReaderResult = JSON.stringify({
+      type: 'AllModelChat-Scenarios',
+      scenarios: [importedScenario],
+    });
+
+    const { result, unmount } = renderHook(() =>
+      useDataImport({
+        setAppSettings: vi.fn(),
+        importHistory: vi.fn(),
+        getScenariosWhenReady,
+        handleSaveAllScenarios,
+        t: (key) => key,
+      }),
+    );
+
+    await act(async () => {
+      result.current.handleImportAllScenarios(new File(['scenarios'], 'scenarios.json', { type: 'application/json' }));
+    });
+    await waitFor(() => expect(handleSaveAllScenarios).toHaveBeenCalledOnce());
+
+    expect(getScenariosWhenReady).toHaveBeenCalledOnce();
+    expect(handleSaveAllScenarios).toHaveBeenCalledWith([existingScenario, importedScenario]);
     unmount();
   });
 
@@ -139,7 +171,7 @@ describe('useDataImport', () => {
       useDataImport({
         setAppSettings: vi.fn(),
         importHistory,
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -169,7 +201,7 @@ describe('useDataImport', () => {
       useDataImport({
         setAppSettings,
         importHistory: vi.fn(),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -199,7 +231,7 @@ describe('useDataImport', () => {
           importedSettings = typeof update === 'function' ? update(current) : update;
         },
         importHistory: vi.fn(),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -255,7 +287,7 @@ describe('useDataImport', () => {
           importedSettings = typeof value === 'function' ? value(DEFAULT_APP_SETTINGS) : value;
         }),
         importHistory: vi.fn(),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -322,7 +354,7 @@ describe('useDataImport', () => {
           importedSettings = typeof value === 'function' ? value(DEFAULT_APP_SETTINGS) : value;
         }),
         importHistory: vi.fn(),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -397,7 +429,7 @@ describe('useDataImport', () => {
           importedSettings = typeof value === 'function' ? value(DEFAULT_APP_SETTINGS) : value;
         }),
         importHistory: vi.fn(),
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -481,7 +513,7 @@ describe('useDataImport', () => {
       useDataImport({
         setAppSettings: vi.fn(),
         importHistory,
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),
@@ -508,7 +540,7 @@ describe('useDataImport', () => {
       useDataImport({
         setAppSettings: vi.fn(),
         importHistory: () => write.promise,
-        savedScenarios: [],
+        getScenariosWhenReady: vi.fn(),
         handleSaveAllScenarios: vi.fn(),
         t: (key) => key,
       }),

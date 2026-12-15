@@ -892,6 +892,9 @@ describe('translation coverage for protected UI surfaces', () => {
     // as `settingsMcpShareTitle` on a fresh session.
     const shellSurfaces = [
       'src/components/mcp/McpShareInstallGate.tsx',
+      'src/components/mcp/McpToolApprovalDialog.tsx',
+      'src/components/settings/sections/providers/assistant/AssistantApiKeyDialog.tsx',
+      'src/components/shared/toast/ToastViewport.tsx',
       'src/components/chat/input/toolbar/QuadImageToggle.tsx',
       'src/hooks/file-upload/useFileIdAdder.ts',
       'src/components/pwa/PwaUpdateBanner.tsx',

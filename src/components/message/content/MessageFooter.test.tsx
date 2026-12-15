@@ -41,7 +41,7 @@ describe('MessageFooter', () => {
     expect(onSuggestionFill).not.toHaveBeenCalled();
   });
 
-  it('shows a hover-revealed fill button above each suggestion that only fills the input', () => {
+  it('identifies the suggestion next to the fill button and fills the input without sending', () => {
     const onSuggestionClick = vi.fn();
     const onSuggestionFill = vi.fn();
 
@@ -61,7 +61,7 @@ describe('MessageFooter', () => {
     );
 
     expect(fillButton).not.toBeNull();
-    expect(fillButton?.className).toContain('group-hover/suggestion:opacity-100');
+    expect(fillButton).toHaveAccessibleDescription('Compare both options');
 
     act(() => {
       fillButton?.click();

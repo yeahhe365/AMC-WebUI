@@ -1,15 +1,46 @@
-import { useState, useEffect, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import { type ChatMessage, type SavedScenario, type AppSettings, type SessionsUpdater } from '@/types';
 import { logService } from '@/services/logService';
 import { generateUniqueId } from '@/utils/chat/ids';
 import { generateSessionTitle, createNewSession } from '@/utils/chat/session';
 import { DEFAULT_CHAT_SETTINGS, DEFAULT_SYSTEM_INSTRUCTION } from '@/constants/settingsDefaults';
 import { dbService } from '@/services/db/dbService';
-import {
-  buildSavedScenarios,
-  getExportableUserScenarios,
-  initializeScenarioState,
-} from '@/features/scenarios/scenarioLibrary';
+
+export interface ScenarioStorage {
+  getScenariosWhenReady: () => Promise<SavedScenario[]>;
+  handleSaveAllScenarios: (scenarios: SavedScenario[]) => Promise<void>;
+}
+
+const loadScenarios = async (signal: AbortSignal) => {
+  const [library, stored] = await Promise.all([
+    import('@/features/scenarios/scenarioLibrary'),
+    dbService.getAllScenarios(),
+  ]);
+  signal.throwIfAborted();
+  const { savedScenarios, userScenarios, didChange, seedFlagsToPersist } = library.initializeScenarioState(
+    stored,
+    localStorage,
+  );
+
+  let migrationSaved = !didChange;
+  try {
+    if (didChange) await dbService.setAllScenarios(userScenarios);
+    migrationSaved = true;
+  } catch (error) {
+    logService.error('Failed to persist scenario presets', { error });
+  }
+  if (migrationSaved && !signal.aborted) {
+    for (const flag of seedFlagsToPersist) {
+      try {
+        localStorage.setItem(flag, 'true');
+      } catch (error) {
+        logService.error('Failed to save scenario seed version', { error });
+      }
+    }
+  }
+  signal.throwIfAborted();
+  return { library, savedScenarios };
+};
 
 interface PreloadedScenariosProps {
   appSettings: AppSettings;
@@ -23,34 +54,45 @@ export const usePreloadedScenarios = ({
   updateAndPersistSessions,
   setActiveSessionId,
 }: PreloadedScenariosProps) => {
-  const [userSavedScenarios, setUserSavedScenarios] = useState<SavedScenario[]>([]);
-  const savedScenarios = buildSavedScenarios(userSavedScenarios);
+  const loadRef = useRef<ReturnType<typeof loadScenarios> | null>(null);
+  const controllerRef = useRef<AbortController | null>(null);
+  const savingRef = useRef<Promise<void> | null>(null);
 
-  useEffect(() => {
-    const loadScenarios = async () => {
-      try {
-        const storedScenarios = await dbService.getAllScenarios();
-        const { userScenarios, didChange } = initializeScenarioState(storedScenarios, localStorage);
+  useEffect(
+    () => () => {
+      controllerRef.current?.abort();
+      loadRef.current = null;
+    },
+    [],
+  );
 
-        if (didChange) {
-          await dbService.setAllScenarios(userScenarios);
-        }
-
-        setUserSavedScenarios(userScenarios);
-      } catch (loadScenariosError) {
-        logService.error('Error loading preloaded scenarios:', { error: loadScenariosError });
-      }
-    };
-    loadScenarios();
+  const getScenariosWhenReady = useCallback(async () => {
+    if (!loadRef.current) {
+      const controller = new AbortController();
+      controllerRef.current = controller;
+      loadRef.current = loadScenarios(controller.signal).catch((error) => {
+        if (!controller.signal.aborted) loadRef.current = null;
+        throw error;
+      });
+    }
+    const state = await loadRef.current;
+    if (savingRef.current) await savingRef.current;
+    return state.savedScenarios;
   }, []);
 
-  const handleSaveAllScenarios = (updatedScenarios: SavedScenario[]) => {
-    const scenariosToSave = getExportableUserScenarios(updatedScenarios);
-    setUserSavedScenarios(scenariosToSave);
-    dbService.setAllScenarios(scenariosToSave).catch((saveScenariosError) => {
-      logService.error('Failed to save scenarios to DB', { error: saveScenariosError });
-    });
-  };
+  const handleSaveAllScenarios = useCallback(async (updatedScenarios: SavedScenario[]) => {
+    const state = await loadRef.current;
+    if (!state || savingRef.current) throw new Error('Scenario storage is not ready for writes.');
+    const userScenarios = state.library.getExportableUserScenarios(updatedScenarios);
+    const save = dbService.setAllScenarios(userScenarios);
+    savingRef.current = save;
+    try {
+      await save;
+      state.savedScenarios = state.library.buildSavedScenarios(userScenarios);
+    } finally {
+      savingRef.current = null;
+    }
+  }, []);
 
   const handleLoadPreloadedScenario = (scenarioToLoad: SavedScenario) => {
     const messages: ChatMessage[] = scenarioToLoad.messages.map((pm) => ({
@@ -76,9 +118,5 @@ export const usePreloadedScenarios = ({
     dbService.setActiveSessionId(newSession.id);
   };
 
-  return {
-    savedScenarios,
-    handleSaveAllScenarios,
-    handleLoadPreloadedScenario,
-  };
+  return { getScenariosWhenReady, handleSaveAllScenarios, handleLoadPreloadedScenario };
 };

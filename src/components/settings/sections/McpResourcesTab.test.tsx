@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { McpResourcesTab } from './McpResourcesTab';
 import { McpPromptsTab } from './McpPromptsTab';
@@ -45,6 +45,30 @@ describe('McpResourcesTab', () => {
     expect(readSpy).toHaveBeenCalledWith(server, 'file:///a.md');
   });
 
+  it('ignores a preview arriving after a different resource has opened', async () => {
+    vi.spyOn(mcpApi, 'fetchMcpResource').mockResolvedValue({
+      result: { contents: [{ uri: 'file:///a', text: 'Preview A' }] },
+    });
+    render(
+      <McpResourcesTab
+        server={server}
+        resources={[
+          { uri: 'file:///a', name: 'A' },
+          { uri: 'file:///b', name: 'B' },
+        ]}
+        templates={[]}
+        t={t}
+      />,
+    );
+    fireEvent.click(screen.getByTestId('mcp-resource-row-file:///a'));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'settingsMcpResourcesRead' }));
+      fireEvent.click(screen.getByTestId('mcp-resource-row-file:///b'));
+    });
+    expect(screen.getByTestId('mcp-resource-row-file:///b')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.queryByText('Preview A')).toBeNull();
+  });
+
   it('shows the binary placeholder when no textual content exists', async () => {
     vi.spyOn(mcpApi, 'fetchMcpResource').mockResolvedValue({
       result: { contents: [{ uri: 'file:///x.bin' }] },
@@ -79,7 +103,7 @@ describe('McpPromptsTab', () => {
     const getSpy = vi.spyOn(mcpApi, 'fetchMcpPrompt').mockResolvedValue({
       result: { messages: [{ role: 'user', content: { type: 'text', text: 'Hello Ada' } }] },
     });
-    render(<McpPromptsTab server={server} prompts={[prompt]} t={t} />);
+    render(<McpPromptsTab server={server} prompts={[prompt, { name: 'other' }]} t={t} />);
 
     fireEvent.click(screen.getByTestId('mcp-prompt-row-greet'));
     fireEvent.change(screen.getByLabelText(/name/), { target: { value: 'Ada' } });
@@ -87,6 +111,9 @@ describe('McpPromptsTab', () => {
 
     await waitFor(() => expect(screen.getByText('Hello Ada')).toBeInTheDocument());
     expect(getSpy).toHaveBeenCalledWith(server, 'greet', { name: 'Ada' });
+    fireEvent.click(screen.getByTestId('mcp-prompt-row-other'));
+    expect(screen.queryByText('Hello Ada')).toBeNull();
+    expect(screen.queryByTestId('mcp-prompt-insert')).toBeNull();
   });
 
   it('falls back to clipboard when inserting with no active session', async () => {

@@ -1,4 +1,5 @@
 import { useCallback } from 'react';
+import type { ChatSearchTarget } from '@/stores/chatStore';
 import type { SavedChatSession, ChatGroup } from '@/types';
 import { useWindowContext } from '@/contexts/WindowContext';
 import { useI18n } from '@/contexts/I18nContext';
@@ -22,7 +23,7 @@ interface UseHistorySidebarLogicProps {
   onRenameSession: (sessionId: string, newTitle: string) => void;
   onRenameGroup: (groupId: string, newTitle: string) => void;
   onMoveSessionToGroup: (sessionId: string, groupId: string | null, placement?: 'top' | 'end') => void;
-  onSelectSession: (sessionId: string) => void;
+  onSelectSession: (sessionId: string, searchTarget?: ChatSearchTarget) => void;
   onRegenerateTitleSession?: (sessionId: string) => void | Promise<void>;
 }
 
@@ -127,8 +128,9 @@ export const useHistorySidebarLogic = ({
   );
 
   const handleSessionSelect = useCallback(
-    (sessionId: string) => {
-      onSelectSession(sessionId);
+    (sessionId: string, searchTarget?: ChatSearchTarget) => {
+      if (searchTarget) onSelectSession(sessionId, searchTarget);
+      else onSelectSession(sessionId);
       if (targetWindow.innerWidth < HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX) {
         onAutoClose();
       }

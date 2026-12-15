@@ -1,3 +1,5 @@
+import rehypeHighlight from 'rehype-highlight';
+import type { PluggableList } from 'unified';
 import type { LanguageFn } from 'highlight.js';
 import bash from 'highlight.js/lib/languages/bash';
 import c from 'highlight.js/lib/languages/c';
@@ -32,7 +34,7 @@ import typescript from 'highlight.js/lib/languages/typescript';
 import xml from 'highlight.js/lib/languages/xml';
 import yaml from 'highlight.js/lib/languages/yaml';
 
-export const HIGHLIGHT_LANGUAGES: Record<string, LanguageFn> = {
+const HIGHLIGHT_LANGUAGES: Record<string, LanguageFn> = {
   bash,
   c,
   cpp,
@@ -67,7 +69,7 @@ export const HIGHLIGHT_LANGUAGES: Record<string, LanguageFn> = {
   yaml,
 };
 
-export const HIGHLIGHT_ALIASES: Record<string, string[]> = {
+const HIGHLIGHT_ALIASES: Record<string, string[]> = {
   bash: ['sh', 'shell', 'zsh'],
   cpp: ['c++', 'cc', 'cxx', 'hpp', 'hxx'],
   csharp: ['cs', 'c#'],
@@ -89,4 +91,16 @@ export const HIGHLIGHT_ALIASES: Record<string, string[]> = {
   yaml: ['yml'],
 };
 
-export const HIGHLIGHT_PLAINTEXT = ['text', 'txt', 'plaintext'];
+const HIGHLIGHT_PLAINTEXT = ['text', 'txt', 'plaintext'];
+
+// ReactMarkdown creates a processor per render. Share the language registry
+// and compiled grammars while each transform still gets its own tree and file.
+const highlight = rehypeHighlight({
+  detect: true,
+  languages: HIGHLIGHT_LANGUAGES,
+  aliases: HIGHLIGHT_ALIASES,
+  plainText: HIGHLIGHT_PLAINTEXT,
+  subset: Object.keys(HIGHLIGHT_LANGUAGES),
+});
+
+export const highlightPlugins: PluggableList = [() => highlight];

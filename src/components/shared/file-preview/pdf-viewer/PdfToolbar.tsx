@@ -38,7 +38,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
   onFitToWidth,
 }) => {
   const { t } = useI18n();
-  const inputRef = useRef<HTMLInputElement>(null);
+  const toolbarRef = useRef<HTMLDivElement>(null);
   const [pageInputDraft, setPageInputDraft] = useState(String(currentPage));
   const [isEditingPageInput, setIsEditingPageInput] = useState(false);
 
@@ -62,10 +62,10 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
   };
 
   const handleKeyDown = (event: React.KeyboardEvent) => {
-    if (event.key === 'Enter') {
+    if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
       event.preventDefault();
-      commitPageInput();
-      inputRef.current?.blur();
+      // Blur commits the draft. Keep focus in the viewer for subsequent shortcuts.
+      toolbarRef.current?.focus({ preventScroll: true });
     }
   };
 
@@ -73,6 +73,8 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
 
   return (
     <div
+      ref={toolbarRef}
+      tabIndex={-1}
       data-pdf-toolbar=""
       className="z-30 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-2 gap-y-1 border-t border-white/10 bg-[var(--theme-media-bg)] px-2 py-1.5 select-none sm:gap-x-4"
     >
@@ -80,6 +82,7 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
         <Tooltip text={`${t('pdfToggleThumbnails')} (T)`} asChild>
           <ToolbarButton
             onClick={onToggleSidebar}
+            aria-expanded={showSidebar}
             active={showSidebar}
             title={t('pdfToggleThumbnails')}
             className={toolbarButtonClass}
@@ -102,7 +105,6 @@ export const PdfToolbar: React.FC<PdfToolbarProps> = ({
 
         <div className="flex items-center bg-white/10 border border-white/15 rounded-md px-2 py-0.5 text-xs font-mono text-white/90">
           <input
-            ref={inputRef}
             type="text"
             inputMode="numeric"
             value={pageInput}

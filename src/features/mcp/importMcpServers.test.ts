@@ -39,6 +39,20 @@ describe('parseImportJson', () => {
 });
 
 describe('parseMcpShareParam', () => {
+  it('retains names from UTF-8 and older Latin-1 share links', () => {
+    for (const [name, encoding] of [
+      ['示例文档 📚', 'utf8'],
+      ['Café', 'latin1'],
+    ] as const) {
+      const json = JSON.stringify({ name, url: 'https://example.org/mcp' });
+      expect(parseMcpShareParam(Buffer.from(json, encoding).toString('base64url'))[0]).toMatchObject({
+        name,
+        enabled: false,
+        isTrusted: false,
+      });
+    }
+  });
+
   it('decodes base64url of an mcpServers map into sanitized servers', () => {
     const payload = Buffer.from(JSON.stringify({ mcpServers: { shared: { url: 'https://s.example.com/mcp' } } }))
       .toString('base64')

@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { KeyRound, Eye, EyeOff, Check, X, Loader2, Info } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import { SETTINGS_INPUT_CLASS } from '@/constants/formClasses';
-import { SETTINGS_OUTLINE_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { SETTINGS_OUTLINE_BUTTON_CLASS, SETTINGS_TOUCH_ICON_TARGET_CLASS } from '@/constants/buttonClasses';
 import { SETTINGS_ERROR_NOTICE_CLASS } from '@/constants/designTokens';
 import { hasDeploymentApiContainer } from '@/runtime/runtimeConfig';
 import { verifyServerAccessPassword } from '@/services/api/apiAuthHeaders';
@@ -66,7 +66,7 @@ export const ServerAccessPasswordInput: React.FC<ServerAccessPasswordInputProps>
               setVerification(undefined);
               onUpdate(event.target.value || null);
             }}
-            className={`w-full rounded-lg border py-2 pl-3 pr-10 font-mono text-sm transition-colors ${SETTINGS_INPUT_CLASS}`}
+            className={`w-full rounded-lg border py-2 pl-3 pr-10 font-mono text-sm transition-colors pointer-coarse:min-h-11 pointer-coarse:pr-12 ${SETTINGS_INPUT_CLASS}`}
             placeholder={t('settingsServerAccessPasswordPlaceholder')}
             spellCheck={false}
             autoComplete="current-password"
@@ -77,7 +77,8 @@ export const ServerAccessPasswordInput: React.FC<ServerAccessPasswordInputProps>
             onClick={() => setShowPassword((prev) => !prev)}
             aria-label={t(showPassword ? 'settingsHidePassword' : 'settingsShowPassword')}
             title={t(showPassword ? 'settingsHidePassword' : 'settingsShowPassword')}
-            className="absolute inset-y-0 right-1 my-auto grid size-8 place-items-center rounded-md text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2"
+            aria-pressed={showPassword}
+            className={`${SETTINGS_TOUCH_ICON_TARGET_CLASS} absolute inset-y-0 right-1 my-auto size-8 rounded-md text-[var(--theme-text-secondary)] hover:bg-[var(--theme-bg-tertiary)] hover:text-[var(--theme-text-primary)] focus-visible:outline-2`}
           >
             {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
           </button>
@@ -88,7 +89,7 @@ export const ServerAccessPasswordInput: React.FC<ServerAccessPasswordInputProps>
             data-testid="verify-server-password-button"
             onClick={handleVerify}
             disabled={result?.status === 'testing'}
-            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} shrink-0`}
+            className={`${SETTINGS_OUTLINE_BUTTON_CLASS} shrink-0 pointer-coarse:min-h-11`}
           >
             {result?.status === 'testing' && <Loader2 size={14} className="animate-spin" aria-hidden="true" />}
             {t('settingsServerAccessPasswordVerify')}

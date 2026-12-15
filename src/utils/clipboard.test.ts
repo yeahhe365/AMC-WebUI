@@ -90,7 +90,7 @@ describe('copyTextToClipboard', () => {
     expect(mockEl.remove).toHaveBeenCalled();
   });
 
-  it('returns false when both clipboard and execCommand fail', async () => {
+  it('cleans up the fallback and restores focus when both clipboard and execCommand fail', async () => {
     Object.defineProperty(navigator, 'clipboard', {
       value: {
         writeText: vi.fn().mockRejectedValue(new Error('Failed')),
@@ -99,12 +99,19 @@ describe('copyTextToClipboard', () => {
       writable: true,
     });
 
+    const button = document.createElement('button');
+    document.body.appendChild(button);
+    button.focus();
     document.execCommand = vi.fn().mockImplementation(() => {
+      document.querySelector('textarea')?.focus();
       throw new Error('execCommand disabled');
     });
 
     const result = await copyTextToClipboard('all fail');
     expect(result).toBe(false);
+    expect(document.querySelector('textarea')).toBeNull();
+    expect(document.activeElement).toBe(button);
+    button.remove();
   });
 });
 

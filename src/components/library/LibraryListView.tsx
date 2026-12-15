@@ -84,8 +84,8 @@ const LibraryListCells = React.memo<LibraryListCellsProps>(
                 )}
               </div>
               <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-xs text-[var(--theme-text-secondary)]">
-                <span className="shrink-0 @min-[46rem]/library:hidden">
-                  {date} · {size}
+                <span className="min-w-0 break-keep text-balance @max-[22.5rem]/library:text-micro @max-[22.5rem]/library:tracking-tight @min-[46rem]/library:hidden">
+                  {[date, size].filter(Boolean).join(' · ')}
                 </span>
                 {source &&
                   (onJumpToSession && sessionId ? (
@@ -190,7 +190,11 @@ LibraryListTable.displayName = 'LibraryListTable';
 
 const LibraryListTableHead = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
   ({ className = '', ...props }, ref) => (
-    <thead {...props} ref={ref} className={`block @min-[46rem]/library:table-header-group ${className}`} />
+    <thead
+      {...props}
+      ref={ref}
+      className={`block bg-[var(--theme-bg-primary)] @min-[46rem]/library:table-header-group ${className}`}
+    />
   ),
 );
 LibraryListTableHead.displayName = 'LibraryListTableHead';

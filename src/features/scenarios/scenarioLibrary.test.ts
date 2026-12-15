@@ -3,8 +3,10 @@ import {
   CONTENT_AND_ACADEMIC_SCENARIOS,
   FIRST_TIER_SCENARIOS,
   annaScenario,
+  diagramArchitectScenario,
   eniManualPasteScenario,
   fopScenario,
+  interactiveAppScenario,
   pyriteScenario,
   reasonerScenario,
   unrestrictedScenario,
@@ -31,6 +33,29 @@ const createStorage = (initial: Record<string, string> = {}) => {
 };
 
 describe('scenarioLibrary', () => {
+  it('refreshes only unchanged preview instructions in existing presets, including after seeding', () => {
+    const storage = createStorage();
+    const seeded = initializeScenarioState([], storage);
+    seeded.seedFlagsToPersist.forEach((flag) => storage.setItem(flag, 'true'));
+    const diagram = {
+      ...diagramArchitectScenario,
+      title: 'My diagrams',
+      systemInstruction: diagramArchitectScenario.systemInstruction?.replace('图表预览', 'LiveUI 侧边栏'),
+    };
+    const prototype = {
+      ...interactiveAppScenario,
+      systemInstruction: 'My own LiveUI 沙箱 prompt',
+      description: '利用 LiveUI 生成可直接交互操作的单文件 Web 微应用、实用工具与轻量小游戏。',
+    };
+    const { userScenarios, didChange } = initializeScenarioState([diagram, prototype], storage);
+    expect(didChange).toBe(true);
+    expect(userScenarios).toEqual([
+      { ...diagramArchitectScenario, title: diagram.title },
+      { ...interactiveAppScenario, systemInstruction: prototype.systemInstruction },
+    ]);
+    expect(initializeScenarioState(userScenarios, storage).didChange).toBe(false);
+  });
+
   it('prunes reserved scenarios from storage and seeds missing built-in user presets', () => {
     const storage = createStorage({
       hasSeededJailbreaks_v1: 'true',
@@ -76,11 +101,14 @@ describe('scenarioLibrary', () => {
       ...CONTENT_AND_ACADEMIC_SCENARIOS.map((s) => s.id),
       videoModerationScenario.id,
     ]);
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededFirstTierPresets_v3', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededPlayablePresets_v3', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededJailbreakPresets_v3', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededContentAcademicPresets_v2', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededVideoModerationPresets_v1', 'true');
+    expect(result.seedFlagsToPersist).toEqual([
+      'hasSeededFirstTierPresets_v3',
+      'hasSeededPlayablePresets_v3',
+      'hasSeededJailbreakPresets_v3',
+      'hasSeededContentAcademicPresets_v2',
+      'hasSeededVideoModerationPresets_v1',
+    ]);
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 
   it('seeds jailbreak and persona override presets by default', () => {
@@ -111,11 +139,14 @@ describe('scenarioLibrary', () => {
       ...CONTENT_AND_ACADEMIC_SCENARIOS.map((s) => s.id),
       videoModerationScenario.id,
     ]);
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededFirstTierPresets_v3', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededPlayablePresets_v3', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededJailbreakPresets_v3', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededContentAcademicPresets_v2', 'true');
-    expect(storage.setItem).toHaveBeenCalledWith('hasSeededVideoModerationPresets_v1', 'true');
+    expect(result.seedFlagsToPersist).toEqual([
+      'hasSeededFirstTierPresets_v3',
+      'hasSeededPlayablePresets_v3',
+      'hasSeededJailbreakPresets_v3',
+      'hasSeededContentAcademicPresets_v2',
+      'hasSeededVideoModerationPresets_v1',
+    ]);
+    expect(storage.setItem).not.toHaveBeenCalled();
   });
 
   it('preserves jailbreak presets that are no longer deprecated', () => {

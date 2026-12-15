@@ -14,21 +14,21 @@ AMC configures Google Gemini Native and OpenAI-compatible providers separately. 
 <Steps>
 
 1. Create an API key in Google AI Studio. Check that its type, API restrictions, and project quota match your deployment. [Google AI Studio](https://aistudio.google.com/api-keys)
-2. Open **Settings → Google Gemini** in AMC.
-3. Add the key in Gemini settings. For a Docker server-managed key, set the server environment variables described in the deployment guide.
+2. Open **Settings → Models & connections → Credential source** in AMC.
+3. Enable **Use Custom API Settings** and enter the Gemini API key. For a Docker server-managed key, set the server environment variables described in the deployment guide.
 4. When multiple keys are configured, AMC rotates between keys on requests that are not already locked to a key. A chat locked to one key continues using it. Keys may share project quotas, so rotation does not guarantee avoiding 429 errors.
 
 </Steps>
 
 ### Custom Gemini proxy
 
-Google Gemini settings let you set a custom API URL and choose whether to use a proxy. The proxy must support the Gemini endpoints and capabilities used by your requests. Files, Live, and Interactions features also depend on the corresponding endpoints being compatible.
+Under **Settings → Models & connections → Proxy and server access**, enable **Use Proxy Endpoint** to enter a custom API URL. The proxy must support the Gemini endpoints and capabilities used by your requests. Files, Live, and Interactions features also depend on the corresponding endpoints being compatible.
 
 A Gemini proxy URL is trusted configuration. Server-managed keys use the server-side `GEMINI_API_BASE`; browser BYOK keys can use a browser-configured URL.
 
 ## OpenAI-compatible providers
 
-Open **Settings → Third-Party Providers** to create or edit a compatible connection:
+Open **Settings → Models & connections**. Choose **Add Provider** for your first connection or **Third-Party Providers** to manage existing connections.
 
 - Enter the provider API root as the **Base URL**, such as `https://api.openai.com/v1`. The configured protocol determines the chat route.
 - Keys and model lists are stored in the provider connection, separately from Gemini.

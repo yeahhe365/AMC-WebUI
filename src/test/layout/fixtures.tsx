@@ -279,6 +279,7 @@ export const applyChatAreaProviderValue = (value: ChatAreaProviderValue) => {
 export const createChatRuntimeApp = (value: ChatAreaProviderValue): AppViewModel => {
   const app = {
     appSettings: value.input.appSettings,
+    providerAwareModels: value.header.availableModels,
     setAppSettings: vi.fn(),
     currentTheme: AVAILABLE_THEMES.find((theme) => theme.id === value.input.themeId) ?? AVAILABLE_THEMES[0],
     language: 'en',
@@ -329,7 +330,7 @@ export const createChatRuntimeApp = (value: ChatAreaProviderValue): AppViewModel
       isAppProcessingFile: value.input.isProcessingFile,
       savedSessions: [],
       savedGroups: [],
-      savedScenarios: [],
+      getScenariosWhenReady: async () => [],
       loadingSessionIds:
         value.input.isLoading && value.input.activeSessionId ? new Set([value.input.activeSessionId]) : new Set(),
       generatingTitleSessionIds: new Set(),
@@ -421,8 +422,6 @@ export const createChatRuntimeApp = (value: ChatAreaProviderValue): AppViewModel
     isOpenUiFormattingActive: Boolean(value.input.isLiveArtifactsPromptActive),
     handleSetThinkingLevel: vi.fn(),
     getCurrentModelDisplayName: vi.fn(() => value.header.currentModelName),
-    handleExportAllScenarios: vi.fn(),
-    handleImportAllScenarios: vi.fn(),
   } satisfies AppViewModel;
 
   return app;

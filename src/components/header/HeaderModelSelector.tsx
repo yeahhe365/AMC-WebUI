@@ -1,12 +1,13 @@
 import { useMemo, type FC } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { type ModelOption, type ChatProviderId } from '@/types';
+import { GEMINI_PROVIDER_ID, type ModelOption, type ChatProviderId } from '@/types';
 import { useI18n } from '@/contexts/I18nContext';
+import { useResponsiveValue } from '@/hooks/ui/useDevice';
 import { GoogleSpinner } from '@/components/icons/GoogleSpinner';
 import { ModelPicker } from '@/components/shared/ModelPicker';
 import { FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS } from '@/constants/focusClasses';
 
-const MODEL_TRIGGER_BUTTON_CLASS = `min-h-9 flex items-center gap-2 rounded-xl px-2 sm:px-3 bg-transparent hover:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)] font-medium text-base transition-all duration-200 ease-out ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} disabled:opacity-70 disabled:cursor-not-allowed border border-transparent hover:border-[var(--theme-border-secondary)] active:bg-[var(--theme-bg-tertiary)] min-w-0 flex-shrink [@media(pointer:coarse)]:min-h-11`;
+const MODEL_TRIGGER_BUTTON_CLASS = `min-h-9 flex items-center gap-1 sm:gap-2 rounded-lg pl-1 pr-0.5 sm:px-3 hover:bg-[var(--theme-bg-tertiary)] aria-expanded:bg-[var(--theme-bg-tertiary)] text-[var(--theme-text-primary)] text-base transition-colors ${FOCUS_VISIBLE_RING_PRIMARY_OFFSET_CLASS} disabled:opacity-70 disabled:cursor-not-allowed min-w-0 flex-shrink pointer-coarse:min-h-11`;
 
 interface HeaderModelSelectorProps {
   currentModelName?: string;
@@ -28,18 +29,19 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
   isLoading,
 }) => {
   const { t } = useI18n();
+  const isNarrow = useResponsiveValue(true, false, 359);
 
   const abbreviatedModelName = useMemo(() => {
     if (!currentModelName) return '';
     if (currentModelName === t('loading')) return currentModelName;
 
     let name = currentModelName;
-    name = name.replace(/^Gemini\s+/i, '');
+    if (isNarrow || !/^Gemini\s+\d/i.test(name)) name = name.replace(/^Gemini\s+/i, '');
     name = name.replace(/\s+Preview/i, '');
     name = name.replace(/\s+Latest/i, '');
 
     return name;
-  }, [currentModelName, t]);
+  }, [currentModelName, isNarrow, t]);
 
   const isSelectorDisabled = availableModels.length === 0 || isLoading || isSwitchingModel;
 
@@ -49,20 +51,14 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
       models={availableModels}
       selectedId={selectedModelId}
       selectedProviderId={selectedProviderId}
-      onSelect={onSelectModel}
-      dropdownClassName="w-[calc(100vw-1rem)] sm:w-[340px]"
-      dropdownMaxHeight={448}
-      renderTrigger={({ isOpen, setIsOpen, listboxId, activeDescendantId }) => (
+      onSelect={(id, providerId) => onSelectModel(id, providerId ?? GEMINI_PROVIDER_ID)}
+      dropdownClassName="w-[calc(100vw-1rem)] sm:w-[344px]"
+      dropdownMaxHeight={488}
+      renderTrigger={({ isOpen, onTriggerClick, listboxId, activeDescendantId }) => (
         <div className="relative flex items-center gap-1 min-w-0 max-w-full">
           <button
-            onClick={(event) => {
-              const { nativeEvent, currentTarget } = event;
-              const isMouseClick =
-                'pointerType' in nativeEvent && nativeEvent.pointerType
-                  ? nativeEvent.pointerType === 'mouse'
-                  : currentTarget.ownerDocument.defaultView?.matchMedia('(pointer: fine)').matches;
-              setIsOpen(!isOpen, event.detail === 0 || isMouseClick);
-            }}
+            data-chat-model-trigger=""
+            onClick={onTriggerClick}
             disabled={isSelectorDisabled}
             className={`${MODEL_TRIGGER_BUTTON_CLASS} max-w-full ${isSwitchingModel ? 'animate-pulse' : ''}`}
             title={`${t('headerModelSelectorTooltipCurrent')}: ${currentModelName}. ${t('headerModelSelectorTooltipAction')}`}
@@ -78,7 +74,9 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
               </div>
             )}
 
-            <span className="truncate min-w-0 max-w-[30vw] sm:max-w-[220px] font-semibold">{abbreviatedModelName}</span>
+            <span className="min-w-0 max-w-[220px] max-[360px]:max-w-30 font-semibold max-sm:line-clamp-2 max-sm:text-left max-sm:text-sm max-sm:leading-tight max-sm:tracking-tight max-sm:wrap-anywhere sm:truncate">
+              {abbreviatedModelName}
+            </span>
             <ChevronDown
               size={15}
               strokeWidth={2}

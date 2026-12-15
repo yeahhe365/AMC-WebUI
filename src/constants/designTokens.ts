@@ -31,7 +31,7 @@ export const SUGGESTION_CHIP_CLASS = `${SUGGESTION_CHIP_BASE_CLASS} border-[var(
 export const SUGGESTION_CHIP_ACTIVE_CLASS = `${SUGGESTION_CHIP_BASE_CLASS} border-[var(--theme-border-focus)]/70 bg-[var(--theme-bg-accent)]/15 text-[var(--theme-text-primary)] font-semibold shadow-xs hover:bg-[var(--theme-bg-accent)]/25 hover:border-[var(--theme-border-focus)]`;
 
 /** Keep 36px buttons reachable when the composer is narrow. */
-export const COMPOSER_CLUSTER_GAP_CLASS = 'gap-1.5 sm:gap-2';
+export const COMPOSER_CLUSTER_GAP_CLASS = 'gap-1.5 sm:gap-2 @max-[22rem]/composer:gap-1 @max-[20rem]/composer:gap-0';
 
 /** Gap between left/right composer clusters. */
 export const COMPOSER_CLUSTER_SEPARATION_CLASS = 'gap-1';

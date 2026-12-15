@@ -40,6 +40,14 @@ describe('extractSearchSnippet', () => {
     expect(snippet).not.toBeNull();
     expect(snippet).toContain('$10.00 (discounted)');
   });
+
+  it('finds a phrase across line breaks after skipping unrelated messages', () => {
+    const messages: ChatMessage[] = [
+      { id: '1', role: 'user', content: 'A different question', timestamp: new Date() },
+      { id: '2', role: 'model', content: 'Check the Boarding\n\tPASS today', timestamp: new Date() },
+    ];
+    expect(extractSearchSnippet(messages, ' boarding  pass ')).toBe('Check the Boarding PASS today');
+  });
 });
 
 describe('SearchHighlight', () => {

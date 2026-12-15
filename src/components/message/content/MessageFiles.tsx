@@ -1,9 +1,11 @@
 import React, { useMemo } from 'react';
 import { type UploadedFile } from '@/types';
 import { FileDisplay } from '@/components/message/FileDisplay';
-import { AudioPlayer } from '@/components/shared/AudioPlayer';
+import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 import { isAudioMimeType, isImageMimeType } from '@/utils/file/fileTypeClassification';
 import { useI18n } from '@/contexts/I18nContext';
+
+const AudioPlayer = lazyNamedComponent(() => import('@/components/shared/AudioPlayer'), 'AudioPlayer');
 
 interface MessageFilesProps {
   files: UploadedFile[];
@@ -89,7 +91,9 @@ export const MessageFiles: React.FC<MessageFilesProps> = ({
         </div>
       ))}
       {generatedMusic.map((file) => (
-        <AudioPlayer key={file.id} src={file.src} fileName={file.name} className="w-full max-w-xl" />
+        <React.Suspense key={file.id} fallback={<div className="h-20" role="status" aria-label={t('loading')} />}>
+          <AudioPlayer src={file.src} fileName={file.name} className="w-full max-w-xl" />
+        </React.Suspense>
       ))}
       {imageFiles.length > 0 &&
         (isQuadImageView ? (

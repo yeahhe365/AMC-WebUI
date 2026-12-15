@@ -55,12 +55,11 @@ describe('messageListTestDoubles', () => {
   });
 
   it('provides a reusable no-op scroll hook result', () => {
-    const { useMessageListScroll } = createMessageListScrollMock({ visibleStartIndex: 2 });
+    const { useMessageListScroll } = createMessageListScrollMock({ atBottom: false });
 
     expect(useMessageListScroll()).toEqual(
       expect.objectContaining({
-        atBottom: true,
-        visibleStartIndex: 2,
+        atBottom: false,
         virtuosoRef: { current: null },
       }),
     );

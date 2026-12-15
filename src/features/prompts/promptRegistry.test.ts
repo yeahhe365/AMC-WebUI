@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { readAnswerProgram } from '@/features/open-ui/answerProgram';
+import { OPEN_UI_FENCE_LANGUAGE } from '@/utils/live-ui/openUiProtocol';
+import { getMarkdownCodeBlocks } from '@/utils/markdown/markdownCodeBlocks';
 import { loadDeepSearchSystemPrompt, loadOpenUiSystemPrompt, loadTaskSuggestionSystemPrompt } from './promptRegistry';
 
 describe('promptRegistry', () => {
@@ -8,12 +11,26 @@ describe('promptRegistry', () => {
     expect(prompt).not.toMatch(/markdown/i);
   });
 
-  it('loads the OpenUI answer and form protocol', async () => {
+  it('parses every built-in OpenUI example with the same rules as a finished answer', async () => {
     const prompt = await loadOpenUiSystemPrompt();
-    expect(prompt).toContain('openui-lang');
-    expect(prompt).toContain('Form');
-    expect(prompt).toContain('Comparison');
     expect(prompt).not.toContain('amc-live-artifact-');
+
+    const parts = getMarkdownCodeBlocks(prompt).flatMap((block) => {
+      expect(block).toMatchObject({ language: OPEN_UI_FENCE_LANGUAGE, closed: true, topLevel: true });
+      const answer = readAnswerProgram(block.code);
+      expect(answer, block.code).not.toBeNull();
+      return answer?.children ?? [];
+    });
+    expect(parts.map((part) => part.typeName)).toEqual(
+      expect.arrayContaining(['Text', 'KeyPoints', 'Flow', 'Comparison', 'Metric', 'Bars']),
+    );
+    expect(parts.find((part) => part.typeName === 'Form')?.props.fields).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ kind: 'number' }),
+        expect.objectContaining({ kind: 'select', required: true }),
+        expect.objectContaining({ kind: 'checkbox', required: true }),
+      ]),
+    );
   });
 
   it('loads task suggestion system prompts in Chinese and English correctly', async () => {

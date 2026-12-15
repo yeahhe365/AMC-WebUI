@@ -57,6 +57,7 @@ export const useMarkdownViewerState = ({ file, displayContent, isEditable = fals
   const [highlightedSourceLine, setHighlightedSourceLine] = useState<number | null>(null);
   const [activeHeadingIndex, setActiveHeadingIndex] = useState<number>(0);
 
+  const viewerRef = useRef<HTMLDivElement>(null);
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const mode = modeState.storageKey === storageKey ? modeState.mode : readStoredMarkdownViewMode(storageKey);
   const forcePreview = forcePreviewState.storageKey === storageKey && forcePreviewState.value;
@@ -169,19 +170,23 @@ export const useMarkdownViewerState = ({ file, displayContent, isEditable = fals
   }, [tocVisible, updateTocVisibility]);
 
   useEffect(() => {
+    const viewer = viewerRef.current;
+    if (!viewer) return;
+    // The shell receives initial focus and contains both source and preview modes.
+    const scope = viewer.closest<HTMLElement>('[data-file-preview-shell]') ?? viewer;
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isEditable) return;
+      if (event.defaultPrevented || event.isComposing) return;
 
-      const activeElement = document.activeElement as HTMLElement | null;
+      const activeElement = viewer.ownerDocument.activeElement as HTMLElement | null;
       const isEditingFieldFocused = Boolean(activeElement && isEditableElement(activeElement));
 
-      if (isEditingFieldFocused) return;
-
-      if (event.key === 'Escape' && tocVisible && typeof window !== 'undefined' && window.innerWidth < 640) {
+      if (event.key === 'Escape' && tocVisible && window.innerWidth < 640) {
         event.preventDefault();
         updateTocVisibility(false);
         return;
       }
+
+      if (isEditable || isEditingFieldFocused) return;
 
       if ((event.metaKey || event.ctrlKey) && event.altKey && event.key.toLowerCase() === 'p') {
         event.preventDefault();
@@ -195,11 +200,12 @@ export const useMarkdownViewerState = ({ file, displayContent, isEditable = fals
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    scope.addEventListener('keydown', handleKeyDown);
+    return () => scope.removeEventListener('keydown', handleKeyDown);
   }, [handlePreviewSelect, handleSourceSelect, isEditable, tocVisible, updateTocVisibility]);
 
   return {
+    viewerRef,
     previewContainerRef,
     showSource,
     shouldDefer,

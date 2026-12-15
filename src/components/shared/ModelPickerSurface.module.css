@@ -1,10 +1,27 @@
 .panel {
-  background: color-mix(in srgb, var(--theme-bg-secondary) 40%, var(--theme-bg-primary));
-  border: 1px solid color-mix(in srgb, var(--theme-text-primary) 11%, transparent);
-  border-radius: 12px;
-  /* --shadow-premium already adapts per theme (light/dark/sepia tokens in
-     main.css), so no per-theme shadow literal is needed here. */
+  background: var(--theme-bg-primary);
+  border: 1px solid var(--theme-border-primary);
+  border-radius: 16px;
   box-shadow: var(--shadow-premium);
+}
+
+.detail {
+  background: color-mix(in srgb, var(--theme-bg-tertiary) 48%, var(--theme-bg-primary));
+}
+
+.search {
+  background: color-mix(in srgb, var(--theme-bg-tertiary) 65%, transparent);
+  border: 1px solid transparent;
+}
+
+.search:focus {
+  border-color: var(--theme-border-focus);
+  background: var(--theme-bg-primary);
+}
+
+.panel [data-model-brand-icon='gemma'] img {
+  /* Strengthen hairlines at menu size without changing the mark's footprint. */
+  filter: drop-shadow(0 0 var(--theme-text-link)) drop-shadow(0 0 var(--theme-text-link));
 }
 
 .option:enabled {
@@ -16,7 +33,11 @@
 }
 
 .option[aria-selected='true'] {
-  background: color-mix(in srgb, var(--theme-text-link) 10%, transparent);
+  background: color-mix(in srgb, var(--theme-text-link) 13%, transparent);
+}
+
+.option[aria-selected='true'][data-previewed='true'] {
+  background: color-mix(in srgb, var(--theme-text-link) 16%, transparent);
 }
 
 .option:disabled {

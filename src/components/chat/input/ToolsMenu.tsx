@@ -149,6 +149,7 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
   const { t } = useI18n();
   const [configuration, setConfiguration] = useState<{ toolId: ConfigurableToolId; fromMenu: boolean } | null>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const pendingConfiguration = useRef<ConfigurableToolId | null>(null);
   const isItemActionTriggeredRef = useRef(false);
   const storeGoogleMapsLocation = useChatStore((state) => {
     const session = state.savedSessions.find((session) => session.id === state.activeSessionId);
@@ -217,6 +218,13 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
           sideOffset={8}
           className={COMPOSER_MENU_CLASS}
           onCloseAutoFocus={(event) => {
+            // Let Radix release aria-hidden on the app before the dialog captures its siblings.
+            const toolId = pendingConfiguration.current;
+            if (toolId) {
+              event.preventDefault();
+              pendingConfiguration.current = null;
+              setConfiguration({ toolId, fromMenu: true });
+            }
             if (isItemActionTriggeredRef.current) {
               event.preventDefault();
               isItemActionTriggeredRef.current = false;
@@ -262,7 +270,9 @@ export const ToolsMenu: React.FC<ToolsMenuProps> = ({
                 {state?.isEnabled && isConfigurableToolId(toolId) && (
                   <DropdownMenuItem
                     className={`${TOOL_MENU_ROW_CLASS} pl-7`}
-                    onSelect={() => runMenuAction(() => setConfiguration({ toolId, fromMenu: true }))}
+                    onSelect={() => {
+                      pendingConfiguration.current = toolId;
+                    }}
                   >
                     <Settings2 size={15} aria-hidden="true" className="shrink-0 text-[var(--theme-text-secondary)]" />
                     <span>{t(configurationLabels[toolId])}</span>

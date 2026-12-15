@@ -69,7 +69,7 @@ const ShortcutHint = ({ shortcut }: { shortcut?: string }) => {
     <kbd
       aria-hidden="true"
       data-testid="sidebar-action-shortcut"
-      className="ms-auto min-w-0 max-w-[40%] truncate font-sans text-nano text-[var(--theme-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:hidden"
+      className="ms-auto min-w-0 max-w-[40%] truncate font-sans text-nano text-[var(--theme-text-tertiary)] opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100 [@media(hover:none)]:hidden [@media(max-height:480px)]:hidden"
     >
       {getCompactShortcutParts(shortcut).join(' ')}
     </kbd>
@@ -128,7 +128,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 px-3">
         <nav
-          className="grid gap-1 pb-2.5"
+          className="grid gap-1 pb-2.5 [@media(max-height:480px)]:grid-cols-2 [@media(max-height:480px)]:pb-0"
           aria-label={t('sidebarPrimaryNavigation')}
           data-testid="sidebar-actions-stack"
         >
@@ -139,7 +139,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
             aria-label={t('headerNewChatAria')}
           >
             <Plus size={16} className="shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className="min-w-0 truncate">{t('newChat')}</span>
+            <span className="min-w-0 line-clamp-2 wrap-anywhere">{t('newChat')}</span>
             <ShortcutHint shortcut={newChatShortcut} />
           </a>
           <a
@@ -149,7 +149,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
             aria-current={activeView === 'library' ? 'page' : undefined}
           >
             <Library size={16} className="shrink-0" strokeWidth={2} aria-hidden="true" />
-            <span className="min-w-0 truncate">{t('libraryTitle')}</span>
+            <span className="min-w-0 line-clamp-2 wrap-anywhere">{t('libraryTitle')}</span>
           </a>
         </nav>
       </div>
@@ -161,7 +161,7 @@ export const SidebarActions: React.FC<SidebarActionsProps> = ({
             className={
               isSearching
                 ? 'sr-only'
-                : 'min-w-0 flex-1 truncate pl-0.5 text-xs font-semibold tracking-wide text-[var(--theme-text-secondary)]'
+                : 'min-w-0 flex-1 truncate pl-2.5 text-xs font-semibold tracking-wide text-[var(--theme-text-secondary)]'
             }
           >
             {t('historyTitle')}

@@ -148,3 +148,46 @@ test('allows local videos and sends a public YouTube reference from the attachme
     },
   ]);
 });
+
+test.describe('landscape image controls', () => {
+  test.use({ hasTouch: true, isMobile: true });
+
+  test('keeps the image toolbar and its menus reachable above a long draft with an attachment', async ({ page }) => {
+    await page.route(`**/models/${MODEL_ID}:streamGenerateContent*`, (route) => fulfillImages(route, { stream: true }));
+    await submitImagePrompt(page, 'Create a logo.', 'streamGenerateContent');
+    await expect(page.getByRole('img', { name: /Uploaded image: generated-/ })).toBeVisible();
+    await page.setViewportSize({ width: 568, height: 260 });
+    const draft = 'Make another variant.\n'.repeat(16);
+    await page.getByLabel('Chat message input').fill(draft);
+    await page
+      .locator('input[type=file][multiple]')
+      .first()
+      .setInputFiles({
+        name: 'reference.png',
+        mimeType: 'image/png',
+        buffer: Buffer.from(PNG, 'base64'),
+      });
+    const cluster = page.getByTestId('image-settings-cluster');
+    const headerBottom = await page
+      .locator('[data-chat-pane] > header')
+      .evaluate((el) => el.getBoundingClientRect().bottom);
+    await expect
+      .poll(() => cluster.evaluate((el) => el.getBoundingClientRect().top))
+      .toBeGreaterThanOrEqual(headerBottom);
+    await expect(cluster).toHaveClass(/fade-mask-x-r/);
+    const ratio = cluster.getByRole('combobox', { name: 'Aspect Ratio' });
+    await ratio.tap();
+    await page.getByRole('option', { name: '16:9', exact: true }).tap();
+    await expect(ratio).toHaveText('16:9');
+    await cluster.evaluate((el) => {
+      el.scrollLeft = el.scrollWidth;
+    });
+    const quad = cluster.getByRole('button', { name: '4 Images' });
+    await expect(quad).toBeInViewport({ ratio: 0.99 });
+    await quad.tap();
+    await expect(quad).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.getByRole('button', { name: 'Remove File' })).toBeInViewport({ ratio: 0.99 });
+    await expect(page.getByLabel('Send message', { exact: true })).toBeInViewport({ ratio: 0.99 });
+    await expect(page.getByLabel('Chat message input')).toHaveValue(draft);
+  });
+});

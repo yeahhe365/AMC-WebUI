@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderHookWithProviders } from '@/test/render/providerRenderer';
 import { createChatSettings, createUploadedFile } from '@/test/data/factories';
 import { INVALID_FILE_API_KEY_FINGERPRINT } from '@/utils/chat/geminiFilesApi';
+import { getChatApiErrorDetails } from '@/utils/chat/chatApiError';
+import { useSettingsStore } from '@/stores/settingsStore';
 import type { SavedChatSession } from '@/types';
 import { useApiErrorHandler } from './useApiErrorHandler';
 
@@ -23,6 +25,46 @@ const createSession = (): SavedChatSession => ({
 });
 
 describe('useApiErrorHandler', () => {
+  it('redacts an echoed credential from the saved diagnostic without changing partial content', () => {
+    const updateAndPersistSessions = vi.fn();
+    const { result } = renderHookWithProviders(() => useApiErrorHandler(updateAndPersistSessions), { language: 'en' });
+    const original = useSettingsStore.getState().appSettings;
+    try {
+      useSettingsStore.setState({
+        appSettings: { ...original, apiKey: 'mock-one,mock-two', serverAccessPassword: 'example-password' },
+      });
+      result.current.handleApiError(
+        new Error('invalid API key mock-two example-password'),
+        'session-1',
+        'generation-1',
+        'Error',
+        'mock-one',
+      );
+      const [updated] = updateAndPersistSessions.mock.calls[0][0]([createSession()]);
+      expect(updated.messages[0].content).toBe('mock-one\n\n[Error: invalid API key ••• •••]');
+    } finally {
+      useSettingsStore.setState({ appSettings: original });
+    }
+  });
+
+  it('keeps the failed provider and HTTP status with a partial reply for recovery after reload', () => {
+    const updateAndPersistSessions = vi.fn();
+    const { result } = renderHookWithProviders(() => useApiErrorHandler(updateAndPersistSessions), { language: 'zh' });
+    const session = createSession();
+    session.settings.providerId = 'my-connection';
+    const partial = 'The expression `[401]` is a list.';
+    const error = Object.assign(new Error('Request rejected'), { status: 429 });
+    act(() => {
+      result.current.handleApiError(error, session.id, 'generation-1', 'Error', partial);
+    });
+    const [updated] = updateAndPersistSessions.mock.calls[0][0]([session]);
+    expect(getChatApiErrorDetails(updated.messages[0])).toMatchObject({
+      partial,
+      detail: '错误：Request rejected',
+      error: { kind: 'rate-limit', providerId: 'my-connection', status: 429 },
+    });
+  });
+
   it('writes generic API errors in the active language when no prefix is supplied', () => {
     const updateAndPersistSessions = vi.fn();
     const { result } = renderHookWithProviders(() => useApiErrorHandler(updateAndPersistSessions), { language: 'zh' });
@@ -78,6 +120,7 @@ describe('useApiErrorHandler', () => {
     const updater = updateAndPersistSessions.mock.calls[0]?.[0];
     const finalState = updater([createSession()]);
     expect(finalState[0].messages[0].content).toBe('\n\n[未在设置中配置 API 密钥。]');
+    expect(finalState[0].messages[0].apiError.kind).toBe('key');
   });
 
   it('localizes the legacy default Error prefix when callers pass it explicitly', () => {
@@ -153,6 +196,7 @@ describe('useApiErrorHandler', () => {
     const finalState = updater([session]);
     expect(finalState[0].messages[0].isLoading).toBe(false);
     expect(finalState[0].messages[0].stoppedByUser).toBe(true);
+    expect(finalState[0].messages[0].apiError).toBeUndefined();
     expect(finalState[0].messages[0].generationEndTime).toBeInstanceOf(Date);
   });
 
@@ -257,6 +301,7 @@ describe('useApiErrorHandler', () => {
     const updater = updateAndPersistSessions.mock.calls[0]?.[0];
     const finalState = updater([session]);
     expect(finalState[0].settings.lockedApiKey).toBeNull();
+    expect(finalState[0].messages[1].apiError.kind).toBe('file');
     const userFile = finalState[0].messages[0].files![0];
     expect(userFile.fileApiKeyFingerprint).toBe(INVALID_FILE_API_KEY_FINGERPRINT);
     expect(userFile.fileApiExpirationTime).toBe(new Date(0).toISOString());

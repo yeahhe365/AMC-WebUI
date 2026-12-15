@@ -1,4 +1,4 @@
-import type { ChatGroup, PersistedSessionFileRecord, SavedChatSession } from '@/types';
+import type { ChatGroup, ChatMessage, PersistedSessionFileRecord, SavedChatSession } from '@/types';
 import {
   attachPersistedSessionFiles,
   extractPersistedSessionFileRecords,
@@ -288,13 +288,13 @@ export const deleteSession = async (id: string): Promise<void> => {
   });
 };
 
-export const getSession = async (id: string): Promise<SavedChatSession | undefined> => {
-  const session = await getItem<SavedChatSession>(SESSIONS_STORE, id);
-  if (!session) {
-    return session;
-  }
+const messageHasFiles = (message: ChatMessage): boolean =>
+  Boolean(message.files?.length || message.variants?.some(messageHasFiles));
 
-  const persistedRecords = await getSessionFileRecords(id);
+const hydrateStoredSession = async (session: SavedChatSession): Promise<SavedChatSession> => {
+  if (!session.messages.some(messageHasFiles)) return session;
+
+  const persistedRecords = await getSessionFileRecords(session.id);
   const inlineRecords = extractPersistedSessionFileRecords(session);
   const combinedRecords = new Map<string, PersistedSessionFileRecord>();
 
@@ -308,6 +308,11 @@ export const getSession = async (id: string): Promise<SavedChatSession | undefin
   }
 
   return hydratedSession;
+};
+
+export const getSession = async (id: string): Promise<SavedChatSession | undefined> => {
+  const session = await getItem<SavedChatSession>(SESSIONS_STORE, id);
+  return session && hydrateStoredSession(session);
 };
 
 /**
@@ -325,14 +330,14 @@ export const getSessionMetadataOnly = async (id: string): Promise<SavedChatSessi
 
 export const getAllSessions = async (): Promise<SavedChatSession[]> => {
   const sessions = await getAll<SavedChatSession>(SESSIONS_STORE);
-  const hydratedSessions = await Promise.all(sessions.map((session) => getSession(session.id)));
-  return hydratedSessions.filter((session): session is SavedChatSession => !!session);
+  return Promise.all(sessions.map(hydrateStoredSession));
 };
 
-const readMetadataFromStore = async (db: IDBDatabase, storeName: string): Promise<SavedChatSession[]> => {
+// Legacy databases can contain large message bodies. Discard them one row at a time.
+const readMetadataFromSessions = async (db: IDBDatabase): Promise<SavedChatSession[]> => {
   return new Promise((resolve, reject) => {
-    const tx = db.transaction(storeName, 'readonly');
-    const store = tx.objectStore(storeName);
+    const tx = db.transaction(SESSIONS_STORE, 'readonly');
+    const store = tx.objectStore(SESSIONS_STORE);
     const request = store.openCursor();
     const results: SavedChatSession[] = [];
 
@@ -376,13 +381,17 @@ const backfillSessionMetadata = (rows: SavedChatSession[]): void => {
 export const getAllSessionMetadata = async (): Promise<SavedChatSession[]> => {
   const db = await getDb();
   if (!db.objectStoreNames.contains(SESSION_METADATA_STORE)) {
-    return readMetadataFromStore(db, SESSIONS_STORE);
+    return readMetadataFromSessions(db);
   }
 
-  const metadata = await readMetadataFromStore(db, SESSION_METADATA_STORE);
+  // The mirror has no message bodies, so a single bulk read replaces one cursor event per chat.
+  const metadata = await getAll<SavedChatSession>(SESSION_METADATA_STORE);
+  for (const row of metadata) {
+    if (row.messages?.length !== 0) row.messages = [];
+  }
 
   if (metadata.length === 0) {
-    const sessions = await readMetadataFromStore(db, SESSIONS_STORE);
+    const sessions = await readMetadataFromSessions(db);
     if (sessions.length > 0) {
       backfillSessionMetadata(sessions);
       return sessions;
@@ -416,18 +425,23 @@ export const getAllSessionMetadata = async (): Promise<SavedChatSession[]> => {
 
 export const searchSessions = async (
   query: string,
-  { includeTitles = true } = {},
+  { includeTitles = true, signal }: { includeTitles?: boolean; signal?: AbortSignal } = {},
 ): Promise<Map<string, string | null>> => {
   const results = new Map<string, string | null>();
   const lowerQuery = query.trim().toLowerCase();
   if (!lowerQuery) return results;
   const db = await getDb();
+  signal?.throwIfAborted();
   return new Promise((resolve, reject) => {
     const tx = db.transaction(SESSIONS_STORE, 'readonly');
     const store = tx.objectStore(SESSIONS_STORE);
     const request = store.openCursor();
 
     request.onsuccess = (event) => {
+      if (signal?.aborted) {
+        reject(signal.reason);
+        return;
+      }
       const cursor = (event.target as IDBRequest<IDBCursorWithValue>).result;
       if (!cursor) {
         resolve(results);

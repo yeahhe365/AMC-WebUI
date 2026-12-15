@@ -24,14 +24,15 @@ export const useExpandedUserMessages = (activeSessionId: string | null): UserMes
   );
 
   const onToggleUserMessageExpanded = useCallback(
-    (key: UserMessageCollapseKey) => {
+    (key: UserMessageCollapseKey, expanded?: boolean) => {
       setExpandedUserMessagesState((previousState) => {
         const currentKeys =
           previousState.activeSessionId === activeSessionId
             ? previousState.expandedUserMessageKeys
             : new Set<UserMessageCollapseKey>();
+        if (expanded === currentKeys.has(key)) return previousState;
         const nextExpandedKeys = new Set(currentKeys);
-        if (nextExpandedKeys.has(key)) {
+        if (currentKeys.has(key)) {
           nextExpandedKeys.delete(key);
         } else {
           nextExpandedKeys.add(key);

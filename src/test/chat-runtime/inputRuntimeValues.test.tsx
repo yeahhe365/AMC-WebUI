@@ -140,7 +140,7 @@ describe('chat-runtime message list values reference stability', () => {
 });
 
 describe('chat-runtime formatting controls', () => {
-  it.each([false, true])('uses the composer HTML formatting state (%s) and callback', (isOpenUiFormattingActive) => {
+  it.each([false, true])('keeps /artifacts distinct from visual layout (%s)', (isOpenUiFormattingActive) => {
     const appMembers = stableAppMembers();
     const app = makeApp(
       { ...appMembers, isLiveArtifactsPromptActive: !isOpenUiFormattingActive, isOpenUiFormattingActive },
@@ -157,7 +157,8 @@ describe('chat-runtime formatting controls', () => {
     );
 
     expect(result.current.isLiveArtifactsPromptActive).toBe(isOpenUiFormattingActive);
-    expect(result.current.onToggleLiveArtifactsPrompt).toBe(appMembers.handleToggleOpenUiFormatting);
+    expect(result.current.onToggleLiveArtifactsPrompt).toBe(appMembers.handleLoadLiveArtifactsPromptAndSave);
+    expect(result.current.onOrganizeInfoClick).toBe(appMembers.handleToggleOpenUiFormatting);
   });
 
   it('deactivates reply formatting when a task suggestion mode is toggled on', () => {

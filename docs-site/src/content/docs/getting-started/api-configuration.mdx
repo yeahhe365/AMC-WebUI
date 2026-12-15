@@ -14,21 +14,21 @@ AMC 将 Google Gemini 原生 API 和 OpenAI 兼容服务商分别配置，密钥
 <Steps>
 
 1. 在 Google AI Studio 创建 API Key，并确认其类型、API 限制和项目配额适用于你的部署方式。[Google AI Studio](https://aistudio.google.com/api-keys)
-2. 在 AMC 打开 **设置 → Google 原生**。
-3. 在 Gemini 配置中添加 API Key。使用 Docker 服务端托管密钥时，按部署指南设置服务端环境变量。
+2. 在 AMC 打开 **设置 → 模型与连接 → 密钥来源**。
+3. 启用 **使用自定义 API 设置** 并填入 Gemini API Key。使用 Docker 服务端托管密钥时，按部署指南设置服务端环境变量。
 4. 添加多把 Key 时，AMC 会在未锁定密钥的请求间轮换选择。对话锁定某把 Key 后会继续复用该密钥。同一项目内的 Key 可能共享配额，轮换不保证避免 429。
 
 </Steps>
 
 ### 自定义 Gemini 代理
 
-在 Google Gemini 设置中可指定自定义 API 地址和是否使用代理。代理至少需要支持聊天请求中实际使用的 Gemini API 端点和能力；Files、Live、Interactions 等功能还依赖对应端点是否兼容。
+在 **设置 → 模型与连接 → 代理与服务器访问** 中启用 **使用代理端点**，即可填写自定义 API 地址。代理至少需要支持聊天请求中实际使用的 Gemini API 端点和能力；Files、Live、Interactions 等功能还依赖对应端点是否兼容。
 
 Gemini 代理地址属于受信任配置。服务端托管 Key 会通过 `GEMINI_API_BASE` 使用服务端上游地址，浏览器 BYOK Key 才能使用浏览器自定义地址。
 
 ## OpenAI 兼容服务商
 
-打开 **设置 → 第三方服务商**，创建或编辑兼容连接：
+打开 **设置 → 模型与连接**，首次配置时点击 **添加服务商**，已有连接时点击 **第三方服务商** 进行管理。
 
 - **Base URL** 填服务商 API 根路径，例如 `https://api.openai.com/v1`。协议会根据配置使用对应聊天路径。
 - Key 和模型列表保存在第三方连接中，与 Gemini 配置分开。

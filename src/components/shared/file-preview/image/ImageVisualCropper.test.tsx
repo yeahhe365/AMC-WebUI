@@ -9,12 +9,7 @@ describe('ImageVisualCropper', () => {
 
     const { container } = render(
       <div style={{ position: 'relative', width: 1000, height: 800 }}>
-        <ImageVisualCropper
-          fileName="screen.png"
-          imageDimensions={{ width: 1000, height: 800 }}
-          onConfirmSelection={onConfirmSelection}
-          onCancel={onCancel}
-        />
+        <ImageVisualCropper fileName="screen.png" onConfirmSelection={onConfirmSelection} onCancel={onCancel} />
       </div>,
     );
 
@@ -45,11 +40,13 @@ describe('ImageVisualCropper', () => {
     const insertBtn = screen.getByTestId('visual-crop-insert-btn');
     expect(insertBtn).toBeInTheDocument();
 
+    fireEvent.pointerDown(insertBtn, { button: 0, clientX: 150, clientY: 45 });
+    fireEvent.mouseDown(insertBtn, { button: 0, clientX: 150, clientY: 45 });
     fireEvent.click(insertBtn);
     expect(onConfirmSelection).toHaveBeenCalledWith([100, 100, 500, 500]);
   });
 
-  it('correctly maps coordinates when image is rotated by 90 degrees', () => {
+  it('correctly maps coordinates when a zoomed image is rotated by 90 degrees', () => {
     const onConfirmSelection = vi.fn();
     const onCancel = vi.fn();
 
@@ -57,7 +54,6 @@ describe('ImageVisualCropper', () => {
       <div style={{ position: 'relative', width: 800, height: 1000 }}>
         <ImageVisualCropper
           fileName="screen.png"
-          imageDimensions={{ width: 1000, height: 800 }}
           rotation={90}
           onConfirmSelection={onConfirmSelection}
           onCancel={onCancel}
@@ -68,7 +64,8 @@ describe('ImageVisualCropper', () => {
     const surface = container.querySelector('[data-testid="visual-cropper-surface"]');
     expect(surface).not.toBeNull();
 
-    // With 90 deg rotation, the rendered AABB width and height swap
+    // A 500×400 surface is displayed at 2×, with width and height swapped by rotation.
+    Object.defineProperties(surface!, { offsetWidth: { value: 500 }, offsetHeight: { value: 400 } });
     vi.spyOn(surface!, 'getBoundingClientRect').mockReturnValue({
       left: 100,
       top: 0,

@@ -3,7 +3,7 @@ import { setupTestRenderer } from '@/test/render/renderer';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
 import { createThirdPartyConnection } from '@/test/data/factories';
-import { type ApiMode, type AppSettings } from '@/types';
+import { type AppSettings } from '@/types';
 import { SettingsContent } from './SettingsContent';
 import type { SettingsTab } from '@/stores/settingsUiStore';
 import type { ModelsSection } from './sections/ModelsSection';
@@ -13,9 +13,7 @@ import type { ShortcutsSection } from './sections/ShortcutsSection';
 type ModelsSectionProps = ComponentProps<typeof ModelsSection>;
 type GenerationSectionProps = ComponentProps<typeof GenerationSection>;
 type ShortcutsSectionProps = ComponentProps<typeof ShortcutsSection>;
-type SettingsContentTestProps = Omit<ComponentProps<typeof SettingsContent>, 'currentThemeId' | 'updateSettings'> & {
-  currentThemeId?: string;
-};
+type SettingsContentTestProps = Omit<ComponentProps<typeof SettingsContent>, 'updateSettings'>;
 
 const removedSettingsTab = (tab: string): SettingsTab => tab as SettingsTab;
 
@@ -40,9 +38,8 @@ const buildOpenaiProviderSettings = (
   };
 };
 
-const SettingsContentWithDefaultTheme = (props: SettingsContentTestProps) => (
+const TestSettingsContent = (props: SettingsContentTestProps) => (
   <SettingsContent
-    currentThemeId="pearl"
     updateSettings={(updates) => {
       for (const key of Object.keys(updates) as (keyof AppSettings)[]) {
         props.updateSetting(key, updates[key]);
@@ -82,48 +79,48 @@ vi.mock('./sections/AppearanceSection', () => ({
 vi.mock('./sections/ModelsSection', () => ({
   ModelsSection: (props: ModelsSectionProps) => {
     mockModelsSection.lastProps = props;
-    return (
-      <>
-        <button
-          data-testid="save-model-list"
-          onClick={() =>
-            props.setAvailableModels([
-              { id: 'fallback-model', name: 'Fallback Model', isPinned: true },
-              { id: 'secondary-model', name: 'Secondary Model' },
-            ])
-          }
-        >
-          save
-        </button>
-        <button
-          data-testid="save-provider-model-list"
-          onClick={() =>
-            props.setAvailableModels([
-              { id: 'gemini-new', name: 'Gemini New', isPinned: true, apiMode: 'gemini-native' },
-              { id: 'gpt-new', name: 'GPT New', isPinned: false, apiMode: 'third-party' },
-            ])
-          }
-        >
-          save providers
-        </button>
-        <button data-testid="select-model" onClick={() => props.setModelId('manual-openai-model')}>
-          select
-        </button>
-        <button
-          data-testid="select-gemini-model"
-          onClick={() => props.setModelId('gemini-3-flash-preview', 'gemini-native')}
-        >
-          select gemini
-        </button>
-        <button
-          data-testid="select-openai-model"
-          onClick={() => props.setModelId('gpt-5.6-sol', 'openai-compatible' as ApiMode)}
-        >
-          select openai
-        </button>
-      </>
-    );
+    return <div data-testid="models-section" />;
   },
+}));
+vi.mock('./sections/providers/GeminiProviderDetail', () => ({
+  GeminiProviderDetail: (
+    props: ComponentProps<typeof import('./sections/providers/GeminiProviderDetail').GeminiProviderDetail>,
+  ) => (
+    <>
+      <button
+        data-testid="save-model-list"
+        onClick={() =>
+          props.onUpdateModels([
+            { id: 'fallback-model', name: 'Fallback Model', isPinned: true },
+            { id: 'secondary-model', name: 'Secondary Model' },
+          ])
+        }
+      >
+        save
+      </button>
+      <button
+        data-testid="save-provider-model-list"
+        onClick={() =>
+          props.onUpdateModels([
+            { id: 'gemini-new', name: 'Gemini New', isPinned: true, apiMode: 'gemini-native' },
+            { id: 'gpt-new', name: 'GPT New', isPinned: false, apiMode: 'third-party' },
+          ])
+        }
+      >
+        save providers
+      </button>
+    </>
+  ),
+}));
+vi.mock('./controls/ModelSelector', () => ({
+  ModelSelector: (props: ComponentProps<typeof import('./controls/ModelSelector').ModelSelector>) => (
+    <button
+      data-testid="select-gemini-model"
+      onClick={() => props.onSelectModel('gemini-3-flash-preview', 'gemini-native')}
+    >
+      select gemini
+    </button>
+  ),
 }));
 
 vi.mock('./sections/GenerationSection', () => ({
@@ -180,7 +177,7 @@ describe('SettingsContent', () => {
   it('does not render the obsolete usage section when the removed tab is requested', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab={removedSettingsTab('usage')}
           currentSettings={DEFAULT_APP_SETTINGS}
           availableModels={[]}
@@ -214,8 +211,8 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
-          activeTab="models"
+        <TestSettingsContent
+          activeTab="geminiModels"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
             modelId: 'removed-model',
@@ -251,7 +248,7 @@ describe('SettingsContent', () => {
       { id: 'fallback-model', name: 'Fallback Model', isPinned: true },
       { id: 'secondary-model', name: 'Secondary Model' },
     ]);
-    expect(handleModelChange).toHaveBeenCalledWith('fallback-model');
+    expect(handleModelChange).toHaveBeenCalledWith('fallback-model', 'gemini-native');
     expect(updateSetting).not.toHaveBeenCalledWith('modelId', 'fallback-model');
   });
 
@@ -260,7 +257,7 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="models"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
@@ -308,13 +305,12 @@ describe('SettingsContent', () => {
     expect(updateSetting).not.toHaveBeenCalled();
   });
 
-  it('passes the current theme id into models settings', () => {
+  it('opens the voice subpage with the current settings', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
-          activeTab="models"
+        <TestSettingsContent
+          activeTab="voice"
           currentSettings={DEFAULT_APP_SETTINGS}
-          currentThemeId="onyx"
           availableModels={[]}
           updateSetting={vi.fn()}
           handleModelChange={vi.fn()}
@@ -336,13 +332,13 @@ describe('SettingsContent', () => {
       );
     });
 
-    expect(mockModelsSection.lastProps!.currentThemeId).toBe('onyx');
+    expect(mockModelsSection.lastProps!.page).toBe('voice');
   });
 
   it('keeps OpenAI-compatible models out of model settings while the provider is disabled', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="models"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
@@ -382,9 +378,6 @@ describe('SettingsContent', () => {
     expect(mockModelsSection.lastProps!.availableModels).toEqual([
       { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', apiMode: 'gemini-native' },
     ]);
-    expect(mockModelsSection.lastProps!.defaultModels).not.toContainEqual(
-      expect.objectContaining({ apiMode: 'openai-compatible' }),
-    );
   });
 
   it('keeps third-party provider model IDs out of gemini model settings when the provider is enabled', () => {
@@ -395,8 +388,8 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
-          activeTab="models"
+        <TestSettingsContent
+          activeTab="geminiModels"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
             ...buildOpenaiProviderSettings({
@@ -429,18 +422,6 @@ describe('SettingsContent', () => {
       );
     });
 
-    expect(mockModelsSection.lastProps!.modelId).toBe('gemini-3-flash-preview');
-    expect(mockModelsSection.lastProps!.availableModels).toEqual([
-      { id: 'gemini-3-flash-preview', name: 'Gemini 3 Flash Preview', apiMode: 'gemini-native' },
-    ]);
-    expect(mockModelsSection.lastProps!.defaultModels).not.toContainEqual(
-      expect.objectContaining({ apiMode: 'third-party' }),
-    );
-    // The session routes Gemini (its modelId is gemini-family and no providerId
-    // pins a third-party provider), so the Models tab is in Gemini mode even
-    // though an OpenAI provider is enabled.
-    expect(mockModelsSection.lastProps!.isThirdPartyMode).toBe(false);
-
     act(() => {
       renderer.container
         .querySelector('[data-testid="save-provider-model-list"]')
@@ -449,7 +430,7 @@ describe('SettingsContent', () => {
 
     expect(setAvailableModels).toHaveBeenCalledWith([{ id: 'gemini-new', name: 'Gemini New', isPinned: true }]);
     expect(updateSetting).not.toHaveBeenCalledWith('thirdPartyApi', expect.anything());
-    expect(handleModelChange).toHaveBeenCalledWith('gemini-new');
+    expect(handleModelChange).toHaveBeenCalledWith('gemini-new', 'gemini-native');
   });
 
   it('pins the Gemini provider when selecting a Gemini model from settings', () => {
@@ -458,8 +439,8 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
-          activeTab="models"
+        <TestSettingsContent
+          activeTab="general"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
             ...buildOpenaiProviderSettings({
@@ -495,14 +476,13 @@ describe('SettingsContent', () => {
         ?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     });
 
-    expect(updateSetting).toHaveBeenCalledWith('providerId', 'gemini-native');
-    expect(handleModelChange).toHaveBeenCalledWith('gemini-3-flash-preview');
+    expect(handleModelChange).toHaveBeenCalledWith('gemini-3-flash-preview', 'gemini-native');
   });
 
   it('includes third-party provider models in Tab cycle shortcut settings when the provider is enabled', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="shortcuts"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
@@ -562,7 +542,7 @@ describe('SettingsContent', () => {
   it('does not render the removed model behavior section when the obsolete tab is requested', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab={removedSettingsTab('generation')}
           currentSettings={DEFAULT_APP_SETTINGS}
           availableModels={[]}
@@ -594,7 +574,7 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="models"
           currentSettings={{
             ...DEFAULT_APP_SETTINGS,
@@ -631,7 +611,7 @@ describe('SettingsContent', () => {
   it('does not apply zoom-based enter animation to the active settings panel', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="models"
           currentSettings={DEFAULT_APP_SETTINGS}
           availableModels={[]}
@@ -655,16 +635,16 @@ describe('SettingsContent', () => {
       );
     });
 
-    const panelSurface = renderer.container.querySelector('[data-testid="save-model-list"]')?.closest('div');
+    const panelSurface = renderer.container.querySelector('[data-testid="models-section"]')?.parentElement;
 
-    expect(panelSurface).not.toBeNull();
+    expect(panelSurface).toBeTruthy();
     expect(panelSurface?.className).not.toContain('zoom-in-95');
   });
 
   it('keeps shortcuts out of the workspace tab', () => {
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="interface"
           currentSettings={DEFAULT_APP_SETTINGS}
           availableModels={[]}
@@ -697,7 +677,7 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="shortcuts"
           currentSettings={DEFAULT_APP_SETTINGS}
           availableModels={availableModels}
@@ -732,7 +712,7 @@ describe('SettingsContent', () => {
 
     act(() => {
       renderer.root.render(
-        <SettingsContentWithDefaultTheme
+        <TestSettingsContent
           activeTab="mcp"
           currentSettings={DEFAULT_APP_SETTINGS}
           availableModels={[]}

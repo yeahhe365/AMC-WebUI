@@ -124,7 +124,9 @@ vi.mock('./indexedDbAccess', () => ({
   })),
   withWriteLock: vi.fn(async (fn: () => Promise<any>) => fn()),
   transactionToPromise: vi.fn(async () => undefined),
-  getAll: vi.fn(async () => []),
+  getAll: vi.fn(async (storeName: string) =>
+    Object.values(storeName === 'session_metadata' ? mockMetadata : mockSessions),
+  ),
   getItem: vi.fn(async (storeName: string, key: string) =>
     storeName === 'sessions' ? mockSessions[key] : storeName === 'session_metadata' ? mockMetadata[key] : undefined,
   ),
@@ -285,10 +287,18 @@ describe('sessionRecords dual-write and metadata storage', () => {
 
   it('reads lightweight metadata directly from session_metadata in getAllSessionMetadata', async () => {
     const { getAllSessionMetadata } = await import('./sessionRecords');
+    const { getAll } = await import('./indexedDbAccess');
 
-    mockMetadata['s1'] = { id: 's1', title: 'From Meta Store', timestamp: 100, settings: {} as any, messages: [] };
+    mockMetadata['s1'] = {
+      id: 's1',
+      title: 'From Meta Store',
+      timestamp: 100,
+      settings: {} as any,
+      messages: [{ id: 'm1', role: 'user', content: 'Unexpected body', timestamp: new Date() }],
+    };
 
     const results = await getAllSessionMetadata();
+    expect(getAll).toHaveBeenCalledWith('session_metadata');
     expect(results).toHaveLength(1);
     expect(results[0].title).toBe('From Meta Store');
     expect(results[0].messages).toEqual([]);

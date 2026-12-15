@@ -13,7 +13,7 @@ import { ModelBadgeList } from '@/components/ModelBadgeList';
 
 ## 思考配置
 
-思考强度选项会按模型能力显示。Gemini 3 / 4 使用等级参数，Gemini 2.5 等部分旧模型使用预算参数。模型级默认值可在 Google Gemini 设置中的模型参数页面调整，会话级菜单则调整当前对话。[深度思考指南](/models/thinking/)
+思考强度选项会按模型能力显示。Gemini 3 / 4 使用等级参数，Gemini 2.5 等部分旧模型使用预算参数。模型级默认值可在 **设置 → 模型与连接 → 管理模型** 中调整，会话级菜单则调整当前对话。[深度思考指南](/models/thinking/)
 
 ## 图像生成
 
@@ -33,6 +33,6 @@ Lyria、TTS、转写、Live Translate、Robotics、Decision、Deep Research 和 
 | Omni（视频生成与编辑） | 使用 Interactions API 生成视频（`gemini-omni-1.2-flash`）。参考附件仅支持图片，最多 6 张参考图片。交互会以 `store: true` 存储，下一轮通过保存的 interaction ID 续接编辑；切换 API Key 或上游地址后无法手动续接过期会话时会提示重新开始 |
 | Decision               | 使用 `/v1beta/decisions`，接收判断、分类或评分模板，回复显示上游返回的答案 JSON                                                                                                                                                        |
 | Deep Research / Max    | 使用 `/v1beta/interactions` 创建后台任务并查询结果，停止时发送取消请求                                                                                                                                                                 |
-| Robotics Streaming     | 需要提供 `/v1/robotics/stream` WebSocket 的兼容代理。Docker 中配置服务端 `GEMINI_API_BASE` 并启用 `ENABLE_LIVE_WS_PROXY`，静态部署在 Gemini 设置中填写兼容代理地址与 Key                                                               |
+| Robotics Streaming     | 需要提供 `/v1/robotics/stream` WebSocket 的兼容代理。Docker 中配置服务端 `GEMINI_API_BASE` 并启用 `ENABLE_LIVE_WS_PROXY`，静态部署在 **设置 → 模型与连接** 中填写兼容代理地址与 Key                                                    |
 
 `gemini-4-argon` 已被 Google 标记为弃用。官方公告规定从 2026 年 12 月 15 日起，该 ID 的 API 请求自动转到 `gemini-4-carbon`，按 Carbon 费率计费。[Google 模型生命周期公告](https://ai.google.dev/gemini-api/docs/deprecations)

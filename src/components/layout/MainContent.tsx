@@ -3,6 +3,7 @@ import { ChatArea } from './ChatArea';
 import { AppModals } from '@/components/modals/AppModals';
 import type { AppViewModel } from '@/hooks/app/useApp';
 import { useChatStore } from '@/stores/chatStore';
+import { useMediaNavStore } from '@/stores/mediaNavStore';
 import { useMainContentViewModel } from './useMainContentViewModel';
 import { ChatRuntimeProvider } from './chat-runtime/ChatRuntimeContext';
 import { ChatPreviewProvider } from './chat-preview/ChatPreviewProvider';
@@ -49,7 +50,9 @@ export const MainContent: React.FC<MainContentProps> = ({ app }) => {
 
   const isUndocked = useResponsiveValue(true, false, HISTORY_SIDEBAR_DOCKED_BREAKPOINT_PX - 1);
   const isHistoryDrawerOpen = isUndocked && overlayVisible;
+  const isMediaNavOpen = useMediaNavStore((state) => state.isOpen);
   const contentRef = useRef<HTMLDivElement>(null);
+  const scenarioTriggerRef = useRef<HTMLButtonElement>(null);
   const returnToDrawerButton = useRef(false);
 
   const dismissHistoryDrawer = useCallback(() => {
@@ -135,14 +138,16 @@ export const MainContent: React.FC<MainContentProps> = ({ app }) => {
             onCloseCodePanel={handleCloseSidePanel}
           >
             <ChatRuntimeProvider app={app}>
-              <ChatArea />
+              <ChatArea scenarioTriggerRef={scenarioTriggerRef} />
             </ChatRuntimeProvider>
           </ChatPreviewProvider>
         )}
 
-        <Suspense fallback={null}>
-          <LazyMediaNavPanel />
-        </Suspense>
+        {isMediaNavOpen && (
+          <Suspense fallback={null}>
+            <LazyMediaNavPanel />
+          </Suspense>
+        )}
 
         {sidePanelContent && (
           <Suspense fallback={null}>
@@ -156,7 +161,7 @@ export const MainContent: React.FC<MainContentProps> = ({ app }) => {
         )}
       </div>
 
-      <AppModals {...appModalsProps} />
+      <AppModals {...appModalsProps} scenarioTriggerRef={scenarioTriggerRef} />
     </>
   );
 };
