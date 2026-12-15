@@ -15,7 +15,7 @@ export const PERSISTED_STATE_ORIGIN_ID =
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2);
 
-export const getDefaultStorageArea = (): StorageArea | null => {
+const getDefaultStorageArea = (): StorageArea | null => {
   if (typeof localStorage === 'undefined') {
     return null;
   }
