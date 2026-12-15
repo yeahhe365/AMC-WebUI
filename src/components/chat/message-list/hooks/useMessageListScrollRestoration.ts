@@ -13,8 +13,8 @@ import {
 } from './messageScrollSnapshot';
 
 const SAVE_DELAY_MS = 300;
-const RESTORE_SETTLE_MS = 200;
-const RESTORE_TIMEOUT_MS = 10000;
+const RESTORE_SETTLE_MS = 600;
+const RESTORE_TIMEOUT_MS = 30000;
 const INITIAL_BOTTOM_INDEX = { index: 'LAST', align: 'end' } as const;
 
 type ScrollTarget = {
@@ -55,7 +55,11 @@ export const restoreMeasuredPosition = (
     // adjacent messages. Keep adjusting from the range instead of restarting at the row top.
     const visible = bounds && bounds.bottom > viewportTop && bounds.top < viewportTop + viewportHeight;
     if (visible && target.getMatchPosition) measuredSearchRow = anchor;
-    if (bounds && bounds.height > 0 && (visible || anchor === measuredSearchRow)) {
+    // 普通阅读位置恢复不依赖 Virtuoso 的估算高度：锚点行只要已渲染就按真实边界对齐，
+    // 不必等它进入视口；搜索定位保留原有的可见后测量逻辑。
+    const canAlign =
+      bounds && bounds.height > 0 && (visible || anchor === measuredSearchRow || !target.getMatchPosition);
+    if (canAlign) {
       const match = target.getMatchPosition?.();
       const matchTop = match?.top ?? bounds.top;
       const offset = match ? Math.max(target.topOffset, match.minOffset) : target.topOffset;

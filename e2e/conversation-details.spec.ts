@@ -170,7 +170,11 @@ for (const width of [320, 390]) {
     await page.reload();
     await expect(latestParagraph).toBeAttached();
     await expect(reply).toBeInViewport();
-    await expect.poll(async () => Math.abs((await offset()) - readingOffset)).toBeLessThanOrEqual(24);
+    // Slow runners need longer for the virtual list to finish measuring rows
+    // above the anchor and converge on the restored offset.
+    await expect
+      .poll(async () => Math.abs((await offset()) - readingOffset), { timeout: 30_000 })
+      .toBeLessThanOrEqual(24);
   });
 }
 
