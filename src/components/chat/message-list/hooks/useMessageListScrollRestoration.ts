@@ -98,6 +98,7 @@ export const useMessageListScrollRestoration = ({
 }: UseMessageListScrollRestorationOptions) => {
   const { document: targetDocument, window: targetWindow } = useWindowContext();
   const pendingWriteRef = useRef<{ sessionId: string; json: string; timer: number } | null>(null);
+  const userAnchorRef = useRef<{ sessionId: string; json: string } | null>(null);
   const lastWrittenRef = useRef<{ sessionId: string; json: string } | null>(null);
   const pendingRestoreRef = useRef<{ sessionId: string; dispose: () => void } | null>(null);
   const stopLayoutRestoreRef = useRef<(() => void) | null>(null);
@@ -137,6 +138,12 @@ export const useMessageListScrollRestoration = ({
       return;
 
     const snapshot = createScrollSnapshot(container) ?? { scrollTop: Math.max(0, Math.round(container.scrollTop)) };
+    if ('messageId' in snapshot) {
+      userAnchorRef.current = { sessionId: activeSessionId, json: JSON.stringify(snapshot) };
+    } else if (userAnchorRef.current?.sessionId === activeSessionId) {
+      // A programmatic return to the bottom must not erase the reading anchor.
+      return;
+    }
     const pending = pendingWriteRef.current;
     if (pending?.sessionId === activeSessionId) targetWindow.clearTimeout(pending.timer);
     else if (pending) flushScrollSnapshot();
@@ -167,6 +174,7 @@ export const useMessageListScrollRestoration = ({
       pendingRestoreRef.current = null;
       lastRestoredSessionIdRef.current = null;
       lastWrittenRef.current = null;
+      userAnchorRef.current = null;
       flushScrollSnapshot();
     };
   }, [activeSessionId, flushScrollSnapshot]);

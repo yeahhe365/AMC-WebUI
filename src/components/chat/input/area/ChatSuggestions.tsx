@@ -123,7 +123,7 @@ const ChatSuggestionsComponent: React.FC<ChatSuggestionsProps> = ({
         data-horizontal-scroll=""
         ref={suggestionsRef}
         onScroll={checkScroll}
-        className={`flex gap-2 overflow-x-auto overscroll-x-contain ${inline ? '' : 'pb-1'} px-1 no-scrollbar scroll-smooth motion-reduce:scroll-auto ${fadeClass}`}
+        className={`flex gap-2 overflow-x-auto overscroll-x-contain ${inline ? '' : 'pb-1'} px-1 no-scrollbar ${fadeClass}`}
       >
         {displayedSuggestions.map((suggestion) => {
           const isOrganize = suggestion.specialAction === 'organize';

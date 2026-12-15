@@ -29,7 +29,10 @@ export const InlineRenameInput: React.FC<InlineRenameInputProps> = ({
       event.currentTarget.scrollLeft = 0;
     }}
     onBlur={onBlur}
-    onKeyDown={onKeyDown}
+    onKeyDown={(event) => {
+      event.stopPropagation();
+      onKeyDown(event);
+    }}
     onClick={(event) => event.stopPropagation()}
     onDoubleClick={(event) => event.stopPropagation()}
     className="h-7 w-full min-w-0 rounded-md border border-[var(--theme-border-focus)] bg-[var(--theme-bg-input)] px-2 text-sm text-[var(--theme-text-primary)] outline-none [@media(hover:none)]:h-10 [@media(hover:none)]:text-base"
