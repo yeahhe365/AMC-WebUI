@@ -103,7 +103,7 @@ export const useMessageListScrollRestoration = ({
   scrollToRealBottom,
 }: UseMessageListScrollRestorationOptions) => {
   const { document: targetDocument, window: targetWindow } = useWindowContext();
-  const pendingWriteRef = useRef<{ sessionId: string; json: string; timer: number } | null>(null);
+  const pendingWriteRef = useRef<{ sessionId: string; json: string; timer: number; chases?: number } | null>(null);
   const userAnchorRef = useRef<{ sessionId: string; json: string } | null>(null);
   const lastWrittenRef = useRef<{ sessionId: string; json: string } | null>(null);
   const pendingRestoreRef = useRef<{ sessionId: string; dispose: () => void } | null>(null);
@@ -150,11 +150,29 @@ export const useMessageListScrollRestoration = ({
     }
     if (!json) return;
     const last = lastWrittenRef.current;
-    if (last?.sessionId === sessionId && last.json === json) return;
-    if (writePersistentStorageItem(getScrollStorageKey(sessionId), json)) {
-      lastWrittenRef.current = { sessionId, json };
+    if (!(last?.sessionId === sessionId && last.json === json)) {
+      if (writePersistentStorageItem(getScrollStorageKey(sessionId), json)) {
+        lastWrittenRef.current = { sessionId, json };
+      }
     }
-  }, [scrollerRef, targetWindow]);
+    // 布局在捕获之后又变化（占位行升级、Virtuoso 重新测量）时再追赶一次捕获，
+    // 直到锚点稳定，避免存下滚动途中或占位高度下的中间位置。
+    const chases = pending?.chases ?? 0;
+    if (
+      pending &&
+      json !== pending.json &&
+      chases < 20 &&
+      lastRestoredSessionIdRef.current === sessionId &&
+      !targetDocument.hidden
+    ) {
+      pendingWriteRef.current = {
+        sessionId,
+        json,
+        chases: chases + 1,
+        timer: targetWindow.setTimeout(flushScrollSnapshot, SAVE_DELAY_MS),
+      };
+    }
+  }, [scrollerRef, targetDocument, targetWindow]);
 
   const handleScroll = useCallback(() => {
     if (targetDocument.hidden) return;
