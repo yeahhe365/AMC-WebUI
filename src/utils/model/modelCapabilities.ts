@@ -8,7 +8,9 @@ export const isGemini4Model = (modelId: string): boolean => !!modelId && modelId
 export const isOmniVideoModel = (modelId: string): boolean =>
   normalizeModelId(modelId).toLowerCase() === 'gemini-omni-1.2-flash';
 
-const MUSIC_MODEL_IDS = new Set(['lyria-3.5', 'lyria-3-clip-preview', 'lyria-3-pro-preview']);
+const MUSIC_MODEL_IDS = new Set(['lyria-4', 'lyria-3.5', 'lyria-3-clip-preview', 'lyria-3-pro-preview']);
+
+export const isLyria4Model = (modelId: string): boolean => normalizeModelId(modelId).toLowerCase() === 'lyria-4';
 
 export const isMusicGenerationModel = (modelId: string): boolean =>
   MUSIC_MODEL_IDS.has(normalizeModelId(modelId).toLowerCase());

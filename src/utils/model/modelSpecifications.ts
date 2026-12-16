@@ -3,6 +3,7 @@ import {
   isGemini3Model,
   isGemini4LiveModel,
   isGemmaModel,
+  isLyria4Model,
   isMusicGenerationModel,
   isNanoBanana3Model,
   isReasoningModel,
@@ -87,6 +88,7 @@ const isVisionSupportedModel = (modelId: string): boolean => {
 
 const isAudioSupportedModel = (modelId: string): boolean => {
   const lower = modelId.toLowerCase();
+  if (isLyria4Model(modelId)) return true;
   if (
     lower.includes('tts') ||
     lower.includes('flash-lite-image') ||
@@ -673,7 +675,9 @@ export const getModelSpecification = (model: ModelOption): ModelSpecification =>
     !caps.isTranscribeModel &&
     !caps.isLiveTranslate &&
     (nanoBanana3 || isReasoningModel(modelId) || isGemini3Model(modelId) || isGemmaModel(modelId));
-  const isVision = caps.isMusicGenerationModel || (!isRoboticsStreaming && isVisionSupportedModel(modelId));
+  const isVision =
+    (caps.isMusicGenerationModel && !isLyria4Model(modelId)) ||
+    (!isRoboticsStreaming && isVisionSupportedModel(modelId));
   const isAudio = isAudioSupportedModel(modelId);
   const isVideo = isVideoSupportedModel(modelId);
   const isPdf = isPdfSupportedModel(modelId);

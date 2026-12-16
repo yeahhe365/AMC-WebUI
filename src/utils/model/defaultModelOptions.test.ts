@@ -5,7 +5,7 @@ import { getDefaultModelOptions } from './defaultModelOptions';
 describe('getDefaultModelOptions', () => {
   it('omits the models removed from the default picker', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
-    expect(ids).toHaveLength(23);
+    expect(ids).toHaveLength(21);
     for (const id of [
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
@@ -20,12 +20,11 @@ describe('getDefaultModelOptions', () => {
     }
   });
 
-  it('includes all three AI Studio Lyria models', () => {
+  it('offers only Lyria 4 for music generation by default', () => {
     const ids = getDefaultModelOptions()
       .map((model) => model.id)
-      .filter((id) => id.startsWith('lyria-'))
-      .sort();
-    expect(ids).toEqual(['lyria-3-clip-preview', 'lyria-3-pro-preview', 'lyria-3.5']);
+      .filter((id) => id.startsWith('lyria-'));
+    expect(ids).toEqual(['lyria-4']);
   });
 
   it('offers the Gemini decision, research and robotics streaming models by default', () => {
