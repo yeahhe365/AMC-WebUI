@@ -18,8 +18,8 @@ import { COMPOSER_CLUSTER_GAP_CLASS, COMPOSER_CLUSTER_SEPARATION_CLASS } from '@
 import { useChatInputActionsContext, useChatInputComposerStatusContext } from './ChatInputContext';
 import { getGeminiSpecializedMode } from '@/utils/model/geminiSpecializedMode';
 import {
-  isGemini4LiveModel,
   isGemmaModel,
+  isModernGeminiLiveModel,
   isMusicGenerationModel,
   isOmniVideoModel,
 } from '@/utils/model/modelCapabilities';
@@ -230,7 +230,7 @@ const ChatInputActionsComponent: React.FC<React.PropsWithChildren> = ({ children
 
         {isGeminiNative && isNativeAudioModel && <LiveControls />}
 
-        {(!isGeminiNative || !isNativeAudioModel || (!isLiveConnected && isGemini4LiveModel(currentModelId))) && (
+        {(!isGeminiNative || !isNativeAudioModel || (!isLiveConnected && isModernGeminiLiveModel(currentModelId))) && (
           <ThinkingSpeedControl />
         )}
 

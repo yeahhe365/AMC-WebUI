@@ -5,7 +5,7 @@ import { getDefaultModelOptions } from './defaultModelOptions';
 describe('getDefaultModelOptions', () => {
   it('omits the models removed from the default picker', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
-    expect(ids).toHaveLength(21);
+    expect(ids).toHaveLength(24);
     for (const id of [
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
@@ -31,11 +31,19 @@ describe('getDefaultModelOptions', () => {
     expect(getDefaultModelOptions().map((model) => model.id)).toEqual(
       expect.arrayContaining([
         'gemini-decision-1',
+        'gemini-decision-2',
         'deep-research-preview-04-2026',
         'deep-research-max-preview-04-2026',
         'gemini-robotics-er-2-streaming-preview',
       ]),
     );
+  });
+
+  it('includes Gemini Helium and Gemini Live 1 in the default list', () => {
+    const models = getDefaultModelOptions();
+
+    expect(models.find((model) => model.id === 'gemini-helium')).toMatchObject({ isPinned: true });
+    expect(models.some((model) => model.id === 'gemini-live-1')).toBe(true);
   });
 
   it('includes Gemini Robotics-ER 2 in pinned defaults', () => {
@@ -140,7 +148,8 @@ describe('getDefaultModelOptions', () => {
     expect(models.some((model) => model.id === 'gemini-4-live-translate')).toBe(true);
     expect(carbon?.isPinned).toBe(true);
     expect(models[0]).toMatchObject({ id: 'gemini-4-hydrogen', isPinned: true });
-    expect(models[1]?.id).toBe('gemini-4-carbon');
-    expect(models[2]?.id).toBe('gemini-4-neon');
+    expect(models[1]?.id).toBe('gemini-helium');
+    expect(models[2]?.id).toBe('gemini-4-carbon');
+    expect(models[3]?.id).toBe('gemini-4-neon');
   });
 });

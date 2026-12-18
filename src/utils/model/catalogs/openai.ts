@@ -1,12 +1,20 @@
 import type { CatalogModelSpec } from './types';
 
 /**
- * OpenAI — verified against https://developers.openai.com/api/docs/models on 2026-12-11.
+ * OpenAI — verified against https://developers.openai.com/api/docs/models on 2026-12-18.
  * The 4-series and most of the o-series are shut down; `gpt-4o` / `gpt-4o-mini` / `o3` are still
  * callable but deprecated (2027-01-14 and 2026-12-11) and are intentionally no longer listed here.
  * All GPT-6 models: 1,050,000 context / 128,000 output, text + image in, reasoning, tool use.
  */
 export const OPENAI_MODELS: Record<string, CatalogModelSpec> = {
+  'gpt-6.3-astra': {
+    id: 'gpt-6.3-astra',
+    name: 'GPT-6.3 Astra',
+    contextWindow: 1_050_000,
+    maxOutputTokens: 128_000,
+    capabilities: { vision: true, thinking: true, tools: true },
+    ownedBy: 'openai',
+  },
   'gpt-6.2-astra': {
     id: 'gpt-6.2-astra',
     name: 'GPT-6.2 Astra',

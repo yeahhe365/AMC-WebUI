@@ -147,6 +147,25 @@ describe('useLiveConfig', () => {
     },
   );
 
+  it('configures Gemini Live 1 with the modern Live thinking and tool behavior', () => {
+    const { result, unmount } = renderHook(() =>
+      useLiveConfig({
+        chatSettings: { ...baseChatSettings, modelId: 'gemini-live-1', thinkingLevel: 'HIGH' },
+        sessionHandle: null,
+        clientFunctions: {
+          lookup: { declaration: { name: 'lookup' }, handler: async () => ({ response: 'ok' }) },
+        },
+      }),
+    );
+
+    expect((result.current.liveConfig as LiveConfig).thinkingConfig).toEqual({
+      thinkingLevel: 'HIGH',
+      includeThoughts: true,
+    });
+    expect(result.current.tools[0]?.functionDeclarations?.[0]?.behavior).toBe('NON_BLOCKING');
+    unmount();
+  });
+
   it('configures thinkingBudget for Gemini 2.5 native audio live models', () => {
     const { result, unmount } = renderHook(() =>
       useLiveConfig({

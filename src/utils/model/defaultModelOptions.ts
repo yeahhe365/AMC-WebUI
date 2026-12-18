@@ -2,7 +2,7 @@ import { type ModelOption } from '@/types';
 import { getModelOptionsForGroup } from '@/constants/modelRegistry';
 import { sortModels } from './modelSorting';
 
-const DEFAULT_TOP_PINNED_IDS = new Set(['gemini-4-hydrogen', 'gemini-4-carbon', 'gemini-4-neon']);
+const DEFAULT_TOP_PINNED_IDS = new Set(['gemini-4-hydrogen', 'gemini-helium', 'gemini-4-carbon', 'gemini-4-neon']);
 
 export const getDefaultModelOptions = (): ModelOption[] => {
   const models = [

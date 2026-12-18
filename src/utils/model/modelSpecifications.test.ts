@@ -14,6 +14,38 @@ describe('modelSpecifications', () => {
     );
   });
 
+  it('describes Gemini Helium capabilities and all five thinking levels', () => {
+    const spec = getModelSpecification({ id: 'gemini-helium', name: 'Gemini Helium' });
+    expect(spec.contextWindow).toContain('1M');
+    expect(spec.maxOutput).toContain('65,536');
+    expect(spec.thinkingLevelSpec).toMatchObject({ min: 'MINIMAL', max: 'XHIGH', defaultLevel: 'HIGH' });
+    expect(spec.descriptionKey).toBe('modelDescGeminiHelium');
+    expect(spec.modalities.map((modality) => modality.id)).toEqual(
+      expect.arrayContaining(['vision', 'audio', 'video']),
+    );
+  });
+
+  it('describes Gemini Live 1 as a modern Live model without PDF support', () => {
+    const spec = getModelSpecification({ id: 'gemini-live-1', name: 'Gemini Live 1' });
+    expect(spec.contextWindow).toBe('131,072 (128K)');
+    expect(spec.maxOutput).toBe('65,536 (64K)');
+    expect(spec.thinkingLevelSpec).toMatchObject({ min: 'MINIMAL', max: 'HIGH', defaultLevel: 'MINIMAL' });
+    expect(spec.modalities.map((modality) => modality.id)).toEqual(
+      expect.arrayContaining(['vision', 'audio', 'video']),
+    );
+    expect(spec.capabilities.some((capability) => capability.id === 'pdf')).toBe(false);
+  });
+
+  it('describes Gemini Decision 2 multimodal input and context window', () => {
+    const spec = getModelSpecification({ id: 'gemini-decision-2', name: 'Gemini Decision 2' });
+    expect(spec.contextWindow).toContain('262,144');
+    expect(spec.modalities.map((modality) => modality.id)).toEqual(
+      expect.arrayContaining(['vision', 'audio', 'video']),
+    );
+    expect(spec.capabilities.some((capability) => capability.id === 'pdf')).toBe(true);
+    expect(spec.thinkingLevelSpec).toBeUndefined();
+  });
+
   it('resolves specifications for Gemini 3.1 Pro text model', () => {
     const model: ModelOption = {
       id: 'gemini-3.1-pro-preview',

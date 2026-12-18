@@ -1,6 +1,6 @@
 import { useCallback, useRef, type MutableRefObject } from 'react';
 import type { LiveServerMessage, Session as LiveSession } from '@google/genai';
-import { isGemini4LiveModel, isLiveTranscribeModel } from '@/utils/model/modelCapabilities';
+import { isLiveTranscribeModel, isModernGeminiLiveModel } from '@/utils/model/modelCapabilities';
 import { useLiveTools } from './useLiveTools';
 import type { LiveClientFunctions, LiveTranscriptHandler, ThoughtSupportingPart, UploadedFile } from '@/types';
 import { createWavBlobFromPCMChunks } from '@/features/audio/audioProcessing';
@@ -124,7 +124,7 @@ export const useLiveMessageProcessing = ({
 
       const interactionStatus = message.serverContent?.interactionStatus;
       const turnFinished =
-        modelId && isGemini4LiveModel(modelId) && interactionStatus
+        modelId && isModernGeminiLiveModel(modelId) && interactionStatus
           ? interactionStatus === 'IDLE'
           : message.serverContent?.turnComplete;
       if (turnFinished) {

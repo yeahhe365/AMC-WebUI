@@ -38,6 +38,11 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
   },
   {
+    id: 'gemini-helium',
+    name: 'Gemini Helium',
+    groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
+  },
+  {
     id: 'gemini-4-carbon',
     name: 'Gemini 4 Carbon',
     groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
@@ -73,6 +78,11 @@ const MODEL_REGISTRY: RegisteredModel[] = [
   {
     id: 'gemini-4-live',
     name: 'Gemini 4 Live',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'gemini-live-1',
+    name: 'Gemini Live 1',
     groups: ['defaultPinned'],
   },
   {
@@ -121,6 +131,11 @@ const MODEL_REGISTRY: RegisteredModel[] = [
   {
     id: 'gemini-decision-1',
     name: 'Gemini Decision 1',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'gemini-decision-2',
+    name: 'Gemini Decision 2',
     groups: ['defaultPinned'],
   },
   {

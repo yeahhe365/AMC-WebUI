@@ -40,6 +40,44 @@ describe('calculateApiUsageRecordPriceUsd', () => {
     expect(calculateApiUsageRecordPriceUsd(record)).toBeCloseTo(0.30375, 6);
   });
 
+  it('prices Helium at the same published standard rates as Hydrogen', () => {
+    const record: ApiUsageRecord = {
+      timestamp: Date.now(),
+      modelId: 'gemini-helium',
+      promptTokens: 100_000,
+      cachedPromptTokens: 50_000,
+      completionTokens: 20_000,
+      totalTokens: 120_000,
+      exactPricing: {
+        version: 1,
+        requestKind: 'chat',
+        promptTokensDetails: [{ modality: 'TEXT', tokenCount: 100_000 }],
+        cacheTokensDetails: [{ modality: 'TEXT', tokenCount: 50_000 }],
+        responseTokensDetails: [{ modality: 'TEXT', tokenCount: 20_000 }],
+      },
+    };
+    expect(calculateApiUsageRecordPriceUsd(record)).toBeCloseTo(0.30375, 6);
+  });
+
+  it('prices Gemini Live 1 audio input, cached audio and output at published rates', () => {
+    const record: ApiUsageRecord = {
+      timestamp: Date.now(),
+      modelId: 'gemini-live-1',
+      promptTokens: 100_000,
+      cachedPromptTokens: 50_000,
+      completionTokens: 20_000,
+      totalTokens: 120_000,
+      exactPricing: {
+        version: 1,
+        requestKind: 'chat',
+        promptTokensDetails: [{ modality: 'AUDIO', tokenCount: 100_000 }],
+        cacheTokensDetails: [{ modality: 'AUDIO', tokenCount: 50_000 }],
+        responseTokensDetails: [{ modality: 'AUDIO', tokenCount: 20_000 }],
+      },
+    };
+    expect(calculateApiUsageRecordPriceUsd(record)).toBeCloseTo(0.5475, 6);
+  });
+
   it('keeps legacy Gemini 3.1 Pro records unavailable when exact evidence is missing', () => {
     const record: ApiUsageRecord = {
       timestamp: Date.now(),

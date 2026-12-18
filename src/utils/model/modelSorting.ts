@@ -1,6 +1,11 @@
 import { normalizeModelApiModeTag, type ModelOption } from '@/types';
 
-import { getModelCapabilities, isImageGenerationModel } from './modelCapabilities';
+import {
+  getModelCapabilities,
+  isGeminiHeliumModel,
+  isGeminiLive1Model,
+  isImageGenerationModel,
+} from './modelCapabilities';
 
 export const sanitizeModelOptions = (models: ModelOption[]): ModelOption[] => {
   const seenIds = new Set<string>();
@@ -65,6 +70,7 @@ export const deduplicateModelsById = (models: ModelOption[]): ModelOption[] => {
 export const sortModels = (models: ModelOption[]): ModelOption[] => {
   const pinnedPriorityOrder: Record<string, number> = {
     'gemini-4-hydrogen': -1,
+    'gemini-helium': -0.5,
     'gemini-4-carbon': 0,
     'gemini-4-neon': 1,
     'gemini-4-argon': 1.5,
@@ -112,8 +118,16 @@ export const sortModels = (models: ModelOption[]): ModelOption[] => {
         if (pinnedPriorityA !== pinnedPriorityB) return pinnedPriorityA - pinnedPriorityB;
       }
 
-      const isModelAGeminiModern = modelA.id.includes('gemini-4') || modelA.id.includes('gemini-3');
-      const isModelBGeminiModern = modelB.id.includes('gemini-4') || modelB.id.includes('gemini-3');
+      const isModelAGeminiModern =
+        modelA.id.includes('gemini-4') ||
+        modelA.id.includes('gemini-3') ||
+        isGeminiHeliumModel(modelA.id) ||
+        isGeminiLive1Model(modelA.id);
+      const isModelBGeminiModern =
+        modelB.id.includes('gemini-4') ||
+        modelB.id.includes('gemini-3') ||
+        isGeminiHeliumModel(modelB.id) ||
+        isGeminiLive1Model(modelB.id);
       if (isModelAGeminiModern && !isModelBGeminiModern) return -1;
       if (!isModelAGeminiModern && isModelBGeminiModern) return 1;
     }

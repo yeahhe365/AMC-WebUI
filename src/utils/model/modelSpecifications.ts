@@ -1,9 +1,11 @@
 import type { ModelOption, ThinkingLevel } from '@/types';
 import {
   isGemini3Model,
-  isGemini4LiveModel,
+  isGemini4Model,
+  isGeminiHeliumModel,
   isGemmaModel,
   isLyria4Model,
+  isModernGeminiLiveModel,
   isMusicGenerationModel,
   isNanoBanana3Model,
   isReasoningModel,
@@ -89,6 +91,7 @@ const isVisionSupportedModel = (modelId: string): boolean => {
 const isAudioSupportedModel = (modelId: string): boolean => {
   const lower = modelId.toLowerCase();
   if (isLyria4Model(modelId)) return true;
+  if (getGeminiSpecializedMode(modelId) === 'decision') return true;
   if (
     lower.includes('tts') ||
     lower.includes('flash-lite-image') ||
@@ -102,7 +105,8 @@ const isAudioSupportedModel = (modelId: string): boolean => {
     lower.includes('gemini-1.5') ||
     lower.includes('gemini-2') ||
     lower.includes('gemini-3') ||
-    lower.includes('gemini-4')
+    isGemini4Model(modelId) ||
+    isModernGeminiLiveModel(modelId)
   ) {
     return true;
   }
@@ -117,6 +121,7 @@ const isAudioSupportedModel = (modelId: string): boolean => {
 
 const isVideoSupportedModel = (modelId: string): boolean => {
   const lower = modelId.toLowerCase();
+  if (getGeminiSpecializedMode(modelId) === 'decision') return true;
   // Gemini 3 Pro Image takes only image and text; the 3.1 image models and
   // Nano Banana 2.1 all document video input.
   if (lower.includes('pro-image')) {
@@ -137,7 +142,8 @@ const isVideoSupportedModel = (modelId: string): boolean => {
     lower.includes('gemini-1.5') ||
     lower.includes('gemini-2') ||
     lower.includes('gemini-3') ||
-    lower.includes('gemini-4')
+    isGemini4Model(modelId) ||
+    isModernGeminiLiveModel(modelId)
   ) {
     return true;
   }
@@ -149,6 +155,7 @@ const isVideoSupportedModel = (modelId: string): boolean => {
 
 const isPdfSupportedModel = (modelId: string): boolean => {
   const lower = modelId.toLowerCase();
+  if (getGeminiSpecializedMode(modelId) === 'decision') return true;
   // Gemini 3 Pro Image takes only image and text; the 3.1 image models and
   // Nano Banana 2.1 all document PDF input.
   if (lower.includes('pro-image') || isNanoBanana3Model(modelId)) {
@@ -164,7 +171,7 @@ const isPdfSupportedModel = (modelId: string): boolean => {
     lower.includes('gemini-1.5') ||
     lower.includes('gemini-2') ||
     lower.includes('gemini-3') ||
-    lower.includes('gemini-4')
+    isGemini4Model(modelId)
   ) {
     return true;
   }
@@ -453,7 +460,11 @@ const resolveThinkingLevelSpec = (modelId: string): ThinkingLevelSpec | undefine
     return { type: 'range', min: 'LOW', max: 'XHIGH', defaultLevel: 'HIGH' };
   }
 
-  if (isGemini4LiveModel(modelId)) {
+  if (isGeminiHeliumModel(modelId)) {
+    return { type: 'range', min: 'MINIMAL', max: 'XHIGH', defaultLevel: 'HIGH' };
+  }
+
+  if (isModernGeminiLiveModel(modelId)) {
     return { type: 'range', min: 'MINIMAL', max: 'HIGH', defaultLevel: 'MINIMAL' };
   }
 
@@ -588,6 +599,7 @@ const resolveThinkingBudget = (modelId: string): string | undefined => {
 
 const resolveModelDescriptionKey = (modelId: string): string | undefined => {
   const lower = modelId.toLowerCase();
+  if (lower.includes('gemini-helium')) return 'modelDescGeminiHelium';
   if (lower.includes('gemini-4-neon')) return 'modelDescGemini4Neon';
   if (lower.includes('gemini-4-carbon')) return 'modelDescGemini4Carbon';
   if (lower.includes('gemini-4')) return 'modelDescGemini4Argon';
@@ -625,6 +637,9 @@ const resolveModelDescriptionKey = (modelId: string): string | undefined => {
 
 const resolveModelDescription = (modelId: string): string | undefined => {
   const lower = modelId.toLowerCase();
+  if (lower.includes('gemini-helium')) {
+    return 'Google Gemini 4-era flagship for high-volume workloads, parallel subagents, computer use, coding, and complex everyday tasks.';
+  }
   if (lower.includes('gemini-4-neon')) {
     return 'Fast frontier model for complex software engineering, knowledge work, and science.';
   }

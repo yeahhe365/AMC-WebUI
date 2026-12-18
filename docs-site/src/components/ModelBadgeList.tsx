@@ -40,6 +40,19 @@ const MODELS: ModelInfo[] = [
     descriptionEn: 'The default model for new chats. The app catalog lists a 1,048,576-token context window.',
   },
   {
+    id: 'gemini-helium',
+    name: 'Gemini Helium',
+    category: 'core',
+    contextWindow: 1_048_576,
+    availability: 'default',
+    features: {
+      zh: ['思考 MINIMAL–XHIGH', '最高输出 65,536', '工具调用'],
+      en: ['MINIMAL–XHIGH thinking', 'Up to 65,536 output tokens', 'Tool use'],
+    },
+    description: '包含在默认模型列表中，支持 Minimal 到 XHigh 五档思考等级。',
+    descriptionEn: 'Included in the default model list with five thinking levels from Minimal through XHigh.',
+  },
+  {
     id: 'gemini-4-carbon',
     name: 'Gemini 4 Carbon',
     category: 'core',
@@ -128,6 +141,20 @@ const MODELS: ModelInfo[] = [
     descriptionEn: 'Included in the default model list for Gemini Live interactions.',
   },
   {
+    id: 'gemini-live-1',
+    name: 'Gemini Live 1',
+    category: 'live',
+    contextWindow: 131_072,
+    availability: 'default',
+    features: {
+      zh: ['实时音视频', '思考等级', '工具调用'],
+      en: ['Live audio and video', 'Thinking levels', 'Tool use'],
+    },
+    description: '包含在默认模型列表中，可通过现有 BidiGenerateContent Live API 使用。',
+    descriptionEn:
+      'Included in the default model list and available through the existing BidiGenerateContent Live API.',
+  },
+  {
     id: 'gemini-4-live-translate',
     name: 'Gemini 4 Live Translate',
     category: 'live',
@@ -194,6 +221,16 @@ const MODELS: ModelInfo[] = [
     features: { zh: ['专用模型'], en: ['Specialized model'] },
     description: '包含在默认模型列表中。',
     descriptionEn: 'Included in the default model list.',
+  },
+  {
+    id: 'gemini-decision-2',
+    name: 'Gemini Decision 2',
+    category: 'special',
+    contextWindow: 262_144,
+    availability: 'default',
+    features: { zh: ['专用模型', '零输出 token'], en: ['Specialized model', 'Zero output tokens'] },
+    description: '包含在默认模型列表中，使用 Decisions API 返回分类与评分结果。',
+    descriptionEn: 'Included in the default model list and uses the Decisions API for classification and scoring.',
   },
   {
     id: 'deep-research-preview-04-2026',

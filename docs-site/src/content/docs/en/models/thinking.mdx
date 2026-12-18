@@ -11,14 +11,15 @@ AMC provides thinking levels or token budgets according to the selected model. T
 
 Gemini 3 / 4 use `thinkingLevel`. The available options depend on the model.
 
-| Model                                                                                                 | Available levels              |
-| ----------------------------------------------------------------------------------------------------- | ----------------------------- |
-| Gemini 4 Hydrogen and Neon                                                                            | Low / Medium / High / XHigh   |
-| Gemini 4 Carbon, Argon, Gemini 3.1 Pro, Gemini 3.8 Flash                                              | Low / Medium / High           |
-| Flash models with Minimal support and the non-streaming Robotics model `gemini-robotics-er-2-preview` | Minimal / Low / Medium / High |
-| Gemini 4 Live                                                                                         | Minimal / Low / Medium / High |
-| Nano Banana 3 and 2.1                                                                                 | Minimal / Medium / High       |
-| Gemma 4                                                                                               | Minimal / High                |
+| Model                                                                                                 | Available levels                      |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------- |
+| Gemini Helium                                                                                         | Minimal / Low / Medium / High / XHigh |
+| Gemini 4 Hydrogen and Neon                                                                            | Low / Medium / High / XHigh           |
+| Gemini 4 Carbon, Argon, Gemini 3.1 Pro, Gemini 3.8 Flash                                              | Low / Medium / High                   |
+| Flash models with Minimal support and the non-streaming Robotics model `gemini-robotics-er-2-preview` | Minimal / Low / Medium / High         |
+| Gemini 4 Live and Gemini Live 1                                                                       | Minimal / Low / Medium / High         |
+| Nano Banana 3 and 2.1                                                                                 | Minimal / Medium / High               |
+| Gemma 4                                                                                               | Minimal / High                        |
 
 Choosing Default in model parameters removes the explicit model-level override. A level selected in the conversation takes precedence over the model default. Minimal is a reasoning level and can still involve internal reasoning.
 
