@@ -41,6 +41,7 @@ export const THIRD_PARTY_TEMPLATE_LABELS: Record<ThirdPartyTemplateId, string> =
   hunyuan: 'Tencent Hunyuan (腾讯混元)',
   huggingface: 'Hugging Face',
   atlascloud: 'Atlas Cloud',
+  atlara: 'Atlara',
   'custom-openai': 'Custom (OpenAI compatible)',
   'custom-anthropic': 'Custom (Anthropic)',
 };
@@ -83,6 +84,7 @@ export const TEMPLATE_PRESETS: TemplatePresetMeta[] = [
   { id: 'opencode', name: 'OpenCode Go', category: 'recommended', description: 'Zen Go 开发者 AI 接口服务' },
   { id: 'huggingface', name: 'Hugging Face', category: 'recommended', description: '开源社区官方推理路由端点' },
   { id: 'atlascloud', name: 'Atlas Cloud', category: 'recommended', description: 'OpenAI 兼容的多模型 API 网关' },
+  { id: 'atlara', name: 'Atlara', category: 'recommended', description: 'OpenAI 兼容 API：开源模型及 Claude、GPT、Gemini' },
 
   // Domestic
   {
@@ -366,6 +368,19 @@ export const TEMPLATE_DEFAULTS: Record<ThirdPartyTemplateId, ThirdPartyTemplateD
     modelId: 'deepseek-ai/deepseek-v4-pro',
     models: [{ id: 'deepseek-ai/deepseek-v4-pro', name: 'DeepSeek V4 Pro', isPinned: true }],
     protocol: 'openai-compatible',
+  },
+  atlara: {
+    name: 'Atlara',
+    baseUrl: 'https://api.atlara.ai/v1',
+    modelId: 'DeepSeek-V4.1-Flash',
+    models: [
+      { id: 'DeepSeek-V4.1-Flash', name: 'DeepSeek V4.1 Flash', isPinned: true },
+      { id: 'GLM-5.3', name: 'GLM 5.3' },
+      { id: 'qwen/qwen3.8-27b', name: 'Qwen 3.8 27B' },
+    ],
+    protocol: 'openai-compatible',
+    apiKeyUrl: 'https://cloud.atlara.ai',
+    docUrl: 'https://cloud.atlara.ai/docs',
   },
   cerebras: {
     name: 'Cerebras',

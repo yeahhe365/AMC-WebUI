@@ -155,6 +155,7 @@ export const THIRD_PARTY_TEMPLATE_IDS = [
   'hunyuan',
   'huggingface',
   'atlascloud',
+  'atlara',
   'custom-openai',
   'custom-anthropic',
 ] as const;
