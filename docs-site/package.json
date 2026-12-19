@@ -12,10 +12,10 @@
   },
   "devDependencies": {
     "@astrojs/react": "^7.1.10",
-    "@astrojs/starlight": "^0.43.2",
-    "@types/react": "^19.3.3",
+    "@astrojs/starlight": "^0.43.3",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
-    "astro": "^7.4.14",
+    "astro": "^7.5.2",
     "cookie": "^2.0.2",
     "lucide-react": "^0.577.0",
     "react": "^19.3.1",
