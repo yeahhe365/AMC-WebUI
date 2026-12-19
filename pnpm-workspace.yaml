@@ -31,8 +31,9 @@ peerDependencyRules:
 # virtual-core 锁在 3.17.x：3.19+ 引入的 iOS 手势与滚动分类模块会让启动包多出约 14KB，
 # TurnNavigator 只用了基础选项，暂不引入。升 react-virtual 时注意 core 版本由它声明。
 overrides:
+  '@codemirror/state': ^6.7.6
   argparse: ^2.0.1
-  '@tanstack/virtual-core': 3.17.11
+  '@tanstack/virtual-core': 3.21.1
   dompurify: 3.5.1
   brace-expansion@>=2.0.0 <2.1.7: ^2.1.7
   brace-expansion@>=4.0.0 <5.0.12: ^5.0.12
