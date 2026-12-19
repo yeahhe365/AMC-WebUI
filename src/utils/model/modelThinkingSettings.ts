@@ -1,5 +1,10 @@
 import type { ChatSettings, ThinkingLevel } from '@/types';
-import { getModelCapabilities, isGemini4LiveModel, isNanoBananaImageModel } from './modelCapabilities';
+import {
+  getModelCapabilities,
+  isGeminiHeliumModel,
+  isModernGeminiLiveModel,
+  isNanoBananaImageModel,
+} from './modelCapabilities';
 
 export const THINKING_LEVEL_LABEL_KEYS = {
   NONE: 'thinkingLevelNone',
@@ -18,8 +23,9 @@ export const getGeminiThinkingLevels = (
   if (!capabilities.supportsThinkingLevel) return [];
   if (capabilities.isGemmaModel || capabilities.isGemini31FlashImageModel) return ['MINIMAL', 'HIGH'];
   if (isNanoBananaImageModel(modelId)) return ['MINIMAL', 'MEDIUM', 'HIGH'];
-  if (isGemini4LiveModel(modelId)) return ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH'];
+  if (isModernGeminiLiveModel(modelId)) return ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH'];
   if (capabilities.isGemini38LiveModel && !capabilities.isGemini38LiveExtendedThinkingModel) return [];
+  if (isGeminiHeliumModel(modelId)) return ['MINIMAL', 'LOW', 'MEDIUM', 'HIGH', 'XHIGH'];
   if (modelId.toLowerCase().includes('gemini-4-hydrogen') || modelId.toLowerCase().includes('gemini-4-neon')) {
     return ['LOW', 'MEDIUM', 'HIGH', 'XHIGH'];
   }

@@ -1,15 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { MODELS_SUPPORTING_RAW_MODE } from '@/constants/modelConfiguration';
 import {
+  bansModelTurnPrefill,
   getDefaultThinkingLevelForModel,
   getModelCapabilities,
   isDeepSeekReasoningModel,
   isGemini3Model,
   isGemini3ImageModel,
   isGemini4Model,
+  isGeminiLive1Model,
   isImageGenerationModel,
   isLiveTranslateModel,
   isLiveTranscribeModel,
+  isModernGeminiLiveModel,
   isQwenReasoningModel,
   isReasoningModel,
   isTranscribeModel,
@@ -49,6 +52,15 @@ describe('isGemini3Model', () => {
     expect(isGemini4Model('gemini-4-argon')).toBe(true);
     expect(isGemini4Model('models/gemini-4-argon')).toBe(true);
     expect(isGemini4Model('gemini-3.8-flash')).toBe(false);
+  });
+
+  it('treats Gemini 4 Helium and Gemini Live 1 as current Gemini thinking models', () => {
+    expect(isGemini3Model('gemini-helium')).toBe(true);
+    expect(isGemini4Model('gemini-helium')).toBe(true);
+    expect(isGemini3Model('gemini-live-1')).toBe(true);
+    expect(isGeminiLive1Model('gemini-live-1')).toBe(true);
+    expect(isModernGeminiLiveModel('gemini-live-1')).toBe(true);
+    expect(bansModelTurnPrefill('gemini-helium')).toBe(true);
   });
 
   it('treats gemini-3.5-flash as a Gemini 3 model', () => {
@@ -344,6 +356,23 @@ describe('normalizeThinkingLevelForModel', () => {
   it('preserves Hydrogen extra-high thinking and defaults to high', () => {
     expect(normalizeThinkingLevelForModel('gemini-4-hydrogen', 'XHIGH')).toBe('XHIGH');
     expect(getDefaultThinkingLevelForModel('gemini-4-hydrogen')).toBe('HIGH');
+  });
+
+  it('keeps Helium minimal and extra-high thinking levels and defaults to high', () => {
+    expect(getDefaultThinkingLevelForModel('gemini-helium')).toBe('HIGH');
+    expect(getModelCapabilities('gemini-helium').supportsMinimalThinkingLevel).toBe(true);
+    expect(normalizeThinkingLevelForModel('gemini-helium', 'MINIMAL')).toBe('MINIMAL');
+    expect(normalizeThinkingLevelForModel('gemini-helium', 'XHIGH')).toBe('XHIGH');
+    expect(normalizeThinkingLevelForModel('gemini-helium', 'NONE')).toBe('MINIMAL');
+  });
+
+  it('uses the modern live thinking range for Gemini Live 1', () => {
+    const capabilities = getModelCapabilities('gemini-live-1');
+    expect(capabilities.isNativeAudioModel).toBe(true);
+    expect(capabilities.supportsThinkingLevel).toBe(true);
+    expect(capabilities.supportsMinimalThinkingLevel).toBe(true);
+    expect(getDefaultThinkingLevelForModel('gemini-live-1')).toBe('MINIMAL');
+    expect(normalizeThinkingLevelForModel('gemini-live-1', 'XHIGH')).toBe('HIGH');
   });
 
   it('maps MINIMAL to LOW for Gemini 3 Pro text models', () => {

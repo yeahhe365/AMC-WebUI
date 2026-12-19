@@ -17,6 +17,15 @@ export const headerTranslations = {
     fr: 'Passer à',
     de: 'Wechseln zu',
   },
+  modelDescGeminiHelium: {
+    en: 'Google Gemini 4-era flagship for high-volume workloads, parallel subagents, computer use, coding, and complex everyday tasks.',
+    zh: 'Google Gemini 4 世代旗舰模型，适用于高并发工作负载、并行子代理、电脑操作、编程与复杂日常任务。',
+    ja: '高負荷ワークロード、並列サブエージェント、コンピュータ操作、コーディング、複雑な日常タスク向けの Google Gemini 4 世代のフラッグシップモデル。',
+    ko: '고부하 작업, 병렬 하위 에이전트, 컴퓨터 사용, 코딩 및 복잡한 일상 작업을 위한 Google Gemini 4 세대 플래그십 모델입니다.',
+    es: 'Modelo insignia de la generación Gemini 4 de Google para cargas de trabajo de alto volumen, subagentes en paralelo, uso de computadora, programación y tareas cotidianas complejas.',
+    fr: "Modèle phare de la génération Gemini 4 de Google pour les charges de travail à fort volume, les sous-agents parallèles, l'utilisation de l'ordinateur, le codage et les tâches quotidiennes complexes.",
+    de: 'Google-Flaggschiffmodell der Gemini-4-Generation für hochvolumige Workloads, parallele Subagenten, Computerbedienung, Programmierung und komplexe Alltagsaufgaben.',
+  },
   modelDescGemini4Neon: {
     en: 'Fast frontier model for complex software engineering, knowledge work, and science.',
     zh: '快速前沿模型，适用于复杂软件工程、知识工作和科学任务。',

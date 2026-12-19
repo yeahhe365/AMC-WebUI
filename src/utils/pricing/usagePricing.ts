@@ -36,6 +36,20 @@ const MODALITY_TEXT_PRICING: Record<string, ModalityPricing | null> = {
     response: { TEXT: 7.5 },
     tool: { TEXT: 1.5, IMAGE: 1.5, AUDIO: 1.5 },
   },
+  // Official Gemini 4 Helium standard rates per million tokens.
+  'gemini-helium': {
+    prompt: { TEXT: 1.5, IMAGE: 1.5, AUDIO: 1.5 },
+    cache: { TEXT: 0.075, IMAGE: 0.075, AUDIO: 0.075 },
+    response: { TEXT: 7.5 },
+    tool: { TEXT: 1.5, IMAGE: 1.5, AUDIO: 1.5 },
+  },
+  // Official Gemini Live 1 standard rates per million tokens.
+  'gemini-live-1': {
+    prompt: { TEXT: 0.75, IMAGE: 1, AUDIO: 3 },
+    cache: { TEXT: 0.0375, IMAGE: 0.05, AUDIO: 0.15 },
+    response: { TEXT: 4.5, AUDIO: 12 },
+    tool: { TEXT: 0.75, IMAGE: 1, AUDIO: 3 },
+  },
   'gemini-4-neon': {
     prompt: { TEXT: 3, IMAGE: 3, AUDIO: 3 },
     cache: { TEXT: 0.15, IMAGE: 0.15, AUDIO: 0.15 },

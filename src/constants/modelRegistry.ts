@@ -33,8 +33,15 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['defaultPinned'],
   },
   {
+    // Retained for existing sessions, connection tests, and manual addition, but
+    // no longer seeded into the default chat model list.
     id: 'gemini-4-hydrogen',
     name: 'Gemini 4 Hydrogen',
+    groups: ['liveArtifacts', 'connectionTest'],
+  },
+  {
+    id: 'gemini-helium',
+    name: 'Gemini 4 Helium',
     groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
   },
   {
@@ -73,6 +80,11 @@ const MODEL_REGISTRY: RegisteredModel[] = [
   {
     id: 'gemini-4-live',
     name: 'Gemini 4 Live',
+    groups: ['defaultPinned'],
+  },
+  {
+    id: 'gemini-live-1',
+    name: 'Gemini Live 1',
     groups: ['defaultPinned'],
   },
   {
@@ -124,6 +136,11 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['defaultPinned'],
   },
   {
+    id: 'gemini-decision-2',
+    name: 'Gemini Decision 2',
+    groups: ['defaultPinned'],
+  },
+  {
     id: 'deep-research-preview-04-2026',
     name: 'Deep Research',
     groups: ['defaultPinned'],
@@ -154,19 +171,24 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['tts'],
   },
   {
+    id: 'lyria-4',
+    name: 'Lyria 4',
+    groups: ['defaultPinned'],
+  },
+  {
     id: 'lyria-3.5',
     name: 'Lyria 3.5',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'lyria-3-clip-preview',
     name: 'Lyria 3 Clip',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'lyria-3-pro-preview',
     name: 'Lyria 3 Pro',
-    groups: ['defaultPinned'],
+    groups: [],
   },
   {
     id: 'gemini-nano-banana-3',

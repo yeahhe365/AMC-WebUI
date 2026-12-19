@@ -3,9 +3,8 @@ import { Code, FileText } from 'lucide-react';
 import { useI18n } from '@/contexts/I18nContext';
 import type { AppSettings } from '@/types';
 import { APP_ASSISTANT_AVATAR_URL } from '@/constants/assets';
-import { getRegisteredModelName } from '@/constants/modelRegistry';
 import { DEFAULT_MODEL_ID } from '@/constants/modelConfiguration';
-import { KNOWN_MODELS_CATALOG } from '@/utils/model/knownModelsCatalog';
+import { getModelDisplayName } from '@/utils/model/modelDisplayName';
 import { lazyNamedComponent } from '@/utils/lazyNamedComponent';
 
 const PreviewMarkdown = lazyNamedComponent(
@@ -24,13 +23,7 @@ export const AppearanceLivePreview: React.FC<AppearanceLivePreviewProps> = ({ se
   const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<'code' | 'text'>('code');
   const fontSize = settings.baseFontSize || 16;
-  const modelDisplayName = useMemo(() => {
-    const modelId = settings.modelId || DEFAULT_MODEL_ID;
-    // Registry names carry the labels the picker intentionally uses (e.g. "Nano
-    // Banana Pro"); the catalog then keeps retired-but-still-callable ids such as
-    // gemini-3.7-flash showing a friendly name instead of their raw slug.
-    return getRegisteredModelName(modelId) || KNOWN_MODELS_CATALOG[modelId.replace(/^models\//, '')]?.name || modelId;
-  }, [settings.modelId]);
+  const modelDisplayName = useMemo(() => getModelDisplayName(settings.modelId || DEFAULT_MODEL_ID), [settings.modelId]);
   const content =
     activeTab === 'code'
       ? `${t('settingsLivePreviewAssistantSample')}\n\n${CODE_SAMPLE}`

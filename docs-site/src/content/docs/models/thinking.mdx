@@ -11,14 +11,15 @@ AMC 根据当前模型提供思考等级或 Token 预算控制。输入框底部
 
 Gemini 3 / 4 使用 `thinkingLevel`。可选档位随模型变化，菜单只显示应用支持的等级。
 
-| 模型                                                                            | 可选等级                      |
-| ------------------------------------------------------------------------------- | ----------------------------- |
-| Gemini 4 Hydrogen、Neon                                                         | Low / Medium / High / XHigh   |
-| Gemini 4 Carbon、Argon、Gemini 3.1 Pro、Gemini 3.8 Flash                        | Low / Medium / High           |
-| 支持 Minimal 的 Flash 模型与非流式 Robotics 模型 `gemini-robotics-er-2-preview` | Minimal / Low / Medium / High |
-| Gemini 4 Live                                                                   | Minimal / Low / Medium / High |
-| Nano Banana 3、2.1                                                              | Minimal / Medium / High       |
-| Gemma 4                                                                         | Minimal / High                |
+| 模型                                                                            | 可选等级                              |
+| ------------------------------------------------------------------------------- | ------------------------------------- |
+| Gemini 4 Helium                                                                 | Minimal / Low / Medium / High / XHigh |
+| Gemini 4 Hydrogen、Neon                                                         | Low / Medium / High / XHigh           |
+| Gemini 4 Carbon、Argon、Gemini 3.1 Pro、Gemini 3.8 Flash                        | Low / Medium / High                   |
+| 支持 Minimal 的 Flash 模型与非流式 Robotics 模型 `gemini-robotics-er-2-preview` | Minimal / Low / Medium / High         |
+| Gemini 4 Live、Gemini Live 1                                                    | Minimal / Low / Medium / High         |
+| Nano Banana 3、2.1                                                              | Minimal / Medium / High               |
+| Gemma 4                                                                         | Minimal / High                        |
 
 在模型参数中选择 Default 会移除该模型的显式等级覆盖。会话中手动选择的等级优先于模型默认值。Minimal 仍是思考等级，不能视为关闭所有推理。
 

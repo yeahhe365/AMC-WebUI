@@ -537,24 +537,24 @@ The lists below distinguish models included for new installations, connection-te
 
 ### Default model list (23 models)
 
-| Type                               | Model IDs                                                                                                                                                           |
-| :--------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| General and multimodal             | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                             |
-| Video generation and editing       | `gemini-omni-1.2-flash`                                                                                                                                             |
-| Live and transcription             | `gemini-4-live`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                       |
-| Robotics and specialized workflows | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
-| Gemma 4                            | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                              |
-| TTS                                | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                 |
-| Music generation                   | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                                                                                                          |
-| Image generation                   | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                                                                                     |
+| Type                               | Model IDs                                                                                                                                                                                |
+| :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| General and multimodal             | `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                                                      |
+| Video generation and editing       | `gemini-omni-1.2-flash`                                                                                                                                                                  |
+| Live and transcription             | `gemini-4-live`, `gemini-live-1`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                           |
+| Robotics and specialized workflows | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `gemini-decision-2`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
+| Gemma 4                            | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                                                   |
+| TTS                                | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                                      |
+| Music generation                   | `lyria-4`                                                                                                                                                                                |
+| Image generation                   | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                                                                                                          |
 
-### Connection-test options (9 models)
+### Connection-test options (10 models)
 
-`gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
+`gemini-4-hydrogen`, `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
 
-### Other registry entries to add manually (5 models)
+### Other registry entries to add manually (8 models)
 
-`gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`
+`gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`, `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`
 
 Connection-test models omitted from the default chat picker also need to be added manually to the chat-model list. Lyria, Decision, Deep Research, Live Translate, and Robotics Streaming have dedicated request flows that require corresponding upstream endpoints. Nano Banana size and aspect-ratio options depend on the AMC controls and parameters accepted upstream.
 

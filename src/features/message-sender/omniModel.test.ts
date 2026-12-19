@@ -9,9 +9,9 @@ describe('Gemini Omni model', () => {
   const modelId = 'gemini-omni-1.2-flash';
   const t = getTranslator('en');
 
-  it('is selectable without displacing Hydrogen and exposes video-compatible permissions', () => {
+  it('is selectable without displacing Helium and exposes video-compatible permissions', () => {
     const models = getDefaultModelOptions();
-    expect(models[0].id).toBe('gemini-4-hydrogen');
+    expect(models[0].id).toBe('gemini-helium');
     expect(models.find((model) => model.id === modelId)?.name).toBe('Gemini Omni 1.2 Flash');
     const { permissions } = getModelCapabilities(modelId);
     expect(permissions).toMatchObject({

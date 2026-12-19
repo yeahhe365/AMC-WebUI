@@ -52,6 +52,19 @@ describe('useModels', () => {
     unmount();
   });
 
+  it('migrates the old Gemini Helium display name in saved model lists', () => {
+    useModelPreferencesStore.setState({
+      customModels: [{ id: 'gemini-helium', name: 'Gemini Helium', isPinned: true }],
+      knownDefaultModelIds: ['gemini-helium'],
+      legacyModelPreferencesHydrated: true,
+    });
+
+    const { result, unmount } = renderHook(() => useModels());
+
+    expect(result.current.apiModels.find((model) => model.id === 'gemini-helium')?.name).toBe('Gemini 4 Helium');
+    unmount();
+  });
+
   it('automatically reconciles newly added official models into user custom model list', () => {
     useModelPreferencesStore.setState({
       customModels: [
@@ -173,7 +186,23 @@ describe('useModels', () => {
     unmount();
   });
 
-  it('pins Hydrogen first for existing custom model lists', () => {
+  it('omits Hydrogen from the default list and retains it when manually added', () => {
+    const { result, unmount } = renderHook(() => useModels());
+
+    expect(result.current.apiModels.some((model) => model.id === 'gemini-4-hydrogen')).toBe(false);
+
+    act(() => {
+      result.current.setApiModels([
+        ...result.current.apiModels,
+        { id: 'gemini-4-hydrogen', name: 'Gemini 4 Hydrogen', isPinned: false },
+      ]);
+    });
+
+    expect(result.current.apiModels.some((model) => model.id === 'gemini-4-hydrogen')).toBe(true);
+    unmount();
+  });
+
+  it('pins Helium first for existing custom model lists while retaining Hydrogen entries', () => {
     useModelPreferencesStore.setState({
       customModels: [
         { id: 'gemini-3.8-flash', name: 'Gemini 3.8 Flash', isPinned: true },
@@ -188,9 +217,12 @@ describe('useModels', () => {
 
     const argon = result.current.apiModels.find((m) => m.id === 'gemini-4-argon');
     const carbon = result.current.apiModels.find((m) => m.id === 'gemini-4-carbon');
+    const hydrogen = result.current.apiModels.find((m) => m.id === 'gemini-4-hydrogen');
     expect(argon?.isPinned).toBe(false);
     expect(carbon?.isPinned).toBe(true);
-    expect(result.current.apiModels[0]).toMatchObject({ id: 'gemini-4-hydrogen', isPinned: true });
+    expect(hydrogen).toBeDefined();
+    expect(hydrogen?.isPinned).toBe(false);
+    expect(result.current.apiModels[0]).toMatchObject({ id: 'gemini-helium', isPinned: true });
     unmount();
   });
 });

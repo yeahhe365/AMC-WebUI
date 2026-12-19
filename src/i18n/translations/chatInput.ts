@@ -3316,6 +3316,15 @@ export const chatInputTranslations = {
     es: 'Lyria solo admite imágenes adjuntas.',
     ko: 'Lyria는 이미지 첨부만 지원합니다.',
   },
+  messageSenderLyria4SupportsInstrumentalAudioOnly: {
+    en: 'Lyria 4 accepts one instrumental audio reference at a time.',
+    zh: 'Lyria 4 每次只接受一个纯器乐音频参考。',
+    ja: 'Lyria 4 は一度に 1 つの器楽音声リファレンスのみ受け付けます。',
+    de: 'Lyria 4 akzeptiert jeweils eine instrumentale Audioreferenz.',
+    fr: 'Lyria 4 accepte une seule référence audio instrumentale à la fois.',
+    es: 'Lyria 4 acepta una referencia de audio instrumental a la vez.',
+    ko: 'Lyria 4는 한 번에 하나의 연주곡 오디오 참조만 허용합니다.',
+  },
   messageSenderImageEditErrorPrefix: {
     en: 'Image Edit Error',
     zh: '图像编辑错误',

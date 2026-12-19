@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import { useI18n } from '@/contexts/I18nContext';
 import { Modal } from '@/components/shared/Modal';
 import { type UploadedFile, type AppSettings, type ModelOption } from '@/types';
@@ -11,6 +11,7 @@ import { TokenCountFiles } from './token-count/TokenCountFiles';
 import { TokenCountFooter } from './token-count/TokenCountFooter';
 import { TokenCountApiKeyConfig } from './token-count/TokenCountApiKeyConfig';
 import { MODAL_CLOSE_BUTTON_CLASS } from '@/constants/buttonClasses';
+import { getModelDisplayName, resolveRegisteredModelOption } from '@/utils/model/modelDisplayName';
 
 interface TokenCountModalProps {
   isOpen: boolean;
@@ -49,7 +50,16 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
     hasDedicatedApiKey,
   } = useTokenCountLogic(props);
 
-  const displayModelName = availableModels.find((model) => model.id === selectedModelId)?.name || selectedModelId;
+  const selectedModel = useMemo(
+    () => resolveRegisteredModelOption(selectedModelId, availableModels),
+    [availableModels, selectedModelId],
+  );
+  const pickerModels = useMemo(
+    () =>
+      selectedModel && !availableModels.includes(selectedModel) ? [...availableModels, selectedModel] : availableModels,
+    [availableModels, selectedModel],
+  );
+  const displayModelName = selectedModel?.name ?? getModelDisplayName(selectedModelId, availableModels);
 
   return (
     <Modal
@@ -92,7 +102,7 @@ export const TokenCountModal: React.FC<TokenCountModalProps> = (props) => {
         <p className="text-xs font-semibold text-[var(--theme-text-secondary)]">{t('tokenModalModel')}</p>
         <ModelPicker
           compact
-          models={availableModels}
+          models={pickerModels}
           selectedId={selectedModelId}
           onSelect={handleModelSelect}
           dropdownClassName="w-full"

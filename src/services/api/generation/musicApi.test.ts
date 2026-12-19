@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createAppSettings } from '@/test/data/factories';
+import type { UploadedFile } from '@/types';
 import { getClient } from '@/services/api/apiClient';
 import { generateMusic } from './musicApi';
 
@@ -70,6 +71,37 @@ describe('generateMusic', () => {
     expect(fetchMock).not.toHaveBeenCalled();
     expect(createInteraction).toHaveBeenCalledWith(
       { model: 'lyria-3-clip-preview', input: 'A short instrumental melody.' },
+      expect.objectContaining({ retries: { strategy: 'none' } }),
+    );
+  });
+
+  it('sends Lyria 4 audio references as audio input', async () => {
+    createInteraction.mockResolvedValueOnce({ status: 'completed', output_audio: { data: 'AQID' } });
+    const audioReference: UploadedFile = {
+      id: 'audio-reference',
+      name: 'instrumental-loop.wav',
+      type: 'audio/wav',
+      size: 3,
+      rawFile: new Blob(['WAV'], { type: 'audio/wav' }),
+    };
+
+    await generateMusic({
+      apiKey: 'test-key',
+      appSettings: createAppSettings(),
+      modelId: 'lyria-4',
+      text: 'Build a full arrangement around this loop.',
+      files: [audioReference],
+      signal: new AbortController().signal,
+    });
+
+    expect(createInteraction).toHaveBeenCalledWith(
+      {
+        model: 'lyria-4',
+        input: [
+          { type: 'text', text: 'Build a full arrangement around this loop.' },
+          { type: 'audio', data: 'V0FW', mime_type: 'audio/wav' },
+        ],
+      },
       expect.objectContaining({ retries: { strategy: 'none' } }),
     );
   });

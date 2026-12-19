@@ -31,13 +31,28 @@ const MODELS: ModelInfo[] = [
     name: 'Gemini 4 Hydrogen',
     category: 'core',
     contextWindow: 1_048_576,
+    availability: 'connection-test',
+    features: {
+      zh: ['思考 LOW–XHIGH', '最高输出 65,536', '手动添加'],
+      en: ['LOW–XHIGH thinking', 'Up to 65,536 output tokens', 'Manual addition'],
+    },
+    description: '保留在 Gemini 连接测试列表中，不在默认聊天模型列表中；已有会话仍可继续使用。',
+    descriptionEn:
+      'Available in Gemini connection tests but omitted from the default chat-model list; existing sessions can keep using it.',
+  },
+  {
+    id: 'gemini-helium',
+    name: 'Gemini 4 Helium',
+    category: 'core',
+    contextWindow: 1_048_576,
     availability: 'default',
     features: {
-      zh: ['默认主力', '思考 LOW–XHIGH', '最高输出 65,536'],
-      en: ['Default model', 'LOW–XHIGH thinking', 'Up to 65,536 output tokens'],
+      zh: ['思考 MINIMAL–XHIGH', '最高输出 65,536', '工具调用'],
+      en: ['MINIMAL–XHIGH thinking', 'Up to 65,536 output tokens', 'Tool use'],
     },
-    description: '新会话的默认模型。应用模型目录标注上下文窗口为 1,048,576 tokens。',
-    descriptionEn: 'The default model for new chats. The app catalog lists a 1,048,576-token context window.',
+    description: '新会话的默认模型，包含在默认模型列表中，支持 Minimal 到 XHigh 五档思考等级。',
+    descriptionEn:
+      'The default model for new chats and included in the default model list, with five thinking levels from Minimal through XHigh.',
   },
   {
     id: 'gemini-4-carbon',
@@ -128,6 +143,20 @@ const MODELS: ModelInfo[] = [
     descriptionEn: 'Included in the default model list for Gemini Live interactions.',
   },
   {
+    id: 'gemini-live-1',
+    name: 'Gemini Live 1',
+    category: 'live',
+    contextWindow: 131_072,
+    availability: 'default',
+    features: {
+      zh: ['实时音视频', '思考等级', '工具调用'],
+      en: ['Live audio and video', 'Thinking levels', 'Tool use'],
+    },
+    description: '包含在默认模型列表中，可通过现有 BidiGenerateContent Live API 使用。',
+    descriptionEn:
+      'Included in the default model list and available through the existing BidiGenerateContent Live API.',
+  },
+  {
     id: 'gemini-4-live-translate',
     name: 'Gemini 4 Live Translate',
     category: 'live',
@@ -194,6 +223,16 @@ const MODELS: ModelInfo[] = [
     features: { zh: ['专用模型'], en: ['Specialized model'] },
     description: '包含在默认模型列表中。',
     descriptionEn: 'Included in the default model list.',
+  },
+  {
+    id: 'gemini-decision-2',
+    name: 'Gemini Decision 2',
+    category: 'special',
+    contextWindow: 262_144,
+    availability: 'default',
+    features: { zh: ['专用模型', '零输出 token'], en: ['Specialized model', 'Zero output tokens'] },
+    description: '包含在默认模型列表中，使用 Decisions API 返回分类与评分结果。',
+    descriptionEn: 'Included in the default model list and uses the Decisions API for classification and scoring.',
   },
   {
     id: 'deep-research-preview-04-2026',
@@ -280,31 +319,40 @@ const MODELS: ModelInfo[] = [
     descriptionEn: 'A lightweight option included in the default model list.',
   },
   {
-    id: 'lyria-3.5',
-    name: 'Lyria 3.5',
+    id: 'lyria-4',
+    name: 'Lyria 4',
     category: 'media',
     availability: 'default',
     features: { zh: ['音乐生成'], en: ['Music generation'] },
     description: '包含在默认模型列表中的音乐生成模型。',
     descriptionEn: 'A music-generation model included in the default model list.',
+  },
+  {
+    id: 'lyria-3.5',
+    name: 'Lyria 3.5',
+    category: 'media',
+    availability: 'manual',
+    features: { zh: ['音乐生成'], en: ['Music generation'] },
+    description: '可手动添加的音乐生成模型。',
+    descriptionEn: 'A music-generation model you can add manually.',
   },
   {
     id: 'lyria-3-clip-preview',
     name: 'Lyria 3 Clip',
     category: 'media',
-    availability: 'default',
+    availability: 'manual',
     features: { zh: ['音乐生成'], en: ['Music generation'] },
-    description: '包含在默认模型列表中的音乐生成模型。',
-    descriptionEn: 'A music-generation model included in the default model list.',
+    description: '可手动添加的音乐生成模型。',
+    descriptionEn: 'A music-generation model you can add manually.',
   },
   {
     id: 'lyria-3-pro-preview',
     name: 'Lyria 3 Pro',
     category: 'media',
-    availability: 'default',
+    availability: 'manual',
     features: { zh: ['音乐生成'], en: ['Music generation'] },
-    description: '包含在默认模型列表中的音乐生成模型。',
-    descriptionEn: 'A music-generation model included in the default model list.',
+    description: '可手动添加的音乐生成模型。',
+    descriptionEn: 'A music-generation model you can add manually.',
   },
   {
     id: 'gemini-nano-banana-3',
@@ -355,7 +403,7 @@ export const ModelBadgeList: React.FC<ModelBadgeListProps> = ({ locale = 'zh' })
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const availabilityLabels = {
     default: isEn ? 'Default list' : '默认可选',
-    'connection-test': isEn ? 'Connection test / add manually' : '连接测试 / 手动添加',
+    'connection-test': isEn ? 'Connection test' : '连接测试',
     manual: isEn ? 'Add manually' : '手动添加',
   };
 
@@ -464,10 +512,22 @@ export const ModelBadgeList: React.FC<ModelBadgeListProps> = ({ locale = 'zh' })
               gap: '8px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 600, color: 'var(--sl-color-white)', fontSize: '0.9rem' }}>{model.name}</span>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px 8px',
+              }}
+            >
+              <span style={{ minWidth: 0, fontWeight: 600, color: 'var(--sl-color-white)', fontSize: '0.9rem' }}>
+                {model.name}
+              </span>
               <span
                 style={{
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
                   fontSize: '0.65rem',
                   padding: '2px 6px',
                   borderRadius: '4px',

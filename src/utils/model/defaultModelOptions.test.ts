@@ -7,6 +7,7 @@ describe('getDefaultModelOptions', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
     expect(ids).toHaveLength(23);
     for (const id of [
+      'gemini-4-hydrogen',
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
       'gemini-3.6-flash',
@@ -20,23 +21,30 @@ describe('getDefaultModelOptions', () => {
     }
   });
 
-  it('includes all three AI Studio Lyria models', () => {
+  it('offers only Lyria 4 for music generation by default', () => {
     const ids = getDefaultModelOptions()
       .map((model) => model.id)
-      .filter((id) => id.startsWith('lyria-'))
-      .sort();
-    expect(ids).toEqual(['lyria-3-clip-preview', 'lyria-3-pro-preview', 'lyria-3.5']);
+      .filter((id) => id.startsWith('lyria-'));
+    expect(ids).toEqual(['lyria-4']);
   });
 
   it('offers the Gemini decision, research and robotics streaming models by default', () => {
     expect(getDefaultModelOptions().map((model) => model.id)).toEqual(
       expect.arrayContaining([
         'gemini-decision-1',
+        'gemini-decision-2',
         'deep-research-preview-04-2026',
         'deep-research-max-preview-04-2026',
         'gemini-robotics-er-2-streaming-preview',
       ]),
     );
+  });
+
+  it('includes Gemini 4 Helium and Gemini Live 1 in the default list', () => {
+    const models = getDefaultModelOptions();
+
+    expect(models.find((model) => model.id === 'gemini-helium')).toMatchObject({ isPinned: true });
+    expect(models.some((model) => model.id === 'gemini-live-1')).toBe(true);
   });
 
   it('includes Gemini Robotics-ER 2 in pinned defaults', () => {
@@ -130,17 +138,18 @@ describe('getDefaultModelOptions', () => {
     expect(models.every((model) => !/\bpreview\b/i.test(model.name))).toBe(true);
   });
 
-  it('pins Hydrogen first, ahead of the Gemini 4 flagships', () => {
+  it('leads with Helium and keeps Hydrogen out of the default list', () => {
     const models = getDefaultModelOptions();
     const carbon = models.find((model) => model.id === 'gemini-4-carbon');
     const argon = models.find((model) => model.id === 'gemini-4-argon');
 
+    expect(models.some((model) => model.id === 'gemini-4-hydrogen')).toBe(false);
     expect(carbon).toBeDefined();
     expect(argon).toBeUndefined();
     expect(models.some((model) => model.id === 'gemini-4-live')).toBe(true);
     expect(models.some((model) => model.id === 'gemini-4-live-translate')).toBe(true);
     expect(carbon?.isPinned).toBe(true);
-    expect(models[0]).toMatchObject({ id: 'gemini-4-hydrogen', isPinned: true });
+    expect(models[0]).toMatchObject({ id: 'gemini-helium', isPinned: true });
     expect(models[1]?.id).toBe('gemini-4-carbon');
     expect(models[2]?.id).toBe('gemini-4-neon');
   });

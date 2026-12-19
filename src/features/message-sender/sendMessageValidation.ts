@@ -11,6 +11,7 @@ import {
 import { isNavigableVideoFile } from '@/utils/media-nav/sessionMediaFiles';
 import { normalizeModelId } from '@/utils/model/modelId';
 import {
+  isLyria4Model,
   isNanoBanana3Model,
   isOmniVideoModel,
   supportsGeminiImageVideoReferences,
@@ -148,8 +149,14 @@ export const validateMessageBeforeSend = ({
     }
   }
 
-  if (isMusicModel && files.some((file) => !isImageMimeType(file.type))) {
-    return { ok: false, fileError: t('messageSenderMusicSupportsImagesOnly') };
+  if (isMusicModel) {
+    if (isLyria4Model(activeModelId)) {
+      if (files.length > 1 || files.some((file) => !isAudioFile(file))) {
+        return { ok: false, fileError: t('messageSenderLyria4SupportsInstrumentalAudioOnly') };
+      }
+    } else if (files.some((file) => !isImageMimeType(file.type))) {
+      return { ok: false, fileError: t('messageSenderMusicSupportsImagesOnly') };
+    }
   }
 
   if (isHostedGemma4TextImageModel(activeModelId)) {

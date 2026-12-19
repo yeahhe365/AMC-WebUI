@@ -9,6 +9,14 @@ export const GOOGLE_MODELS: Record<string, CatalogModelSpec> = {
     capabilities: { vision: true, thinking: true, tools: true },
     ownedBy: 'google',
   },
+  'gemini-helium': {
+    id: 'gemini-helium',
+    name: 'Gemini 4 Helium',
+    contextWindow: 1_048_576,
+    maxOutputTokens: 65_536,
+    capabilities: { vision: true, thinking: true, tools: true },
+    ownedBy: 'google',
+  },
   'gemini-4-carbon': {
     id: 'gemini-4-carbon',
     name: 'Gemini 4 Carbon',
@@ -103,6 +111,14 @@ export const GOOGLE_MODELS: Record<string, CatalogModelSpec> = {
   'gemini-4-live': {
     id: 'gemini-4-live',
     name: 'Gemini 4 Live',
+    contextWindow: 131_072,
+    maxOutputTokens: 65_536,
+    capabilities: { vision: true, audio: true, thinking: true, tools: true },
+    ownedBy: 'google',
+  },
+  'gemini-live-1': {
+    id: 'gemini-live-1',
+    name: 'Gemini Live 1',
     contextWindow: 131_072,
     maxOutputTokens: 65_536,
     capabilities: { vision: true, audio: true, thinking: true, tools: true },
@@ -264,6 +280,13 @@ export const GOOGLE_MODELS: Record<string, CatalogModelSpec> = {
     contextWindow: 131_072,
     maxOutputTokens: 65_536,
     capabilities: { vision: true, thinking: true, tools: true },
+    ownedBy: 'google',
+  },
+  'gemini-decision-2': {
+    id: 'gemini-decision-2',
+    name: 'Gemini Decision 2',
+    contextWindow: 262_144,
+    capabilities: { vision: true, audio: true, thinking: false, tools: false },
     ownedBy: 'google',
   },
   'gemma-4-31b-it': {

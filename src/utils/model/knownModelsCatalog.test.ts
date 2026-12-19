@@ -57,6 +57,11 @@ describe('knownModelsCatalog', () => {
       expect(KNOWN_MODELS_CATALOG['gpt-6.2-astra'].contextWindow).toBe(1_050_000);
       expect(KNOWN_MODELS_CATALOG['gpt-6.2-astra'].maxOutputTokens).toBe(128_000);
       expect(KNOWN_MODELS_CATALOG['gpt-6.2-sol'].capabilities.thinking).toBe(true);
+      expect(KNOWN_MODELS_CATALOG['gpt-6.3-astra']).toMatchObject({
+        contextWindow: 1_050_000,
+        maxOutputTokens: 128_000,
+      });
+      expect(KNOWN_MODELS_CATALOG['gpt-6.3-astra'].capabilities.thinking).toBe(true);
 
       expect(KNOWN_MODELS_CATALOG['gpt-6-astra']).toBeDefined();
       expect(KNOWN_MODELS_CATALOG['gpt-6-astra'].contextWindow).toBe(1_050_000);
@@ -188,6 +193,17 @@ describe('knownModelsCatalog', () => {
     });
 
     it('matches the current Google synchronous limits and tolerates retired Argon ids', () => {
+      expect(KNOWN_MODELS_CATALOG['gemini-helium']).toMatchObject({
+        contextWindow: 1_048_576,
+        maxOutputTokens: 65_536,
+      });
+      expect(KNOWN_MODELS_CATALOG['gemini-live-1']).toMatchObject({
+        contextWindow: 131_072,
+        maxOutputTokens: 65_536,
+      });
+      expect(KNOWN_MODELS_CATALOG['gemini-decision-2']).toMatchObject({
+        contextWindow: 262_144,
+      });
       expect(KNOWN_MODELS_CATALOG['gemini-4-carbon'].maxOutputTokens).toBe(32_768);
       expect(KNOWN_MODELS_CATALOG['gemini-4-argon'].maxOutputTokens).toBe(32_768);
       expect(KNOWN_MODELS_CATALOG['gemini-3-pro-image']).toMatchObject({

@@ -551,24 +551,24 @@ AMC-WebUI/
 
 ### 默认模型列表（23 项）
 
-| 类型                | 模型 ID                                                                                                                                                             |
-| :------------------ | :------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Gemini 通用与多模态 | `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                             |
-| 视频生成与编辑      | `gemini-omni-1.2-flash`                                                                                                                                             |
-| Live 与转写         | `gemini-4-live`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                       |
-| Robotics 与专用流程 | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
-| Gemma 4             | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                              |
-| TTS                 | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                 |
-| 音乐生成            | `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`                                                                                                          |
-| 图像生成            | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                                                                                     |
+| 类型                | 模型 ID                                                                                                                                                                                  |
+| :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Gemini 通用与多模态 | `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                                                      |
+| 视频生成与编辑      | `gemini-omni-1.2-flash`                                                                                                                                                                  |
+| Live 与转写         | `gemini-4-live`, `gemini-live-1`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                           |
+| Robotics 与专用流程 | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `gemini-decision-2`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
+| Gemma 4             | `gemma-4-31b-it`, `gemma-4-26b-a4b-it`                                                                                                                                                   |
+| TTS                 | `gemini-3.8-flash-tts`, `gemini-3.8-flash-lite-tts`                                                                                                                                      |
+| 音乐生成            | `lyria-4`                                                                                                                                                                                |
+| 图像生成            | `gemini-nano-banana-3`, `gemini-nano-banana-2.1`, `gemini-3.1-flash-lite-image`                                                                                                          |
 
-### 连接测试选项（9 项）
+### 连接测试选项（10 项）
 
-`gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
+`gemini-4-hydrogen`, `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`, `gemini-3.8-flash`, `gemini-3.5-flash-lite`, `gemini-3.1-pro-preview`, `gemini-robotics-er-2-preview`, `gemma-4-31b-it`, `gemma-4-26b-a4b-it`
 
-### 注册表中的其他手动添加项（5 项）
+### 注册表中的其他手动添加项（8 项）
 
-`gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`
+`gemini-3.6-flash`, `gemini-3.8-live`, `gemini-3.8-live-extended-thinking`, `gemini-3.5-live-translate-preview`, `gemini-3-pro-image`, `lyria-3.5`, `lyria-3-clip-preview`, `lyria-3-pro-preview`
 
 连接测试中未列入默认聊天选择器的模型，也需要在聊天模型列表中手动添加。Lyria、Decision、Deep Research、Live Translate 和 Robotics Streaming 使用各自的请求流程，上游须实现相应端点。Nano Banana 的尺寸和比例以应用提供选项及上游接受的参数为准。
 

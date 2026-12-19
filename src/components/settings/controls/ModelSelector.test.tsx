@@ -29,6 +29,18 @@ describe('ModelSelector', () => {
     expect(renderer.container.querySelector('[data-testid="settings-model-dropdown"]')).toBeNull();
   });
 
+  it('uses the registered model name when the selected model is hidden from the list', () => {
+    act(() => {
+      renderer.root.render(
+        <ModelSelector availableModels={mockModels} selectedModelId="gemini-4-hydrogen" onSelectModel={vi.fn()} />,
+      );
+    });
+
+    expect(renderer.container.querySelector('[data-testid="settings-default-model-name"]')?.textContent).toBe(
+      'Gemini 4 Hydrogen',
+    );
+  });
+
   it('opens and closes the floating dropdown when clicking the change model button', () => {
     act(() => {
       renderer.root.render(

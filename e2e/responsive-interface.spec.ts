@@ -3,7 +3,7 @@ import { DB_NAME, EMBEDDINGS_STORE, SCENARIOS_STORE } from '@/services/db/dbSche
 import { seedAppState } from './helpers/appHarness';
 
 const SESSION_ID = 'responsive-interface';
-const BASE_MODEL = 'gemini-4-hydrogen';
+const BASE_MODEL = 'gemini-helium';
 
 async function openTableChat(page: Page) {
   await seedAppState(page, {
@@ -65,7 +65,7 @@ test('keeps the model picker width stable and starts each preview at its title',
   await page.getByRole('button', { name: /当前 AI 模型/ }).click();
   const search = page.getByRole('combobox', { name: '搜索模型…' });
   const details = page.getByTestId('model-picker-detail-hovercard');
-  await expect(details.getByRole('heading', { name: 'Gemini 4 Hydrogen' })).toBeVisible();
+  await expect(details.getByRole('heading', { name: 'Gemini 4 Helium' })).toBeVisible();
   const panel = details.locator('..');
   const width = await panel.evaluate((el) => el.clientWidth);
   await details.evaluate((el) => {
@@ -576,7 +576,7 @@ test.describe('phone layout', () => {
     const header = (await page.locator('[data-chat-pane] > header').boundingBox())!;
     expect((await menu.boundingBox())!.y).toBeGreaterThanOrEqual(header.y + header.height);
     await menu.getByRole('option', { name: /\/model/ }).tap();
-    await expect(menu.getByRole('option', { name: /Hydrogen/ }).first()).toBeVisible();
+    await expect(menu.getByRole('option', { name: /Helium/ }).first()).toBeVisible();
 
     await input.fill('');
     await input.blur();
@@ -1069,9 +1069,9 @@ test.describe('phone layout', () => {
     for (const group of ['对话与研究', '图像生成', '语音', '音乐生成', '视频生成', '机器人']) {
       await expect(list.getByRole('group', { name: group, exact: true })).toHaveCount(1);
     }
-    const lyria = list.getByRole('option', { name: /Lyria 3 Clip/ });
+    const lyria = list.getByRole('option', { name: /Lyria 4/ });
     await expect(lyria.locator('[data-model-brand-icon="lyria"]')).toHaveCount(1);
-    await expect(lyria).not.toContainText('lyria-3-clip-preview');
+    await expect(lyria).not.toContainText('lyria-4');
 
     const search = page.getByRole('combobox', { name: '搜索模型…' });
     await expect(search).not.toBeFocused();
@@ -1086,13 +1086,13 @@ test.describe('phone layout', () => {
     await page.keyboard.press('Escape');
     await trigger.press('Enter');
     expect(await search.inputValue()).toBe('');
-    await page.keyboard.type('lyria-3-clip-preview');
+    await page.keyboard.type('lyria-4');
     await expect(page.getByRole('textbox', { name: '聊天消息输入框' })).toHaveValue('');
     await expect(list.getByRole('option')).toHaveCount(1);
     await search.press('ArrowDown');
     await expect(search).toHaveAttribute('aria-activedescendant', (await lyria.getAttribute('id'))!);
     await search.press('Enter');
-    await expect(trigger).toContainText('Lyria 3 Clip');
+    await expect(trigger).toContainText('Lyria 4');
     await expect(list).toBeHidden();
 
     await trigger.tap();
@@ -1233,7 +1233,7 @@ test.describe('phone layout', () => {
     const calculate = calculator.getByRole('button', { name: '计算', exact: true });
     await expect(calculate).toBeDisabled();
     await expect(calculator.getByText('输入文本或添加文件后即可计算。')).toBeVisible();
-    const model = calculator.getByRole('button', { name: /选择模型.*Hydrogen/ });
+    const model = calculator.getByRole('button', { name: /选择模型.*Helium/ });
     await model.tap();
 
     const list = calculator.getByRole('listbox');

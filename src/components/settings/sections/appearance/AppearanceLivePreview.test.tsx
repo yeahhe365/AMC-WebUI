@@ -32,7 +32,7 @@ describe('AppearanceLivePreview', () => {
 
     const avatar = container.querySelector('img[alt="Assistant avatar"]');
     expect(avatar?.getAttribute('src')).toBe(APP_ASSISTANT_AVATAR_URL);
-    expect(container.textContent).toContain('Gemini 4 Hydrogen');
+    expect(container.textContent).toContain('Gemini 4 Helium');
   });
 
   it('renders custom model display name reactively from settings', () => {

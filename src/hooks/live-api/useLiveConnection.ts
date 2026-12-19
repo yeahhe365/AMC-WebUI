@@ -8,7 +8,7 @@ import type { AppSettings, LiveTranscriptHandler } from '@/types';
 import { LiveMicrophoneError, type LiveErrorState } from '@/utils/live-api/liveErrorState';
 import { useStateWithRef } from '@/hooks/core/useStateWithRef';
 import type { LiveConfig } from './useLiveConfig';
-import { isGemini38LiveModel, isGemini4LiveModel, isLiveTranslateModel } from '@/utils/model/modelCapabilities';
+import { isGemini38LiveModel, isLiveTranslateModel, isModernGeminiLiveModel } from '@/utils/model/modelCapabilities';
 
 const MAX_RECONNECT_RETRIES = 5;
 const RECONNECT_BASE_DELAY_MS = 1000;
@@ -384,7 +384,7 @@ export const useLiveConnection = ({
       try {
         const session = await sessionRef.current;
         if (!isConnectedRef.current) return false;
-        if (isGemini38LiveModel(modelId) || isGemini4LiveModel(modelId)) {
+        if (isGemini38LiveModel(modelId) || isModernGeminiLiveModel(modelId)) {
           const realtimeInputs: LiveRealtimeInput[] = [];
 
           for (const part of parts) {
@@ -474,7 +474,7 @@ export const useLiveConnection = ({
 
   useEffect(() => {
     const session = sessionRef.current;
-    if (!isGemini4LiveModel(modelId) || !isConnected || !session) return;
+    if (!isModernGeminiLiveModel(modelId) || !isConnected || !session) return;
     const previous = lastContextRef.current;
     const next = { session, instruction: instructionJson, tools: toolsJson };
     lastContextRef.current = next;

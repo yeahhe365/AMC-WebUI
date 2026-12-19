@@ -305,7 +305,7 @@ describe('settingsStore', () => {
       const { appSettings } = useSettingsStore.getState();
       expect(appSettings.providerId).toBe('gemini-native');
       expect(appSettings.apiKey).toBeNull();
-      expect(appSettings.modelId).toBe('gemini-4-hydrogen');
+      expect(appSettings.modelId).toBe('gemini-helium');
       expect(appSettings.thirdPartyApi.connections).toEqual([]);
     });
 

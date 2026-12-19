@@ -3,12 +3,21 @@ import type { NanoBanana3Mode, ThinkingLevel } from '@/types';
 import { normalizeModelId } from './modelId';
 import { getGeminiSpecializedMode } from './geminiSpecializedMode';
 
-export const isGemini4Model = (modelId: string): boolean => !!modelId && modelId.toLowerCase().includes('gemini-4');
+export const isGeminiHeliumModel = (modelId: string): boolean =>
+  normalizeModelId(modelId).toLowerCase() === 'gemini-helium';
+
+export const isGeminiLive1Model = (modelId: string): boolean =>
+  normalizeModelId(modelId).toLowerCase() === 'gemini-live-1';
+
+export const isGemini4Model = (modelId: string): boolean =>
+  !!modelId && (modelId.toLowerCase().includes('gemini-4') || isGeminiHeliumModel(modelId));
 
 export const isOmniVideoModel = (modelId: string): boolean =>
   normalizeModelId(modelId).toLowerCase() === 'gemini-omni-1.2-flash';
 
-const MUSIC_MODEL_IDS = new Set(['lyria-3.5', 'lyria-3-clip-preview', 'lyria-3-pro-preview']);
+const MUSIC_MODEL_IDS = new Set(['lyria-4', 'lyria-3.5', 'lyria-3-clip-preview', 'lyria-3-pro-preview']);
+
+export const isLyria4Model = (modelId: string): boolean => normalizeModelId(modelId).toLowerCase() === 'lyria-4';
 
 export const isMusicGenerationModel = (modelId: string): boolean =>
   MUSIC_MODEL_IDS.has(normalizeModelId(modelId).toLowerCase());
@@ -19,6 +28,7 @@ export const isGemini3Model = (modelId: string): boolean => {
   if (lowerId.includes('transcribe')) return false;
   return (
     REQUIRED_THINKING_MODEL_IDS.some((model) => lowerId.includes(model)) ||
+    isGeminiLive1Model(modelId) ||
     lowerId.includes('gemini-3-pro') ||
     lowerId.includes('gemini-3.1-flash') ||
     // 3.5 Flash shares the 3.x thinking surface with 3.5 Flash-Lite, but it is
@@ -66,7 +76,12 @@ export const isTranscribeModel = (modelId: string): boolean =>
 export const bansModelTurnPrefill = (modelId: string): boolean => {
   if (!modelId) return false;
   const lowerId = modelId.toLowerCase();
-  return /gemini-3\.[6-9]/.test(lowerId) || lowerId.includes('gemini-3.5-flash-lite') || /gemini-[4-9]/.test(lowerId);
+  return (
+    /gemini-3\.[6-9]/.test(lowerId) ||
+    lowerId.includes('gemini-3.5-flash-lite') ||
+    /gemini-[4-9]/.test(lowerId) ||
+    isGeminiHeliumModel(modelId)
+  );
 };
 
 const isNativeAudioModel = (modelId: string): boolean => {
@@ -81,6 +96,9 @@ const isNativeAudioModel = (modelId: string): boolean => {
 
 export const isGemini4LiveModel = (modelId: string): boolean =>
   normalizeModelId(modelId).toLowerCase() === 'gemini-4-live';
+
+export const isModernGeminiLiveModel = (modelId: string): boolean =>
+  isGemini4LiveModel(modelId) || isGeminiLive1Model(modelId);
 
 export const isGemini4LiveTranslateModel = (modelId: string): boolean =>
   normalizeModelId(modelId).toLowerCase() === 'gemini-4-live-translate';
@@ -465,7 +483,8 @@ export const getModelCapabilities = (modelId: string, imageMode?: NanoBanana3Mod
     isGemini31FlashImageModel: isGemini31FlashImageModel(modelId),
     isGeminiRoboticsModel: roboticsModel,
     supportsMinimalThinkingLevel:
-      isGemini4LiveModel(modelId) ||
+      isModernGeminiLiveModel(modelId) ||
+      isGeminiHeliumModel(modelId) ||
       (!isGemini3ProTextModel(modelId) &&
         !isGemini37Or38FlashModel(modelId) &&
         !gemini38LiveExtendedThinkingModel &&
@@ -530,9 +549,11 @@ export const getDefaultThinkingLevelForModel = (modelId: string, fallback?: Thin
     return 'MEDIUM';
   }
 
-  if (isGemini4LiveModel(modelId)) return 'MINIMAL';
+  if (isModernGeminiLiveModel(modelId)) return 'MINIMAL';
 
-  if (lowerId.includes('gemini-4-hydrogen') || lowerId.includes('gemini-4-neon')) return 'HIGH';
+  if (lowerId.includes('gemini-4-hydrogen') || lowerId.includes('gemini-4-neon') || isGeminiHeliumModel(modelId)) {
+    return 'HIGH';
+  }
 
   if (isGemini4Model(modelId)) {
     return 'MEDIUM';
@@ -564,9 +585,11 @@ export const normalizeThinkingLevelForModel = (
   fallback?: ThinkingLevel,
 ): ThinkingLevel => {
   const resolvedLevel =
-    thinkingLevel ?? fallback ?? (isGemini4Model(modelId) ? getDefaultThinkingLevelForModel(modelId) : 'HIGH');
+    thinkingLevel ??
+    fallback ??
+    (isGemini4Model(modelId) || isModernGeminiLiveModel(modelId) ? getDefaultThinkingLevelForModel(modelId) : 'HIGH');
 
-  if (isGemini4LiveModel(modelId)) {
+  if (isModernGeminiLiveModel(modelId)) {
     if (resolvedLevel === 'NONE') return 'MINIMAL';
     if (resolvedLevel === 'XHIGH' || resolvedLevel === 'MAX') return 'HIGH';
     return resolvedLevel;
@@ -575,7 +598,9 @@ export const normalizeThinkingLevelForModel = (
   // Both families reject MINIMAL with an API error per their model cards.
   if (
     (resolvedLevel === 'MINIMAL' || resolvedLevel === 'NONE') &&
-    (isGemini3ProTextModel(modelId) || isGemini37Or38FlashModel(modelId) || isGemini4Model(modelId))
+    (isGemini3ProTextModel(modelId) ||
+      isGemini37Or38FlashModel(modelId) ||
+      (isGemini4Model(modelId) && !isGeminiHeliumModel(modelId)))
   ) {
     return 'LOW';
   }
@@ -599,7 +624,9 @@ export const normalizeThinkingLevelForModel = (
       return 'MINIMAL';
     }
     if (
-      (modelId.toLowerCase().includes('gemini-4-hydrogen') || modelId.toLowerCase().includes('gemini-4-neon')) &&
+      (modelId.toLowerCase().includes('gemini-4-hydrogen') ||
+        modelId.toLowerCase().includes('gemini-4-neon') ||
+        isGeminiHeliumModel(modelId)) &&
       (resolvedLevel === 'XHIGH' || resolvedLevel === 'MAX')
     ) {
       return 'XHIGH';

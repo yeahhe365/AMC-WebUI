@@ -12,6 +12,7 @@ import { buildGeminiRequestPreviewUrl, DEFAULT_GEMINI_API_BASE_URL } from '@/uti
 import { blobToBase64 } from '@/utils/file/fileEncoding';
 import { isAudioMimeType, normalizeMimeType } from '@/utils/file/fileTypeClassification';
 import { normalizeModelId } from '@/utils/model/modelId';
+import { isLyria4Model } from '@/utils/model/modelCapabilities';
 
 interface GenerateMusicParams {
   apiKey: string;
@@ -39,17 +40,19 @@ export const generateMusic = async ({
   signal,
 }: GenerateMusicParams): Promise<MusicOutput> => {
   signal.throwIfAborted();
-  const images = await Promise.all(
+  const model = normalizeModelId(modelId);
+  const isLyria4 = isLyria4Model(model);
+  const references = await Promise.all(
     files.map(async (file) => {
       if (!(file.rawFile instanceof Blob)) {
-        throw new Error(`Image data for "${file.name}" is unavailable. Please attach it again.`);
+        throw new Error(`Reference data for "${file.name}" is unavailable. Please attach it again.`);
       }
       return { data: await blobToBase64(file.rawFile), mimeType: file.type };
     }),
   );
   signal.throwIfAborted();
 
-  const model = normalizeModelId(modelId);
+  const referenceParts = references.map((reference) => ({ inlineData: reference }));
   const baseUrl = getGeminiApiBaseUrlForSettings(appSettings);
   const upstream = shouldAttachGeminiUpstreamHeader(appSettings) ? getNormalizedUpstreamBaseUrl(appSettings) : null;
   const headers = {
@@ -65,7 +68,7 @@ export const generateMusic = async ({
         contents: [
           {
             role: 'user',
-            parts: [...(text ? [{ text }] : []), ...images.map((inlineData) => ({ inlineData }))],
+            parts: [...(text ? [{ text }] : []), ...referenceParts],
           },
         ],
         generationConfig: { responseModalities: ['AUDIO'] },
@@ -108,10 +111,14 @@ export const generateMusic = async ({
   const interaction = await client.interactions.create(
     {
       model,
-      input: images.length
+      input: references.length
         ? [
             ...(text ? [{ type: 'text' as const, text }] : []),
-            ...images.map(({ data, mimeType }) => ({ type: 'image' as const, data, mime_type: mimeType })),
+            ...references.map(({ data, mimeType }) => ({
+              type: isLyria4 ? ('audio' as const) : ('image' as const),
+              data,
+              mime_type: mimeType,
+            })),
           ]
         : text,
     },
