@@ -5,8 +5,9 @@ import { getDefaultModelOptions } from './defaultModelOptions';
 describe('getDefaultModelOptions', () => {
   it('omits the models removed from the default picker', () => {
     const ids = getDefaultModelOptions().map((model) => model.id);
-    expect(ids).toHaveLength(24);
+    expect(ids).toHaveLength(23);
     for (const id of [
+      'gemini-4-hydrogen',
       'gemini-3.5-live-translate-preview',
       'gemini-3.5-flash-lite',
       'gemini-3.6-flash',
@@ -39,7 +40,7 @@ describe('getDefaultModelOptions', () => {
     );
   });
 
-  it('includes Gemini Helium and Gemini Live 1 in the default list', () => {
+  it('includes Gemini 4 Helium and Gemini Live 1 in the default list', () => {
     const models = getDefaultModelOptions();
 
     expect(models.find((model) => model.id === 'gemini-helium')).toMatchObject({ isPinned: true });
@@ -137,19 +138,19 @@ describe('getDefaultModelOptions', () => {
     expect(models.every((model) => !/\bpreview\b/i.test(model.name))).toBe(true);
   });
 
-  it('pins Hydrogen first, ahead of the Gemini 4 flagships', () => {
+  it('leads with Helium and keeps Hydrogen out of the default list', () => {
     const models = getDefaultModelOptions();
     const carbon = models.find((model) => model.id === 'gemini-4-carbon');
     const argon = models.find((model) => model.id === 'gemini-4-argon');
 
+    expect(models.some((model) => model.id === 'gemini-4-hydrogen')).toBe(false);
     expect(carbon).toBeDefined();
     expect(argon).toBeUndefined();
     expect(models.some((model) => model.id === 'gemini-4-live')).toBe(true);
     expect(models.some((model) => model.id === 'gemini-4-live-translate')).toBe(true);
     expect(carbon?.isPinned).toBe(true);
-    expect(models[0]).toMatchObject({ id: 'gemini-4-hydrogen', isPinned: true });
-    expect(models[1]?.id).toBe('gemini-helium');
-    expect(models[2]?.id).toBe('gemini-4-carbon');
-    expect(models[3]?.id).toBe('gemini-4-neon');
+    expect(models[0]).toMatchObject({ id: 'gemini-helium', isPinned: true });
+    expect(models[1]?.id).toBe('gemini-4-carbon');
+    expect(models[2]?.id).toBe('gemini-4-neon');
   });
 });

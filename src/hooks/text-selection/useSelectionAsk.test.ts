@@ -5,6 +5,7 @@ import { setupStoreStateReset } from '@/test/stores/reset';
 import { useModelPreferencesStore } from '@/stores/modelPreferencesStore';
 import { useSettingsStore } from '@/stores/settingsStore';
 import { buildGenerationConfig } from '@/services/api/generationConfig';
+import { GEMINI_PROVIDER_ID } from '@/types';
 import { useSelectionAsk } from './useSelectionAsk';
 
 type CapturedStream = {
@@ -99,6 +100,26 @@ describe('useSelectionAsk', () => {
     expect(result.current.model).toBeUndefined();
     expect(result.current.error).toBe('Selection Ask model unavailable, please change it in Settings');
     expect(streams).toHaveLength(0);
+  });
+
+  it('keeps using a registered Gemini model after it is removed from the default list', async () => {
+    useModelPreferencesStore.setState({ customModels: null });
+    useSettingsStore.setState(({ appSettings }) => ({
+      appSettings: {
+        ...appSettings,
+        selectionAskModelId: 'gemini-4-hydrogen',
+        selectionAskProviderId: GEMINI_PROVIDER_ID,
+      },
+    }));
+    const { result } = renderHookWithProviders(() => useSelectionAsk(), { language: 'en' });
+
+    expect(result.current.model?.id).toBe('gemini-4-hydrogen');
+    await act(async () => {
+      await result.current.ask('selected text', 'Explain this');
+    });
+
+    expect(result.current.error).toBeNull();
+    expect(streams).toHaveLength(1);
   });
 
   it('ignores stale callbacks from a superseded request', async () => {

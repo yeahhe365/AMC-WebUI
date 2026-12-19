@@ -14,8 +14,8 @@ describe('modelSpecifications', () => {
     );
   });
 
-  it('describes Gemini Helium capabilities and all five thinking levels', () => {
-    const spec = getModelSpecification({ id: 'gemini-helium', name: 'Gemini Helium' });
+  it('describes Gemini 4 Helium capabilities and all five thinking levels', () => {
+    const spec = getModelSpecification({ id: 'gemini-helium', name: 'Gemini 4 Helium' });
     expect(spec.contextWindow).toContain('1M');
     expect(spec.maxOutput).toContain('65,536');
     expect(spec.thinkingLevelSpec).toMatchObject({ min: 'MINIMAL', max: 'XHIGH', defaultLevel: 'HIGH' });

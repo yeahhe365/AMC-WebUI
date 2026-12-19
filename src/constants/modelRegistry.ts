@@ -33,13 +33,15 @@ const MODEL_REGISTRY: RegisteredModel[] = [
     groups: ['defaultPinned'],
   },
   {
+    // Retained for existing sessions, connection tests, and manual addition, but
+    // no longer seeded into the default chat model list.
     id: 'gemini-4-hydrogen',
     name: 'Gemini 4 Hydrogen',
-    groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
+    groups: ['liveArtifacts', 'connectionTest'],
   },
   {
     id: 'gemini-helium',
-    name: 'Gemini Helium',
+    name: 'Gemini 4 Helium',
     groups: ['defaultPinned', 'liveArtifacts', 'connectionTest'],
   },
   {

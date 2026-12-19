@@ -31,17 +31,18 @@ const MODELS: ModelInfo[] = [
     name: 'Gemini 4 Hydrogen',
     category: 'core',
     contextWindow: 1_048_576,
-    availability: 'default',
+    availability: 'connection-test',
     features: {
-      zh: ['默认主力', '思考 LOW–XHIGH', '最高输出 65,536'],
-      en: ['Default model', 'LOW–XHIGH thinking', 'Up to 65,536 output tokens'],
+      zh: ['思考 LOW–XHIGH', '最高输出 65,536', '手动添加'],
+      en: ['LOW–XHIGH thinking', 'Up to 65,536 output tokens', 'Manual addition'],
     },
-    description: '新会话的默认模型。应用模型目录标注上下文窗口为 1,048,576 tokens。',
-    descriptionEn: 'The default model for new chats. The app catalog lists a 1,048,576-token context window.',
+    description: '保留在 Gemini 连接测试列表中，不在默认聊天模型列表中；已有会话仍可继续使用。',
+    descriptionEn:
+      'Available in Gemini connection tests but omitted from the default chat-model list; existing sessions can keep using it.',
   },
   {
     id: 'gemini-helium',
-    name: 'Gemini Helium',
+    name: 'Gemini 4 Helium',
     category: 'core',
     contextWindow: 1_048_576,
     availability: 'default',
@@ -49,8 +50,9 @@ const MODELS: ModelInfo[] = [
       zh: ['思考 MINIMAL–XHIGH', '最高输出 65,536', '工具调用'],
       en: ['MINIMAL–XHIGH thinking', 'Up to 65,536 output tokens', 'Tool use'],
     },
-    description: '包含在默认模型列表中，支持 Minimal 到 XHigh 五档思考等级。',
-    descriptionEn: 'Included in the default model list with five thinking levels from Minimal through XHigh.',
+    description: '新会话的默认模型，包含在默认模型列表中，支持 Minimal 到 XHigh 五档思考等级。',
+    descriptionEn:
+      'The default model for new chats and included in the default model list, with five thinking levels from Minimal through XHigh.',
   },
   {
     id: 'gemini-4-carbon',
@@ -401,7 +403,7 @@ export const ModelBadgeList: React.FC<ModelBadgeListProps> = ({ locale = 'zh' })
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const availabilityLabels = {
     default: isEn ? 'Default list' : '默认可选',
-    'connection-test': isEn ? 'Connection test / add manually' : '连接测试 / 手动添加',
+    'connection-test': isEn ? 'Connection test' : '连接测试',
     manual: isEn ? 'Add manually' : '手动添加',
   };
 
@@ -510,10 +512,22 @@ export const ModelBadgeList: React.FC<ModelBadgeListProps> = ({ locale = 'zh' })
               gap: '8px',
             }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <span style={{ fontWeight: 600, color: 'var(--sl-color-white)', fontSize: '0.9rem' }}>{model.name}</span>
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+                gap: '6px 8px',
+              }}
+            >
+              <span style={{ minWidth: 0, fontWeight: 600, color: 'var(--sl-color-white)', fontSize: '0.9rem' }}>
+                {model.name}
+              </span>
               <span
                 style={{
+                  flexShrink: 0,
+                  whiteSpace: 'nowrap',
                   fontSize: '0.65rem',
                   padding: '2px 6px',
                   borderRadius: '4px',

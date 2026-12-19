@@ -36,7 +36,8 @@ export const HeaderModelSelector: FC<HeaderModelSelectorProps> = ({
     if (currentModelName === t('loading')) return currentModelName;
 
     let name = currentModelName;
-    if (isNarrow || !/^Gemini\s+\d/i.test(name)) name = name.replace(/^Gemini\s+/i, '');
+    const keepsGeminiPrefixOnDesktop = /^Gemini\s+(?:\d|Helium\b)/i.test(name);
+    if (isNarrow || !keepsGeminiPrefixOnDesktop) name = name.replace(/^Gemini\s+/i, '');
     name = name.replace(/\s+Preview/i, '');
     name = name.replace(/\s+Latest/i, '');
 

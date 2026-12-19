@@ -11,7 +11,7 @@ export const GOOGLE_MODELS: Record<string, CatalogModelSpec> = {
   },
   'gemini-helium': {
     id: 'gemini-helium',
-    name: 'Gemini Helium',
+    name: 'Gemini 4 Helium',
     contextWindow: 1_048_576,
     maxOutputTokens: 65_536,
     capabilities: { vision: true, thinking: true, tools: true },

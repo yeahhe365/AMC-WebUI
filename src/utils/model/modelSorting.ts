@@ -6,6 +6,7 @@ import {
   isGeminiLive1Model,
   isImageGenerationModel,
 } from './modelCapabilities';
+import { normalizeLegacyModelDisplayName } from './modelId';
 
 export const sanitizeModelOptions = (models: ModelOption[]): ModelOption[] => {
   const seenIds = new Set<string>();
@@ -22,10 +23,11 @@ export const sanitizeModelOptions = (models: ModelOption[]): ModelOption[] => {
     }
 
     seenIds.add(normalizedId);
+    const normalizedName = normalizeLegacyModelDisplayName(normalizedId, model.name.trim() || normalizedId);
     const normalized: ModelOption = {
       ...model,
       id: normalizedId,
-      name: model.name.trim() || normalizedId,
+      name: normalizedName,
     };
     // Normalize the persisted provider-family tag so the legacy
     // 'openai-compatible' tag folds into 'third-party' (and bogus tags are

@@ -12,7 +12,7 @@ import { createSyncedPersist, type PersistedStoreApi } from './syncedPersist';
 import { safeJsonParse } from '@/utils/safeJsonParse';
 import { getDefaultModelOptions } from '@/utils/model/defaultModelOptions';
 import { sortModels } from '@/utils/model/modelSorting';
-import { normalizeModelId } from '@/utils/model/modelId';
+import { normalizeLegacyModelDisplayName, normalizeModelId } from '@/utils/model/modelId';
 import { DEFAULT_LIVE_TRANSCRIPTION_MODEL_ID, DEFAULT_TRANSCRIPTION_MODEL_ID } from '@/constants/modelConfiguration';
 
 const MODEL_PREFERENCES_STORE_STORAGE_KEY = 'all_model_chat_model_preferences_v1';
@@ -75,9 +75,10 @@ const normalizeModelOptions = (value: unknown): ModelOption[] | null => {
     const apiModeTag = normalizeModelApiModeTag(model.apiMode);
 
     seenIds.add(model.id);
+    const modelName = typeof model.name === 'string' && model.name ? model.name : model.id;
     models.push({
       id: model.id,
-      name: typeof model.name === 'string' && model.name ? model.name : model.id,
+      name: normalizeLegacyModelDisplayName(model.id, modelName),
       ...(typeof model.isPinned === 'boolean' ? { isPinned: model.isPinned } : {}),
       ...(apiModeTag ? { apiMode: apiModeTag } : {}),
     });
@@ -124,18 +125,26 @@ const readLegacyModelPreferences = (): ModelPreferencesState => ({
 const modelIdKey = (id: string): string => id.trim().toLowerCase();
 
 const reconcileModelDefaults = (preferences: ModelPreferencesBackup): ModelPreferencesBackup => {
-  const { customModels, knownDefaultModelIds } = preferences;
+  const migratedPreferences = {
+    ...preferences,
+    customModels:
+      preferences.customModels?.map((model) => {
+        const name = normalizeLegacyModelDisplayName(model.id, model.name);
+        return name === model.name ? model : { ...model, name };
+      }) ?? null,
+  };
+  const { customModels, knownDefaultModelIds } = migratedPreferences;
   const defaults = getDefaultModelOptions();
   const knownIds = new Set(knownDefaultModelIds);
   const newDefaults = defaults.filter((model) => !knownIds.has(modelIdKey(model.id)));
 
-  if (knownDefaultModelIds !== null && newDefaults.length === 0) return preferences;
+  if (knownDefaultModelIds !== null && newDefaults.length === 0) return migratedPreferences;
 
   // Record the catalog at the time of editing. An absent model from that
   // catalog was removed by the user, while a new ID can be added on upgrade.
   const nextKnownIds = [...knownIds, ...newDefaults.map((model) => modelIdKey(model.id))];
   if (!customModels || (customModels.length === 0 && knownDefaultModelIds === null)) {
-    return { ...preferences, customModels: null, knownDefaultModelIds: nextKnownIds };
+    return { ...migratedPreferences, customModels: null, knownDefaultModelIds: nextKnownIds };
   }
 
   // Remove the previous defaults only when their replacements first enter the catalog.
@@ -158,7 +167,7 @@ const reconcileModelDefaults = (preferences: ModelPreferencesBackup): ModelPrefe
       : retainedModels;
 
   return {
-    ...preferences,
+    ...migratedPreferences,
     customModels: sortModels([...models, ...additions]),
     knownDefaultModelIds: nextKnownIds,
   };

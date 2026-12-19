@@ -54,7 +54,7 @@ describe('isGemini3Model', () => {
     expect(isGemini4Model('gemini-3.8-flash')).toBe(false);
   });
 
-  it('treats Gemini Helium and Gemini Live 1 as current Gemini thinking models', () => {
+  it('treats Gemini 4 Helium and Gemini Live 1 as current Gemini thinking models', () => {
     expect(isGemini3Model('gemini-helium')).toBe(true);
     expect(isGemini4Model('gemini-helium')).toBe(true);
     expect(isGemini3Model('gemini-live-1')).toBe(true);

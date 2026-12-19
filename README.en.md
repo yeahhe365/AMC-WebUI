@@ -535,11 +535,11 @@ AMC-WebUI/
 
 The lists below distinguish models included for new installations, connection-test options, and catalog entries that must be added manually. AMC model configuration does not guarantee access from an upstream account.
 
-### Default model list (24 models)
+### Default model list (23 models)
 
 | Type                               | Model IDs                                                                                                                                                                                |
 | :--------------------------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| General and multimodal             | `gemini-4-hydrogen`, `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                                 |
+| General and multimodal             | `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                                                      |
 | Video generation and editing       | `gemini-omni-1.2-flash`                                                                                                                                                                  |
 | Live and transcription             | `gemini-4-live`, `gemini-live-1`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                           |
 | Robotics and specialized workflows | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `gemini-decision-2`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |

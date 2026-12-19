@@ -6,6 +6,7 @@ import { useWindowContext } from '@/contexts/WindowContext';
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from '@/components/shared/Dialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/shared/Popover';
 import { SettingsRow } from '@/components/settings/SettingsRow';
+import { getModelDisplayName } from '@/utils/model/modelDisplayName';
 import { ModelListView } from './model-selector/ModelListView';
 
 const SHORT_VIEWPORT_QUERY = '(max-height: 480px)';
@@ -63,7 +64,9 @@ export const ModelSelector: React.FC<ModelSelectorProps> = ({
           value={
             <>
               <span data-testid="settings-default-model-name">
-                {selectedModel?.name || selectedModelId || t('appNoModelsAvailable')}
+                {selectedModel?.name ||
+                  getModelDisplayName(selectedModelId, availableModels) ||
+                  t('appNoModelsAvailable')}
               </span>
               {selectedModel?.connectionName && (
                 <span className="block text-xs text-[var(--theme-text-secondary)]">

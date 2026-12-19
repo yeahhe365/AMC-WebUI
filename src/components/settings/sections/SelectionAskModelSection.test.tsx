@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { SelectionAskModelSection } from './SelectionAskModelSection';
 import { DEFAULT_APP_SETTINGS } from '@/constants/settingsDefaults';
-import type { ModelOption } from '@/types';
+import { GEMINI_PROVIDER_ID, type ModelOption } from '@/types';
 import { I18nProvider } from '@/contexts/I18nContext';
 
 describe('SelectionAskModelSection', () => {
@@ -73,5 +73,26 @@ describe('SelectionAskModelSection', () => {
     expect(screen.queryByText('Imagen 3')).not.toBeInTheDocument();
     expect(screen.queryByText('Gemini TTS')).not.toBeInTheDocument();
     expect(screen.queryByText('Gemini Transcribe')).not.toBeInTheDocument();
+  });
+
+  it('keeps a registered Gemini selection available after it is removed from the default list', () => {
+    render(
+      <I18nProvider>
+        <SelectionAskModelSection
+          settings={{
+            ...DEFAULT_APP_SETTINGS,
+            selectionAskModelId: 'gemini-4-hydrogen',
+            selectionAskProviderId: GEMINI_PROVIDER_ID,
+          }}
+          onUpdate={vi.fn()}
+          availableModels={availableModels}
+        />
+      </I18nProvider>,
+    );
+
+    expect(screen.getByRole('button', { name: /划词提问模型|Selection Ask Model/i })).toHaveTextContent(
+      'Gemini 4 Hydrogen',
+    );
+    expect(screen.queryByText(/Selection Ask model unavailable|划词询问模型不可用/)).not.toBeInTheDocument();
   });
 });

@@ -108,7 +108,7 @@ describe('ApiConfigSection', () => {
 
     await vi.waitFor(() => {
       expect(generateContentMock).toHaveBeenCalledWith({
-        model: 'gemini-4-hydrogen',
+        model: 'gemini-helium',
         contents: 'Hello',
         config: { abortSignal: expect.any(AbortSignal) },
       });
@@ -158,7 +158,7 @@ describe('ApiConfigSection', () => {
       testModels: [],
       settings: { ...settingsFixture, modelId: customModel.id },
     });
-    expect(renderer.container.querySelector('#api-test-model')).toHaveTextContent('Gemini 4 Hydrogen');
+    expect(renderer.container.querySelector('#api-test-model')).toHaveTextContent('Gemini 4 Helium');
     expect(renderer.container).not.toHaveTextContent('Connection Successful');
   });
 

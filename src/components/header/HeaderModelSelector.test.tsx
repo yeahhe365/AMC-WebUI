@@ -114,6 +114,23 @@ describe('HeaderModelSelector', () => {
     expect(label?.className).toContain('font-semibold');
   });
 
+  it('keeps the full Gemini 4 Helium name in the desktop header', async () => {
+    await act(async () => {
+      renderer.root.render(
+        <HeaderModelSelector
+          currentModelName="Gemini 4 Helium"
+          availableModels={[{ id: 'gemini-helium', name: 'Gemini 4 Helium' }]}
+          selectedModelId="gemini-helium"
+          onSelectModel={vi.fn()}
+          isSwitchingModel={false}
+          isLoading={false}
+        />,
+      );
+    });
+
+    expect(renderer.container.querySelector('[data-chat-model-trigger]')).toHaveTextContent('Gemini 4 Helium');
+  });
+
   it('does not show the thinking fast toggle for any model - relies on input toolbar control', async () => {
     await act(async () => {
       renderer.root.render(

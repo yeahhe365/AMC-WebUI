@@ -116,6 +116,12 @@ describe('deduplicateModelsById', () => {
 });
 
 describe('model option sanitization', () => {
+  it('migrates the old Gemini Helium display name', () => {
+    expect(sanitizeModelOptions([{ id: 'gemini-helium', name: 'Gemini Helium' }])).toEqual([
+      { id: 'gemini-helium', name: 'Gemini 4 Helium' },
+    ]);
+  });
+
   it('keeps legacy Gemini 2.5 preview and TTS ids in custom model lists', () => {
     const models: ModelOption[] = [
       { id: 'gemini-2.5-flash-preview-09-2025', name: 'Old Flash' },

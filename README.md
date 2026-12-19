@@ -549,11 +549,11 @@ AMC-WebUI/
 
 下表区分新安装默认选择器、连接测试和需手动添加的条目。模型配置不保证上游账号已获访问权限。
 
-### 默认模型列表（24 项）
+### 默认模型列表（23 项）
 
 | 类型                | 模型 ID                                                                                                                                                                                  |
 | :------------------ | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Gemini 通用与多模态 | `gemini-4-hydrogen`, `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                                 |
+| Gemini 通用与多模态 | `gemini-helium`, `gemini-4-carbon`, `gemini-4-neon`                                                                                                                                      |
 | 视频生成与编辑      | `gemini-omni-1.2-flash`                                                                                                                                                                  |
 | Live 与转写         | `gemini-4-live`, `gemini-live-1`, `gemini-4-live-translate`, `gemini-transcribe-1`, `gemini-transcribe-live-1`                                                                           |
 | Robotics 与专用流程 | `gemini-robotics-er-2-preview`, `gemini-robotics-er-2-streaming-preview`, `gemini-decision-1`, `gemini-decision-2`, `deep-research-preview-04-2026`, `deep-research-max-preview-04-2026` |
