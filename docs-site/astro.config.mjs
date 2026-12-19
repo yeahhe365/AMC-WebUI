@@ -1,9 +1,19 @@
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import react from '@astrojs/react';
+import { createRequire } from 'node:module';
+
+const require = createRequire(import.meta.url);
 
 export default defineConfig({
   site: 'https://all-model-chat-docs.pages.dev',
+  vite: {
+    resolve: {
+      alias: {
+        vite: require.resolve('vite'),
+      },
+    },
+  },
   integrations: [
     starlight({
       title: 'AMC WebUI',
