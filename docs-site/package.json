@@ -17,9 +17,10 @@
     "@types/react-dom": "^19.3.0",
     "astro": "^7.5.2",
     "cookie": "^2.0.2",
-    "lucide-react": "^0.417.0",
+    "lucide-react": "^0.577.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "sharp": "^0.35.6"
+    "sharp": "^0.35.6",
+    "vite": "^8.4.2"
   }
 }

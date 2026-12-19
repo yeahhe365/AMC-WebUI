@@ -9,6 +9,6 @@
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.32.2",
     "undici": "^8.14.1",
-    "ws": "^8.23.0"
+    "ws": "^8.23.2"
   }
 }
