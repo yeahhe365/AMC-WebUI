@@ -7,8 +7,8 @@
     "node": ">=24 <27"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.32.2",
+    "@modelcontextprotocol/sdk": "^1.32.3",
     "undici": "^8.14.1",
-    "ws": "^8.23.2"
+    "ws": "^8.23.3"
   }
 }
